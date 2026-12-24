@@ -88,3 +88,4 @@ Istilah baku untuk nama berkas, folder, tipe, fungsi, dan variabel. Tambahkan is
 | `tabel` | Kumpulan data berindeks | table |
 | `galat_internal` | Galat akibat cacat kompilator | internal compiler error |
 | `target` | Sasaran biner: ISA, ABI, format, dan sistem operasi | target |
+| `indentasi` | Spasi di awal baris keluaran | indentation |

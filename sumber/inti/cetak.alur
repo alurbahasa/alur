@@ -1,0 +1,9 @@
+# Pencetak teks: penyangga = `teks.pembangun`; modul ini hanya menambah indentasi.
+impor teks.pembangun ambil Pembangun, tambah
+
+# Menulis `tingkat` * 2 spasi; `tingkat <= 0` tidak menulis apa pun.
+ekspor fungsi indentasi(p: *Pembangun, tingkat: bulat)
+    untuk i dalam 0 .. tingkat lakukan
+        tambah(p, "  ")
+    selesai
+selesai
