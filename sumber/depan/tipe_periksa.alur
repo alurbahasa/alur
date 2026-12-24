@@ -3,7 +3,7 @@ impor daftar sebagai dft
 impor inti_pohon ambil PohonInti
 impor pohon sebagai ph ambil JenisSimpul
 impor simbol ambil Bernama
-impor tipe ambil Bertipe, tipe_rusak
+impor tipe ambil Bertipe, tipe_rusak, tipe_simpul_simpan
 impor tipe_akses ambil akses_langkah, akses_p, literal_bulat_p
 impor tipe_deklarasi ambil terikat
 impor tipe_generik ambil generik_lapor
@@ -316,5 +316,6 @@ ekspor fungsi tipe_periksa_modul(
     dft.lepas<Tugas>(tumpukan)
     dft.lepas<TandaFungsi>(tanda)
     dft.lepas<boolan>(akhir)
+    tipe_simpul_simpan(t, mi, x.simpul)
     konteks_lepas(x)
 selesai

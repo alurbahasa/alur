@@ -6,15 +6,17 @@ impor depan_alur.inti_pohon ambil inti_awal, inti_lepas
 impor depan_alur.katalog sebagai kt
 impor depan_alur.modul ambil graf_modul_bangun, graf_modul_lepas
 impor depan_alur.nama ambil bernama_bangun
+impor depan_alur.pohon ambil JenisSimpul
 impor depan_alur.sederhanakan ambil sederhanakan
 impor depan_alur.simbol sebagai sm
-impor depan_alur.tipe ambil bertipe_awal, bertipe_lepas
+impor depan_alur.tipe ambil bertipe_awal, bertipe_lepas, tipe_simpul
 impor depan_alur.tipe_deklarasi ambil tipe_deklarasi_modul
 impor depan_alur.tipe_periksa ambil tipe_periksa_modul
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.sumber sebagai sb
 impor teks ambil TeksMilik, banding, lepas, lihat, salin_teks
 impor teks.pembangun sebagai bgn
+impor inti_alur.tabel ambil id_dari_indeks, id_kosong_p
 
 # Sumber berawalan `# standar` = modul tingkat standar.
 # `cetak` salah = semua kode galat berurutan; benar = cetakan tipe modul utama.
@@ -126,4 +128,37 @@ uji "tipe: ekspresi dalam"
     bgn.tambah(&p, "\nselesai\n")
     pastikan(sama(bgn.hasil(p), salah, ""), "tumpukan sendiri")
     bgn.lepas(p)
+selesai
+
+uji "tipe: tipe per simpul tersimpan"
+    var k = kt.katalog_awal()
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&s, "u.alur", "fungsi f()\n    var a = 1\nselesai\n")
+    var d = dg.daftar_diagnostik_awal()
+    var g = graf_modul_bangun(&s, h.berkas, "u", k, &d)
+    var b = bernama_bangun(sb.daftar_sumber_nilai(&s), &g, &d, salah, taktanda64(7), taktanda64(11))
+    var t = bertipe_awal(dft.panjang(b.simbol), taktanda64(13))
+    var md = dft.ambil(g.modul, 0)
+    var inti = inti_awal()
+    sederhanakan(md.pohon, &inti)
+    tipe_deklarasi_modul(&t, &b, inti, 0, &d)
+    tipe_periksa_modul(&t, &b, sb.daftar_sumber_nilai(&s), inti, 0, salah, &d)
+    var bertipe = 0
+    untuk i dalam 0 .. dft.panjang(inti.pohon.simpul) lakukan
+        var n = dft.ambil(inti.pohon.simpul, i)
+        jika bulat(n.macam) == bulat(JenisSimpul.Bulat) maka
+            var w = tipe_simpul(&t, 0, id_dari_indeks(i))
+            pastikan(tidak id_kosong_p(w), "literal bertipe")
+            pastikan(id_kosong_p(tipe_simpul(&t, 1, id_dari_indeks(i))), "modul lain kosong")
+            bertipe = bertipe + 1
+        selesai
+    selesai
+    pastikan(bertipe == 1, "satu literal")
+    inti_lepas(inti)
+    bertipe_lepas(t)
+    sm.bernama_lepas(b)
+    graf_modul_lepas(g)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+    kt.katalog_lepas(k)
 selesai

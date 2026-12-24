@@ -64,6 +64,8 @@ ekspor rekaman Bertipe
     param: dft.Daftar<Id>
     medan: dft.Daftar<Medan>
     simbol: dft.Daftar<Id>
+    simpul: dft.Daftar<Id> # tipe per simpul inti, semua modul berurutan
+    simpul_mulai: peta.Peta<bulat, bulat> # modul ke awal potongannya di `simpul`
     intern: peta.Peta<bulat, Id>
     antre: dft.Daftar<Id> # instansi generik yang medannya belum diisi
     antre_dalam: dft.Daftar<bulat> # sejajar `antre`
@@ -223,6 +225,23 @@ ekspor fungsi tipe_bawaan_ke(p: *Bertipe, i: bulat): Id
     kembalikan tipe_bentuk(p, t)
 selesai
 
+# Menyalin tipe per simpul modul `mi`; `isi` dipinjam.
+ekspor fungsi tipe_simpul_simpan(p: *Bertipe, mi: bulat, isi: dft.Daftar<Id>)
+    peta.taruh<bulat, bulat>(&p.simpul_mulai, mi, dft.panjang<Id>(p.simpul))
+    untuk i dalam 0 .. dft.panjang<Id>(isi) lakukan
+        dft.tambah<Id>(&p.simpul, dft.ambil<Id>(isi, i))
+    selesai
+selesai
+
+# Tipe simpul inti `id` pada modul `mi`; kosong = modul belum diperiksa atau simpul tak bertipe.
+ekspor fungsi tipe_simpul(p: *Bertipe, mi: bulat, id: Id): Id
+    var mulai = nilai_atau(peta.cari<bulat, bulat>(p.simpul_mulai, mi), -1)
+    jika mulai < 0 atau id_kosong_p(id) maka
+        kembalikan id_kosong()
+    selesai
+    kembalikan dft.ambil<Id>(p.simpul, mulai + indeks(id))
+selesai
+
 # `benih` wajib acak (CWE-407).
 ekspor fungsi bertipe_awal(jumlah_simbol: bulat, benih: taktanda64): Bertipe
     var p = Bertipe(
@@ -230,6 +249,9 @@ ekspor fungsi bertipe_awal(jumlah_simbol: bulat, benih: taktanda64): Bertipe
         param: dft.baru<Id>(),
         medan: dft.baru<Medan>(),
         simbol: dft.baru<Id>(),
+        simpul: dft.baru<Id>(),
+        simpul_mulai: peta.baru<bulat,
+        bulat>(hash.hash_bulat, hash.sama_bulat, benih),
         antre: dft.baru<Id>(),
         antre_dalam: dft.baru<bulat>(),
         dalam_kini: 0,
@@ -253,6 +275,8 @@ ekspor fungsi bertipe_lepas(p: Bertipe)
     dft.lepas<Id>(p.param)
     dft.lepas<Medan>(p.medan)
     dft.lepas<Id>(p.simbol)
+    dft.lepas<Id>(p.simpul)
+    peta.lepas<bulat, bulat>(p.simpul_mulai)
     dft.lepas<Id>(p.antre)
     dft.lepas<bulat>(p.antre_dalam)
     peta.lepas<bulat, Id>(p.intern)
