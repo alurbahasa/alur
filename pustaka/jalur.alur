@@ -139,12 +139,13 @@ ekspor fungsi gabung(basis: teks, rel: teks): TeksMilik!GalatJalur
         kembalikan tk.salin_teks(basis)
     selesai
     var pemisah = "/"
-    jika basis[nb - 1] == byte(47) maka
+    var n = ujung(basis)
+    jika basis[n - 1] == byte(47) maka
         pemisah = ""
     selesai
     var mem = alokasi<teks>(2)
     var bagian = irisan(mem, 2)
-    bagian[0] = basis
+    bagian[0] = basis[0:n]
     bagian[1] = rel
     var hasil = tk.gabung(bagian, pemisah)
     bebaskan(mem, 2)

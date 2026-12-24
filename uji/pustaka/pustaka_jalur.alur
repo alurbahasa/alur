@@ -47,6 +47,7 @@ uji "jalur: komponen dan gabung"
     pastikan(dft.panjang<teks>(d) == 2 dan sama(dft.ambil<teks>(d, 1), "b"), "komponen")
     dft.lepas<teks>(d)
     pastikan(gabung_sama("a", "b/c", "a/b/c") dan gabung_sama("a/", "b", "a/b"), "gabung")
+    pastikan(gabung_sama("a//", "b", "a/b") dan gabung_sama("//", "b", "/b"), "garis penutup")
     pastikan(gabung_sama("", "b", "b") dan gabung_sama("a", "", "a"), "kosong")
     pastikan(ditolak("a", "/b") dan ditolak("a", "b/../../c"), "keluar basis")
 selesai
