@@ -1,0 +1,7 @@
+jenis Warna
+    Merah
+    Biru
+selesai
+fungsi f(w: Warna)
+    var x = angka(w)
+selesai

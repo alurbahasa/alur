@@ -87,6 +87,8 @@ ekspor jenis Pesan
     MedanGanda
     MedanKurang
     ButuhTipe
+    KonversiSasaran
+    KonversiEnum
 selesai
 
 ekspor fungsi pesan_kode(p: Pesan): teks
@@ -253,6 +255,10 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "T0004"
         kasus Pesan.ButuhTipe maka
             kembalikan "T0002"
+        kasus Pesan.KonversiSasaran maka
+            kembalikan "T0003"
+        kasus Pesan.KonversiEnum maka
+            kembalikan "T0035"
         kasus Pesan.MedanAsing maka
             kembalikan "T0004"
         kasus Pesan.MedanGanda maka
@@ -428,6 +434,10 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "rekaman {} tidak punya medan `{}`"
         kasus Pesan.ButuhTipe maka
             kembalikan "{}, ditemukan: {}"
+        kasus Pesan.KonversiSasaran maka
+            kembalikan "konversi hanya ke tipe bulat atau angka: {}"
+        kasus Pesan.KonversiEnum maka
+            kembalikan "konversi `jenis` hanya ke tipe bulat: {}"
         kasus Pesan.MedanGanda maka
             kembalikan "medan `{}` diisi lebih dari sekali"
         kasus Pesan.MedanKurang maka

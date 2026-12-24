@@ -4,13 +4,14 @@ impor daftar sebagai dft
 impor inti_pohon ambil PohonInti
 impor pesan ambil Pesan
 impor pohon sebagai ph ambil JenisSimpul
+impor token ambil JenisToken
 impor simbol ambil Bernama, MacamSimbol, Simbol
 impor teks ambil lepas, lihat
 impor teks.pembangun sebagai bgn
 impor tipe ambil Bertipe, MacamTipe, Medan, Tipe, tipe_ambil, tipe_bawaan_ke, tipe_rusak, tipe_satu, tipe_tanpa
 impor tipe_akses ambil cari_medan
 impor tipe_nama ambil tipe_nama
-impor tipe_deklarasi ambil terikat
+impor tipe_deklarasi ambil terikat, tipe_simbol
 impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, bisa_ke, jadi, lapor_tidak_cocok, lapor_tipe, lepas_selang, macam_dari, minta, rusak_p
 impor inti_alur.diagnostik ambil DaftarDiagnostik
 impor inti_alur.sumber ambil daftar_sumber_teks
@@ -291,6 +292,137 @@ fungsi bawaan_langkah(
     kembalikan jadi(hasil_bawaan(t, nama, argumen_awal(x, inti, b.simpul)))
 selesai
 
+# Simbol tipe pada `T(x)`; kosong = bukan konversi.
+fungsi sasaran_konversi(bn: *Bernama, x: *Konteks, inti: PohonInti, id: Id): Id
+    var n = ph.pohon_simpul(inti.pohon, id)
+    jika bulat(n.macam) != bulat(JenisSimpul.Nama) maka
+        kembalikan id_kosong()
+    selesai
+    var sim = terikat(&x.kerja, inti, id)
+    jika id_kosong_p(sim) maka
+        kembalikan id_kosong()
+    selesai
+    var s = dft.ambil<Simbol>(bn.simbol, indeks(sim))
+    var m = bulat(s.macam)
+    jika m != bulat(MacamSimbol.BawaanTipe) dan m != bulat(MacamSimbol.TipeBaru) maka
+        kembalikan id_kosong()
+    selesai
+    kembalikan sim
+selesai
+
+fungsi literal_bulat_p(inti: PohonInti, id: Id): boolan
+    var c = id
+    selama tidak id_kosong_p(c) lakukan
+        var n = ph.pohon_simpul(inti.pohon, c)
+        jika bulat(n.macam) == bulat(JenisSimpul.Bulat) maka
+            kembalikan benar
+        selesai
+        jika bulat(
+            n.macam,
+        ) != bulat(JenisSimpul.Uner) atau bulat(n.nilai_op) != bulat(JenisToken.Min) maka
+            kembalikan salah
+        selesai
+        c = n.a
+    selesai
+    kembalikan salah
+selesai
+
+# `jenis` yang tak punya varian bermuatan: tag boleh dikonversi ke bulat.
+fungsi tanpa_muatan(t: *Bertipe, id: Id): boolan
+    var w = tipe_ambil(t, id)
+    untuk i dalam 0 .. w.medan_jumlah lakukan
+        var md = dft.ambil<Medan>(t.medan, w.medan_mulai + i)
+        jika tidak id_kosong_p(md.tipe) dan indeks(md.tipe) != indeks(tipe_tanpa()) maka
+            kembalikan salah
+        selesai
+    selesai
+    kembalikan benar
+selesai
+
+# Sumber konversi: bulat, angka, atau `jenis` tanpa muatan (hanya ke bulat). Hasil = sasaran atau rusak.
+fungsi periksa_sumber(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    aid: Id,
+    sasaran: Id,
+    ta: Id,
+): Id
+    var m = macam_dari(t, ta)
+    jika m == bulat(MacamTipe.Jenis) dan tanpa_muatan(t, ta) maka
+        jika rusak_p(sasaran) atau macam_dari(t, sasaran) == bulat(MacamTipe.Bulat) maka
+            kembalikan sasaran
+        selesai
+        var a = tipe_nama(t, bn, sasaran)
+        lapor_tipe(x, dg, inti, aid, Pesan.KonversiEnum, lihat(a), "")
+        lepas(a)
+        kembalikan tipe_rusak()
+    selesai
+    jika m != bulat(MacamTipe.Bulat) dan m != bulat(MacamTipe.Angka) maka
+        var a = tipe_nama(t, bn, ta)
+        lapor_tipe(
+            x,
+            dg,
+            inti,
+            aid,
+            Pesan.ButuhTipe,
+            "konversi butuh bilangan bulat atau angka",
+            lihat(a),
+        )
+        lepas(a)
+        kembalikan tipe_rusak()
+    selesai
+    kembalikan sasaran
+selesai
+
+# `T(x)`: tahap k = argumen ke-`k - 1`. `b.pertama` = tipe sasaran atau rusak.
+fungsi konversi_langkah(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    b: *Bingkai,
+    anak: Id,
+    sim: Id,
+): Lanjutan
+    var n = ph.pohon_simpul(inti.pohon, b.simpul)
+    var jumlah = bulat(n.daftar_jumlah)
+    jika b.tahap == 0 maka
+        var tt = tipe_simbol(t, bn, sim)
+        dft.pasang<Id>(x.simpul, indeks(n.a), tt)
+        b.pertama = tt
+        var m = macam_dari(t, tt)
+        jika tidak rusak_p(tt) dan m != bulat(MacamTipe.Bulat) dan m != bulat(MacamTipe.Angka) maka
+            var a = tipe_nama(t, bn, tt)
+            lapor_tipe(x, dg, inti, b.simpul, Pesan.KonversiSasaran, lihat(a), "")
+            lepas(a)
+            b.pertama = tipe_rusak()
+        selesai
+        jika jumlah != 1 maka
+            lapor_jumlah(x, dg, inti, b.simpul, 1, jumlah)
+            b.pertama = tipe_rusak()
+        selesai
+        lainnya jika b.tahap == 1 dan tidak rusak_p(anak) maka
+            var aid = ph.pohon_anak(inti.pohon, n, 0)
+            b.pertama = periksa_sumber(t, bn, x, dg, inti, aid, b.pertama, anak)
+    selesai
+    jika b.tahap < jumlah maka
+        var aid = ph.pohon_anak(inti.pohon, n, b.tahap)
+        var ctx = id_kosong()
+        jika b.tahap == 0 dan macam_dari(
+            t,
+            b.pertama,
+        ) == bulat(MacamTipe.Bulat) dan literal_bulat_p(inti, aid) maka
+            ctx = b.pertama
+        selesai
+        kembalikan minta(aid, ctx)
+    selesai
+    kembalikan jadi(b.pertama)
+selesai
+
 # Tahap 0 = yang dipanggil; tahap k = argumen ke-`k - 1`. `b.pertama` = tipe fungsi.
 ekspor fungsi panggilan_langkah(
     t: *Bertipe,
@@ -306,6 +438,10 @@ ekspor fungsi panggilan_langkah(
         var nama = nama_bawaan(bn, x, inti, n.a)
         jika nama != "" maka
             kembalikan bawaan_langkah(t, bn, x, dg, inti, b, anak, nama)
+        selesai
+        var sim = sasaran_konversi(bn, x, inti, n.a)
+        jika tidak id_kosong_p(sim) maka
+            kembalikan konversi_langkah(t, bn, x, dg, inti, b, anak, sim)
         selesai
     selesai
     jika b.tahap == 0 maka

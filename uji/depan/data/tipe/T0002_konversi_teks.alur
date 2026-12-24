@@ -1,0 +1,3 @@
+fungsi f(s: teks)
+    var x = bulat(s)
+selesai

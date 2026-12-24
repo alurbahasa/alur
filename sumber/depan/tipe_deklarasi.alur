@@ -63,7 +63,7 @@ ekspor fungsi terikat(k: *Kerja, inti: PohonInti, id: Id): Id
 selesai
 
 # Tipe simbol; bawaan dan parameter tipe dibuat saat pertama dipakai.
-fungsi tipe_simbol(t: *Bertipe, bn: *Bernama, sim: Id): Id
+ekspor fungsi tipe_simbol(t: *Bertipe, bn: *Bernama, sim: Id): Id
     var sudah = dft.ambil<Id>(t.simbol, indeks(sim))
     jika tidak id_kosong_p(sudah) maka
         kembalikan sudah

@@ -1,0 +1,13 @@
+jenis Warna
+    Merah
+    Biru
+selesai
+jenis Nomor = bulat32
+fungsi f(a: angka, b: byte, w: Warna)
+    var x: bulat8 = bulat8(a)
+    var y: angka = angka(b)
+    var z: Nomor = Nomor(x)
+    var t: taktanda32 = taktanda32(w)
+    var u: bulat = bulat(z)
+    var v: taktanda8 = taktanda8(200)
+selesai
