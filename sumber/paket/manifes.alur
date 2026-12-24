@@ -1,0 +1,1121 @@
+# Manifes paket `alur.paket` (Desain Paket tahap 1): subset TOML ketat tanpa kode dan tanpa ekspansi. Galat M0010-M0014.
+# Teks hasil meminjam isi berkas di `DaftarSumber`; manifes sah selama daftar sumber hidup. `""` = tidak ada.
+# Daftar milik manifes; lepas dengan `manifes_lepas`.
+impor daftar sebagai dft ambil Daftar
+impor inti_eka.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah
+impor inti_eka.posisi ambil rentang_buat
+impor inti_eka.sumber ambil DaftarSumber, daftar_sumber_ambil, sumber_isi
+impor inti_eka.tabel ambil Id
+impor inti_eka.target ambil Isa, Os, Target, isa_nama, os_nama
+impor teks ambil TeksMilik
+impor teks.pembangun sebagai bgn
+
+# Edisi manifes tertinggi yang dipahami.
+ekspor tetap edisi_manifes_tertinggi = 1
+
+tetap batas_nama = 64
+
+# Bagian (tabel) yang sedang diurai.
+tetap b_atas = 0
+tetap b_paket = 1
+tetap b_stabilitas = 2
+tetap b_varian = 3
+tetap b_dependensi = 4
+tetap b_izin = 5
+tetap b_abaikan = 6
+
+# Jenis nilai.
+tetap n_teks = 0
+tetap n_bulat = 1
+tetap n_larik = 2
+tetap n_tabel = 3
+
+ekspor jenis Stabilitas
+    Uji
+    Stabil
+selesai
+
+ekspor rekaman StabilitasModul
+    modul: teks
+    nilai: Stabilitas
+selesai
+
+ekspor rekaman Varian
+    alias: teks
+    sumbu: teks
+    nilai: teks
+    modul: teks
+selesai
+
+ekspor jenis StatusVarian
+    TidakAda
+    Ada
+    TanpaKunci
+selesai
+
+ekspor rekaman HasilVarian
+    status: StatusVarian
+    modul: teks
+selesai
+
+ekspor rekaman DependensiPaket
+    nama: teks
+    jalur: teks
+    versi: teks
+selesai
+
+# `di_dalam`: modul internal (P6). `stabilitas_modul`: menimpa bawaan per modul. `varian`: entri satu alias berurutan
+# (V2). `dependensi`: berurutan seperti di manifes (D2).
+ekspor rekaman Manifes
+    edisi_manifes: bulat
+    nama: teks
+    versi: teks
+    edisi: teks
+    alur_minimum: teks
+    stabilitas: Stabilitas
+    di_dalam: Daftar<teks>
+    stabilitas_modul: Daftar<StabilitasModul>
+    varian: Daftar<Varian>
+    dependensi: Daftar<DependensiPaket>
+selesai
+
+rekaman HasilTeks
+    ok: boolan
+    isi: teks
+selesai
+
+rekaman HasilBulat
+    ok: boolan
+    n: bulat
+selesai
+
+rekaman HasilStabilitas
+    ok: boolan
+    nilai: Stabilitas
+selesai
+
+rekaman Pasang
+    kunci: teks
+    isi: teks
+selesai
+
+rekaman Nilai
+    macam: bulat
+    mulai: bulat
+    akhir: bulat
+    isi_teks: teks
+    angka: bulat
+    larik: Daftar<teks>
+    pasang: Daftar<Pasang>
+selesai
+
+rekaman Urai
+    s: teks
+    p: bulat
+    berkas: Id
+    dg: *DaftarDiagnostik
+    m: Manifes
+    ada_galat: boolan
+    bagian: bulat
+    terlihat: Daftar<bulat>
+    kunci: Daftar<teks>
+selesai
+
+# ---- pembantu ----
+
+fungsi digit(c: byte): boolan
+    kembalikan c >= '0' dan c <= '9'
+selesai
+
+fungsi huruf_kunci(c: byte): boolan
+    kembalikan (c >= 'a' dan c <= 'z') atau (c >= 'A' dan c <= 'Z') atau digit(
+        c,
+    ) atau c == '_' atau c == '-'
+selesai
+
+fungsi nama_sah(s: teks): boolan
+    var n = panjang(s)
+    jika n == 0 atau n > batas_nama maka
+        kembalikan salah
+    selesai
+    untuk i dalam 0 .. n lakukan
+        jika huruf_kunci(s[i]) == salah atau s[i] == '-' maka
+            kembalikan salah
+        selesai
+    selesai
+    kembalikan benar
+selesai
+
+fungsi versi_sah(s: teks): boolan
+    var i = 0
+    var g = 0
+    selama g < 3 lakukan
+        var d = 0
+        selama i + d < panjang(s) dan digit(s[i + d]) lakukan
+            d = d + 1
+        selesai
+        jika d == 0 atau d > 9 atau (d > 1 dan s[i] == '0') maka
+            kembalikan salah
+        selesai
+        i = i + d
+        jika g < 2 maka
+            jika i >= panjang(s) atau s[i] != '.' maka
+                kembalikan salah
+            selesai
+            i = i + 1
+        selesai
+        g = g + 1
+    selesai
+    kembalikan i == panjang(s)
+selesai
+
+# Angka ke-`g` (0..2) dari versi sah `x.y.z`; ruas yang tidak ada (teks kosong) = 0, sama dengan C.
+fungsi versi_angka(s: teks, g: bulat): bulat
+    var i = 0
+    var k = 0
+    selama k < g lakukan
+        selama i < panjang(s) dan s[i] != '.' lakukan
+            i = i + 1
+        selesai
+        i = i + 1
+        k = k + 1
+    selesai
+    var n = 0
+    selama i < panjang(s) dan digit(s[i]) lakukan
+        n = n * 10 + bulat(s[i]) - 48
+        i = i + 1
+    selesai
+    kembalikan n
+selesai
+
+# Identitas major (Desain Paket P11, pk6b) dari `versi` sah `x.y.z`: `x` bila x >= 1, selain itu `0.y`.
+# Dua versi satu identitas = kompatibel. Hasil milik pemanggil.
+ekspor fungsi versi_identitas(versi: teks): TeksMilik
+    var p = bgn.baru()
+    var x = versi_angka(versi, 0)
+    jika x == 0 maka
+        bgn.tambah(&p, "0.")
+        bgn.tambah_bulat(&p, versi_angka(versi, 1))
+    lainnya
+        bgn.tambah_bulat(&p, x)
+    selesai
+    var t = bgn.ke_teks(p)
+    bgn.lepas(p)
+    kembalikan t
+selesai
+
+# Membandingkan dua versi sah `x.y.z`: negatif bila a < b, nol bila sama, positif bila a > b.
+ekspor fungsi versi_bandingkan(a: teks, b: teks): bulat
+    untuk g dalam 0 .. 3 lakukan
+        var x = versi_angka(a, g)
+        var y = versi_angka(b, g)
+        jika x != y maka
+            jika x < y maka
+                kembalikan -1
+            selesai
+            kembalikan 1
+        selesai
+    selesai
+    kembalikan 0
+selesai
+
+fungsi semua_angka(s: teks): boolan
+    var n = panjang(s)
+    jika n == 0 atau n > 8 maka
+        kembalikan salah
+    selesai
+    untuk i dalam 0 .. n lakukan
+        jika digit(s[i]) == salah maka
+            kembalikan salah
+        selesai
+    selesai
+    kembalikan benar
+selesai
+
+# Edisi bahasa yang dikenal (kunci `edisi` di `[paket]`): "2026". Edisi lain = M0013. Satu-satunya tempat daftar
+# edisi; edisi baru ditambahkan di sini.
+ekspor fungsi edisi_dikenal(edisi: teks): boolan
+    kembalikan edisi == "2026"
+selesai
+
+# Menambah diagnostik `kode` berpesan a+b+c+d; rentang dijepit ke isi berkas.
+fungsi lapor4(
+    u: *Urai,
+    tingkat: Tingkat,
+    kode: teks,
+    mulai: bulat,
+    akhir: bulat,
+    a: teks,
+    b: teks,
+    c: teks,
+    d: teks,
+)
+    var p = bgn.baru()
+    bgn.tambah(&p, a)
+    bgn.tambah(&p, b)
+    bgn.tambah(&p, c)
+    bgn.tambah(&p, d)
+    var n = panjang(u.s)
+    var m0 = mulai
+    jika m0 > n maka
+        m0 = n
+    selesai
+    var a0 = akhir
+    jika a0 > n maka
+        a0 = n
+    selesai
+    jika a0 < m0 maka
+        a0 = m0
+    selesai
+    var id = diagnostik_tambah(
+        u.dg,
+        tingkat,
+        kode,
+        rentang_buat(u.berkas, taktanda32(m0), taktanda32(a0)),
+        bgn.hasil(p),
+    )
+    bgn.lepas(p)
+    cocokkan tingkat
+        kasus Tingkat.Galat maka
+            u.ada_galat = benar
+        kasus Tingkat.Peringatan maka
+    selesai
+selesai
+
+fungsi lapor(
+    u: *Urai,
+    tingkat: Tingkat,
+    kode: teks,
+    mulai: bulat,
+    akhir: bulat,
+    a: teks,
+    b: teks,
+    c: teks,
+)
+    lapor4(u, tingkat, kode, mulai, akhir, a, b, c, "")
+selesai
+
+fungsi sintaks(u: *Urai, mulai: bulat, akhir: bulat, alasan: teks)
+    lapor(u, Tingkat.Galat, "M0010", mulai, akhir, "manifes: ", alasan, "")
+selesai
+
+fungsi nilai_awal(): Nilai
+    kembalikan Nilai(
+        macam: 0,
+        mulai: 0,
+        akhir: 0,
+        isi_teks: "",
+        angka: 0,
+        larik: dft.baru<teks>(),
+        pasang: dft.baru<Pasang>(),
+    )
+selesai
+
+fungsi nilai_lepas(v: Nilai)
+    dft.lepas(v.larik)
+    dft.lepas(v.pasang)
+selesai
+
+# ---- pemindai ----
+
+fungsi akhir_baris(u: *Urai): boolan
+    jika u.p >= panjang(u.s) maka
+        kembalikan benar
+    selesai
+    jika u.s[u.p] == '\n' maka
+        kembalikan benar
+    selesai
+    kembalikan u.s[u.p] == byte(13) dan u.p + 1 < panjang(u.s) dan u.s[u.p + 1] == '\n'
+selesai
+
+fungsi lewati_spasi(u: *Urai)
+    selama u.p < panjang(u.s) dan (u.s[u.p] == ' ' atau u.s[u.p] == '\t') lakukan
+        u.p = u.p + 1
+    selesai
+selesai
+
+fungsi lewati_ke_akhir_baris(u: *Urai)
+    selama akhir_baris(u) == salah lakukan
+        u.p = u.p + 1
+    selesai
+selesai
+
+fungsi lewati_akhir_baris(u: *Urai)
+    jika u.p < panjang(u.s) dan u.s[u.p] == byte(13) maka
+        u.p = u.p + 2
+    lainnya
+        jika u.p < panjang(u.s) dan u.s[u.p] == '\n' maka
+            u.p = u.p + 1
+        selesai
+    selesai
+selesai
+
+fungsi urai_teks(u: *Urai): HasilTeks
+    var mulai = u.p
+    u.p = u.p + 1
+    var awal = u.p
+    selama akhir_baris(u) == salah dan u.s[u.p] != '"' lakukan
+        jika u.s[u.p] == '\\' maka
+            sintaks(u, u.p, u.p + 1, "garis miring terbalik tidak didukung di dalam teks")
+            kembalikan HasilTeks(ok: salah, isi: "")
+        selesai
+        u.p = u.p + 1
+    selesai
+    jika akhir_baris(u) maka
+        sintaks(u, mulai, u.p, "teks tidak ditutup")
+        kembalikan HasilTeks(ok: salah, isi: "")
+    selesai
+    var isi = u.s[awal:u.p]
+    u.p = u.p + 1
+    kembalikan HasilTeks(ok: benar, isi: isi)
+selesai
+
+fungsi urai_bulat(u: *Urai): HasilBulat
+    var mulai = u.p
+    var n = 0
+    selama u.p < panjang(u.s) dan digit(u.s[u.p]) lakukan
+        jika u.p - mulai >= 9 maka
+            sintaks(u, mulai, u.p + 1, "bilangan bulat maksimal 9 angka")
+            kembalikan HasilBulat(ok: salah, n: 0)
+        selesai
+        n = n * 10 + bulat(u.s[u.p]) - 48
+        u.p = u.p + 1
+    selesai
+    kembalikan HasilBulat(ok: benar, n: n)
+selesai
+
+fungsi urai_larik(u: *Urai, v: *Nilai): boolan
+    u.p = u.p + 1
+    lewati_spasi(u)
+    jika u.p < panjang(u.s) dan u.s[u.p] == ']' maka
+        u.p = u.p + 1
+        kembalikan benar
+    selesai
+    selama benar lakukan
+        jika u.p >= panjang(u.s) atau u.s[u.p] != '"' maka
+            sintaks(u, u.p, u.p + 1, "larik hanya berisi teks")
+            kembalikan salah
+        selesai
+        var t = urai_teks(u)
+        jika t.ok == salah maka
+            kembalikan salah
+        selesai
+        dft.tambah(&v.larik, t.isi)
+        lewati_spasi(u)
+        jika u.p < panjang(u.s) dan u.s[u.p] == ',' maka
+            u.p = u.p + 1
+            lewati_spasi(u)
+        lainnya
+            jika u.p < panjang(u.s) dan u.s[u.p] == ']' maka
+                u.p = u.p + 1
+                kembalikan benar
+            selesai
+            sintaks(u, u.p, u.p + 1, "larik: diharapkan `,` atau `]`")
+            kembalikan salah
+        selesai
+    selesai
+    pastikan(salah, "urai_larik: tak terjangkau")
+selesai
+
+fungsi urai_tabel_sebaris(u: *Urai, v: *Nilai): boolan
+    u.p = u.p + 1
+    lewati_spasi(u)
+    jika u.p < panjang(u.s) dan u.s[u.p] == '}' maka
+        u.p = u.p + 1
+        kembalikan benar
+    selesai
+    selama benar lakukan
+        var km = u.p
+        selama u.p < panjang(u.s) dan huruf_kunci(u.s[u.p]) lakukan
+            u.p = u.p + 1
+        selesai
+        jika u.p == km maka
+            sintaks(u, km, km + 1, "tabel sebaris: diharapkan kunci")
+            kembalikan salah
+        selesai
+        var kunci = u.s[km:u.p]
+        untuk i dalam 0 .. dft.panjang(v.pasang) lakukan
+            var q = dft.ambil(v.pasang, i)
+            jika q.kunci == kunci maka
+                lapor(
+                    u,
+                    Tingkat.Galat,
+                    "M0011",
+                    km,
+                    u.p,
+                    "kunci ganda dalam tabel sebaris: `",
+                    kunci,
+                    "`",
+                )
+                kembalikan salah
+            selesai
+        selesai
+        lewati_spasi(u)
+        jika u.p >= panjang(u.s) atau u.s[u.p] != '=' maka
+            sintaks(u, u.p, u.p + 1, "tabel sebaris: diharapkan `=`")
+            kembalikan salah
+        selesai
+        u.p = u.p + 1
+        lewati_spasi(u)
+        jika u.p >= panjang(u.s) atau u.s[u.p] != '"' maka
+            sintaks(u, u.p, u.p + 1, "tabel sebaris: nilai harus teks")
+            kembalikan salah
+        selesai
+        var t = urai_teks(u)
+        jika t.ok == salah maka
+            kembalikan salah
+        selesai
+        dft.tambah(&v.pasang, Pasang(kunci: kunci, isi: t.isi))
+        lewati_spasi(u)
+        jika u.p < panjang(u.s) dan u.s[u.p] == ',' maka
+            u.p = u.p + 1
+            lewati_spasi(u)
+        lainnya
+            jika u.p < panjang(u.s) dan u.s[u.p] == '}' maka
+                u.p = u.p + 1
+                kembalikan benar
+            selesai
+            sintaks(u, u.p, u.p + 1, "tabel sebaris: diharapkan `,` atau `}`")
+            kembalikan salah
+        selesai
+    selesai
+    pastikan(salah, "urai_tabel_sebaris: tak terjangkau")
+selesai
+
+fungsi urai_nilai(u: *Urai, v: *Nilai): boolan
+    v.mulai = u.p
+    var ok = salah
+    var c: byte = 0
+    jika u.p < panjang(u.s) maka
+        c = u.s[u.p]
+    selesai
+    jika c == '"' maka
+        v.macam = n_teks
+        var t = urai_teks(u)
+        ok = t.ok
+        v.isi_teks = t.isi
+    lainnya
+        jika digit(c) maka
+            v.macam = n_bulat
+            var n = urai_bulat(u)
+            ok = n.ok
+            v.angka = n.n
+        lainnya
+            jika c == '[' maka
+                v.macam = n_larik
+                ok = urai_larik(u, v)
+            lainnya
+                jika c == '{' maka
+                    v.macam = n_tabel
+                    ok = urai_tabel_sebaris(u, v)
+                lainnya
+                    sintaks(
+                        u,
+                        u.p,
+                        u.p + 1,
+                        "nilai tidak dikenal (teks, bilangan, larik, atau tabel sebaris)",
+                    )
+                    kembalikan salah
+                selesai
+            selesai
+        selesai
+    selesai
+    v.akhir = u.p
+    kembalikan ok
+selesai
+
+# ---- penerapan ----
+
+fungsi akhiran_macam(macam: bulat): teks
+    jika macam == n_teks maka
+        kembalikan "` harus berupa teks"
+    selesai
+    jika macam == n_bulat maka
+        kembalikan "` harus berupa bilangan bulat"
+    selesai
+    jika macam == n_larik maka
+        kembalikan "` harus berupa larik teks"
+    selesai
+    kembalikan "` harus berupa tabel sebaris"
+selesai
+
+fungsi harus(u: *Urai, v: Nilai, macam: bulat, kunci: teks): boolan
+    jika v.macam == macam maka
+        kembalikan benar
+    selesai
+    lapor(u, Tingkat.Galat, "M0013", v.mulai, v.akhir, "nilai `", kunci, akhiran_macam(macam))
+    kembalikan salah
+selesai
+
+fungsi tidak_sah(u: *Urai, v: Nilai, kunci: teks, alasan: teks)
+    lapor4(u, Tingkat.Galat, "M0013", v.mulai, v.akhir, "nilai `", kunci, "` tidak sah: ", alasan)
+selesai
+
+fungsi tak_dikenal(u: *Urai, macam: teks, nama: teks, mulai: bulat, akhir: bulat)
+    jika u.m.edisi_manifes > edisi_manifes_tertinggi maka
+        lapor4(
+            u,
+            Tingkat.Peringatan,
+            "M0014",
+            mulai,
+            akhir,
+            macam,
+            " `",
+            nama,
+            "` tidak dikenal; diabaikan (edisi manifes lebih baru)",
+        )
+    lainnya
+        lapor4(u, Tingkat.Galat, "M0014", mulai, akhir, macam, " `", nama, "` tidak dikenal")
+    selesai
+selesai
+
+# true bila `modul` ada di `di_dalam`.
+ekspor fungsi manifes_dalam(m: Manifes, modul: teks): boolan
+    untuk i dalam 0 .. dft.panjang(m.di_dalam) lakukan
+        jika dft.ambil(m.di_dalam, i) == modul maka
+            kembalikan benar
+        selesai
+    selesai
+    kembalikan salah
+selesai
+
+# Mengurai nilai stabilitas ke `hasil`; `salah` bila bukan teks `stabil` atau `uji` (galat sudah dilaporkan).
+fungsi teks_stabilitas(u: *Urai, v: Nilai, kunci: teks): HasilStabilitas
+    jika harus(u, v, n_teks, kunci) == salah maka
+        kembalikan HasilStabilitas(ok: salah, nilai: Stabilitas.Uji)
+    selesai
+    jika v.isi_teks == "stabil" maka
+        kembalikan HasilStabilitas(ok: benar, nilai: Stabilitas.Stabil)
+    selesai
+    jika v.isi_teks == "uji" maka
+        kembalikan HasilStabilitas(ok: benar, nilai: Stabilitas.Uji)
+    selesai
+    tidak_sah(u, v, kunci, "harus `stabil` atau `uji`")
+    kembalikan HasilStabilitas(ok: salah, nilai: Stabilitas.Uji)
+selesai
+
+fungsi terapkan_dalam(u: *Urai, v: Nilai)
+    jika harus(u, v, n_larik, "dalam") == salah maka
+        kembalikan
+    selesai
+    untuk i dalam 0 .. dft.panjang(v.larik) lakukan
+        var modul = dft.ambil(v.larik, i)
+        jika nama_sah(modul) == salah maka
+            tidak_sah(u, v, "dalam", "nama modul harus [A-Za-z0-9_]+ (1-64 karakter)")
+        lainnya
+            jika manifes_dalam(u.m, modul) maka
+                lapor(
+                    u,
+                    Tingkat.Galat,
+                    "M0011",
+                    v.mulai,
+                    v.akhir,
+                    "modul ganda di `dalam`: `",
+                    modul,
+                    "`",
+                )
+            lainnya
+                dft.tambah(&u.m.di_dalam, modul)
+            selesai
+        selesai
+    selesai
+selesai
+
+fungsi terapkan_paket(u: *Urai, k: teks, km: bulat, ka: bulat, v: Nilai)
+    jika k == "nama" maka
+        jika harus(u, v, n_teks, k) maka
+            jika nama_sah(v.isi_teks) maka
+                u.m.nama = v.isi_teks
+            lainnya
+                tidak_sah(u, v, k, "harus [A-Za-z0-9_]+ (1-64 karakter)")
+            selesai
+        selesai
+        kembalikan
+    selesai
+    jika k == "versi" atau k == "alur_minimum" maka
+        jika harus(u, v, n_teks, k) maka
+            jika versi_sah(v.isi_teks) maka
+                jika k == "versi" maka
+                    u.m.versi = v.isi_teks
+                lainnya
+                    u.m.alur_minimum = v.isi_teks
+                selesai
+            lainnya
+                tidak_sah(u, v, k, "harus `x.y.z` (angka tanpa nol di depan)")
+            selesai
+        selesai
+        kembalikan
+    selesai
+    jika k == "edisi" maka
+        jika harus(u, v, n_teks, k) maka
+            jika semua_angka(v.isi_teks) == salah maka
+                tidak_sah(u, v, k, "harus 1-8 angka")
+            lainnya
+                jika edisi_dikenal(v.isi_teks) == salah maka
+                    tidak_sah(u, v, k, "edisi bahasa tidak dikenal (didukung: 2026)")
+                lainnya
+                    u.m.edisi = v.isi_teks
+                selesai
+            selesai
+        selesai
+        kembalikan
+    selesai
+    jika k == "stabilitas" maka
+        var s = teks_stabilitas(u, v, k)
+        jika s.ok maka
+            u.m.stabilitas = s.nilai
+        selesai
+        kembalikan
+    selesai
+    jika k == "berkas" maka
+        var abaikan = harus(u, v, n_larik, k)
+        kembalikan
+    selesai
+    jika k == "dalam" maka
+        terapkan_dalam(u, v)
+        kembalikan
+    selesai
+    tak_dikenal(u, "kunci", k, km, ka)
+selesai
+
+fungsi terapkan_stabilitas(u: *Urai, k: teks, km: bulat, ka: bulat, v: Nilai)
+    jika nama_sah(k) == salah maka
+        lapor(
+            u,
+            Tingkat.Galat,
+            "M0013",
+            km,
+            ka,
+            "nama modul di `[stabilitas]` tidak sah: `",
+            k,
+            "`",
+        )
+        kembalikan
+    selesai
+    var s = teks_stabilitas(u, v, k)
+    jika s.ok == salah maka
+        kembalikan
+    selesai
+    dft.tambah(&u.m.stabilitas_modul, StabilitasModul(modul: k, nilai: s.nilai))
+selesai
+
+# Sumbu dan nilai `[varian]` yang dikenal (Desain Paket V3): nama baku `Target`.
+fungsi nilai_sumbu_sah(sumbu: teks, nilai: teks): boolan
+    jika sumbu == "os" maka
+        kembalikan nilai == os_nama(Os.Windows) atau nilai == os_nama(Os.Linux)
+    selesai
+    jika sumbu == "isa" maka
+        kembalikan nilai == isa_nama(Isa.X86_64)
+    selesai
+    kembalikan salah
+selesai
+
+# Indeks `-` pertama di `s`; -1 bila tidak ada.
+fungsi indeks_strip(s: teks): bulat
+    untuk i dalam 0 .. panjang(s) lakukan
+        jika s[i] == '-' maka
+            kembalikan i
+        selesai
+    selesai
+    kembalikan -1
+selesai
+
+fungsi terapkan_varian(u: *Urai, k: teks, km: bulat, ka: bulat, v: Nilai)
+    jika harus(u, v, n_tabel, k) == salah maka
+        kembalikan
+    selesai
+    jika nama_sah(k) == salah maka
+        lapor(u, Tingkat.Galat, "M0013", km, ka, "nama alias di `[varian]` tidak sah: `", k, "`")
+        kembalikan
+    selesai
+    var sumbu_alias = ""
+    untuk i dalam 0 .. dft.panjang(v.pasang) lakukan
+        var p = dft.ambil(v.pasang, i)
+        var tanda = indeks_strip(p.kunci)
+        jika tanda <= 0 atau tanda + 1 >= panjang(p.kunci) maka
+            tidak_sah(u, v, k, "kunci varian harus `<sumbu>-<nilai>`")
+        lainnya
+            var sumbu = p.kunci[0:tanda]
+            var nilai = p.kunci[tanda + 1:]
+            jika sumbu != "os" dan sumbu != "isa" maka
+                tidak_sah(u, v, k, "sumbu varian harus `os` atau `isa`")
+            lainnya
+                jika nilai_sumbu_sah(sumbu, nilai) == salah maka
+                    tidak_sah(u, v, k, "nilai sumbu varian tidak dikenal")
+                lainnya
+                    jika nama_sah(p.isi) == salah maka
+                        tidak_sah(u, v, k, "modul tujuan harus [A-Za-z0-9_]+ (1-64 karakter)")
+                    lainnya
+                        jika panjang(sumbu_alias) > 0 dan sumbu_alias != sumbu maka
+                            tidak_sah(u, v, k, "satu alias hanya boleh memakai satu sumbu")
+                        lainnya
+                            sumbu_alias = sumbu
+                            dft.tambah(
+                                &u.m.varian,
+                                Varian(alias: k, sumbu: sumbu, nilai: nilai, modul: p.isi),
+                            )
+                        selesai
+                    selesai
+                selesai
+            selesai
+        selesai
+    selesai
+selesai
+
+# Jalur dependensi (D2): relatif ke folder manifes, pemisah `/`; tanpa jalur mutlak, huruf drive, `\`.
+fungsi jalur_dependensi_sah(s: teks): boolan
+    jika panjang(s) == 0 atau s[0] == '/' maka
+        kembalikan salah
+    selesai
+    untuk i dalam 0 .. panjang(s) lakukan
+        jika s[i] == '\\' atau s[i] == ':' maka
+            kembalikan salah
+        selesai
+    selesai
+    kembalikan benar
+selesai
+
+fungsi terapkan_dependensi(u: *Urai, k: teks, km: bulat, ka: bulat, v: Nilai)
+    jika harus(u, v, n_tabel, k) == salah maka
+        kembalikan
+    selesai
+    jika nama_sah(k) == salah atau indeks_strip(k) >= 0 maka
+        lapor(
+            u,
+            Tingkat.Galat,
+            "M0013",
+            km,
+            ka,
+            "nama lokal di `[dependensi]` tidak sah: `",
+            k,
+            "`",
+        )
+        kembalikan
+    selesai
+    var jalur = ""
+    var ada_jalur = salah
+    var versi = ""
+    var bermasalah = salah
+    untuk i dalam 0 .. dft.panjang(v.pasang) lakukan
+        var p = dft.ambil(v.pasang, i)
+        jika p.kunci == "jalur" maka
+            jalur = p.isi
+            ada_jalur = benar
+        lainnya
+            jika p.kunci == "versi" maka
+                jika versi_sah(p.isi) maka
+                    versi = p.isi
+                lainnya
+                    tidak_sah(u, v, k, "`versi` dependensi harus `x.y.z`")
+                    bermasalah = benar
+                selesai
+            lainnya
+                jika p.kunci == "url" atau p.kunci == "hash" maka
+                    tidak_sah(
+                        u,
+                        v,
+                        k,
+                        "`url` dan `hash` belum didukung (hanya `jalur` dan `versi`)",
+                    )
+                    bermasalah = benar
+                lainnya
+                    tidak_sah(u, v, k, "kunci dependensi tidak dikenal (hanya `jalur` dan `versi`)")
+                    bermasalah = benar
+                selesai
+            selesai
+        selesai
+    selesai
+    jika bermasalah maka
+        kembalikan
+    selesai
+    jika ada_jalur == salah maka
+        tidak_sah(u, v, k, "dependensi wajib punya `jalur`")
+        kembalikan
+    selesai
+    jika jalur_dependensi_sah(jalur) == salah maka
+        tidak_sah(u, v, k, "`jalur` harus relatif, dengan `/` sebagai pemisah")
+        kembalikan
+    selesai
+    dft.tambah(&u.m.dependensi, DependensiPaket(nama: k, jalur: jalur, versi: versi))
+selesai
+
+fungsi terapkan(u: *Urai, k: teks, km: bulat, ka: bulat, v: Nilai)
+    jika u.bagian == b_atas maka
+        jika k == "edisi_manifes" maka
+            jika harus(u, v, n_bulat, k) maka
+                jika v.angka == 0 maka
+                    tidak_sah(u, v, k, "harus >= 1")
+                lainnya
+                    u.m.edisi_manifes = v.angka
+                selesai
+            selesai
+        lainnya
+            tak_dikenal(u, "kunci", k, km, ka)
+        selesai
+        kembalikan
+    selesai
+    jika u.bagian == b_paket maka
+        terapkan_paket(u, k, km, ka, v)
+        kembalikan
+    selesai
+    jika u.bagian == b_stabilitas maka
+        terapkan_stabilitas(u, k, km, ka, v)
+        kembalikan
+    selesai
+    jika u.bagian == b_varian maka
+        terapkan_varian(u, k, km, ka, v)
+        kembalikan
+    selesai
+    jika u.bagian == b_dependensi maka
+        terapkan_dependensi(u, k, km, ka, v)
+        kembalikan
+    selesai
+    jika u.bagian == b_izin maka
+        var abaikan = harus(u, v, n_larik, k)
+    selesai
+selesai
+
+# ---- baris ----
+
+fungsi kunci_baru(u: *Urai, kunci: teks, km: bulat, ka: bulat): boolan
+    untuk i dalam 0 .. dft.panjang(u.kunci) lakukan
+        jika dft.ambil(u.kunci, i) == kunci maka
+            lapor(u, Tingkat.Galat, "M0011", km, ka, "kunci ganda: `", kunci, "`")
+            kembalikan salah
+        selesai
+    selesai
+    dft.tambah(&u.kunci, kunci)
+    kembalikan benar
+selesai
+
+fungsi bagian_dari_nama(nama: teks): bulat
+    jika nama == "paket" maka
+        kembalikan b_paket
+    selesai
+    jika nama == "stabilitas" maka
+        kembalikan b_stabilitas
+    selesai
+    jika nama == "varian" maka
+        kembalikan b_varian
+    selesai
+    jika nama == "dependensi" maka
+        kembalikan b_dependensi
+    selesai
+    jika nama == "izin" maka
+        kembalikan b_izin
+    selesai
+    kembalikan -1
+selesai
+
+fungsi sudah_terlihat(u: *Urai, bagian: bulat): boolan
+    untuk i dalam 0 .. dft.panjang(u.terlihat) lakukan
+        jika dft.ambil(u.terlihat, i) == bagian maka
+            kembalikan benar
+        selesai
+    selesai
+    kembalikan salah
+selesai
+
+fungsi urai_tabel(u: *Urai): boolan
+    var mulai = u.p
+    u.p = u.p + 1
+    var nm = u.p
+    selama u.p < panjang(u.s) dan huruf_kunci(u.s[u.p]) lakukan
+        u.p = u.p + 1
+    selesai
+    jika u.p == nm maka
+        sintaks(u, mulai, u.p + 1, "nama tabel kosong (larik tabel `[[x]]` tidak didukung)")
+        kembalikan salah
+    selesai
+    jika u.p >= panjang(u.s) atau u.s[u.p] != ']' maka
+        sintaks(u, mulai, u.p + 1, "tabel: diharapkan `]`")
+        kembalikan salah
+    selesai
+    var nama = u.s[nm:u.p]
+    u.p = u.p + 1
+    dft.lepas(u.kunci)
+    u.kunci = dft.baru<teks>()
+    u.bagian = b_abaikan
+    var b = bagian_dari_nama(nama)
+    jika b >= 0 maka
+        jika sudah_terlihat(u, b) maka
+            lapor(u, Tingkat.Galat, "M0011", mulai, u.p, "tabel ganda: `[", nama, "]`")
+        lainnya
+            u.bagian = b
+            dft.tambah(&u.terlihat, b)
+        selesai
+        kembalikan benar
+    selesai
+    tak_dikenal(u, "tabel", nama, mulai, u.p)
+    kembalikan benar
+selesai
+
+fungsi urai_pasangan(u: *Urai): boolan
+    var km = u.p
+    selama u.p < panjang(u.s) dan huruf_kunci(u.s[u.p]) lakukan
+        u.p = u.p + 1
+    selesai
+    var ka = u.p
+    var kunci = u.s[km:ka]
+    lewati_spasi(u)
+    jika u.p >= panjang(u.s) atau u.s[u.p] != '=' maka
+        sintaks(u, u.p, u.p + 1, "diharapkan `=` sesudah kunci")
+        kembalikan salah
+    selesai
+    u.p = u.p + 1
+    lewati_spasi(u)
+    var v = nilai_awal()
+    var ok = urai_nilai(u, &v)
+    jika ok dan kunci_baru(u, kunci, km, ka) maka
+        terapkan(u, kunci, km, ka, v)
+    selesai
+    nilai_lepas(v)
+    kembalikan ok
+selesai
+
+fungsi urai_baris(u: *Urai)
+    lewati_spasi(u)
+    jika akhir_baris(u) == salah dan u.s[u.p] != '#' maka
+        var ok = salah
+        var c = u.s[u.p]
+        jika c == '[' maka
+            ok = urai_tabel(u)
+        lainnya
+            jika huruf_kunci(c) maka
+                ok = urai_pasangan(u)
+            lainnya
+                sintaks(u, u.p, u.p + 1, "karakter tidak dikenal di awal baris")
+            selesai
+        selesai
+        jika ok maka
+            lewati_spasi(u)
+            jika akhir_baris(u) == salah dan u.s[u.p] != '#' maka
+                sintaks(u, u.p, u.p + 1, "sisa baris tidak sah")
+            selesai
+        selesai
+    selesai
+    lewati_ke_akhir_baris(u)
+    lewati_akhir_baris(u)
+selesai
+
+# ---- antarmuka ----
+
+# Manifes bawaan (edisi 1, `uji`, daftar kosong).
+ekspor fungsi manifes_kosong(): Manifes
+    kembalikan Manifes(
+        edisi_manifes: 1,
+        nama: "",
+        versi: "",
+        edisi: "",
+        alur_minimum: "",
+        stabilitas: Stabilitas.Uji,
+        di_dalam: dft.baru<teks>(),
+        stabilitas_modul: dft.baru<StabilitasModul>(),
+        varian: dft.baru<Varian>(),
+        dependensi: dft.baru<DependensiPaket>(),
+    )
+selesai
+
+# Mengurai berkas `berkas` (sudah ada di `sumber`). Mengisi `m` (selalu; lepas dengan `manifes_lepas`) dan menambah
+# diagnostik ke `dg`. `salah` bila ada galat. `m` meminjam dari `sumber`.
+ekspor fungsi manifes_urai(
+    sumber: DaftarSumber,
+    berkas: Id,
+    dg: *DaftarDiagnostik,
+    m: *Manifes,
+): boolan
+    var u = Urai(
+        s: sumber_isi(daftar_sumber_ambil(sumber, berkas)),
+        p: 0,
+        berkas: berkas,
+        dg: dg,
+        m: manifes_kosong(),
+        ada_galat: salah,
+        bagian: b_atas,
+        terlihat: dft.baru<bulat>(),
+        kunci: dft.baru<teks>(),
+    )
+    selama u.p < panjang(u.s) lakukan
+        urai_baris(&u)
+    selesai
+    dft.lepas(u.kunci)
+
+    jika sudah_terlihat(&u, b_paket) == salah maka
+        lapor(&u, Tingkat.Galat, "M0012", 0, 0, "tabel `[paket]` wajib ada", "", "")
+    lainnya
+        jika panjang(u.m.nama) == 0 maka
+            lapor(&u, Tingkat.Galat, "M0012", 0, 0, "`[paket]` wajib berisi `nama`", "", "")
+        selesai
+        jika panjang(u.m.versi) == 0 maka
+            lapor(&u, Tingkat.Galat, "M0012", 0, 0, "`[paket]` wajib berisi `versi`", "", "")
+        selesai
+    selesai
+    untuk i dalam 0 .. dft.panjang(u.m.stabilitas_modul) lakukan
+        var s = dft.ambil(u.m.stabilitas_modul, i)
+        jika manifes_dalam(u.m, s.modul) maka
+            lapor(
+                &u,
+                Tingkat.Galat,
+                "M0013",
+                0,
+                0,
+                "modul `",
+                s.modul,
+                "` ada di `dalam` dan tidak boleh punya stabilitas",
+            )
+        selesai
+    selesai
+    dft.lepas(u.terlihat)
+    m.edisi_manifes = u.m.edisi_manifes
+    m.nama = u.m.nama
+    m.versi = u.m.versi
+    m.edisi = u.m.edisi
+    m.alur_minimum = u.m.alur_minimum
+    m.stabilitas = u.m.stabilitas
+    m.di_dalam = u.m.di_dalam
+    m.stabilitas_modul = u.m.stabilitas_modul
+    m.varian = u.m.varian
+    m.dependensi = u.m.dependensi
+    kembalikan u.ada_galat == salah
+selesai
+
+# Stabilitas modul: `[stabilitas]` bila ada, selain itu `[paket].stabilitas`.
+ekspor fungsi manifes_stabilitas(m: Manifes, modul: teks): Stabilitas
+    untuk i dalam 0 .. dft.panjang(m.stabilitas_modul) lakukan
+        var s = dft.ambil(m.stabilitas_modul, i)
+        jika s.modul == modul maka
+            kembalikan s.nilai
+        selesai
+    selesai
+    kembalikan m.stabilitas
+selesai
+
+# Varian per target (V2): `TidakAda` = `alias` bukan alias `[varian]`; `Ada` = `modul` tujuan untuk `t`;
+# `TanpaKunci` = alias ada tetapi tidak punya kunci untuk `t` (M0015).
+ekspor fungsi manifes_varian(m: Manifes, alias: teks, t: Target): HasilVarian
+    var ketemu = salah
+    untuk i dalam 0 .. dft.panjang(m.varian) lakukan
+        var e = dft.ambil(m.varian, i)
+        jika e.alias == alias maka
+            ketemu = benar
+            var nilai = isa_nama(t.isa)
+            jika e.sumbu == "os" maka
+                nilai = os_nama(t.os)
+            selesai
+            jika e.nilai == nilai maka
+                kembalikan HasilVarian(status: StatusVarian.Ada, modul: e.modul)
+            selesai
+        selesai
+    selesai
+    jika ketemu maka
+        kembalikan HasilVarian(status: StatusVarian.TanpaKunci, modul: "")
+    selesai
+    kembalikan HasilVarian(status: StatusVarian.TidakAda, modul: "")
+selesai
+
+ekspor fungsi manifes_lepas(m: Manifes)
+    dft.lepas(m.di_dalam)
+    dft.lepas(m.stabilitas_modul)
+    dft.lepas(m.varian)
+    dft.lepas(m.dependensi)
+selesai

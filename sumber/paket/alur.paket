@@ -1,0 +1,9 @@
+edisi_manifes = 1
+
+[paket]
+nama = "paket_eka"
+versi = "0.0.0"
+stabilitas = "uji"
+
+[dependensi]
+inti_eka = { jalur = "../inti" }

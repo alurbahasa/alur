@@ -12,6 +12,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 - Kompilator: dasar paket `inti` (identitas, posisi, sumber, diagnostik, galat internal, primitif serial biner, diagnostik JSON, posisi pada galat internal) beserta uji.
 - Kompilator: paket `target` (windows-x86_64, linux-x86_64) beserta uji.
+- Kompilator: pengurai manifes `alur.paket` beserta uji.
 
 - Pustaka standar: modul `inti`, `memori`, `memori.arena`, `opsi`, `daftar`, `teks`, `teks.pembangun`, `bilangan`, `biner`, `sha256`, `jalur`, `urut`, `hash`, `peta`, `set`, `galat_os`, `konsol`, `os_windows` (bagian konsol, berkas, dan proses), `berkas`, `proses`, `acak`, `bilangan.aman`, `waktu`, `matematika`, `format`, `bilangan.angka`, `panggilan`, `utas`, `os_windows` bagian utas, `os_linux` (Linux x86-64), beserta uji.
 

@@ -1,0 +1,70 @@
+# Uji paket `paket`: manifes.
+impor inti_eka.diagnostik sebagai dg
+impor inti_eka.sumber sebagai sb
+impor paket_eka.manifes sebagai mf ambil Manifes, StatusVarian
+impor target_eka.target ambil target_cari
+impor opsi ambil Opsi, buka
+impor teks.pembangun sebagai bgn
+
+# Mengurai `isi`; `benar` bila diagnostik pertama berkode `kode` (`""` = tanpa diagnostik).
+fungsi hasil_kode(isi: teks, kode: teks): boolan
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&s, "alur.paket", isi)
+    var d = dg.daftar_diagnostik_awal()
+    var m = mf.manifes_kosong()
+    var ok = mf.manifes_urai(s, h.berkas, &d, &m)
+    var b = bgn.baru()
+    dg.daftar_diagnostik_cetak(d, s, &b)
+    var sesuai = ok
+    jika panjang(kode) > 0 maka
+        sesuai = tidak ok dan memuat(bgn.hasil(b), kode)
+    selesai
+    bgn.lepas(b)
+    mf.manifes_lepas(m)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+    kembalikan sesuai
+selesai
+
+fungsi memuat(isi: teks, cari: teks): boolan
+    var n = panjang(cari)
+    untuk i dalam 0 .. panjang(isi) - n + 1 lakukan
+        jika isi[i:i + n] == cari maka
+            kembalikan benar
+        selesai
+    selesai
+    kembalikan salah
+selesai
+
+uji "paket: manifes sah"
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(
+        &s,
+        "alur.paket",
+        "edisi_manifes = 1\n[paket]\nnama = \"a\"\nversi = \"1.2.3\"\n[varian]\nhost = { os-windows = \"w\", os-linux = \"l\" }\n[dependensi]\nb = { jalur = \"../b\" }\n",
+    )
+    var d = dg.daftar_diagnostik_awal()
+    var m = mf.manifes_kosong()
+    pastikan(mf.manifes_urai(s, h.berkas, &d, &m), "sah")
+    pastikan(m.nama == "a" dan m.versi == "1.2.3", "paket")
+    var v = mf.manifes_varian(m, "host", buka(target_cari("linux-x86_64")))
+    pastikan(bulat(v.status) == bulat(StatusVarian.Ada) dan v.modul == "l", "varian")
+    mf.manifes_lepas(m)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+selesai
+
+uji "paket: manifes galat"
+    pastikan(hasil_kode("[paket]\nnama = \"a\"\nversi = \"1.0.0\"\n", ""), "minimal")
+    pastikan(hasil_kode("[paket\n", "M0010"), "sintaks")
+    pastikan(
+        hasil_kode("[paket]\nnama = \"a\"\nnama = \"a\"\nversi = \"1.0.0\"\n", "M0011"),
+        "ganda",
+    )
+    pastikan(hasil_kode("[paket]\nnama = \"a\"\n", "M0012"), "wajib")
+    pastikan(hasil_kode("[paket]\nnama = \"a\"\nversi = \"01.0.0\"\n", "M0013"), "nilai")
+    pastikan(
+        hasil_kode("[paket]\nnama = \"a\"\nversi = \"1.0.0\"\nx = 1\n", "M0014"),
+        "tak dikenal",
+    )
+selesai
