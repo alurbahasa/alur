@@ -1,0 +1,14 @@
+# Changelog
+
+Semua perubahan penting pada proyek ini dicatat di sini.
+
+Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
+
+Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
+## [Unreleased]
+
+## [0.0.0] - 2026-10-07
+
+- Bismillah.
+
