@@ -1,0 +1,40 @@
+# Uji `format`.
+impor inti ambil bulat_min
+impor teks.pembangun sebagai bgn
+impor format sebagai fmt ambil Rata, Spek
+
+fungsi sp(lebar: bulat, rata: Rata, isi: byte): Spek
+    kembalikan Spek(lebar: lebar, rata: rata, isi: isi, presisi: 0 - 1)
+selesai
+
+uji "format: pengisian angka"
+    var b = bgn.baru()
+    fmt.tulis_bulat(&b, 0 - 42, sp(5, Rata.Kanan, byte(48)))
+    bgn.tambah(&b, "|")
+    fmt.tulis_bulat(&b, 0 - 42, sp(5, Rata.Kanan, byte(32)))
+    bgn.tambah(&b, "|")
+    fmt.tulis_bulat(&b, 42, sp(5, Rata.Kiri, byte(48)))
+    bgn.tambah(&b, "|")
+    fmt.tulis_heks(&b, taktanda64(10), benar, sp(3, Rata.Kanan, byte(48)))
+    pastikan(bgn.hasil(b) == "-0042|  -42|42   |00A", "isi dan rata")
+    bgn.lepas(b)
+    var m = bgn.baru()
+    fmt.tulis_bulat(&m, bulat_min, sp(22, Rata.Kanan, byte(48)))
+    pastikan(bgn.hasil(m) == "-009223372036854775808", "bulat_min")
+    bgn.lepas(m)
+selesai
+
+uji "format: teks, presisi, titik kode, boolan"
+    var b = bgn.baru()
+    fmt.tulis_teks(&b, "aé€", Spek(lebar: 0, rata: Rata.Kiri, isi: byte(32), presisi: 2))
+    bgn.tambah(&b, "|")
+    fmt.tulis_teks(&b, "x", sp(3, Rata.Kanan, byte(48)))
+    bgn.tambah(&b, "|")
+    pastikan(
+        fmt.tulis_titik_kode(&b, taktanda32(55296), sp(9, Rata.Kanan, byte(32))) == salah,
+        "surogat ditolak",
+    )
+    fmt.tulis_boolan(&b, benar, fmt.spek_baku())
+    pastikan(bgn.hasil(b) == "a|  x|benar", "teks")
+    bgn.lepas(b)
+selesai

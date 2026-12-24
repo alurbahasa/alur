@@ -1,0 +1,128 @@
+# Paket format (lapisan 2f): tulis nilai ke `Pembangun` menurut `Spek`, tanpa string format (CWE-134).
+# Lebar dan presisi teks dihitung dalam byte; digit milik `teks.pembangun`, pengisian milik `rapikan`.
+impor teks.pembangun sebagai bgn ambil Pembangun
+
+ekspor jenis Rata
+    Kiri
+    Kanan
+selesai
+
+# `lebar` 0 = tanpa. `isi` "0" hanya berlaku untuk angka rata kanan. `presisi` -1 = tanpa.
+ekspor rekaman Spek
+    lebar: bulat
+    rata: Rata
+    isi: byte
+    presisi: bulat
+selesai
+
+ekspor fungsi spek_baku(): Spek
+    kembalikan Spek(lebar: 0, rata: Rata.Kiri, isi: byte(32), presisi: 0 - 1)
+selesai
+
+# Lengkapi nilai di `awal..panjang` sampai `s.lebar`; nilai yang lebih panjang tidak dipotong.
+fungsi rapikan(p: *Pembangun, awal: bulat, s: Spek, angka: boolan)
+    pastikan(s.lebar >= 0, "format: lebar negatif")
+    var akhir = bulat(p.isi.panjang)
+    var kurang = s.lebar - (akhir - awal)
+    jika kurang > 0 maka
+        var k = 0
+        selama k < kurang lakukan
+            bgn.tambah_byte(p, byte(32))
+            k = k + 1
+        selesai
+        var kanan = salah
+        cocokkan s.rata
+            kasus Rata.Kanan maka
+                kanan = benar
+            kasus _ maka
+                kanan = salah
+        selesai
+        jika kanan maka
+            geser_kanan_isi(p, awal, akhir, kurang, angka dan s.isi == byte(48))
+        selesai
+    selesai
+selesai
+
+# Pindahkan `awal..akhir` sejauh `n` byte; isi celah dengan spasi, atau "0" sesudah tanda "-".
+fungsi geser_kanan_isi(p: *Pembangun, awal: bulat, akhir: bulat, n: bulat, nol: boolan)
+    var b = irisan(p.isi.data, bulat(p.isi.panjang))
+    var dari = awal
+    var pengisi = byte(32)
+    jika nol maka
+        pengisi = byte(48)
+        jika akhir > awal dan b[awal] == byte(45) maka
+            dari = awal + 1
+        selesai
+    selesai
+    var i = akhir - 1
+    selama i >= dari lakukan
+        b[i + n] = b[i]
+        i = i - 1
+    selesai
+    var j = dari
+    selama j < dari + n lakukan
+        b[j] = pengisi
+        j = j + 1
+    selesai
+selesai
+
+# `s.presisi` >= 0 memotong teks di batas titik kode (CWE-176).
+ekspor fungsi tulis_teks(p: *Pembangun, t: teks, s: Spek)
+    var n = panjang(t)
+    jika s.presisi >= 0 dan s.presisi < n maka
+        n = s.presisi
+        selama n > 0 dan (bulat(t[n]) bit_dan 192) == 128 lakukan
+            n = n - 1
+        selesai
+    selesai
+    var awal = bulat(p.isi.panjang)
+    bgn.tambah(p, t[0:n])
+    rapikan(p, awal, s, salah)
+selesai
+
+ekspor fungsi tulis_bulat(p: *Pembangun, x: bulat, s: Spek)
+    var awal = bulat(p.isi.panjang)
+    bgn.tambah_bulat(p, x)
+    rapikan(p, awal, s, benar)
+selesai
+
+ekspor fungsi tulis_taktanda(p: *Pembangun, x: taktanda64, s: Spek)
+    var awal = bulat(p.isi.panjang)
+    bgn.tambah_taktanda_basis(p, x, 10)
+    rapikan(p, awal, s, benar)
+selesai
+
+# `besar` = huruf besar.
+ekspor fungsi tulis_heks(p: *Pembangun, x: taktanda64, besar: boolan, s: Spek)
+    var awal = bulat(p.isi.panjang)
+    bgn.tambah_taktanda_basis(p, x, 16)
+    jika besar maka
+        var b = irisan(p.isi.data, bulat(p.isi.panjang))
+        var i = awal
+        selama i < bulat(p.isi.panjang) lakukan
+            jika b[i] >= byte(97) maka
+                b[i] = byte(bulat(b[i]) - 32)
+            selesai
+            i = i + 1
+        selesai
+    selesai
+    rapikan(p, awal, s, benar)
+selesai
+
+# Salah, tanpa mengubah `p`, bila `k` bukan skalar Unicode.
+ekspor fungsi tulis_titik_kode(p: *Pembangun, k: taktanda32, s: Spek): boolan
+    var awal = bulat(p.isi.panjang)
+    var sah = bgn.tambah_titik_kode(p, k)
+    jika sah maka
+        rapikan(p, awal, s, salah)
+    selesai
+    kembalikan sah
+selesai
+
+ekspor fungsi tulis_boolan(p: *Pembangun, x: boolan, s: Spek)
+    var t = "salah"
+    jika x maka
+        t = "benar"
+    selesai
+    tulis_teks(p, t, s)
+selesai
