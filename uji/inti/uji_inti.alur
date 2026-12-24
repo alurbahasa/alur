@@ -1,12 +1,12 @@
 # Uji paket `inti`.
-impor inti_eka.diagnostik sebagai dg ambil Tingkat
-impor inti_eka.fatal ambil galat_internal_teks
-impor inti_eka.posisi ambil rentang_buat, rentang_tanpa
-impor inti_eka.sumber sebagai sb
-impor inti_eka.tabel ambil id_dari_indeks, indeks
-impor inti_eka.target sebagai tg ambil Abi, FormatBiner, Isa, Os, Target
-impor inti_eka.cetak ambil indentasi
-impor inti_eka.serial sebagai sr
+impor inti_alur.diagnostik sebagai dg ambil Tingkat
+impor inti_alur.fatal ambil galat_internal_teks
+impor inti_alur.posisi ambil rentang_buat, rentang_tanpa
+impor inti_alur.sumber sebagai sb
+impor inti_alur.tabel ambil id_dari_indeks, indeks
+impor inti_alur.target sebagai tg ambil Abi, FormatBiner, Isa, Os, Target
+impor inti_alur.cetak ambil indentasi
+impor inti_alur.serial sebagai sr
 impor teks ambil lepas, lihat
 impor teks.pembangun sebagai bgn
 

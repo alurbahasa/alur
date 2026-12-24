@@ -1,6 +1,6 @@
 # Uji paket `paket`: wadah `.alp`.
-impor inti_eka.serial sebagai sr
-impor paket_eka.alp sebagai alp ambil StatusAlp, bagian_kepala, bagian_str
+impor inti_alur.serial sebagai sr
+impor paket_alur.alp sebagai alp ambil StatusAlp, bagian_kepala, bagian_str
 impor daftar sebagai dft
 impor teks ambil lepas, lihat
 

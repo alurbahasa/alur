@@ -3,11 +3,11 @@
 # karakter bidi `L0008` tanpa mengubah token. Komentar tidak menjadi token. Byte di luar sumber terbaca 0.
 impor bilangan.angka ambil angka_dari_teks
 impor daftar sebagai dft ambil Daftar
-impor inti_eka.cetak ambil tambah_heks
-impor inti_eka.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah, diagnostik_tambah_catatan, diagnostik_tambah_label
-impor inti_eka.posisi ambil Rentang, rentang_buat
-impor inti_eka.sumber ambil DaftarSumber, Sumber, daftar_sumber_ambil, sumber_isi
-impor inti_eka.tabel ambil Id
+impor inti_alur.cetak ambil tambah_heks
+impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah, diagnostik_tambah_catatan, diagnostik_tambah_label
+impor inti_alur.posisi ambil Rentang, rentang_buat
+impor inti_alur.sumber ambil DaftarSumber, Sumber, daftar_sumber_ambil, sumber_isi
+impor inti_alur.tabel ambil Id
 impor pesan ambil Pesan, pesan_catatan, pesan_kode, pesan_label, pesan_teks
 impor teks ambil TeksMilik, lepas, salin_teks
 impor teks.pembangun sebagai bgn

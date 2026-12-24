@@ -1,7 +1,7 @@
 # Uji paket `target`.
-impor inti_eka.target sebagai tg
+impor inti_alur.target sebagai tg
 impor opsi ambil Opsi
-impor target_eka.target ambil target_cari, target_host, target_jumlah, target_ke
+impor target_alur.target ambil target_cari, target_host, target_jumlah, target_ke
 
 uji "target: bawaan sah"
     untuk i dalam 0 .. bulat(target_jumlah()) lakukan

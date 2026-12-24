@@ -1,7 +1,7 @@
 # Jenis token, `Token`, dan tabel kata kunci serta simbol (Desain Leksikal). Teks tiap kata kunci dan simbol hanya ada
 # di `nama_jenis`.
 impor daftar sebagai dft ambil Daftar
-impor inti_eka.posisi ambil Rentang
+impor inti_alur.posisi ambil Rentang
 impor teks ambil TeksMilik
 
 # Urutan = urutan `nama_jenis`.

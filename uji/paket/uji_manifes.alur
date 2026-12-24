@@ -1,8 +1,8 @@
 # Uji paket `paket`: manifes.
-impor inti_eka.diagnostik sebagai dg
-impor inti_eka.sumber sebagai sb
-impor paket_eka.manifes sebagai mf ambil Manifes, StatusVarian
-impor target_eka.target ambil target_cari
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.sumber sebagai sb
+impor paket_alur.manifes sebagai mf ambil Manifes, StatusVarian
+impor target_alur.target ambil target_cari
 impor opsi ambil Opsi, buka
 impor teks.pembangun sebagai bgn
 

@@ -1,8 +1,8 @@
 # Pencetak token (Desain Leksikal).
 impor bilangan.angka ambil angka_ke_teks
 impor daftar sebagai dft
-impor inti_eka.cetak ambil tambah_heks, teks_lolos
-impor inti_eka.sumber ambil DaftarSumber, daftar_sumber_ambil, sumber_posisi
+impor inti_alur.cetak ambil tambah_heks, teks_lolos
+impor inti_alur.sumber ambil DaftarSumber, daftar_sumber_ambil, sumber_posisi
 impor leksikal ambil HasilLeksikal, token_lexem
 impor teks ambil lepas, lihat
 impor teks.pembangun sebagai bgn ambil Pembangun

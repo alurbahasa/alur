@@ -6,5 +6,5 @@ versi = "0.0.0"
 stabilitas = "uji"
 
 [dependensi]
-inti_eka = { jalur = "../../sumber/inti" }
-depan_eka = { jalur = "../../sumber/depan" }
+inti_alur = { jalur = "../../sumber/inti" }
+depan_alur = { jalur = "../../sumber/depan" }

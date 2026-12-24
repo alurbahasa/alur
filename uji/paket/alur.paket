@@ -6,6 +6,6 @@ versi = "0.0.0"
 stabilitas = "uji"
 
 [dependensi]
-inti_eka = { jalur = "../../sumber/inti" }
-paket_eka = { jalur = "../../sumber/paket" }
-target_eka = { jalur = "../../sumber/target" }
+inti_alur = { jalur = "../../sumber/inti" }
+paket_alur = { jalur = "../../sumber/paket" }
+target_alur = { jalur = "../../sumber/target" }

@@ -1,10 +1,10 @@
 # Uji paket `depan`: leksikal. Satu uji per kode diagnostik, golden token, dan fuzz deterministik.
 impor daftar sebagai dft
-impor depan_eka.cetak_token ambil leksikal_cetak
-impor depan_eka.leksikal ambil hasil_leksikal_lepas, leksikal
-impor depan_eka.token ambil JenisToken
-impor inti_eka.diagnostik sebagai dg
-impor inti_eka.sumber sebagai sb
+impor depan_alur.cetak_token ambil leksikal_cetak
+impor depan_alur.leksikal ambil hasil_leksikal_lepas, leksikal
+impor depan_alur.token ambil JenisToken
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.sumber sebagai sb
 impor teks ambil memuat
 impor teks.pembangun sebagai bgn
 

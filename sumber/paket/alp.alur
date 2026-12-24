@@ -10,7 +10,7 @@
 # Id bagian naik ketat. Berkas deterministik: isi sama menghasilkan byte sama.
 impor daftar sebagai dft ambil Daftar
 impor memori ambil sama_byte
-impor inti_eka.serial ambil Penulis, baca_byte, baca_u32, baca_u64, pembaca_awal, sisa, tulis_byte, tulis_u32, tulis_u64, tulis_u8
+impor inti_alur.serial ambil Penulis, baca_byte, baca_u32, baca_u64, pembaca_awal, sisa, tulis_byte, tulis_u32, tulis_u64, tulis_u8
 impor opsi ambil Opsi
 impor sha256 sebagai sh
 impor sandi ambil tambah_base64

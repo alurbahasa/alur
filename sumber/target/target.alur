@@ -1,7 +1,7 @@
 # Nilai `Target` bawaan (Desain Lapisan Target bagian 2). Nama target mesin pembangun berasal dari varian `host`,
 # bukan percabangan atas OS.
 impor host ambil host_nama
-impor inti_eka.target ambil Abi, FormatBiner, Isa, Os, Target
+impor inti_alur.target ambil Abi, FormatBiner, Isa, Os, Target
 impor opsi ambil Opsi, buka
 
 fungsi windows_x86_64(): Target

@@ -1,5 +1,5 @@
 # Uji paket `paket`: hash pohon dan `alur.kunci`. Nilai hash acuan dihitung dengan .NET SHA-256.
-impor paket_eka.kunci sebagai kc ambil StatusHash, StatusKunci
+impor paket_alur.kunci sebagai kc ambil StatusHash, StatusKunci
 impor teks ambil lepas, lihat
 
 uji "kunci: nama terlarang"

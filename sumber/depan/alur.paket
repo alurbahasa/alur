@@ -1,9 +1,9 @@
 edisi_manifes = 1
 
 [paket]
-nama = "depan_eka"
+nama = "depan_alur"
 versi = "0.0.0"
 stabilitas = "uji"
 
 [dependensi]
-inti_eka = { jalur = "../inti" }
+inti_alur = { jalur = "../inti" }
