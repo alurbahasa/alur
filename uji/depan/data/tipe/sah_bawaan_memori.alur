@@ -1,0 +1,8 @@
+rekaman Titik
+    x: bulat
+selesai
+fungsi f()
+    var p: *Titik = alokasi<Titik>(2)
+    var u: bulat = ukuran<Titik>() + selaras<Titik>()
+    bebaskan(p, 2)
+selesai

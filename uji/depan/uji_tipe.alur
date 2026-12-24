@@ -16,6 +16,7 @@ impor inti_alur.sumber sebagai sb
 impor teks ambil TeksMilik, banding, lepas, lihat, salin_teks
 impor teks.pembangun sebagai bgn
 
+# Sumber berawalan `# standar` = modul tingkat standar.
 # `cetak` salah = semua kode galat berurutan; benar = cetakan tipe modul utama.
 fungsi jalankan(isi: teks, cetak: boolan): TeksMilik
     var k = kt.katalog_awal()
@@ -36,7 +37,8 @@ fungsi jalankan(isi: teks, cetak: boolan): TeksMilik
     var inti = inti_awal()
     sederhanakan(md.pohon, &inti)
     tipe_deklarasi_modul(&t, &b, inti, 0, &d)
-    tipe_periksa_modul(&t, &b, sb.daftar_sumber_nilai(&s), inti, 0, &d)
+    var standar = panjang(isi) > 9 dan isi[:9] == "# standar"
+    tipe_periksa_modul(&t, &b, sb.daftar_sumber_nilai(&s), inti, 0, standar, &d)
     var p = bgn.baru()
     jika cetak maka
         tipe_cetak_modul(&t, &b, sb.daftar_sumber_nilai(&s), 0, &p)

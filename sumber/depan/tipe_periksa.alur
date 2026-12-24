@@ -198,6 +198,7 @@ ekspor fungsi tipe_periksa_modul(
     sumber: DaftarSumber,
     inti: PohonInti,
     mi: bulat,
+    standar: boolan,
     dg: *DaftarDiagnostik,
 )
     var x = konteks_awal(
@@ -208,6 +209,7 @@ ekspor fungsi tipe_periksa_modul(
         bulat(inti.sementara_jumlah),
         sumber,
     )
+    x.standar = standar
     var akar = ph.pohon_simpul(inti.pohon, inti.pohon.akar)
     untuk i dalam 0 .. bulat(akar.daftar_jumlah) lakukan
         var id = ph.pohon_anak(inti.pohon, akar, i)

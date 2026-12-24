@@ -89,6 +89,7 @@ ekspor jenis Pesan
     ButuhTipe
     KonversiSasaran
     KonversiEnum
+    BawaanStandar
 selesai
 
 ekspor fungsi pesan_kode(p: Pesan): teks
@@ -259,6 +260,8 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "T0003"
         kasus Pesan.KonversiEnum maka
             kembalikan "T0035"
+        kasus Pesan.BawaanStandar maka
+            kembalikan "T0029"
         kasus Pesan.MedanAsing maka
             kembalikan "T0004"
         kasus Pesan.MedanGanda maka
@@ -434,6 +437,8 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "rekaman {} tidak punya medan `{}`"
         kasus Pesan.ButuhTipe maka
             kembalikan "{}, ditemukan: {}"
+        kasus Pesan.BawaanStandar maka
+            kembalikan "`{}` hanya sah di modul tingkat standar"
         kasus Pesan.KonversiSasaran maka
             kembalikan "konversi hanya ke tipe bulat atau angka: {}"
         kasus Pesan.KonversiEnum maka

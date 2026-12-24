@@ -1,0 +1,4 @@
+# standar
+fungsi f(p: *byte)
+    var a = atomik_muat(p)
+selesai

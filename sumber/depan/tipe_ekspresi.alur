@@ -30,6 +30,7 @@ ekspor rekaman Konteks
     sudah: peta.Peta<bulat, bulat>
     sementara: dft.Daftar<Id>
     sumber: DaftarSumber
+    standar: boolan # modul tingkat standar
 selesai
 
 ekspor rekaman Bingkai
@@ -61,6 +62,7 @@ ekspor fungsi konteks_awal(
         bulat>(hash.hash_bulat, hash.sama_bulat, benih),
         sementara: dft.baru<Id>(),
         sumber: sumber,
+        standar: salah,
     )
     untuk i dalam 0 .. jumlah_simpul lakukan
         dft.tambah<Id>(&x.simpul, id_kosong())

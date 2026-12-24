@@ -1,0 +1,19 @@
+# standar
+fungsi kerja(a: *bulat)
+    tulis("x")
+selesai
+fungsi f(s: []byte, p: *byte, q: *bulat32, n: bulat)
+    var a: *bulat = penunjuk_ke<bulat>(p)
+    var b: *bulat = penunjuk_geser<bulat>(a, 1)
+    var c: *byte = data_irisan(s)
+    var d: *byte = data_irisan("abc")
+    var e: bulat = bulat_dari_penunjuk(p)
+    var g: *byte = penunjuk_dari_bulat(e)
+    var h: bulat = panggilan_sistem(1, p, n)
+    var i: *byte = tumpukan_awal()
+    var j: bulat = utas_clone(1, 2, 3, p, p)
+    var k: bulat32 = atomik_muat(q)
+    atomik_simpan(q, 1)
+    var l: bulat32 = atomik_banding_tukar(q, k, 2)
+    var m: *byte = alamat_sistem(kerja)
+selesai
