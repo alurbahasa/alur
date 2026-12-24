@@ -1,0 +1,907 @@
+# Pengikatan badan, tipe, dan antarmuka `ekspor` (Desain Nama tahap 3). Penelusuran memakai tumpukan
+# sendiri, bukan rekursi (CWE-674). Tingkat atas tiap modul diangkat lebih dahulu oleh `nama_atas`.
+impor daftar sebagai dft
+impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah, diagnostik_tambah_catatan, diagnostik_tambah_label
+impor inti_alur.posisi ambil Rentang, rentang_ada_berkas
+impor inti_alur.sumber ambil DaftarSumber, daftar_sumber_teks
+impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
+impor teks ambil lepas, lihat
+impor teks.pembangun sebagai bgn
+impor lingkup ambil Lingkup, lingkup_awal, lingkup_buka, lingkup_cari, lingkup_deklarasi, lingkup_lepas, lingkup_tutup
+impor modul ambil GrafModul
+impor nama_atas ambil nama_atas_modul
+impor pesan ambil Pesan, pesan_catatan, pesan_isi, pesan_kode
+impor pohon ambil JenisSimpul, Pohon, Simpul, pohon_anak, pohon_simpul
+impor simbol ambil Bernama, BernamaModul, Ikatan, MacamSimbol, Simbol, bernama_anggota, bernama_awal, bernama_siapkan, bernama_simbol, bernama_tak_ditugasi, macam_nilai, macam_tipe
+
+# Macam simbol yang sah untuk nama di posisi tipe.
+tetap mode_tipe = 0
+tetap mode_rekaman = 1
+tetap mode_generik = 2
+
+jenis Aksi
+    Pernyataan
+    Ekspresi
+    Tipe
+    Badan
+    Buka
+    Tutup
+    DeklVar
+    DeklVarKedua
+    DeklUlang
+    DeklTetap
+    DeklParam
+    ParamTipe
+    Pola
+    PolaIkat
+    UlangNaik
+    UlangTurun
+    UlangPulih
+selesai
+
+# `tanda`: Pernyataan = tingkat atas; Tipe = antarmuka; Badan = buka lingkup; Buka = pagar.
+rekaman Langkah
+    aksi: Aksi
+    id: Id
+    tanda: boolan
+    angka: bulat
+selesai
+
+# `rencana` = langkah turunan dari langkah sekarang, urut sumber; dipindah terbalik ke `tumpukan`.
+rekaman Analisis
+    l: *Lingkup
+    b: *Bernama
+    dg: *DaftarDiagnostik
+    s: DaftarSumber
+    g: *GrafModul
+    p: Pohon
+    modul: Id
+    dengan_uji: boolan
+    tumpukan: dft.Daftar<Langkah>
+    rencana: dft.Daftar<Langkah>
+selesai
+
+fungsi rencanakan(a: *Analisis, aksi: Aksi, id: Id, tanda: boolan)
+    dft.tambah<Langkah>(&a.rencana, Langkah(aksi: aksi, id: id, tanda: tanda, angka: 0))
+selesai
+
+fungsi simpul(a: *Analisis, id: Id): Simpul
+    kembalikan pohon_simpul(a.p, id)
+selesai
+
+fungsi anak(a: *Analisis, n: Simpul, i: bulat): Id
+    kembalikan pohon_anak(a.p, n, i)
+selesai
+
+fungsi teks_di(a: *Analisis, r: Rentang): teks
+    kembalikan daftar_sumber_teks(a.s, r)
+selesai
+
+fungsi simbol(a: *Analisis, id: Id): Simbol
+    kembalikan bernama_simbol(a.b, id)
+selesai
+
+fungsi sama_macam(x: MacamSimbol, y: MacamSimbol): boolan
+    kembalikan bulat(x) == bulat(y)
+selesai
+
+fungsi lapor(a: *Analisis, p: Pesan, r: Rentang, x: teks, y: teks): Id
+    var isi = pesan_isi(p, x, y)
+    var id = diagnostik_tambah(a.dg, Tingkat.Galat, pesan_kode(p), r, lihat(isi))
+    lepas(isi)
+    jika panjang(pesan_catatan(p)) > 0 maka
+        diagnostik_tambah_catatan(a.dg, id, pesan_catatan(p))
+    selesai
+    kembalikan id
+selesai
+
+fungsi nyatakan(a: *Analisis, r: Rentang, macam: MacamSimbol, di: Id): Id
+    jika tidak rentang_ada_berkas(r) maka
+        kembalikan id_kosong()
+    selesai
+    kembalikan lingkup_deklarasi(a.l, a.b, a.dg, Simbol(
+            macam: macam,
+            nama: teks_di(a, r),
+            rentang: r,
+            modul: id_kosong(),
+            simpul: di,
+            target: id_kosong(),
+            diekspor: salah,
+            atas: salah,
+            tidak_ditugasi: salah,
+        ))
+selesai
+
+fungsi ikat(a: *Analisis, pakai: Id, sim: Id)
+    var b = a.b
+    dft.tambah<Ikatan>(&b.ikatan, Ikatan(modul: a.modul, simpul: pakai, simbol: sim))
+selesai
+
+# Mencari `r`; tidak ada = N0001 dan hasil kosong.
+fungsi cari_nama(a: *Analisis, r: Rentang): Id
+    var t = teks_di(a, r)
+    var h = lingkup_cari(a.l, a.b, t)
+    jika id_kosong_p(h.simbol) maka
+        var p = Pesan.TidakTerdefinisi
+        jika h.terhalang maka
+            p = Pesan.TidakTerdefinisiTerhalang
+        selesai
+        var d = lapor(a, p, r, t, "")
+    selesai
+    kembalikan h.simbol
+selesai
+
+# Modul impor yang gagal dimuat atau belum dianalisis tidak menimbulkan galat turunan.
+fungsi modul_siap(a: *Analisis, m: Id): boolan
+    jika id_kosong_p(m) maka
+        kembalikan salah
+    selesai
+    var b = a.b
+    var bm = dft.ambil<BernamaModul>(b.modul, indeks(m))
+    kembalikan bm.siap
+selesai
+
+# ---- Tipe ----
+
+# Jumlah parameter tipe deklarasi simbol; 0 = bukan generik.
+fungsi param_tipe_jumlah(a: *Analisis, sim: Id): bulat
+    var s = simbol(a, sim)
+    jika sama_macam(s.macam, MacamSimbol.BawaanFungsi) maka
+        var n = s.nama
+        jika n == "alokasi" atau n == "ukuran" atau n == "selaras" atau n == "penunjuk_ke" atau n == "penunjuk_geser" maka
+            kembalikan 1
+        selesai
+    selesai
+    jika id_kosong_p(s.simpul) atau id_kosong_p(s.modul) maka
+        kembalikan 0
+    selesai
+    var g = a.g
+    var md = dft.ambil(g.modul, indeks(s.modul))
+    var d = pohon_simpul(md.pohon, s.simpul)
+    var k = bulat(d.macam)
+    var generik = k == bulat(
+        JenisSimpul.Fungsi,
+    ) atau k == bulat(JenisSimpul.Rekaman) atau k == bulat(JenisSimpul.Jenis)
+    jika tidak generik atau id_kosong_p(d.c) maka
+        kembalikan 0
+    selesai
+    var daftar = pohon_simpul(md.pohon, d.c)
+    kembalikan bulat(daftar.daftar_jumlah)
+selesai
+
+# N0011. `diberi` 0 hanya diperiksa bila `wajib` (nama di posisi tipe).
+fungsi periksa_jumlah_arg(a: *Analisis, r: Rentang, sim: Id, diberi: bulat, wajib: boolan)
+    jika id_kosong_p(sim) atau (diberi == 0 dan tidak wajib) atau tidak rentang_ada_berkas(r) maka
+        kembalikan
+    selesai
+    var butuh = param_tipe_jumlah(a, sim)
+    jika butuh == diberi maka
+        kembalikan
+    selesai
+    jika butuh == 0 maka
+        var d = lapor(a, Pesan.TakGenerik, r, teks_di(a, r), "")
+        kembalikan
+    selesai
+    var p = bgn.baru()
+    bgn.tambah_bulat(&p, butuh)
+    bgn.tambah(&p, ", ")
+    bgn.tambah_bulat(&p, diberi)
+    var d = lapor(a, Pesan.JumlahArgTipe, r, teks_di(a, r), bgn.hasil(p))
+    bgn.lepas(p)
+selesai
+
+fungsi macam_cocok(m: MacamSimbol, mode: bulat): boolan
+    jika mode == mode_rekaman maka
+        kembalikan sama_macam(m, MacamSimbol.Rekaman)
+    selesai
+    jika mode == mode_generik maka
+        kembalikan sama_macam(
+            m,
+            MacamSimbol.Fungsi,
+        ) atau sama_macam(
+            m,
+            MacamSimbol.Rekaman,
+        ) atau sama_macam(m, MacamSimbol.Jenis) atau sama_macam(m, MacamSimbol.BawaanFungsi)
+    selesai
+    kembalikan macam_tipe(m)
+selesai
+
+fungsi pesan_mode(mode: bulat): Pesan
+    jika mode == mode_rekaman maka
+        kembalikan Pesan.BukanRekaman
+    selesai
+    jika mode == mode_generik maka
+        kembalikan Pesan.BukanGenerik
+    selesai
+    kembalikan Pesan.BukanTipe
+selesai
+
+# `nama` atau `modul.nama` pada simpul TipeNama, Pembuatan, atau Instansi; hasil = simbol terikat.
+fungsi pakai_tipe(a: *Analisis, id: Id, antarmuka: boolan, mode: bulat): Id
+    var s = simpul(a, id)
+    jika tidak rentang_ada_berkas(s.nama) maka
+        kembalikan id_kosong()
+    selesai
+    var sim = cari_nama(a, s.nama)
+    jika id_kosong_p(sim) maka
+        kembalikan id_kosong()
+    selesai
+    var t = teks_di(a, s.nama)
+    var ds = simbol(a, sim)
+    jika rentang_ada_berkas(s.nama2) maka
+        jika tidak sama_macam(ds.macam, MacamSimbol.Modul) maka
+            var d = lapor(a, Pesan.BukanModul, s.nama, t, "")
+            kembalikan id_kosong()
+        selesai
+        jika tidak modul_siap(a, ds.target) maka
+            kembalikan id_kosong()
+        selesai
+        var t2 = teks_di(a, s.nama2)
+        var m = bernama_anggota(a.b, indeks(ds.target), t2)
+        jika id_kosong_p(m) maka
+            var d = lapor(a, Pesan.AnggotaTiada, s.nama2, t2, t)
+            kembalikan id_kosong()
+        selesai
+        var dm = simbol(a, m)
+        jika tidak macam_cocok(dm.macam, mode) maka
+            var d = lapor(a, pesan_mode(mode), s.nama2, t2, "")
+            kembalikan id_kosong()
+        selesai
+        ikat(a, id, m)
+        kembalikan m
+    selesai
+    jika tidak macam_cocok(ds.macam, mode) maka
+        var d = lapor(a, pesan_mode(mode), s.nama, t, "")
+        kembalikan id_kosong()
+    selesai
+    var asing = indeks(
+        ds.modul,
+    ) == indeks(
+        a.modul,
+    ) dan tidak ds.diekspor dan tidak sama_macam(
+        ds.macam,
+        MacamSimbol.BawaanTipe,
+    ) dan tidak sama_macam(ds.macam, MacamSimbol.ParamTipe)
+    jika antarmuka dan asing maka
+        var d = lapor(a, Pesan.TakDiekspor, s.nama, t, "")
+        kembalikan id_kosong()
+    selesai
+    ikat(a, id, sim)
+    kembalikan sim
+selesai
+
+# Memeriksa jumlah dan merencanakan argumen tipe `<...>` pada daftar anak `wadah`.
+fungsi argumen_tipe(
+    a: *Analisis,
+    nama: Rentang,
+    sim: Id,
+    wadah: Simpul,
+    antarmuka: boolan,
+    wajib: boolan,
+)
+    periksa_jumlah_arg(a, nama, sim, bulat(wadah.daftar_jumlah), wajib)
+    untuk i dalam 0 .. bulat(wadah.daftar_jumlah) lakukan
+        rencanakan(a, Aksi.Tipe, anak(a, wadah, i), antarmuka)
+    selesai
+selesai
+
+fungsi nama_akhir(s: Simpul): Rentang
+    jika rentang_ada_berkas(s.nama2) maka
+        kembalikan s.nama2
+    selesai
+    kembalikan s.nama
+selesai
+
+fungsi langkah_tipe(a: *Analisis, id: Id, antarmuka: boolan)
+    var s = simpul(a, id)
+    var k = bulat(s.macam)
+    jika k == bulat(JenisSimpul.TipeNama) maka
+        var sim = pakai_tipe(a, id, antarmuka, mode_tipe)
+        argumen_tipe(a, nama_akhir(s), sim, s, antarmuka, benar)
+        kembalikan
+    selesai
+    jika k == bulat(JenisSimpul.TipeFungsi) atau k == bulat(JenisSimpul.TipeFungsiKosong) maka
+        untuk i dalam 0 .. bulat(s.daftar_jumlah) lakukan
+            rencanakan(a, Aksi.Tipe, anak(a, s, i), antarmuka)
+        selesai
+    selesai
+    # Tipe bungkus: tipe dalam di `a`; `T!G` juga di `b`.
+    rencanakan(a, Aksi.Tipe, s.a, antarmuka)
+    rencanakan(a, Aksi.Tipe, s.b, antarmuka)
+selesai
+
+# ---- Ekspresi ----
+
+fungsi pakai_nilai(a: *Analisis, id: Id, s: Simpul)
+    jika tidak rentang_ada_berkas(s.nama) maka
+        kembalikan
+    selesai
+    var sim = cari_nama(a, s.nama)
+    jika id_kosong_p(sim) maka
+        kembalikan
+    selesai
+    var ds = simbol(a, sim)
+    jika tidak macam_nilai(ds.macam) maka
+        var d = lapor(a, Pesan.BukanNilai, s.nama, teks_di(a, s.nama), "")
+        kembalikan
+    selesai
+    ikat(a, id, sim)
+selesai
+
+# `x.nama` dengan `x` pengenal tunggal: modul, jenis, galat, atau nilai.
+fungsi medan_nama(a: *Analisis, id: Id, s: Simpul, x_id: Id, x: Simpul)
+    jika tidak rentang_ada_berkas(x.nama) atau tidak rentang_ada_berkas(s.nama) maka
+        kembalikan
+    selesai
+    var sim = cari_nama(a, x.nama)
+    jika id_kosong_p(sim) maka
+        kembalikan
+    selesai
+    var t = teks_di(a, x.nama)
+    var t2 = teks_di(a, s.nama)
+    var ds = simbol(a, sim)
+    jika sama_macam(ds.macam, MacamSimbol.Modul) maka
+        ikat(a, x_id, sim)
+        jika tidak modul_siap(a, ds.target) maka
+            kembalikan
+        selesai
+        var m = bernama_anggota(a.b, indeks(ds.target), t2)
+        jika id_kosong_p(m) maka
+            var d = lapor(a, Pesan.AnggotaTiada, s.nama, t2, t)
+            kembalikan
+        selesai
+        ikat(a, id, m)
+        kembalikan
+    selesai
+    jika sama_macam(ds.macam, MacamSimbol.Jenis) maka
+        ikat(a, x_id, sim) # varian diperiksa tahap Tipe
+        kembalikan
+    selesai
+    jika sama_macam(ds.macam, MacamSimbol.Galat) maka
+        ikat(a, x_id, sim)
+        jika indeks(ds.modul) != indeks(a.modul) atau id_kosong_p(ds.simpul) maka
+            kembalikan
+        selesai
+        var dekl = simpul(a, ds.simpul)
+        untuk i dalam 0 .. bulat(dekl.daftar_jumlah) lakukan
+            var anggota = simpul(a, anak(a, dekl, i))
+            jika teks_di(a, anggota.nama) == t2 maka
+                kembalikan
+            selesai
+        selesai
+        var d = lapor(a, Pesan.AnggotaGalatTiada, s.nama, t2, t)
+        kembalikan
+    selesai
+    pakai_nilai(a, x_id, x)
+selesai
+
+# `T(x)` dengan `T` tipe bawaan atau tipe baru = konversi: `T` terikat ke tipe.
+fungsi langkah_panggilan(a: *Analisis, s: Simpul)
+    var tipe = id_kosong()
+    jika tidak id_kosong_p(s.a) maka
+        var x = simpul(a, s.a)
+        jika bulat(x.macam) == bulat(JenisSimpul.Nama) dan rentang_ada_berkas(x.nama) maka
+            var h = lingkup_cari(a.l, a.b, teks_di(a, x.nama))
+            jika tidak id_kosong_p(h.simbol) maka
+                var ds = simbol(a, h.simbol)
+                jika sama_macam(
+                    ds.macam,
+                    MacamSimbol.BawaanTipe,
+                ) atau sama_macam(ds.macam, MacamSimbol.TipeBaru) maka
+                    tipe = h.simbol
+                selesai
+            selesai
+        selesai
+    selesai
+    jika id_kosong_p(tipe) maka
+        rencanakan(a, Aksi.Ekspresi, s.a, salah)
+    lainnya
+        ikat(a, s.a, tipe)
+    selesai
+    untuk i dalam 0 .. bulat(s.daftar_jumlah) lakukan
+        rencanakan(a, Aksi.Ekspresi, anak(a, s, i), salah)
+    selesai
+selesai
+
+fungsi langkah_ekspresi(a: *Analisis, id: Id)
+    var s = simpul(a, id)
+    var k = bulat(s.macam)
+    jika k == bulat(JenisSimpul.Nama) maka
+        pakai_nilai(a, id, s)
+        lainnya jika k == bulat(JenisSimpul.Medan) maka
+            jika id_kosong_p(s.a) maka
+                kembalikan
+            selesai
+            var x = simpul(a, s.a)
+            jika bulat(x.macam) == bulat(JenisSimpul.Nama) maka
+                medan_nama(a, id, s, s.a, x)
+            lainnya
+                rencanakan(a, Aksi.Ekspresi, s.a, salah)
+            selesai
+            lainnya jika k == bulat(
+                JenisSimpul.Pembuatan,
+            ) atau k == bulat(JenisSimpul.PembuatanMilik) maka
+                var sim = pakai_tipe(a, id, salah, mode_rekaman)
+                jika tidak id_kosong_p(s.a) maka
+                    argumen_tipe(a, nama_akhir(s), sim, simpul(a, s.a), salah, salah)
+                selesai
+                untuk i dalam 0 .. bulat(s.daftar_jumlah) lakukan
+                    var arg = simpul(a, anak(a, s, i))
+                    rencanakan(a, Aksi.Ekspresi, arg.a, salah)
+                selesai
+                lainnya jika k == bulat(JenisSimpul.Instansi) maka
+                    var sim = pakai_tipe(a, id, salah, mode_generik)
+                    argumen_tipe(a, nama_akhir(s), sim, s, salah, salah)
+                    lainnya jika k == bulat(JenisSimpul.Panggilan) maka
+                        langkah_panggilan(a, s)
+                        lainnya jika k == bulat(JenisSimpul.Larik) maka
+                            untuk i dalam 0 .. bulat(s.daftar_jumlah) lakukan
+                                rencanakan(a, Aksi.Ekspresi, anak(a, s, i), salah)
+                            selesai
+                        lainnya
+                            # Operator, kelompok, indeks, irisan: semua operan di `a`, `b`, `c`.
+                            rencanakan(a, Aksi.Ekspresi, s.a, salah)
+                            rencanakan(a, Aksi.Ekspresi, s.b, salah)
+                            rencanakan(a, Aksi.Ekspresi, s.c, salah)
+    selesai
+selesai
+
+# ---- Deklarasi ----
+
+# Nama anak ke-`i` sama dengan anak sebelumnya (medan, varian, anggota, parameter luar).
+fungsi periksa_ganda(a: *Analisis, induk: Simpul, i: bulat)
+    var x = simpul(a, anak(a, induk, i))
+    jika tidak rentang_ada_berkas(x.nama) maka
+        kembalikan
+    selesai
+    var t = teks_di(a, x.nama)
+    untuk j dalam 0 .. i lakukan
+        var lain = simpul(a, anak(a, induk, j))
+        jika rentang_ada_berkas(lain.nama) dan teks_di(a, lain.nama) == t maka
+            var d = lapor(a, Pesan.NamaGanda, x.nama, t, "")
+            diagnostik_tambah_label(a.dg, d, lain.nama, "deklarasi pertama")
+            kembalikan
+        selesai
+    selesai
+selesai
+
+fungsi dekl_fungsi(a: *Analisis, s: Simpul, antarmuka: boolan)
+    rencanakan(a, Aksi.Buka, id_kosong(), benar)
+    rencanakan(a, Aksi.ParamTipe, s.c, salah)
+    untuk i dalam 0 .. bulat(s.daftar_jumlah) lakukan
+        var pid = anak(a, s, i)
+        var p = simpul(a, pid)
+        rencanakan(a, Aksi.DeklParam, pid, salah)
+        rencanakan(a, Aksi.Tipe, p.a, antarmuka)
+    selesai
+    rencanakan(a, Aksi.Tipe, s.a, antarmuka)
+    rencanakan(a, Aksi.Badan, s.b, salah)
+    rencanakan(a, Aksi.Tutup, id_kosong(), salah)
+selesai
+
+# `rekaman` atau `jenis`: parameter tipe, lalu medan atau varian.
+fungsi dekl_anggota(a: *Analisis, s: Simpul, antarmuka: boolan)
+    rencanakan(a, Aksi.Buka, id_kosong(), benar)
+    rencanakan(a, Aksi.ParamTipe, s.c, salah)
+    untuk i dalam 0 .. bulat(s.daftar_jumlah) lakukan
+        periksa_ganda(a, s, i)
+        var m = simpul(a, anak(a, s, i))
+        rencanakan(a, Aksi.Tipe, m.a, antarmuka)
+    selesai
+    rencanakan(a, Aksi.Tutup, id_kosong(), salah)
+selesai
+
+fungsi dekl_luar(a: *Analisis, s: Simpul, atas: boolan)
+    untuk i dalam 0 .. bulat(s.daftar_jumlah) lakukan
+        var fid = anak(a, s, i)
+        var f = simpul(a, fid)
+        jika tidak atas maka
+            var d = nyatakan(a, f.nama, MacamSimbol.Luar, fid)
+        selesai
+        untuk j dalam 0 .. bulat(f.daftar_jumlah) lakukan
+            periksa_ganda(a, f, j)
+            var p = simpul(a, anak(a, f, j))
+            rencanakan(a, Aksi.Tipe, p.a, salah)
+        selesai
+        rencanakan(a, Aksi.Tipe, f.a, salah)
+    selesai
+selesai
+
+# Deklarasi bernama; yang tingkat atas sudah diangkat.
+fungsi dekl(a: *Analisis, id: Id, antarmuka: boolan, atas: boolan)
+    jika id_kosong_p(id) maka
+        kembalikan
+    selesai
+    var s = simpul(a, id)
+    var k = bulat(s.macam)
+    var macam = MacamSimbol.Fungsi
+    jika k == bulat(JenisSimpul.Rekaman) maka
+        macam = MacamSimbol.Rekaman
+        lainnya jika k == bulat(JenisSimpul.Jenis) maka
+            macam = MacamSimbol.Jenis
+            lainnya jika k == bulat(JenisSimpul.GalatDekl) maka
+                macam = MacamSimbol.Galat
+                lainnya jika k == bulat(JenisSimpul.TipeBaru) maka
+                    macam = MacamSimbol.TipeBaru
+                    lainnya jika k == bulat(JenisSimpul.Handle) maka
+                        macam = MacamSimbol.Handle
+                        lainnya jika k == bulat(JenisSimpul.Luar) maka
+                            dekl_luar(a, s, atas)
+                            kembalikan
+                            lainnya jika k != bulat(JenisSimpul.Fungsi) maka
+                                kembalikan
+    selesai
+    jika tidak atas maka
+        var d = nyatakan(a, s.nama, macam, id)
+    selesai
+    jika k == bulat(JenisSimpul.Fungsi) maka
+        dekl_fungsi(a, s, antarmuka)
+        lainnya jika k == bulat(JenisSimpul.Rekaman) atau k == bulat(JenisSimpul.Jenis) maka
+            dekl_anggota(a, s, antarmuka)
+            lainnya jika k == bulat(JenisSimpul.GalatDekl) maka
+                untuk i dalam 0 .. bulat(s.daftar_jumlah) lakukan
+                    periksa_ganda(a, s, i)
+                selesai
+                lainnya jika k == bulat(JenisSimpul.TipeBaru) maka
+                    rencanakan(a, Aksi.Tipe, s.a, antarmuka)
+    selesai
+selesai
+
+# ---- Pernyataan ----
+
+fungsi dalam_fungsi(a: *Analisis): boolan
+    var l = a.l
+    untuk i dalam 0 .. dft.panjang(l.bingkai) lakukan
+        var f = dft.ambil(l.bingkai, i)
+        jika f.pagar maka
+            kembalikan benar
+        selesai
+    selesai
+    kembalikan salah
+selesai
+
+# `jika galat` dan `jika ada`: nama terikat hanya di cabangnya.
+fungsi cabang_bernama(a: *Analisis, id: Id, deklarasi: Aksi, badan: Id)
+    rencanakan(a, Aksi.Buka, id_kosong(), salah)
+    rencanakan(a, deklarasi, id, salah)
+    rencanakan(a, Aksi.Badan, badan, salah)
+    rencanakan(a, Aksi.Tutup, id_kosong(), salah)
+selesai
+
+fungsi kendali(a: *Analisis, id: Id, s: Simpul, atas: boolan): boolan
+    var k = bulat(s.macam)
+    jika k == bulat(JenisSimpul.Jika) maka
+        rencanakan(a, Aksi.Ekspresi, s.a, salah)
+        rencanakan(a, Aksi.Badan, s.b, benar)
+        rencanakan(a, Aksi.Badan, s.c, benar)
+        lainnya jika k == bulat(JenisSimpul.JikaGalat) maka
+            rencanakan(a, Aksi.Ekspresi, s.a, salah)
+            cabang_bernama(a, id, Aksi.DeklVar, s.b)
+            jika tidak id_kosong_p(s.c) maka
+                cabang_bernama(a, id, Aksi.DeklVarKedua, s.c)
+            selesai
+            lainnya jika k == bulat(JenisSimpul.JikaAda) maka
+                rencanakan(a, Aksi.Ekspresi, s.a, salah)
+                cabang_bernama(a, id, Aksi.DeklVar, s.b)
+                rencanakan(a, Aksi.Badan, s.c, benar)
+                lainnya jika k == bulat(JenisSimpul.Selama) maka
+                    rencanakan(a, Aksi.Ekspresi, s.a, salah)
+                    rencanakan(a, Aksi.UlangNaik, id_kosong(), salah)
+                    rencanakan(a, Aksi.Badan, s.b, benar)
+                    rencanakan(a, Aksi.UlangTurun, id_kosong(), salah)
+                    lainnya jika k == bulat(JenisSimpul.Untuk) maka
+                        rencanakan(a, Aksi.Ekspresi, s.a, salah)
+                        rencanakan(a, Aksi.Ekspresi, s.b, salah)
+                        rencanakan(a, Aksi.Buka, id_kosong(), salah)
+                        rencanakan(a, Aksi.DeklUlang, id, salah)
+                        rencanakan(a, Aksi.UlangNaik, id_kosong(), salah)
+                        rencanakan(a, Aksi.Badan, s.c, salah)
+                        rencanakan(a, Aksi.UlangTurun, id_kosong(), salah)
+                        rencanakan(a, Aksi.Tutup, id_kosong(), salah)
+                        lainnya jika k == bulat(JenisSimpul.Cocokkan) maka
+                            rencanakan(a, Aksi.Ekspresi, s.a, salah)
+                            untuk i dalam 0 .. bulat(s.daftar_jumlah) lakukan
+                                var ks = simpul(a, anak(a, s, i))
+                                rencanakan(a, Aksi.Buka, id_kosong(), salah)
+                                rencanakan(a, Aksi.Pola, ks.a, salah)
+                                rencanakan(a, Aksi.Badan, ks.b, salah)
+                                rencanakan(a, Aksi.Tutup, id_kosong(), salah)
+                            selesai
+                        lainnya
+                            kembalikan salah
+    selesai
+    kembalikan benar
+selesai
+
+fungsi langkah_pernyataan(a: *Analisis, id: Id, atas: boolan)
+    var s = simpul(a, id)
+    jika kendali(a, id, s, atas) maka
+        kembalikan
+    selesai
+    var k = bulat(s.macam)
+    var l = a.l
+    jika k == bulat(JenisSimpul.Galat) atau k == bulat(JenisSimpul.Impor) maka
+        kembalikan
+    selesai
+    jika k == bulat(JenisSimpul.Var) maka
+        rencanakan(a, Aksi.Tipe, s.b, salah)
+        rencanakan(a, Aksi.Ekspresi, s.a, salah)
+        rencanakan(a, Aksi.DeklVar, id, salah)
+        lainnya jika k == bulat(JenisSimpul.Tetap) maka
+            rencanakan(a, Aksi.Ekspresi, s.a, salah)
+            jika tidak atas maka
+                rencanakan(a, Aksi.DeklTetap, id, salah)
+            selesai
+            lainnya jika k == bulat(JenisSimpul.Penugasan) maka
+                rencanakan(a, Aksi.Ekspresi, s.a, salah)
+                rencanakan(a, Aksi.Ekspresi, s.b, salah)
+                lainnya jika k == bulat(
+                    JenisSimpul.Hentikan,
+                ) atau k == bulat(JenisSimpul.Lanjut) maka
+                    jika l.perulangan == 0 maka
+                        var kata = "hentikan"
+                        jika k == bulat(JenisSimpul.Lanjut) maka
+                            kata = "lanjut"
+                        selesai
+                        var d = lapor(a, Pesan.HanyaPerulangan, s.rentang, kata, "")
+                    selesai
+                    lainnya jika k == bulat(JenisSimpul.TidakAman) maka
+                        rencanakan(a, Aksi.Badan, s.a, benar)
+                        lainnya jika k == bulat(JenisSimpul.Tunda) maka
+                            jika tidak dalam_fungsi(a) maka
+                                var d = lapor(a, Pesan.HanyaFungsi, s.rentang, "tunda", "")
+                            selesai
+                            # `hentikan` dan `lanjut` tidak boleh keluar dari `tunda`.
+                            dft.tambah<Langkah>(&a.rencana, Langkah(
+                                    aksi: Aksi.UlangPulih,
+                                    id: id_kosong(),
+                                    tanda: salah,
+                                    angka: 0,
+                                ))
+                            rencanakan(a, Aksi.Pernyataan, s.a, atas)
+                            dft.tambah<Langkah>(&a.rencana, Langkah(
+                                    aksi: Aksi.UlangPulih,
+                                    id: id_kosong(),
+                                    tanda: salah,
+                                    angka: l.perulangan,
+                                ))
+                        lainnya
+                            pernyataan_lain(a, id, s, atas)
+    selesai
+selesai
+
+fungsi pernyataan_lain(a: *Analisis, id: Id, s: Simpul, atas: boolan)
+    var k = bulat(s.macam)
+    jika k == bulat(JenisSimpul.Kembalikan) maka
+        jika tidak dalam_fungsi(a) maka
+            var d = lapor(a, Pesan.HanyaFungsi, s.rentang, "kembalikan", "")
+        selesai
+        rencanakan(a, Aksi.Ekspresi, s.a, salah)
+        lainnya jika k == bulat(JenisSimpul.Pastikan) maka
+            rencanakan(a, Aksi.Ekspresi, s.a, salah)
+            lainnya jika k == bulat(JenisSimpul.Uji) maka
+                jika a.dengan_uji maka
+                    rencanakan(a, Aksi.Buka, id_kosong(), benar)
+                    rencanakan(a, Aksi.Badan, s.b, salah)
+                    rencanakan(a, Aksi.Tutup, id_kosong(), salah)
+                selesai
+                lainnya jika k == bulat(JenisSimpul.Ekspor) maka
+                    jika atas dan tidak id_kosong_p(s.a) maka
+                        var isi = simpul(a, s.a)
+                        jika bulat(isi.macam) == bulat(JenisSimpul.Tetap) maka
+                            rencanakan(a, Aksi.Ekspresi, isi.a, salah)
+                        lainnya
+                            dekl(a, s.a, benar, benar)
+                        selesai
+                    selesai
+                    lainnya jika k == bulat(
+                        JenisSimpul.Fungsi,
+                    ) atau k == bulat(
+                        JenisSimpul.Rekaman,
+                    ) atau k == bulat(
+                        JenisSimpul.Jenis,
+                    ) atau k == bulat(
+                        JenisSimpul.GalatDekl,
+                    ) atau k == bulat(
+                        JenisSimpul.TipeBaru,
+                    ) atau k == bulat(
+                        JenisSimpul.Handle,
+                    ) atau k == bulat(JenisSimpul.Luar) maka
+                        dekl(a, id, salah, atas)
+                    lainnya
+                        rencanakan(a, Aksi.Ekspresi, id, salah)
+    selesai
+selesai
+
+# Pola `kasus`: nama tunggal diabaikan; `Jenis.Varian(pengikat)` mengikat pengikat (`_` dibuang).
+# Pola lain yang salah dilaporkan tahap Tipe.
+fungsi langkah_pola(a: *Analisis, id: Id)
+    var s = simpul(a, id)
+    var k = bulat(s.macam)
+    jika k == bulat(JenisSimpul.Nama) maka
+        kembalikan
+    selesai
+    jika k == bulat(JenisSimpul.Panggilan) maka
+        rencanakan(a, Aksi.Ekspresi, s.a, salah)
+        rencanakan(a, Aksi.PolaIkat, id, salah)
+        kembalikan
+    selesai
+    rencanakan(a, Aksi.Ekspresi, id, salah)
+selesai
+
+# ---- Penggerak ----
+
+fungsi jalankan(a: *Analisis, lk: Langkah)
+    var x = lk.aksi
+    var id = lk.id
+    var l = a.l
+    cocokkan x
+        kasus Aksi.Pernyataan maka
+            langkah_pernyataan(a, id, lk.tanda)
+        kasus Aksi.Ekspresi maka
+            langkah_ekspresi(a, id)
+        kasus Aksi.Tipe maka
+            langkah_tipe(a, id, lk.tanda)
+        kasus Aksi.Badan maka
+            var s = simpul(a, id)
+            jika lk.tanda maka
+                rencanakan(a, Aksi.Buka, id_kosong(), salah)
+            selesai
+            untuk i dalam 0 .. bulat(s.daftar_jumlah) lakukan
+                rencanakan(a, Aksi.Pernyataan, anak(a, s, i), salah)
+            selesai
+            jika lk.tanda maka
+                rencanakan(a, Aksi.Tutup, id_kosong(), salah)
+            selesai
+        kasus Aksi.Buka maka
+            lingkup_buka(l, lk.tanda)
+        kasus Aksi.Tutup maka
+            lingkup_tutup(l)
+        kasus Aksi.DeklVar maka
+            var s = simpul(a, id)
+            var d = nyatakan(a, s.nama, MacamSimbol.Var, id)
+        kasus Aksi.DeklVarKedua maka
+            var s = simpul(a, id)
+            var d = nyatakan(a, s.nama2, MacamSimbol.Var, id)
+        kasus Aksi.DeklUlang maka
+            var s = simpul(a, id)
+            var d = nyatakan(a, s.nama, MacamSimbol.Var, id)
+            jika tidak id_kosong_p(d) maka
+                bernama_tak_ditugasi(a.b, d)
+            selesai
+        kasus Aksi.DeklTetap maka
+            var s = simpul(a, id)
+            var d = nyatakan(a, s.nama, MacamSimbol.Tetap, id)
+        kasus Aksi.DeklParam maka
+            var s = simpul(a, id)
+            var d = nyatakan(a, s.nama, MacamSimbol.Parameter, id)
+        kasus Aksi.ParamTipe maka
+            var s = simpul(a, id)
+            untuk i dalam 0 .. bulat(s.daftar_jumlah) lakukan
+                var pid = anak(a, s, i)
+                var p = simpul(a, pid)
+                var d = nyatakan(a, p.nama, MacamSimbol.ParamTipe, pid)
+            selesai
+        kasus Aksi.Pola maka
+            langkah_pola(a, id)
+        kasus Aksi.PolaIkat maka
+            var s = simpul(a, id)
+            untuk i dalam 0 .. bulat(s.daftar_jumlah) lakukan
+                var aid = anak(a, s, i)
+                var arg = simpul(a, aid)
+                jika bulat(
+                    arg.macam,
+                ) == bulat(
+                    JenisSimpul.Nama,
+                ) dan rentang_ada_berkas(arg.nama) dan teks_di(a, arg.nama) != "_" maka
+                    var d = nyatakan(a, arg.nama, MacamSimbol.Var, aid)
+                    jika tidak id_kosong_p(d) maka
+                        bernama_tak_ditugasi(a.b, d)
+                    selesai
+                selesai
+            selesai
+        kasus Aksi.UlangNaik maka
+            l.perulangan = l.perulangan + 1
+        kasus Aksi.UlangTurun maka
+            l.perulangan = l.perulangan - 1
+        kasus Aksi.UlangPulih maka
+            l.perulangan = lk.angka
+    selesai
+selesai
+
+fungsi telusuri(a: *Analisis, akar: Id)
+    var s = simpul(a, akar)
+    var i = bulat(s.daftar_jumlah) - 1
+    selama i >= 0 lakukan
+        dft.tambah<Langkah>(
+            &a.tumpukan,
+            Langkah(aksi: Aksi.Pernyataan, id: anak(a, s, i), tanda: benar, angka: 0),
+        )
+        i = i - 1
+    selesai
+    selama dft.panjang<Langkah>(a.tumpukan) > 0 lakukan
+        var puncak = dft.panjang<Langkah>(a.tumpukan) - 1
+        var lk = dft.ambil<Langkah>(a.tumpukan, puncak)
+        dft.hapus_di<Langkah>(&a.tumpukan, puncak)
+        # Simpul tidak ada: hanya langkah bersimpul yang dilewati.
+        var perlu_simpul = bulat(
+            lk.aksi,
+        ) != bulat(
+            Aksi.Buka,
+        ) dan bulat(
+            lk.aksi,
+        ) != bulat(
+            Aksi.Tutup,
+        ) dan bulat(
+            lk.aksi,
+        ) != bulat(
+            Aksi.UlangNaik,
+        ) dan bulat(
+            lk.aksi,
+        ) != bulat(Aksi.UlangTurun) dan bulat(lk.aksi) != bulat(Aksi.UlangPulih)
+        jika perlu_simpul dan id_kosong_p(lk.id) maka
+            lanjut
+        selesai
+        jalankan(a, lk)
+        var j = dft.panjang<Langkah>(a.rencana) - 1
+        selama j >= 0 lakukan
+            dft.tambah<Langkah>(&a.tumpukan, dft.ambil<Langkah>(a.rencana, j))
+            j = j - 1
+        selesai
+        dft.kosongkan<Langkah>(&a.rencana)
+    selesai
+selesai
+
+# Menganalisis modul ke-`mi`; impornya wajib sudah dianalisis. `l` dari `lingkup_awal(b, ...)`.
+ekspor fungsi nama_modul(
+    l: *Lingkup,
+    b: *Bernama,
+    dg: *DaftarDiagnostik,
+    s: DaftarSumber,
+    g: *GrafModul,
+    mi: bulat,
+    dengan_uji: boolan,
+)
+    nama_atas_modul(l, b, dg, s, g, mi)
+    var md = dft.ambil(g.modul, mi)
+    var a = Analisis(
+        l: l,
+        b: b,
+        dg: dg,
+        s: s,
+        g: g,
+        p: md.pohon,
+        modul: id_dari_indeks(mi),
+        dengan_uji: dengan_uji,
+        tumpukan: dft.baru<Langkah>(),
+        rencana: dft.baru<Langkah>(),
+    )
+    var mulai = dft.panjang<Ikatan>(b.ikatan)
+    telusuri(&a, md.pohon.akar)
+    var bm = dft.ambil<BernamaModul>(b.modul, mi)
+    bm.ikat_mulai = mulai
+    bm.ikat_jumlah = dft.panjang<Ikatan>(b.ikatan) - mulai
+    dft.pasang<BernamaModul>(b.modul, mi, bm)
+    dft.lepas<Langkah>(a.tumpukan)
+    dft.lepas<Langkah>(a.rencana)
+selesai
+
+# Semua modul menurut `g.urutan`. Benih wajib acak (CWE-407). Pemanggil wajib `bernama_lepas`.
+ekspor fungsi bernama_bangun(
+    s: DaftarSumber,
+    g: *GrafModul,
+    dg: *DaftarDiagnostik,
+    dengan_uji: boolan,
+    benih_lingkup: taktanda64,
+    benih_anggota: taktanda64,
+): Bernama
+    var b = bernama_awal()
+    var l = lingkup_awal(&b, benih_lingkup)
+    bernama_siapkan(&b, dft.panjang(g.modul), benih_anggota)
+    untuk i dalam 0 .. dft.panjang(g.urutan) lakukan
+        var m = dft.ambil(g.urutan, i)
+        nama_modul(&l, &b, dg, s, g, indeks(m), dengan_uji)
+    selesai
+    lingkup_lepas(l)
+    kembalikan b
+selesai

@@ -107,6 +107,13 @@ ekspor fungsi bernama_simbol(b: *Bernama, id: Id): Simbol
     kembalikan dft.ambil<Simbol>(b.simbol, indeks(id))
 selesai
 
+# Menandai variabel yang tidak boleh ditugasi ulang (perulangan `untuk`, pengikat `kasus`).
+ekspor fungsi bernama_tak_ditugasi(b: *Bernama, id: Id)
+    var s = bernama_simbol(b, id)
+    s.tidak_ditugasi = benar
+    dft.pasang<Simbol>(b.simbol, indeks(id), s)
+selesai
+
 ekspor fungsi macam_tipe(m: MacamSimbol): boolan
     var k = bulat(m)
     kembalikan k == bulat(

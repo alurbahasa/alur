@@ -40,6 +40,19 @@ ekspor jenis Pesan
     NamaBentrokModul
     AnggotaTiada
     EksporUtama
+    TidakTerdefinisi
+    TidakTerdefinisiTerhalang
+    TakDiekspor
+    BukanModul
+    BukanRekaman
+    BukanGenerik
+    BukanTipe
+    BukanNilai
+    HanyaFungsi
+    HanyaPerulangan
+    TakGenerik
+    JumlahArgTipe
+    AnggotaGalatTiada
 selesai
 
 ekspor fungsi pesan_kode(p: Pesan): teks
@@ -118,6 +131,32 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "N0004"
         kasus Pesan.EksporUtama maka
             kembalikan "N0005"
+        kasus Pesan.TidakTerdefinisi maka
+            kembalikan "N0001"
+        kasus Pesan.TidakTerdefinisiTerhalang maka
+            kembalikan "N0001"
+        kasus Pesan.TakDiekspor maka
+            kembalikan "N0006"
+        kasus Pesan.BukanModul maka
+            kembalikan "N0007"
+        kasus Pesan.BukanRekaman maka
+            kembalikan "N0007"
+        kasus Pesan.BukanGenerik maka
+            kembalikan "N0007"
+        kasus Pesan.BukanTipe maka
+            kembalikan "N0007"
+        kasus Pesan.BukanNilai maka
+            kembalikan "N0008"
+        kasus Pesan.HanyaFungsi maka
+            kembalikan "N0009"
+        kasus Pesan.HanyaPerulangan maka
+            kembalikan "N0010"
+        kasus Pesan.TakGenerik maka
+            kembalikan "N0011"
+        kasus Pesan.JumlahArgTipe maka
+            kembalikan "N0011"
+        kasus Pesan.AnggotaGalatTiada maka
+            kembalikan "N0004"
     selesai
 selesai
 
@@ -197,6 +236,32 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "anggota `{}` tidak ada atau tidak diekspor di modul `{}`"
         kasus Pesan.EksporUtama maka
             kembalikan "`ekspor` tidak boleh ada di modul utama"
+        kasus Pesan.TidakTerdefinisi maka
+            kembalikan "nama `{}` tidak terdefinisi"
+        kasus Pesan.TidakTerdefinisiTerhalang maka
+            kembalikan "nama `{}` tidak terdefinisi"
+        kasus Pesan.TakDiekspor maka
+            kembalikan "tipe `{}` tidak diekspor tetapi dipakai di antarmuka `ekspor`"
+        kasus Pesan.BukanModul maka
+            kembalikan "nama `{}` bukan modul"
+        kasus Pesan.BukanRekaman maka
+            kembalikan "nama `{}` bukan rekaman"
+        kasus Pesan.BukanGenerik maka
+            kembalikan "nama `{}` bukan fungsi, rekaman, atau jenis"
+        kasus Pesan.BukanTipe maka
+            kembalikan "nama `{}` bukan tipe"
+        kasus Pesan.BukanNilai maka
+            kembalikan "nama `{}` bukan nilai"
+        kasus Pesan.HanyaFungsi maka
+            kembalikan "`{}` hanya sah di dalam fungsi"
+        kasus Pesan.HanyaPerulangan maka
+            kembalikan "`{}` hanya sah di dalam perulangan"
+        kasus Pesan.TakGenerik maka
+            kembalikan "nama `{}` bukan generik"
+        kasus Pesan.JumlahArgTipe maka
+            kembalikan "nama `{}`: jumlah argumen tipe tidak cocok (butuh, diberi: {})"
+        kasus Pesan.AnggotaGalatTiada maka
+            kembalikan "anggota `{}` tidak ada di galat `{}`"
     selesai
 selesai
 
@@ -207,6 +272,8 @@ ekspor fungsi pesan_catatan(p: Pesan): teks
             kembalikan "contoh: `\\x41`"
         kasus Pesan.Bidi maka
             kembalikan "karakter ini dapat menyamarkan kode (CVE-2021-42574)"
+        kasus Pesan.TidakTerdefinisiTerhalang maka
+            kembalikan "var dan parameter fungsi pembungkus tidak terlihat di fungsi bersarang"
         kasus _ maka
             kembalikan ""
     selesai

@@ -1,0 +1,55 @@
+# Pencetak ikatan (Desain Nama): deterministik, dasar uji golden.
+impor daftar sebagai dft
+impor inti_alur.sumber ambil DaftarSumber, daftar_sumber_ambil, sumber_posisi
+impor inti_alur.tabel ambil Id, id_kosong_p, indeks
+impor teks.pembangun sebagai bgn ambil Pembangun
+impor modul ambil GrafModul
+impor pohon ambil pohon_simpul
+impor simbol ambil Bernama, BernamaModul, Ikatan, Simbol, macam_simbol_nama
+
+# Tiap modul (urutan graf): `modul N`, simbol tingkat atas, lalu `  ikat baris:kolom nama -> MACAM [(modul K)]`.
+ekspor fungsi bernama_cetak(b: Bernama, g: GrafModul, sumber: DaftarSumber, p: *Pembangun)
+    untuk i dalam 0 .. dft.panjang(g.urutan) lakukan
+        var mi = indeks(dft.ambil(g.urutan, i))
+        var bm = dft.ambil<BernamaModul>(b.modul, mi)
+        var md = dft.ambil(g.modul, mi)
+        bgn.tambah(p, "modul ")
+        bgn.tambah_bulat(p, mi)
+        bgn.tambah(p, "\n")
+        untuk j dalam 0 .. bm.atas_jumlah lakukan
+            var sid = dft.ambil<Id>(b.atas, bm.atas_mulai + j)
+            var s = dft.ambil<Simbol>(b.simbol, indeks(sid))
+            bgn.tambah(p, "  simbol ")
+            bgn.tambah(p, macam_simbol_nama(s.macam))
+            bgn.tambah(p, " ")
+            bgn.tambah(p, s.nama)
+            jika s.diekspor maka
+                bgn.tambah(p, " ekspor")
+            selesai
+            bgn.tambah(p, "\n")
+        selesai
+        untuk j dalam 0 .. bm.ikat_jumlah lakukan
+            var k = dft.ambil<Ikatan>(b.ikatan, bm.ikat_mulai + j)
+            var n = pohon_simpul(md.pohon, k.simpul)
+            var pos = sumber_posisi(
+                daftar_sumber_ambil(sumber, n.rentang.berkas),
+                n.rentang.mulai,
+            )
+            var s = dft.ambil<Simbol>(b.simbol, indeks(k.simbol))
+            bgn.tambah(p, "  ikat ")
+            bgn.tambah_bulat(p, bulat(pos.baris))
+            bgn.tambah(p, ":")
+            bgn.tambah_bulat(p, bulat(pos.kolom))
+            bgn.tambah(p, " ")
+            bgn.tambah(p, s.nama)
+            bgn.tambah(p, " -> ")
+            bgn.tambah(p, macam_simbol_nama(s.macam))
+            jika tidak id_kosong_p(s.modul) dan indeks(s.modul) != mi maka
+                bgn.tambah(p, " (modul ")
+                bgn.tambah_bulat(p, indeks(s.modul))
+                bgn.tambah(p, ")")
+            selesai
+            bgn.tambah(p, "\n")
+        selesai
+    selesai
+selesai

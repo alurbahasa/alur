@@ -1,0 +1,242 @@
+# Uji Desain Nama tahap 3: satu uji per kode, golden ikatan, rantai operator panjang, sumber sendiri.
+impor berkas ambil baca_folder
+impor daftar sebagai dft
+impor depan_alur.katalog sebagai kt
+impor depan_alur.modul ambil graf_modul_bangun, graf_modul_lepas
+impor depan_alur.nama ambil bernama_bangun
+impor depan_alur.cetak_nama ambil bernama_cetak
+impor depan_alur.simbol sebagai sm
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.sumber sebagai sb
+impor teks ambil TeksMilik, banding, lepas, lihat, memuat, salin_teks
+impor teks.pembangun sebagai bgn
+
+# `cetak` salah = semua kode galat berurutan; benar = cetakan ikatan.
+fungsi jalankan(isi: teks, dengan_uji: boolan, cetak: boolan): TeksMilik
+    var k = kt.katalog_awal()
+    var f = kt.katalog_folder(&k, salah, benar)
+    kt.katalog_modul(&k, f, "pustaka_a", "uji/depan/data/nama/pustaka_a.alur", salah)
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&s, "u.alur", isi)
+    var d = dg.daftar_diagnostik_awal()
+    var g = graf_modul_bangun(&s, h.berkas, "u", k, &d)
+    var b = bernama_bangun(
+        sb.daftar_sumber_nilai(&s),
+        &g,
+        &d,
+        dengan_uji,
+        taktanda64(7),
+        taktanda64(11),
+    )
+    var p = bgn.baru()
+    jika cetak maka
+        bernama_cetak(b, g, sb.daftar_sumber_nilai(&s), &p)
+    lainnya
+        untuk i dalam 0 .. dg.daftar_diagnostik_jumlah(d) lakukan
+            var x = dft.ambil(d.isi, i)
+            bgn.tambah(&p, lihat(x.kode))
+        selesai
+    selesai
+    var hasil = salin_teks(bgn.hasil(p))
+    bgn.lepas(p)
+    sm.bernama_lepas(b)
+    graf_modul_lepas(g)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+    kt.katalog_lepas(k)
+    kembalikan hasil
+selesai
+
+fungsi galat_nya(isi: teks, harapan: teks): boolan
+    var h = jalankan(isi, salah, salah)
+    var sama = banding(lihat(h), harapan) == 0
+    lepas(h)
+    kembalikan sama
+selesai
+
+uji "nama: tanpa galat"
+    pastikan(
+        galat_nya(
+            "impor pustaka_a\nrekaman R<T>\n    x: T\nselesai\nfungsi f(a: R<bulat>): bulat\n    untuk i dalam 0 .. 3 lakukan\n        lanjut\n    selesai\n    pustaka_a.f()\n    kembalikan f(a) + bulat(a.x)\nselesai\n",
+            "",
+        ),
+        "bersih",
+    )
+selesai
+
+uji "nama: N0001 sampai N0004"
+    pastikan(galat_nya("fungsi f()\n    g()\nselesai\n", "N0001"), "tidak terdefinisi")
+    pastikan(
+        galat_nya(
+            "fungsi f()\n    var v = 1\n    fungsi g()\n        v = 2\n    selesai\nselesai\n",
+            "N0001",
+        ),
+        "terhalang pagar",
+    )
+    pastikan(galat_nya("rekaman R\n    x: bulat\n    x: bulat\nselesai\n", "N0002"), "medan ganda")
+    pastikan(
+        galat_nya("impor pustaka_a\nfungsi f()\n    var pustaka_a = 1\nselesai\n", "N0003"),
+        "modul",
+    )
+    pastikan(
+        galat_nya("impor pustaka_a\nfungsi f()\n    pustaka_a.rahasia()\nselesai\n", "N0004"),
+        "anggota",
+    )
+    pastikan(
+        galat_nya("galat G\n    Satu\nselesai\nfungsi f()\n    var x = G.Dua\nselesai\n", "N0004"),
+        "anggota galat",
+    )
+selesai
+
+uji "nama: N0006 sampai N0011"
+    pastikan(
+        galat_nya(
+            "rekaman R\n    x: bulat\nselesai\nekspor fungsi f(a: R)\nselesai\n",
+            "N0005N0006",
+        ),
+        "antarmuka",
+    )
+    pastikan(galat_nya("fungsi f(a: f)\nselesai\n", "N0007"), "bukan tipe")
+    pastikan(galat_nya("fungsi f()\n    var x = bulat\nselesai\n", "N0008"), "bukan nilai")
+    pastikan(galat_nya("kembalikan\n", "N0009"), "di luar fungsi")
+    pastikan(galat_nya("fungsi f()\n    hentikan\nselesai\n", "N0010"), "di luar perulangan")
+    pastikan(
+        galat_nya(
+            "fungsi f()\n    selama benar lakukan\n        tunda hentikan\n    selesai\nselesai\n",
+            "N0010",
+        ),
+        "tunda",
+    )
+    pastikan(galat_nya("fungsi f(a: bulat<bulat>)\nselesai\n", "N0011"), "bukan generik")
+selesai
+
+uji "nama: blok uji hanya bila diminta"
+    var isi = "uji \"x\"\n    g()\nselesai\n"
+    var a = jalankan(isi, salah, salah)
+    var b = jalankan(isi, benar, salah)
+    pastikan(banding(lihat(a), "") == 0, "diabaikan")
+    pastikan(banding(lihat(b), "N0001") == 0, "dianalisis")
+    lepas(a)
+    lepas(b)
+selesai
+
+uji "nama: golden ikatan"
+    var h = jalankan("fungsi f(a: bulat)\n    var b = a\nselesai\n", salah, benar)
+    pastikan(
+        banding(
+            lihat(h),
+            "modul 0\n  simbol FUNGSI f\n  ikat 1:13 bulat -> BAWAAN_TIPE\n  ikat 2:13 a -> PARAMETER\n",
+        ) == 0,
+        "golden",
+    )
+    lepas(h)
+selesai
+
+uji "nama: rantai 100000 operator"
+    var p = bgn.baru()
+    bgn.tambah(&p, "fungsi f()\n    var x = 1")
+    untuk i dalam 0 .. 100000 lakukan
+        bgn.tambah(&p, " + 1")
+    selesai
+    bgn.tambah(&p, "\nselesai\n")
+    pastikan(galat_nya(bgn.hasil(p), ""), "tanpa luapan")
+    bgn.lepas(p)
+selesai
+
+# Mendaftarkan semua `.alur` di `folder` ke folder katalog `f`; bila `impor_semua`, tambahkan barisnya ke `isi`.
+fungsi isi_folder(
+    k: *kt.Katalog,
+    f: bulat,
+    folder: teks,
+    awalan: teks,
+    isi: *bgn.Pembangun,
+    impor_semua: boolan,
+    nomor: *taktanda32,
+)
+    jika baca_folder(folder) galat e maka
+        pastikan(salah, "folder tidak terbaca")
+    lainnya daftar
+        untuk i dalam 0 .. dft.panjang(daftar) lakukan
+            var nama = dft.ambil(daftar, i)
+            var x = lihat(nama)
+            jika memuat(x, ".alur") maka
+                var j = bgn.baru()
+                bgn.tambah(&j, folder)
+                bgn.tambah(&j, "/")
+                bgn.tambah(&j, x)
+                var m = bgn.baru()
+                bgn.tambah(&m, awalan)
+                bgn.tambah(&m, x[:panjang(x) - 5])
+                kt.katalog_modul(k, f, bgn.hasil(m), bgn.hasil(j), salah)
+                jika impor_semua maka
+                    bgn.tambah(isi, "impor ")
+                    bgn.tambah(isi, bgn.hasil(m))
+                    bgn.tambah(isi, " sebagai m")
+                    bgn.tambah_bulat(isi, bulat(nomor.*))
+                    bgn.tambah(isi, "\n")
+                    nomor.* = nomor.* + taktanda32(1)
+                selesai
+                bgn.lepas(m)
+                bgn.lepas(j)
+            selesai
+            lepas(nama)
+        selesai
+        dft.lepas(daftar)
+    selesai
+selesai
+
+# Mengimpor semua modul satu paket (`""` = pustaka standar saja) dan menganalisisnya.
+fungsi paket_bersih(paket: teks): boolan
+    var k = kt.katalog_awal()
+    var utama = kt.katalog_folder(&k, salah, benar)
+    var std = kt.katalog_folder(&k, benar, benar)
+    var inti = kt.katalog_folder(&k, salah, salah)
+    var isi = bgn.baru()
+    var n = taktanda32(0)
+    var hanya_std = panjang(paket) == 0
+    isi_folder(&k, std, "pustaka", "", &isi, hanya_std, &n)
+    isi_folder(&k, std, "pustaka/teks", "teks.", &isi, hanya_std, &n)
+    isi_folder(&k, std, "pustaka/bilangan", "bilangan.", &isi, hanya_std, &n)
+    isi_folder(&k, std, "pustaka/memori", "memori.", &isi, hanya_std, &n)
+    isi_folder(&k, inti, "sumber/inti", "", &isi, salah, &n)
+    jika tidak hanya_std maka
+        isi_folder(&k, utama, paket, "", &isi, benar, &n)
+    selesai
+    kt.katalog_varian(&k, std, "os", "os_windows")
+    kt.katalog_varian(&k, utama, "host", "host_windows")
+    kt.katalog_dependensi(&k, utama, "inti_alur", inti, salah)
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&s, "u.alur", bgn.hasil(isi))
+    var d = dg.daftar_diagnostik_awal()
+    var g = graf_modul_bangun(&s, h.berkas, "u", k, &d)
+    var b = bernama_bangun(
+        sb.daftar_sumber_nilai(&s),
+        &g,
+        &d,
+        benar,
+        taktanda64(7),
+        taktanda64(11),
+    )
+    var bersih = dg.daftar_diagnostik_jumlah(d) == 0 dan dft.panjang(g.modul) > 1
+    jika tidak bersih maka
+        var p = bgn.baru()
+        dg.daftar_diagnostik_cetak(d, sb.daftar_sumber_nilai(&s), &p)
+        tulis(bgn.hasil(p))
+        bgn.lepas(p)
+    selesai
+    sm.bernama_lepas(b)
+    graf_modul_lepas(g)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+    bgn.lepas(isi)
+    kt.katalog_lepas(k)
+    kembalikan bersih
+selesai
+
+uji "nama: pustaka dan sumber tanpa galat"
+    pastikan(paket_bersih(""), "pustaka")
+    pastikan(paket_bersih("sumber/inti"), "inti")
+    pastikan(paket_bersih("sumber/paket"), "paket")
+    pastikan(paket_bersih("sumber/target"), "target")
+    pastikan(paket_bersih("sumber/depan"), "depan")
+selesai
