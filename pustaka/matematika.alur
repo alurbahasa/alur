@@ -1,0 +1,1513 @@
+# Paket matematika (lapisan 2): fungsi atas `angka` (IEEE 754 64 bit), tanpa OS dan tanpa keadaan global.
+# Tahap m1: konstanta, `mutlak`, pembulatan, klasifikasi, `ke_bulat`; hasil tepat (operasi bit). `akar_kuadrat` adalah bawaan bahasa, tidak diekspor ulang.
+# Tahap m2: `exp`, `log`, `log2`, `log10`; m3a: `atan`, `atan2`; m3b-m3c: `sin`, `cos`, `tan` (FDLIBM/msun, galat <= 1 ULP); m4: `pangkat` (msun `e_pow.c`, C99).
+#
+# Sebagian diturunkan dari FDLIBM (lewat FreeBSD msun):
+# Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+# Permission to use, copy, modify, and distribute this software is freely granted,
+# provided that this notice is preserved.
+impor opsi ambil Opsi, nilai_atau
+impor inti ambil bulat_min, angka_tak_hingga, angka_nan
+
+ekspor tetap pi = 3.141592653589793
+ekspor tetap e = 2.718281828459045
+
+# Eksponen tak berbias; 1024 untuk tak hingga dan NaN, -1023 untuk nol dan subnormal.
+fungsi eksponen(b: taktanda64): bulat
+    kembalikan bulat((b geser_kanan 52) bit_dan taktanda64(2047)) - 1023
+selesai
+
+ekspor fungsi mutlak(x: angka): angka
+    kembalikan angka_bit(bit_angka(x) bit_dan taktanda64(9223372036854775807))
+selesai
+
+ekspor fungsi adalah_nan(x: angka): boolan
+    kembalikan x != x
+selesai
+
+ekspor fungsi adalah_hingga(x: angka): boolan
+    kembalikan (bit_angka(x) bit_dan taktanda64(9223372036854775807)) < taktanda64(
+        9218868437227405312,
+    )
+selesai
+
+# Ke arah nol. Nol, tak hingga, dan NaN kembali apa adanya; hasil nol membawa tanda `x`.
+ekspor fungsi pangkas_bulat(x: angka): angka
+    var b = bit_angka(x)
+    var eb = eksponen(b)
+    jika eb >= 52 maka
+        kembalikan x
+    selesai
+    jika eb < 0 maka
+        kembalikan angka_bit(b bit_dan (taktanda64(1) geser_kiri 63))
+    selesai
+    var pecahan = taktanda64(4503599627370495) geser_kanan taktanda64(eb)
+    kembalikan angka_bit(b bit_xor (b bit_dan pecahan))
+selesai
+
+# Ke arah minus tak hingga.
+ekspor fungsi lantai(x: angka): angka
+    var t = pangkas_bulat(x)
+    jika x < 0.0 dan t != x maka
+        kembalikan t - 1.0
+    selesai
+    kembalikan t
+selesai
+
+# Ke arah plus tak hingga.
+ekspor fungsi langit(x: angka): angka
+    var t = pangkas_bulat(x)
+    jika x > 0.0 dan t != x maka
+        kembalikan t + 1.0
+    selesai
+    kembalikan t
+selesai
+
+# Setengah menjauhi nol (`bulatkan(0.5)` = 1, `bulatkan(-0.5)` = -1).
+ekspor fungsi bulatkan(x: angka): angka
+    var t = pangkas_bulat(x)
+    jika mutlak(x - t) >= 0.5 maka
+        jika x < 0.0 maka
+            kembalikan t - 1.0
+        selesai
+        kembalikan t + 1.0
+    selesai
+    kembalikan t
+selesai
+
+# Bagian bulat (ke arah nol) bila muat di `bulat`; `Tidak` untuk NaN, tak hingga, dan di luar jangkauan.
+ekspor fungsi ke_bulat(x: angka): Opsi<bulat>
+    var b = bit_angka(x)
+    var eb = eksponen(b)
+    jika eb < 0 maka
+        kembalikan Opsi.Ada(0)
+    selesai
+    jika eb >= 63 maka
+        jika x == angka(bulat_min) maka
+            kembalikan Opsi.Ada(bulat_min)
+        selesai
+        kembalikan Opsi.Tidak
+    selesai
+    var m = (b bit_dan taktanda64(4503599627370495)) bit_atau (taktanda64(1) geser_kiri 52)
+    var v = 0
+    jika eb >= 52 maka
+        v = bulat(m geser_kiri taktanda64(eb - 52))
+    lainnya
+        v = bulat(m geser_kanan taktanda64(52 - eb))
+    selesai
+    jika (b geser_kanan 63) != taktanda64(0) maka
+        kembalikan Opsi.Ada(0 - v)
+    selesai
+    kembalikan Opsi.Ada(v)
+selesai
+
+# Konstanta FDLIBM (pola bit IEEE 754; heks asli di komentar). Negatif dibentuk dengan `-`.
+tetap ln2_hi = angka_bit(4604418534311723008) # 3fe62e42 fee00000
+tetap ln2_lo = angka_bit(4461442080421002358) # 3dea39ef 35793c76
+tetap inv_ln2 = angka_bit(4609176140021203710) # 3ff71547 652b82fe
+tetap exp_p1 = angka_bit(4595172819793696062) # 3FC55555 5555553E
+tetap exp_p2 = -angka_bit(4568551541996174739) # BF66C16C 16BEBD93
+tetap exp_p3 = angka_bit(4544508515198557740) # 3F11566A AF25DE2C
+tetap exp_p4 = -angka_bit(4520414741185850353) # BEBBBD41 C5D26BF1
+tetap exp_p5 = angka_bit(4496342204012209360) # 3E663769 72BEA4D0
+tetap exp_batas_atas = angka_bit(4649454530587146735) # 40862E42 FEFA39EF
+tetap exp_batas_bawah = -angka_bit(4649765476928139345) # c0874910 D52D3051
+tetap dua_min_1000 = angka_bit(103582791429521408) # 01700000 00000000
+tetap dua_54 = angka_bit(4850376798678024192) # 43500000 00000000
+tetap lg1 = angka_bit(4604180019048437139) # 3FE55555 55555593
+tetap lg2 = angka_bit(4600877379321592324) # 3FD99999 9997FA04
+tetap lg3 = angka_bit(4598818590951641945) # 3FD24924 94229359
+tetap lg4 = angka_bit(4597174411056806063) # 3FCC71C5 1D8E78AF
+tetap lg5 = angka_bit(4595719342595441630) # 3FC74664 96CB03DE
+tetap lg6 = angka_bit(4594685411790997151) # 3FC39A09 D078C69F
+tetap lg7 = angka_bit(4594499633228436036) # 3FC2F112 DF3E5244
+
+# Bagian bulat (ke arah nol) `y` yang pasti muat (|y| kecil).
+fungsi ke_bulat_kecil(y: angka): bulat
+    kembalikan nilai_atau(ke_bulat(y), 0)
+selesai
+
+# y * 2^k lewat penambahan pada eksponen (y normal positif, hasil normal).
+fungsi tambah_eksponen(y: angka, k: bulat): angka
+    kembalikan angka_bit(taktanda64(bulat(bit_angka(y)) + k * 4503599627370496))
+selesai
+
+# e^x (FDLIBM `e_exp.c`; galat < 1 ULP). `exp(+tak hingga)` = tak hingga, `exp(-tak hingga)` = 0, NaN tetap NaN.
+ekspor fungsi exp(x: angka): angka
+    var b = bit_angka(x)
+    var hx = bulat((b bit_dan taktanda64(9223372036854775807)) geser_kanan taktanda64(32))
+    var negatif = (b geser_kanan 63) != taktanda64(0)
+    jika hx >= 1082535490 maka
+        jika hx >= 2146435072 maka
+            jika x != x maka
+                kembalikan x + x
+            selesai
+            jika negatif maka
+                kembalikan 0.0
+            selesai
+            kembalikan x
+        selesai
+        jika x > exp_batas_atas maka
+            kembalikan angka_tak_hingga
+        selesai
+        jika x < exp_batas_bawah maka
+            kembalikan 0.0
+        selesai
+    selesai
+    var k = 0
+    var hi = 0.0
+    var lo = 0.0
+    var r = x
+    jika hx > 1071001154 maka
+        jika hx < 1072734898 maka
+            jika negatif maka
+                hi = x + ln2_hi
+                lo = 0.0 - ln2_lo
+                k = 0 - 1
+            lainnya
+                hi = x - ln2_hi
+                lo = ln2_lo
+                k = 1
+            selesai
+        lainnya
+            var setengah = 0.5
+            jika negatif maka
+                setengah = 0.0 - 0.5
+            selesai
+            k = ke_bulat_kecil(inv_ln2 * x + setengah)
+            var t = angka(k)
+            hi = x - t * ln2_hi
+            lo = t * ln2_lo
+        selesai
+        r = hi - lo
+    lainnya
+        jika hx < 1043333120 maka
+            kembalikan 1.0 + x
+        selesai
+    selesai
+    var t2 = r * r
+    var c = r - t2 * (exp_p1 + t2 * (exp_p2 + t2 * (exp_p3 + t2 * (exp_p4 + t2 * exp_p5))))
+    jika k == 0 maka
+        kembalikan 1.0 - ((r * c) / (c - 2.0) - r)
+    selesai
+    var y = 1.0 - ((lo - (r * c) / (2.0 - c)) - hi)
+    jika k >= 0 - 1021 maka
+        kembalikan tambah_eksponen(y, k)
+    selesai
+    kembalikan tambah_eksponen(y, k + 1000) * dua_min_1000
+selesai
+
+# Logaritma natural (FDLIBM `e_log.c`; galat < 1 ULP). `log(0)` = -tak hingga; `log(x < 0)` dan NaN = NaN; `log(+tak hingga)` = tak hingga.
+ekspor fungsi log(x: angka): angka
+    var b = bit_angka(x)
+    var mutlak_bit = b bit_dan taktanda64(9223372036854775807)
+    jika mutlak_bit == taktanda64(0) maka
+        kembalikan 0.0 - angka_tak_hingga
+    selesai
+    jika (b geser_kanan 63) != taktanda64(0) maka
+        kembalikan angka_nan
+    selesai
+    var hx = bulat(mutlak_bit geser_kanan taktanda64(32))
+    var k = 0
+    var v = x
+    jika hx >= 2146435072 maka
+        kembalikan x + x
+    selesai
+    jika hx < 1048576 maka
+        k = k - 54
+        v = x * dua_54
+        hx = bulat(bit_angka(v) geser_kanan taktanda64(32))
+    selesai
+    var rendah = bulat(bit_angka(v) bit_dan taktanda64(4294967295))
+    k = k + (hx geser_kanan 20) - 1023
+    hx = hx bit_dan 1048575
+    var i = (hx + 614244) bit_dan 1048576
+    var tinggi = hx bit_atau (i bit_xor 1072693248)
+    v = angka_bit((taktanda64(tinggi) geser_kiri taktanda64(32)) bit_atau taktanda64(rendah))
+    k = k + (i geser_kanan 20)
+    var f = v - 1.0
+    var dk = angka(k)
+    jika ((2 + hx) bit_dan 1048575) < 3 maka
+        jika f == 0.0 maka
+            jika k == 0 maka
+                kembalikan 0.0
+            selesai
+            kembalikan dk * ln2_hi + dk * ln2_lo
+        selesai
+        var rr = f * f * (0.5 - 0.33333333333333333 * f)
+        jika k == 0 maka
+            kembalikan f - rr
+        selesai
+        kembalikan dk * ln2_hi - ((rr - dk * ln2_lo) - f)
+    selesai
+    var s = f / (2.0 + f)
+    var z = s * s
+    var j = 440401 - hx
+    i = hx - 398458
+    var w = z * z
+    var t1 = w * (lg2 + w * (lg4 + w * lg6))
+    var t2 = z * (lg1 + w * (lg3 + w * (lg5 + w * lg7)))
+    var rs = t2 + t1
+    jika (i bit_atau j) > 0 maka
+        var hfsq = 0.5 * f * f
+        jika k == 0 maka
+            kembalikan f - (hfsq - s * (hfsq + rs))
+        selesai
+        kembalikan dk * ln2_hi - ((hfsq - (s * (hfsq + rs) + dk * ln2_lo)) - f)
+    selesai
+    jika k == 0 maka
+        kembalikan f - s * (f - rs)
+    selesai
+    kembalikan dk * ln2_hi - ((s * (f - rs) - dk * ln2_lo) - f)
+selesai
+
+# Konstanta msun untuk `log2` dan `log10` (`e_log2.c`, `e_log10.c`, `k_log.h`); heks diverifikasi terhadap desimal sumber.
+tetap ivln2_hi = angka_bit(4609176140020449280) # 3ff71547 65200000
+tetap ivln2_lo = angka_bit(4460540536611119616) # 3de705fc 2eefa200
+tetap ivln10_hi = angka_bit(4601495173784928256) # 3fdbcb7b 15200000
+tetap ivln10_lo = angka_bit(4448312028596710869) # 3dbb9438 ca9aadd5
+tetap log10_2_hi = angka_bit(4599094494223097856) # 3FD34413 509F6000
+tetap log10_2_lo = angka_bit(4420844829172378422) # 3D59FEF3 11F12B36
+
+# Nolkan 32 bit rendah.
+fungsi potong_rendah(a: angka): angka
+    kembalikan angka_bit((bit_angka(a) geser_kanan taktanda64(32)) geser_kiri taktanda64(32))
+selesai
+
+# Suku koreksi log(1+f) (`k_log1p`).
+fungsi k_log1p(f: angka): angka
+    var s = f / (2.0 + f)
+    var z = s * s
+    var w = z * z
+    var t1 = w * (lg2 + w * (lg4 + w * lg6))
+    var t2 = z * (lg1 + w * (lg3 + w * (lg5 + w * lg7)))
+    var hfsq = 0.5 * f * f
+    kembalikan s * (hfsq + (t2 + t1))
+selesai
+
+# Logaritma basis 2 (msun `e_log2.c`; galat < 1 ULP). Kasus khusus sama dengan `log`; `log2(1)` = 0.
+ekspor fungsi log2(x: angka): angka
+    var b = bit_angka(x)
+    var mutlak_bit = b bit_dan taktanda64(9223372036854775807)
+    jika mutlak_bit == taktanda64(0) maka
+        kembalikan 0.0 - angka_tak_hingga
+    selesai
+    jika (b geser_kanan 63) != taktanda64(0) maka
+        kembalikan angka_nan
+    selesai
+    var hx = bulat(mutlak_bit geser_kanan taktanda64(32))
+    jika hx >= 2146435072 maka
+        kembalikan x + x
+    selesai
+    var k = 0
+    var v = x
+    jika hx < 1048576 maka
+        k = k - 54
+        v = x * dua_54
+        hx = bulat(bit_angka(v) geser_kanan taktanda64(32))
+    selesai
+    var rendah = bulat(bit_angka(v) bit_dan taktanda64(4294967295))
+    jika hx == 1072693248 dan rendah == 0 maka
+        kembalikan 0.0
+    selesai
+    k = k + (hx geser_kanan 20) - 1023
+    hx = hx bit_dan 1048575
+    var i = (hx + 614244) bit_dan 1048576
+    var tinggi = hx bit_atau (i bit_xor 1072693248)
+    v = angka_bit((taktanda64(tinggi) geser_kiri taktanda64(32)) bit_atau taktanda64(rendah))
+    k = k + (i geser_kanan 20)
+    var f = v - 1.0
+    var y = angka(k)
+    var hfsq = 0.5 * f * f
+    var r = k_log1p(f)
+    var hi = potong_rendah(f - hfsq)
+    var lo = (f - hi) - hfsq + r
+    var val_hi = hi * ivln2_hi
+    var val_lo = (lo + hi) * ivln2_lo + lo * ivln2_hi
+    var w = y + val_hi
+    val_lo = val_lo + ((y - w) + val_hi)
+    kembalikan val_lo + w
+selesai
+
+# Logaritma basis 10 (msun `e_log10.c`; galat < 1 ULP). Kasus khusus sama dengan `log`; `log10(1)` = 0.
+ekspor fungsi log10(x: angka): angka
+    var b = bit_angka(x)
+    var mutlak_bit = b bit_dan taktanda64(9223372036854775807)
+    jika mutlak_bit == taktanda64(0) maka
+        kembalikan 0.0 - angka_tak_hingga
+    selesai
+    jika (b geser_kanan 63) != taktanda64(0) maka
+        kembalikan angka_nan
+    selesai
+    var hx = bulat(mutlak_bit geser_kanan taktanda64(32))
+    jika hx >= 2146435072 maka
+        kembalikan x + x
+    selesai
+    var k = 0
+    var v = x
+    jika hx < 1048576 maka
+        k = k - 54
+        v = x * dua_54
+        hx = bulat(bit_angka(v) geser_kanan taktanda64(32))
+    selesai
+    var rendah = bulat(bit_angka(v) bit_dan taktanda64(4294967295))
+    jika hx == 1072693248 dan rendah == 0 maka
+        kembalikan 0.0
+    selesai
+    k = k + (hx geser_kanan 20) - 1023
+    hx = hx bit_dan 1048575
+    var i = (hx + 614244) bit_dan 1048576
+    var tinggi = hx bit_atau (i bit_xor 1072693248)
+    v = angka_bit((taktanda64(tinggi) geser_kiri taktanda64(32)) bit_atau taktanda64(rendah))
+    k = k + (i geser_kanan 20)
+    var f = v - 1.0
+    var y = angka(k)
+    var hfsq = 0.5 * f * f
+    var r = k_log1p(f)
+    var hi = potong_rendah(f - hfsq)
+    var lo = (f - hi) - hfsq + r
+    var val_hi = hi * ivln10_hi
+    var y2 = y * log10_2_hi
+    var val_lo = y * log10_2_lo + (lo + hi) * ivln10_lo + lo * ivln10_hi
+    var w = y2 + val_hi
+    val_lo = val_lo + ((y2 - w) + val_hi)
+    kembalikan val_lo + w
+selesai
+
+# Konstanta msun untuk `atan` dan `atan2` (`s_atan.c`, `e_atan2.c`); heks diverifikasi terhadap desimal sumber.
+tetap atan_hi0 = angka_bit(4602023952714414927) # 3FDDAC67 0561BB4F
+tetap atan_hi1 = angka_bit(4605249457297304856) # 3FE921FB 54442D18
+tetap atan_hi2 = angka_bit(4607027438436873883) # 3FEF730B D281F69B
+tetap atan_hi3 = angka_bit(4609753056924675352) # 3FF921FB 54442D18
+tetap atan_lo0 = angka_bit(4357843414468748770) # 3C7A2B7F 222F65E2
+tetap atan_lo1 = angka_bit(4359948597267291143) # 3C81A626 33145C07
+tetap atan_lo2 = angka_bit(4354989122426817469) # 3C700788 7AF0CBBD
+tetap atan_lo3 = angka_bit(4364452196894661639) # 3C91A626 33145C07
+tetap at0 = angka_bit(4599676419421066509) # 3FD55555 5555550D
+tetap at1 = -angka_bit(4596373779694283716) # BFC99999 9998EBC4
+tetap at2 = angka_bit(4594314991288484863) # 3FC24924 920083FF
+tetap at3 = -angka_bit(4592670819492238961) # BFBC71C6 FE231671
+tetap at4 = angka_bit(4591215095208222830) # 3FB745CD C54C206E
+tetap at5 = -angka_bit(4590207001592896109) # BFB3B0F2 AF749A6D
+tetap at6 = angka_bit(4589464229703073105) # 3FB10D66 A0D03D51
+tetap at7 = -angka_bit(4588567881605643674) # BFADDE2D 52DEFD9A
+tetap at8 = angka_bit(4587333258118041067) # 3FA97B4B 24760DEB
+tetap at9 = -angka_bit(4585425575512534063) # BFA2B444 2C6A6C2F
+tetap at10 = angka_bit(4580351289466214929) # 3F90AD3A E322DA11
+tetap pi_hi = angka_bit(4614256656552045848) # 400921FB 54442D18
+tetap pi_lo = angka_bit(4368955796522032135) # 3CA1A626 33145C07
+tetap pi_o_2 = atan_hi3
+tetap pi_o_4 = atan_hi1
+
+# Balik tanda, termasuk nol.
+fungsi balik_tanda(a: angka): angka
+    kembalikan angka_bit(bit_angka(a) bit_xor (taktanda64(1) geser_kiri 63))
+selesai
+
+# Arkus tangen (msun `s_atan.c`; galat < 1 ULP), hasil di [-pi/2, pi/2]. `atan(+-tak hingga)` = +-pi/2; NaN tetap NaN; nol bertanda dipertahankan.
+ekspor fungsi atan(x: angka): angka
+    var b = bit_angka(x)
+    var ix = bulat((b bit_dan taktanda64(9223372036854775807)) geser_kanan 32)
+    var negatif = (b geser_kanan 63) != taktanda64(0)
+    jika ix >= 1141899264 maka
+        jika x != x maka
+            kembalikan x + x
+        selesai
+        jika negatif maka
+            kembalikan balik_tanda(atan_hi3 + atan_lo3)
+        selesai
+        kembalikan atan_hi3 + atan_lo3
+    selesai
+    var id = 0 - 1
+    var v = x
+    jika ix < 1071382528 maka
+        jika ix < 1044381696 maka
+            kembalikan x
+        selesai
+    lainnya
+        v = mutlak(x)
+        jika ix < 1072889856 maka
+            jika ix < 1072037888 maka
+                id = 0
+                v = (2.0 * v - 1.0) / (2.0 + v)
+            lainnya
+                id = 1
+                v = (v - 1.0) / (v + 1.0)
+            selesai
+        lainnya
+            jika ix < 1073971200 maka
+                id = 2
+                v = (v - 1.5) / (1.0 + 1.5 * v)
+            lainnya
+                id = 3
+                v = (0.0 - 1.0) / v
+            selesai
+        selesai
+    selesai
+    var z = v * v
+    var w = z * z
+    var s1 = z * (at0 + w * (at2 + w * (at4 + w * (at6 + w * (at8 + w * at10)))))
+    var s2 = w * (at1 + w * (at3 + w * (at5 + w * (at7 + w * at9))))
+    jika id < 0 maka
+        kembalikan v - v * (s1 + s2)
+    selesai
+    var hi = atan_hi0
+    var lo = atan_lo0
+    jika id == 1 maka
+        hi = atan_hi1
+        lo = atan_lo1
+    selesai
+    jika id == 2 maka
+        hi = atan_hi2
+        lo = atan_lo2
+    selesai
+    jika id == 3 maka
+        hi = atan_hi3
+        lo = atan_lo3
+    selesai
+    var hasil = hi - ((v * (s1 + s2) - lo) - v)
+    jika negatif maka
+        kembalikan balik_tanda(hasil)
+    selesai
+    kembalikan hasil
+selesai
+
+# Arkus tangen dua argumen (msun `e_atan2.c`; galat < 1 ULP), hasil di [-pi, pi]. Kasus nol bertanda dan tak hingga mengikuti C99; NaN pada salah satu argumen menghasilkan NaN.
+ekspor fungsi atan2(y: angka, x: angka): angka
+    jika x != x atau y != y maka
+        kembalikan x + y
+    selesai
+    var bx = bit_angka(x)
+    var by = bit_angka(y)
+    jika bx == taktanda64(4607182418800017408) maka
+        kembalikan atan(y)
+    selesai
+    var m = bulat(by geser_kanan 63) + 2 * bulat(bx geser_kanan 63)
+    var ax = bx bit_dan taktanda64(9223372036854775807)
+    var ay = by bit_dan taktanda64(9223372036854775807)
+    jika ay == taktanda64(0) maka
+        jika m == 2 maka
+            kembalikan pi_hi
+        selesai
+        jika m == 3 maka
+            kembalikan balik_tanda(pi_hi)
+        selesai
+        kembalikan y
+    selesai
+    jika ax == taktanda64(0) maka
+        jika m == 1 atau m == 3 maka
+            kembalikan balik_tanda(pi_o_2)
+        selesai
+        kembalikan pi_o_2
+    selesai
+    var tak_hingga = taktanda64(9218868437227405312)
+    jika ax == tak_hingga maka
+        jika ay == tak_hingga maka
+            jika m == 0 maka
+                kembalikan pi_o_4
+            selesai
+            jika m == 1 maka
+                kembalikan balik_tanda(pi_o_4)
+            selesai
+            jika m == 2 maka
+                kembalikan 3.0 * pi_o_4
+            selesai
+            kembalikan balik_tanda(3.0 * pi_o_4)
+        selesai
+        jika m == 0 maka
+            kembalikan 0.0
+        selesai
+        jika m == 1 maka
+            kembalikan balik_tanda(0.0)
+        selesai
+        jika m == 2 maka
+            kembalikan pi_hi
+        selesai
+        kembalikan balik_tanda(pi_hi)
+    selesai
+    jika ay == tak_hingga maka
+        jika m == 1 atau m == 3 maka
+            kembalikan balik_tanda(pi_o_2)
+        selesai
+        kembalikan pi_o_2
+    selesai
+    var d = bulat(ay geser_kanan 32) - bulat(ax geser_kanan 32)
+    var z = 0.0
+    jika d >= 63963136 maka
+        z = pi_o_2 + 0.5 * pi_lo
+        m = m bit_dan 1
+    lainnya
+        jika m >= 2 dan d < 0 - 62914560 maka
+            z = 0.0
+        lainnya
+            z = atan(mutlak(y / x))
+        selesai
+    selesai
+    jika m == 0 maka
+        kembalikan z
+    selesai
+    jika m == 1 maka
+        kembalikan balik_tanda(z)
+    selesai
+    jika m == 2 maka
+        kembalikan pi_hi - (z - pi_lo)
+    selesai
+    kembalikan (z - pi_lo) - pi_hi
+selesai
+
+# Konstanta m3b (FDLIBM; heksa diperiksa terhadap nilai desimalnya).
+tetap sin_s1 = -angka_bit(4595172819793696073) # BFC55555 55555549
+tetap sin_s2 = angka_bit(4575957461383575718) # 3F811111 1110F8A6
+tetap sin_s3 = -angka_bit(4551452160549806549) # BF2A01A0 19C161D5
+tetap sin_s4 = angka_bit(4523617212983017085) # 3EC71DE3 57B1FE7D
+tetap sin_s5 = -angka_bit(4493156356578843883) # BE5AE5E6 8A2B9CEB
+tetap sin_s6 = angka_bit(4460209850635244924) # 3DE5D93A 5ACFD57C
+tetap cos_c1 = angka_bit(4586165620538955084) # 3FA55555 5555554C
+tetap cos_c2 = -angka_bit(4564047942368973175) # BF56C16C 16C15177
+tetap cos_c3 = angka_bit(4537941361668330896) # 3EFA01A0 19CB1590
+tetap cos_c4 = -angka_bit(4508805056876532397) # BE927E4F 809C52AD
+tetap cos_c5 = angka_bit(4477121870137962948) # 3E21EE9E BDB4B1C4
+tetap cos_c6 = -angka_bit(4443076914231916756) # BDA8FAE9 BE8838D4
+tetap tan_t0 = angka_bit(4599676419421066595) # 3FD55555 55555563
+tetap tan_t1 = angka_bit(4593971859893059194) # 3FC11111 1110FE7A
+tetap tan_t2 = angka_bit(4587938466107703806) # 3FABA1BA 1BB341FE
+tetap tan_t3 = angka_bit(4581960672245896759) # 3F9664F4 8406D637
+tetap tan_t4 = angka_bit(4576262931677611155) # 3F8226E3 E96E8493
+tetap tan_t5 = angka_bit(4570429193025094440) # 3F6D6D22 C9560328
+tetap tan_t6 = angka_bit(4564358403679355669) # 3F57DBC8 FEE08315
+tetap tan_t7 = angka_bit(4558562946408670465) # 3F4344D8 F2F26501
+tetap tan_t8 = angka_bit(4553182066015801448) # 3F3026F7 1A8D1068
+tetap tan_t9 = angka_bit(4545397049192321702) # 3F147E88 A03792A6
+tetap tan_t10 = angka_bit(4544897349388904425) # 3F12B80F 32F0A7E9
+tetap tan_t11 = -angka_bit(4536098768111555443) # BEF375CB DB605373
+tetap tan_t12 = angka_bit(4538267711989316308) # 3EFB2A70 74BF7AD4
+tetap tan_pio4 = angka_bit(4605249457297304856) # 3FE921FB 54442D18
+tetap tan_pio4lo = angka_bit(4359948597267291143) # 3C81A626 33145C07
+tetap rem_invpio2 = angka_bit(4603909380684499075) # 3FE45F30 6DC9C883
+tetap rem_pio2_1 = angka_bit(4609753056924401664) # 3FF921FB 54400000
+tetap rem_pio2_1t = angka_bit(4454258360616903473) # 3DD0B461 1A626331
+tetap rem_pio2_2 = angka_bit(4454258360616747008) # 3DD0B461 1A600000
+tetap rem_pio2_2t = angka_bit(4297306550709743731) # 3BA3198A 2E037073
+tetap rem_pio2_3 = angka_bit(4297306550709518336) # 3BA3198A 2E000000
+tetap rem_pio2_3t = angka_bit(4142048980368378305) # 397B839A 252049C1
+
+# Tahap m3b dan m3c: `sin`, `cos`, `tan` (FDLIBM/msun `k_sin.c`, `k_cos.c`, `k_tan.c`, `e_rem_pio2.c`, `k_rem_pio2.c`; galat < 1 ULP). |x| <= 2^20 * pi/2 memakai reduksi Cody-Waite; yang lebih besar memakai `kernel_rem_pio2` (m3c).
+
+# Hasil reduksi: n = kuadran, y0 + y1 = x - n * pi/2 dalam presisi ganda-ganda.
+rekaman Reduksi
+    n: bulat
+    y0: angka
+    y1: angka
+selesai
+
+# Tahap m3c: 2/pi dalam potongan 24-bit (66 potongan) dan pi/2 dalam 8 potongan (FDLIBM `k_rem_pio2.c`); diverifikasi terhadap hitungan presisi tinggi.
+tetap dua_per_pi = [
+    0xA2F983,
+    0x6E4E44,
+    0x1529FC,
+    0x2757D1,
+    0xF534DD,
+    0xC0DB62,
+    0x95993C,
+    0x439041,
+    0xFE5163,
+    0xABDEBB,
+    0xC561B7,
+    0x246E3A,
+    0x424DD2,
+    0xE00649,
+    0x2EEA09,
+    0xD1921C,
+    0xFE1DEB,
+    0x1CB129,
+    0xA73EE8,
+    0x8235F5,
+    0x2EBB44,
+    0x84E99C,
+    0x7026B4,
+    0x5F7E41,
+    0x3991D6,
+    0x398353,
+    0x39F49C,
+    0x845F8B,
+    0xBDF928,
+    0x3B1FF8,
+    0x97FFDE,
+    0x05980F,
+    0xEF2F11,
+    0x8B5A0A,
+    0x6D1F6D,
+    0x367ECF,
+    0x27CB09,
+    0xB74F46,
+    0x3F669E,
+    0x5FEA2D,
+    0x7527BA,
+    0xC7EBE5,
+    0xF17B3D,
+    0x0739F7,
+    0x8A5292,
+    0xEA6BFB,
+    0x5FB11F,
+    0x8D5D08,
+    0x560330,
+    0x46FC7B,
+    0x6BABF0,
+    0xCFBC20,
+    0x9AF436,
+    0x1DA9E3,
+    0x91615E,
+    0xE61B08,
+    0x659985,
+    0x5F14A0,
+    0x68408D,
+    0xFFD880,
+    0x4D7327,
+    0x310606,
+    0x1556CA,
+    0x73A8C9,
+    0x60E27B,
+    0xC08C6B,
+]
+# pi/2 dalam 8 potongan: 3FF921FB 40000000, 3E74442D 00000000, 3CF84698 80000000, 3B78CC51 60000000, 39F01B83 80000000, 387A2520 40000000, 36E38222 80000000, 3569F31D 00000000.
+tetap pio2_bagian = [
+    angka_bit(4609753056584663040),
+    angka_bit(4500296887714185216),
+    angka_bit(4393339057296375808),
+    angka_bit(4285399695318056960),
+    angka_bit(4174867106174599168),
+    angka_bit(4069606033725587456),
+    angka_bit(3955147982449410048),
+    angka_bit(3848874662444400640),
+]
+tetap dua_24 = 16777216.0
+tetap dua_min24 = angka_bit(4499096027743125504) # 3E700000 00000000
+
+# 2^k untuk -1022 <= k <= 1023.
+fungsi dua_pangkat(k: bulat): angka
+    kembalikan angka_bit(taktanda64(k + 1023) geser_kiri 52)
+selesai
+
+# FDLIBM `__kernel_rem_pio2` (presisi ganda, jk = 4): x = x0 + x1 * 2^-24 + x2 * 2^-48 dikali 2^e0 (nx suku bukan nol); n = kuadran mod 8, y0 + y1 = sisa mod pi/2.
+fungsi kernel_rem_pio2(x0: angka, x1: angka, x2: angka, e0: bulat, nx: bulat): Reduksi
+    var x = [x0, x1, x2]
+    var jk = 4
+    var jx = nx - 1
+    var jv = (e0 - 3) / 24
+    jika jv < 0 maka
+        jv = 0
+    selesai
+    var q0 = e0 - 24 * (jv + 1)
+    var f = [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+    ]
+    var q = [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+    ]
+    var fq = [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+    ]
+    var iq = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    var i = 0
+    var j = jv - jx
+    var k = 0
+    var fw = 0.0
+    var z = 0.0
+    var n = 0
+    var ih = 0
+    var carry = 0
+    var jz = jk
+    var ulang = benar
+    selama i <= jx + jk lakukan
+        jika j < 0 maka
+            f[i] = 0.0
+        lainnya
+            f[i] = angka(dua_per_pi[j])
+        selesai
+        i = i + 1
+        j = j + 1
+    selesai
+    i = 0
+    selama i <= jk lakukan
+        fw = 0.0
+        j = 0
+        selama j <= jx lakukan
+            fw = fw + x[j] * f[jx + i - j]
+            j = j + 1
+        selesai
+        q[i] = fw
+        i = i + 1
+    selesai
+    selama ulang lakukan
+        ulang = salah
+        i = 0
+        j = jz
+        z = q[jz]
+        selama j > 0 lakukan
+            fw = angka(ke_bulat_kecil(dua_min24 * z))
+            iq[i] = ke_bulat_kecil(z - dua_24 * fw)
+            z = q[j - 1] + fw
+            i = i + 1
+            j = j - 1
+        selesai
+        z = z * dua_pangkat(q0)
+        z = z - 8.0 * lantai(z * 0.125)
+        n = ke_bulat_kecil(z)
+        z = z - angka(n)
+        ih = 0
+        jika q0 > 0 maka
+            i = iq[jz - 1] geser_kanan (24 - q0)
+            n = n + i
+            iq[jz - 1] = iq[jz - 1] - (i geser_kiri (24 - q0))
+            ih = iq[jz - 1] geser_kanan (23 - q0)
+        lainnya
+            jika q0 == 0 maka
+                ih = iq[jz - 1] geser_kanan 23
+            lainnya
+                jika z >= 0.5 maka
+                    ih = 2
+                selesai
+            selesai
+        selesai
+        jika ih > 0 maka
+            n = n + 1
+            carry = 0
+            i = 0
+            selama i < jz lakukan
+                j = iq[i]
+                jika carry == 0 maka
+                    jika j != 0 maka
+                        carry = 1
+                        iq[i] = 16777216 - j
+                    selesai
+                lainnya
+                    iq[i] = 16777215 - j
+                selesai
+                i = i + 1
+            selesai
+            jika q0 == 1 maka
+                iq[jz - 1] = iq[jz - 1] bit_dan 8388607
+            selesai
+            jika q0 == 2 maka
+                iq[jz - 1] = iq[jz - 1] bit_dan 4194303
+            selesai
+            jika ih == 2 maka
+                z = 1.0 - z
+                jika carry != 0 maka
+                    z = z - dua_pangkat(q0)
+                selesai
+            selesai
+        selesai
+        jika z == 0.0 maka
+            j = 0
+            i = jz - 1
+            selama i >= jk lakukan
+                j = j bit_atau iq[i]
+                i = i - 1
+            selesai
+            jika j == 0 maka
+                k = 1
+                selama iq[jk - k] == 0 lakukan
+                    k = k + 1
+                selesai
+                i = jz + 1
+                selama i <= jz + k lakukan
+                    f[jx + i] = angka(dua_per_pi[jv + i])
+                    fw = 0.0
+                    j = 0
+                    selama j <= jx lakukan
+                        fw = fw + x[j] * f[jx + i - j]
+                        j = j + 1
+                    selesai
+                    q[i] = fw
+                    i = i + 1
+                selesai
+                jz = jz + k
+                ulang = benar
+            selesai
+        selesai
+    selesai
+    jika z == 0.0 maka
+        jz = jz - 1
+        q0 = q0 - 24
+        selama iq[jz] == 0 lakukan
+            jz = jz - 1
+            q0 = q0 - 24
+        selesai
+    lainnya
+        z = z * dua_pangkat(0 - q0)
+        jika z >= dua_24 maka
+            fw = angka(ke_bulat_kecil(dua_min24 * z))
+            iq[jz] = ke_bulat_kecil(z - dua_24 * fw)
+            jz = jz + 1
+            q0 = q0 + 24
+            iq[jz] = ke_bulat_kecil(fw)
+        lainnya
+            iq[jz] = ke_bulat_kecil(z)
+        selesai
+    selesai
+    fw = dua_pangkat(q0)
+    i = jz
+    selama i >= 0 lakukan
+        q[i] = fw * angka(iq[i])
+        fw = fw * dua_min24
+        i = i - 1
+    selesai
+    i = jz
+    selama i >= 0 lakukan
+        fw = 0.0
+        k = 0
+        selama k <= jk dan k <= jz - i lakukan
+            fw = fw + pio2_bagian[k] * q[i + k]
+            k = k + 1
+        selesai
+        fq[jz - i] = fw
+        i = i - 1
+    selesai
+    fw = 0.0
+    i = jz
+    selama i >= 0 lakukan
+        fw = fw + fq[i]
+        i = i - 1
+    selesai
+    var y0 = fw
+    fw = fq[0] - fw
+    i = 1
+    selama i <= jz lakukan
+        fw = fw + fq[i]
+        i = i + 1
+    selesai
+    var y1 = fw
+    jika ih != 0 maka
+        y0 = 0.0 - y0
+        y1 = 0.0 - y1
+    selesai
+    kembalikan Reduksi(n: n bit_dan 7, y0: y0, y1: y1)
+selesai
+
+# Reduksi |x| > 2^20 * pi/2 terhingga: x = z * 2^e0 dengan z di [2^23, 2^24), dipecah menjadi tiga potongan 24-bit.
+fungsi reduksi_besar(x: angka): Reduksi
+    var b = bit_angka(x)
+    var ix = bulat((b bit_dan taktanda64(9223372036854775807)) geser_kanan 32)
+    var negatif = (b geser_kanan 63) != taktanda64(0)
+    var e0 = (ix geser_kanan 20) - 1046
+    var z = angka_bit(
+        (taktanda64(ix - e0 * 1048576) geser_kiri 32) bit_atau (b bit_dan taktanda64(4294967295)),
+    )
+    var t0 = angka(ke_bulat_kecil(z))
+    z = (z - t0) * dua_24
+    var t1 = angka(ke_bulat_kecil(z))
+    var t2 = (z - t1) * dua_24
+    var nx = 3
+    jika t2 == 0.0 maka
+        nx = 2
+        jika t1 == 0.0 maka
+            nx = 1
+        selesai
+    selesai
+    var r = kernel_rem_pio2(t0, t1, t2, e0, nx)
+    jika negatif maka
+        kembalikan Reduksi(n: 0 - r.n, y0: 0.0 - r.y0, y1: 0.0 - r.y1)
+    selesai
+    kembalikan r
+selesai
+
+# Reduksi |x| >= pi/4 terhingga: [3pi/4, 2^20 * pi/2] lewat Cody-Waite (cabang kecil untuk |x| < 3pi/4), di atasnya `reduksi_besar`.
+fungsi reduksi_pio2(x: angka): Reduksi
+    var b = bit_angka(x)
+    var ix = bulat((b bit_dan taktanda64(9223372036854775807)) geser_kanan 32)
+    var negatif = (b geser_kanan 63) != taktanda64(0)
+    jika ix > 1094263291 maka
+        kembalikan reduksi_besar(x)
+    selesai
+    jika ix < 1073928572 maka
+        var z = 0.0
+        var a0 = 0.0
+        var a1 = 0.0
+        jika negatif maka
+            z = x + rem_pio2_1
+            jika ix != 1073291771 maka
+                a0 = z + rem_pio2_1t
+                a1 = (z - a0) + rem_pio2_1t
+            lainnya
+                z = z + rem_pio2_2
+                a0 = z + rem_pio2_2t
+                a1 = (z - a0) + rem_pio2_2t
+            selesai
+            kembalikan Reduksi(n: 0 - 1, y0: a0, y1: a1)
+        selesai
+        z = x - rem_pio2_1
+        jika ix != 1073291771 maka
+            a0 = z - rem_pio2_1t
+            a1 = (z - a0) - rem_pio2_1t
+        lainnya
+            z = z - rem_pio2_2
+            a0 = z - rem_pio2_2t
+            a1 = (z - a0) - rem_pio2_2t
+        selesai
+        kembalikan Reduksi(n: 1, y0: a0, y1: a1)
+    selesai
+    var t = mutlak(x)
+    var n = ke_bulat_kecil(t * rem_invpio2 + 0.5)
+    var fn = angka(n)
+    var r = t - fn * rem_pio2_1
+    var w = fn * rem_pio2_1t
+    var j = ix geser_kanan 20
+    var y0 = r - w
+    var i = j - bulat((bit_angka(y0) geser_kanan 52) bit_dan taktanda64(2047))
+    jika i > 16 maka
+        t = r
+        w = fn * rem_pio2_2
+        r = t - w
+        w = fn * rem_pio2_2t - ((t - r) - w)
+        y0 = r - w
+        i = j - bulat((bit_angka(y0) geser_kanan 52) bit_dan taktanda64(2047))
+        jika i > 49 maka
+            t = r
+            w = fn * rem_pio2_3
+            r = t - w
+            w = fn * rem_pio2_3t - ((t - r) - w)
+            y0 = r - w
+        selesai
+    selesai
+    var y1 = (r - y0) - w
+    jika negatif maka
+        kembalikan Reduksi(n: 0 - n, y0: 0.0 - y0, y1: 0.0 - y1)
+    selesai
+    kembalikan Reduksi(n: n, y0: y0, y1: y1)
+selesai
+
+# sin(x + y) untuk |x| <= pi/4; iy = 0 bila y = 0.
+fungsi k_sin(x: angka, y: angka, iy: bulat): angka
+    var ix = bulat((bit_angka(x) bit_dan taktanda64(9223372036854775807)) geser_kanan 32)
+    jika ix < 1044381696 maka
+        kembalikan x
+    selesai
+    var z = x * x
+    var v = z * x
+    var r = sin_s2 + z * (sin_s3 + z * (sin_s4 + z * (sin_s5 + z * sin_s6)))
+    jika iy == 0 maka
+        kembalikan x + v * (sin_s1 + z * r)
+    selesai
+    kembalikan x - ((z * (0.5 * y - v * r) - y) - v * sin_s1)
+selesai
+
+# cos(x + y) untuk |x| <= pi/4.
+fungsi k_cos(x: angka, y: angka): angka
+    var ix = bulat((bit_angka(x) bit_dan taktanda64(9223372036854775807)) geser_kanan 32)
+    jika ix < 1044381696 maka
+        kembalikan 1.0
+    selesai
+    var z = x * x
+    var r = z * (cos_c1 + z * (cos_c2 + z * (cos_c3 + z * (cos_c4 + z * (cos_c5 + z * cos_c6)))))
+    jika ix < 1070805811 maka
+        kembalikan 1.0 - (0.5 * z - (z * r - x * y))
+    selesai
+    var qx = 0.28125
+    jika ix <= 1072234496 maka
+        qx = angka_bit(taktanda64(ix - 2097152) geser_kiri 32)
+    selesai
+    var hz = 0.5 * z - qx
+    var a = 1.0 - qx
+    kembalikan a - (hz - (z * r - x * y))
+selesai
+
+# tan(x + y) untuk |x| <= pi/4 bila iy = 1; -1/tan(x + y) bila iy = -1.
+fungsi k_tan(x: angka, y: angka, iy: bulat): angka
+    var b = bit_angka(x)
+    var ix = bulat((b bit_dan taktanda64(9223372036854775807)) geser_kanan 32)
+    var negatif = (b geser_kanan 63) != taktanda64(0)
+    jika ix < 1043333120 maka
+        jika x == 0.0 dan iy == 0 - 1 maka
+            kembalikan 1.0 / mutlak(x)
+        selesai
+        jika iy == 1 maka
+            kembalikan x
+        selesai
+        var w0 = x + y
+        var z0 = potong_rendah(w0)
+        var v0 = y - (z0 - x)
+        var a0 = (0.0 - 1.0) / w0
+        var t0 = potong_rendah(a0)
+        var s0 = 1.0 + t0 * z0
+        kembalikan t0 + a0 * (s0 + t0 * v0)
+    selesai
+    var xx = x
+    var yy = y
+    var besar = ix >= 1072010280
+    jika besar maka
+        jika negatif maka
+            xx = 0.0 - xx
+            yy = 0.0 - yy
+        selesai
+        var z1 = tan_pio4 - xx
+        var w1 = tan_pio4lo - yy
+        xx = z1 + w1
+        yy = 0.0
+    selesai
+    var z = xx * xx
+    var w = z * z
+    var r = tan_t1 + w * (tan_t3 + w * (tan_t5 + w * (tan_t7 + w * (tan_t9 + w * tan_t11))))
+    var v = z * (tan_t2 + w * (tan_t4 + w * (tan_t6 + w * (tan_t8 + w * (tan_t10 + w * tan_t12)))))
+    var s = z * xx
+    r = yy + z * (s * (r + v) + yy)
+    r = r + tan_t0 * s
+    w = xx + r
+    jika besar maka
+        var fv = angka(iy)
+        var tanda = 1.0
+        jika negatif maka
+            tanda = 0.0 - 1.0
+        selesai
+        kembalikan tanda * (fv - 2.0 * (xx - (w * w / (w + fv) - r)))
+    selesai
+    jika iy == 1 maka
+        kembalikan w
+    selesai
+    var z2 = potong_rendah(w)
+    var v2 = r - (z2 - xx)
+    var a = (0.0 - 1.0) / w
+    var t = potong_rendah(a)
+    var s2 = 1.0 + t * z2
+    kembalikan t + a * (s2 + t * v2)
+selesai
+
+# Kelas argumen: 0 = |x| <= pi/4, 1 = perlu reduksi, 2 = tak hingga atau NaN.
+fungsi kelas_trig(x: angka): bulat
+    var ix = bulat((bit_angka(x) bit_dan taktanda64(9223372036854775807)) geser_kanan 32)
+    jika ix <= 1072243195 maka
+        kembalikan 0
+    selesai
+    jika ix >= 2146435072 maka
+        kembalikan 2
+    selesai
+    kembalikan 1
+selesai
+
+# Sinus (radian). `sin(+-tak hingga)` dan NaN = NaN; nol bertanda dipertahankan.
+ekspor fungsi sin(x: angka): angka
+    var k = kelas_trig(x)
+    jika k == 0 maka
+        kembalikan k_sin(x, 0.0, 0)
+    selesai
+    jika k >= 2 maka
+        kembalikan angka_nan
+    selesai
+    var q = reduksi_pio2(x)
+    var m = q.n bit_dan 3
+    jika m == 0 maka
+        kembalikan k_sin(q.y0, q.y1, 1)
+    selesai
+    jika m == 1 maka
+        kembalikan k_cos(q.y0, q.y1)
+    selesai
+    jika m == 2 maka
+        kembalikan balik_tanda(k_sin(q.y0, q.y1, 1))
+    selesai
+    kembalikan balik_tanda(k_cos(q.y0, q.y1))
+selesai
+
+# Kosinus (radian); kasus tak hingga dan NaN seperti `sin`.
+ekspor fungsi cos(x: angka): angka
+    var k = kelas_trig(x)
+    jika k == 0 maka
+        kembalikan k_cos(x, 0.0)
+    selesai
+    jika k >= 2 maka
+        kembalikan angka_nan
+    selesai
+    var q = reduksi_pio2(x)
+    var m = q.n bit_dan 3
+    jika m == 0 maka
+        kembalikan k_cos(q.y0, q.y1)
+    selesai
+    jika m == 1 maka
+        kembalikan balik_tanda(k_sin(q.y0, q.y1, 1))
+    selesai
+    jika m == 2 maka
+        kembalikan balik_tanda(k_cos(q.y0, q.y1))
+    selesai
+    kembalikan k_sin(q.y0, q.y1, 1)
+selesai
+
+# Tangen (radian); kasus tak hingga, NaN, dan nol bertanda seperti `sin`.
+ekspor fungsi tan(x: angka): angka
+    var k = kelas_trig(x)
+    jika k == 0 maka
+        kembalikan k_tan(x, 0.0, 1)
+    selesai
+    jika k >= 2 maka
+        kembalikan angka_nan
+    selesai
+    var q = reduksi_pio2(x)
+    kembalikan k_tan(q.y0, q.y1, 1 - 2 * (q.n bit_dan 1))
+selesai
+
+# Tahap m4: `pangkat` (msun `e_pow.c`; galat < 1 ULP). Kasus khusus mengikuti C99; heks diverifikasi terhadap desimal sumber. P1..P5 dan 1/ln2 memakai `exp_p1`..`exp_p5` dan `inv_ln2`.
+tetap pw_dp_h1 = angka_bit(4603444093224222720) # 3FE2B803 40000000
+tetap pw_dp_l1 = angka_bit(4489242115478376454) # 3E4CFDEB 43CFD006
+tetap pw_l1 = angka_bit(4603579539098120963) # 3FE33333 33333303
+tetap pw_l2 = angka_bit(4601392076422097919) # 3FDB6DB6 DB6FABFF
+tetap pw_l3 = angka_bit(4599676419357746765) # 3FD55555 518F264D
+tetap pw_l4 = angka_bit(4598584653024936193) # 3FD17460 A91D4101
+tetap pw_l5 = angka_bit(4597478449480325989) # 3FCD864A 93C9DB65
+tetap pw_l6 = angka_bit(4596625081194860271) # 3FCA7E28 4A454EEF
+tetap pw_lg2 = angka_bit(4604418534313441775) # 3FE62E42 FEFA39EF
+tetap pw_lg2_h = angka_bit(4604418534330597376) # 3FE62E43 00000000
+tetap pw_lg2_l = -angka_bit(4476679601500220473) # BE205C61 0CA86C39
+tetap pw_cp = angka_bit(4606838314010018813) # 3FEEC709 DC3A03FD
+tetap pw_cp_h = angka_bit(4606838314073325568) # 3FEEC709 E0000000
+tetap pw_cp_l = -angka_bit(4485074918368281077) # BE3E2FE0 145B01F5
+tetap pw_ivln2_h = angka_bit(4609176139934466048) # 3FF71547 60000000
+tetap pw_ivln2_l = angka_bit(4491406094830001988) # 3E54AE0B F85DDF44
+tetap pw_ovt = angka_bit(4365981760143196926) # 3C971547 652B82FE = 8.0085662595372944372e-17
+
+# Pasangan angka ganda-ganda: a + b.
+rekaman Pasangan
+    a: angka
+    b: angka
+selesai
+
+# 32 bit tinggi dan rendah pola bit `a`, tanpa tanda (0 sampai 4294967295).
+fungsi kata_tinggi(a: angka): bulat
+    kembalikan bulat(bit_angka(a) geser_kanan taktanda64(32))
+selesai
+
+fungsi kata_rendah(a: angka): bulat
+    kembalikan bulat(bit_angka(a) bit_dan taktanda64(4294967295))
+selesai
+
+fungsi dari_kata(tinggi: bulat, rendah: bulat): angka
+    kembalikan angka_bit((taktanda64(tinggi) geser_kiri taktanda64(32)) bit_atau taktanda64(rendah))
+selesai
+
+# log2(ax) untuk |y| > 2^31 dan ax sangat dekat 1: a + b = log2(ax) (deret x - x^2/2 + x^3/3 - x^4/4).
+fungsi pw_dekat_satu(ax: angka): Pasangan
+    var t = ax - 1.0
+    var w = (t * t) * (0.5 - t * (0.3333333333333333 - t * 0.25))
+    var u = pw_ivln2_h * t
+    var v = t * pw_ivln2_l - w * inv_ln2
+    var t1 = potong_rendah(u + v)
+    kembalikan Pasangan(a: t1, b: v - (t1 - u))
+selesai
+
+# log2(x0) untuk x0 positif terhingga: a + b = log2(x0) dengan ketelitian tambahan.
+fungsi pw_log2(x0: angka): Pasangan
+    var ax = x0
+    var ix = kata_tinggi(ax)
+    var n = 0
+    jika ix < 1048576 maka
+        ax = ax * 9007199254740992.0
+        n = n - 53
+        ix = kata_tinggi(ax)
+    selesai
+    n = n + (ix geser_kanan 20) - 1023
+    var j = ix bit_dan 1048575
+    ix = j bit_atau 1072693248
+    var k = 0
+    jika j > 235662 maka
+        jika j < 767610 maka
+            k = 1
+        lainnya
+            n = n + 1
+            ix = ix - 1048576
+        selesai
+    selesai
+    ax = dari_kata(ix, kata_rendah(ax))
+    var bk = 1.0
+    var dph = 0.0
+    var dpl = 0.0
+    jika k == 1 maka
+        bk = 1.5
+        dph = pw_dp_h1
+        dpl = pw_dp_l1
+    selesai
+    var u = ax - bk
+    var v = 1.0 / (ax + bk)
+    var ss = u * v
+    var s_h = potong_rendah(ss)
+    var t_h = dari_kata(((ix geser_kanan 1) bit_atau 536870912) + 524288 + (k geser_kiri 18), 0)
+    var t_l = ax - (t_h - bk)
+    var s_l = v * ((u - s_h * t_h) - s_h * t_l)
+    var s2 = ss * ss
+    var r = s2 * s2 * (pw_l1 + s2 * (pw_l2 + s2 * (pw_l3 + s2 * (pw_l4 + s2 * (pw_l5 + s2 * pw_l6)))))
+    r = r + s_l * (s_h + ss)
+    s2 = s_h * s_h
+    t_h = potong_rendah(3.0 + s2 + r)
+    t_l = r - ((t_h - 3.0) - s2)
+    u = s_h * t_h
+    v = s_l * t_h + t_l * ss
+    var p_h = potong_rendah(u + v)
+    var p_l = v - (p_h - u)
+    var z_h = pw_cp_h * p_h
+    var z_l = pw_cp_l * p_h + p_l * pw_cp + dpl
+    var t = angka(n)
+    var t1 = potong_rendah(((z_h + z_l) + dph) + t)
+    kembalikan Pasangan(a: t1, b: z_l - (((t1 - t) - dph) - z_h))
+selesai
+
+# s * 2^(y * (t1 + t2)); s = +1 atau -1 (tanda hasil). Luapan memberi s * tak hingga, kurang-luapan s * 0.
+fungsi pw_eksp2(y: angka, t1: angka, t2: angka, s: angka): angka
+    var y1 = potong_rendah(y)
+    var p_l = (y - y1) * t1 + y * t2
+    var p_h = y1 * t1
+    var z = p_l + p_h
+    var ju = kata_tinggi(z)
+    var i = kata_rendah(z)
+    var j = ju
+    jika j >= 2147483648 maka
+        j = j - 4294967296
+    selesai
+    jika j >= 1083179008 maka
+        jika ((j - 1083179008) bit_atau i) != 0 maka
+            kembalikan s * angka_tak_hingga
+        selesai
+        jika p_l + pw_ovt > z - p_h maka
+            kembalikan s * angka_tak_hingga
+        selesai
+    lainnya
+        jika (j bit_dan 2147483647) >= 1083231232 maka
+            jika ju != 3230714880 atau i != 0 maka
+                kembalikan s * 0.0
+            selesai
+            jika p_l <= z - p_h maka
+                kembalikan s * 0.0
+            selesai
+        selesai
+    selesai
+    i = j bit_dan 2147483647
+    var k = (i geser_kanan 20) - 1023
+    var n = 0
+    jika i > 1071644672 maka
+        n = j + (1048576 geser_kanan (k + 1))
+        k = ((n bit_dan 2147483647) geser_kanan 20) - 1023
+        var topeng = 1048575 geser_kanan k
+        var tinggi_t = n bit_dan (topeng bit_xor 4294967295)
+        n = ((n bit_dan 1048575) bit_atau 1048576) geser_kanan (20 - k)
+        jika j < 0 maka
+            n = 0 - n
+        selesai
+        p_h = p_h - dari_kata(tinggi_t, 0)
+    selesai
+    var t = potong_rendah(p_l + p_h)
+    var u = t * pw_lg2_h
+    var v = (p_l - (t - p_h)) * pw_lg2 + t * pw_lg2_l
+    z = u + v
+    var w = v - (z - u)
+    t = z * z
+    var t3 = z - t * (exp_p1 + t * (exp_p2 + t * (exp_p3 + t * (exp_p4 + t * exp_p5))))
+    var r = (z * t3) / (t3 - 2.0) - (w + z * w)
+    z = 1.0 - (r - z)
+    var j2 = kata_tinggi(z) + n * 1048576
+    jika j2 < 1048576 maka
+        kembalikan s * (z * dua_pangkat(n + 54) * dua_pangkat(0 - 54))
+    selesai
+    kembalikan s * dari_kata(j2, kata_rendah(z))
+selesai
+
+# Tak hingga bertanda: minus bila `negatif`.
+fungsi tak_hingga_tanda(negatif: boolan): angka
+    jika negatif maka
+        kembalikan 0.0 - angka_tak_hingga
+    selesai
+    kembalikan angka_tak_hingga
+selesai
+
+# x^y (msun `e_pow.c`; galat < 1 ULP; C99): `pangkat(x, +-0)` dan `pangkat(1, y)` = 1 meski NaN; `pangkat(-1, +-tak hingga)` = 1; x < 0 dengan y bukan bilangan bulat = NaN; `pangkat(+-0, y < 0)` = tak hingga (minus untuk -0 dan y ganjil); luapan = tak hingga, kurang-luapan = 0 (tanda mengikuti x^ganjil).
+ekspor fungsi pangkat(x: angka, y: angka): angka
+    var hx = kata_tinggi(x)
+    var lx = kata_rendah(x)
+    var hy = kata_tinggi(y)
+    var ly = kata_rendah(y)
+    var x_neg = hx >= 2147483648
+    var y_neg = hy >= 2147483648
+    var ix = hx bit_dan 2147483647
+    var iy = hy bit_dan 2147483647
+    jika (iy bit_atau ly) == 0 maka
+        kembalikan 1.0
+    selesai
+    jika hx == 1072693248 dan lx == 0 maka
+        kembalikan 1.0
+    selesai
+    jika ix > 2146435072 atau (ix == 2146435072 dan lx != 0) atau iy > 2146435072 atau (iy == 2146435072 dan ly != 0) maka
+        kembalikan x + y
+    selesai
+    var yisint = 0
+    var k = 0
+    var j = 0
+    jika x_neg maka
+        jika iy >= 1128267776 maka
+            yisint = 2
+        lainnya
+            jika iy >= 1072693248 maka
+                k = (iy geser_kanan 20) - 1023
+                jika k > 20 maka
+                    j = ly geser_kanan (52 - k)
+                    jika (j geser_kiri (52 - k)) == ly maka
+                        yisint = 2 - (j bit_dan 1)
+                    selesai
+                lainnya
+                    jika ly == 0 maka
+                        j = iy geser_kanan (20 - k)
+                        jika (j geser_kiri (20 - k)) == iy maka
+                            yisint = 2 - (j bit_dan 1)
+                        selesai
+                    selesai
+                selesai
+            selesai
+        selesai
+    selesai
+    jika ly == 0 maka
+        jika iy == 2146435072 maka
+            jika ((ix - 1072693248) bit_atau lx) == 0 maka
+                kembalikan 1.0
+            selesai
+            jika ix >= 1072693248 maka
+                jika y_neg maka
+                    kembalikan 0.0
+                selesai
+                kembalikan y
+            selesai
+            jika y_neg maka
+                kembalikan 0.0 - y
+            selesai
+            kembalikan 0.0
+        selesai
+        jika iy == 1072693248 maka
+            jika y_neg maka
+                jika x == 0.0 maka
+                    kembalikan tak_hingga_tanda(x_neg)
+                selesai
+                kembalikan 1.0 / x
+            selesai
+            kembalikan x
+        selesai
+        jika hy == 1073741824 maka
+            kembalikan x * x
+        selesai
+        jika hy == 1071644672 dan x_neg == salah maka
+            kembalikan akar_kuadrat(x)
+        selesai
+    selesai
+    var ax = mutlak(x)
+    jika lx == 0 maka
+        jika ix == 2146435072 atau ix == 0 atau ix == 1072693248 maka
+            var z = ax
+            jika y_neg maka
+                jika z == 0.0 maka
+                    z = angka_tak_hingga
+                lainnya
+                    z = 1.0 / z
+                selesai
+            selesai
+            jika x_neg maka
+                jika ((ix - 1072693248) bit_atau yisint) == 0 maka
+                    kembalikan angka_nan
+                selesai
+                jika yisint == 1 maka
+                    z = balik_tanda(z)
+                selesai
+            selesai
+            kembalikan z
+        selesai
+    selesai
+    var s = 1.0
+    jika x_neg maka
+        jika yisint == 0 maka
+            kembalikan angka_nan
+        selesai
+        jika yisint == 1 maka
+            s = 0.0 - 1.0
+        selesai
+    selesai
+    var p = Pasangan(a: 0.0, b: 0.0)
+    jika iy > 1105199104 maka
+        jika iy > 1139802112 maka
+            jika ix <= 1072693247 maka
+                jika y_neg maka
+                    kembalikan angka_tak_hingga
+                selesai
+                kembalikan 0.0
+            selesai
+            jika ix >= 1072693248 maka
+                jika y_neg maka
+                    kembalikan 0.0
+                selesai
+                kembalikan angka_tak_hingga
+            selesai
+        selesai
+        jika ix < 1072693247 maka
+            jika y_neg maka
+                kembalikan s * angka_tak_hingga
+            selesai
+            kembalikan s * 0.0
+        selesai
+        jika ix > 1072693248 maka
+            jika y_neg maka
+                kembalikan s * 0.0
+            selesai
+            kembalikan s * angka_tak_hingga
+        selesai
+        p = pw_dekat_satu(ax)
+    lainnya
+        p = pw_log2(ax)
+    selesai
+    kembalikan pw_eksp2(y, p.a, p.b, s)
+selesai

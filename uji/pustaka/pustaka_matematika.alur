@@ -1,0 +1,946 @@
+# Uji `matematika` m1 (Desain Pustaka Dasar bagian 6): `alur uji --pustaka-standar pustaka <berkas>`.
+impor matematika sebagai mt ambil pi, e
+impor opsi sebagai op
+impor inti ambil angka_nan, angka_tak_hingga, bulat_min
+
+# Nol negatif; literal '0.0 - 0.0' hasilnya +0.0.
+fungsi nol_neg(): angka
+    kembalikan angka_bit(taktanda64(1) geser_kiri 63)
+selesai
+
+fungsi sama(a: angka, b: angka): boolan
+    kembalikan bit_angka(a) == bit_angka(b)
+selesai
+
+uji "matematika: konstanta"
+    pastikan(pi > 3.14159 dan pi < 3.1416, "pi")
+    pastikan(e > 2.71828 dan e < 2.71829, "e")
+    pastikan(akar_kuadrat(4.0) == 2.0, "akar_kuadrat bawaan")
+selesai
+
+uji "matematika: mutlak dan klasifikasi"
+    pastikan(mt.mutlak(0.0 - 2.5) == 2.5 dan mt.mutlak(2.5) == 2.5, "mutlak")
+    pastikan(sama(mt.mutlak(nol_neg()), 0.0), "mutlak nol bertanda")
+    pastikan(mt.mutlak(0.0 - angka_tak_hingga) == angka_tak_hingga, "mutlak tak hingga")
+    pastikan(mt.adalah_nan(mt.mutlak(angka_nan)), "mutlak nan")
+    pastikan(mt.adalah_nan(angka_nan) dan mt.adalah_nan(1.0) == salah, "adalah_nan")
+    pastikan(mt.adalah_hingga(1.5) dan mt.adalah_hingga(0.0), "hingga")
+    pastikan(mt.adalah_hingga(angka_tak_hingga) == salah, "tak hingga")
+    pastikan(mt.adalah_hingga(0.0 - angka_tak_hingga) == salah, "minus tak hingga")
+    pastikan(mt.adalah_hingga(angka_nan) == salah, "nan")
+selesai
+
+uji "matematika: pangkas_bulat"
+    pastikan(mt.pangkas_bulat(2.7) == 2.0 dan mt.pangkas_bulat(0.0 - 2.7) == 0.0 - 2.0, "biasa")
+    pastikan(sama(mt.pangkas_bulat(0.5), 0.0), "kecil positif")
+    pastikan(sama(mt.pangkas_bulat(0.0 - 0.5), nol_neg()), "kecil negatif membawa tanda")
+    pastikan(mt.pangkas_bulat(4503599627370497.0) == 4503599627370497.0, "sudah bulat")
+    pastikan(mt.pangkas_bulat(angka_tak_hingga) == angka_tak_hingga, "tak hingga")
+    pastikan(mt.adalah_nan(mt.pangkas_bulat(angka_nan)), "nan")
+    pastikan(mt.pangkas_bulat(4503599627370495.5) == 4503599627370495.0, "batas 2^52")
+selesai
+
+uji "matematika: lantai dan langit"
+    pastikan(mt.lantai(2.5) == 2.0 dan mt.lantai(0.0 - 2.5) == 0.0 - 3.0, "lantai")
+    pastikan(mt.langit(2.5) == 3.0 dan mt.langit(0.0 - 2.5) == 0.0 - 2.0, "langit")
+    pastikan(mt.lantai(3.0) == 3.0 dan mt.langit(0.0 - 3.0) == 0.0 - 3.0, "bulat tetap")
+    pastikan(mt.lantai(0.0 - 0.25) == 0.0 - 1.0, "lantai antara -1 dan 0")
+    pastikan(sama(mt.langit(0.0 - 0.25), nol_neg()), "langit antara -1 dan 0 = -0")
+    pastikan(mt.langit(0.25) == 1.0, "langit antara 0 dan 1")
+    pastikan(mt.adalah_nan(mt.lantai(angka_nan)) dan mt.adalah_nan(mt.langit(angka_nan)), "nan")
+    pastikan(mt.lantai(angka_tak_hingga) == angka_tak_hingga, "tak hingga")
+selesai
+
+uji "matematika: bulatkan"
+    pastikan(
+        mt.bulatkan(0.5) == 1.0 dan mt.bulatkan(0.0 - 0.5) == 0.0 - 1.0,
+        "setengah menjauhi nol",
+    )
+    pastikan(mt.bulatkan(2.5) == 3.0 dan mt.bulatkan(0.0 - 2.5) == 0.0 - 3.0, "2.5")
+    pastikan(mt.bulatkan(2.4) == 2.0 dan mt.bulatkan(2.6) == 3.0, "biasa")
+    pastikan(sama(mt.bulatkan(0.0 - 0.3), nol_neg()), "-0.3 jadi -0")
+    pastikan(mt.bulatkan(0.49999999999999994) == 0.0, "tepat di bawah setengah")
+    pastikan(mt.bulatkan(4503599627370497.0) == 4503599627370497.0, "besar")
+    pastikan(mt.bulatkan(angka_tak_hingga) == angka_tak_hingga, "tak hingga")
+    pastikan(mt.adalah_nan(mt.bulatkan(angka_nan)), "nan")
+selesai
+
+uji "matematika: ke_bulat"
+    pastikan(op.nilai_atau(mt.ke_bulat(3.99), 0 - 1) == 3, "3.99")
+    pastikan(op.nilai_atau(mt.ke_bulat(0.0 - 3.99), 0) == 0 - 3, "-3.99")
+    pastikan(op.nilai_atau(mt.ke_bulat(0.0 - 0.9), 7) == 0, "pecahan kecil")
+    pastikan(
+        op.nilai_atau(
+            mt.ke_bulat(1.0),
+            0,
+        ) == 1 dan op.nilai_atau(mt.ke_bulat(4503599627370497.0), 0) == 4503599627370497,
+        "batas 2^52",
+    )
+    pastikan(op.nilai_atau(mt.ke_bulat(9007199254740992.0), 0) == 9007199254740992, "2^53")
+    pastikan(
+        op.nilai_atau(mt.ke_bulat(9223372036854774784.0), 0) == 9223372036854774784,
+        "bulat terbesar dari angka",
+    )
+    pastikan(op.nilai_atau(mt.ke_bulat(0.0 - 9223372036854775808.0), 0) == bulat_min, "bulat_min")
+    pastikan(op.punya(mt.ke_bulat(9223372036854775808.0)) == salah, "2^63")
+    pastikan(op.punya(mt.ke_bulat(0.0 - 9223372036854777856.0)) == salah, "di bawah bulat_min")
+    pastikan(op.punya(mt.ke_bulat(angka_nan)) == salah, "nan")
+    pastikan(op.punya(mt.ke_bulat(angka_tak_hingga)) == salah, "tak hingga")
+selesai
+
+# Selisih paling banyak 1 ULP terhadap acuan Python `decimal` (80 digit) untuk `exp`, `log`, `log2`, `log10` (hasil positif atau nol).
+fungsi dekat_ulp(a: angka, b: angka): boolan
+    var d = bulat(bit_angka(a)) - bulat(bit_angka(b))
+    jika d < 0 maka
+        d = 0 - d
+    selesai
+    kembalikan d <= 1
+selesai
+
+uji "matematika: exp"
+    pastikan(dekat_ulp(mt.exp(1e-10), 1.0000000001), "exp 1e-10")
+    pastikan(dekat_ulp(mt.exp(0.001), 1.0010005001667084), "exp 0.001")
+    pastikan(dekat_ulp(mt.exp(0.34), 1.4049475905635938), "exp 0.34")
+    pastikan(dekat_ulp(mt.exp(0.3465735902799726), 1.414213562373095), "exp 0.3465735902799726")
+    pastikan(dekat_ulp(mt.exp(0.5), 1.6487212707001282), "exp 0.5")
+    pastikan(dekat_ulp(mt.exp(1.0), 2.718281828459045), "exp 1.0")
+    pastikan(dekat_ulp(mt.exp(2.0), 7.38905609893065), "exp 2.0")
+    pastikan(dekat_ulp(mt.exp(10.0), 22026.465794806718), "exp 10.0")
+    pastikan(dekat_ulp(mt.exp(100.0), 2.6881171418161356e+43), "exp 100.0")
+    pastikan(dekat_ulp(mt.exp(700.0), 1.0142320547350045e+304), "exp 700.0")
+    pastikan(dekat_ulp(mt.exp(709.7), 1.6549840276802644e+308), "exp 709.7")
+    pastikan(dekat_ulp(mt.exp(0.0 - 0.34), 0.7117703227626097), "exp -0.34")
+    pastikan(dekat_ulp(mt.exp(0.0 - 1.0), 0.36787944117144233), "exp -1.0")
+    pastikan(dekat_ulp(mt.exp(0.0 - 10.0), 4.5399929762484854e-05), "exp -10.0")
+    pastikan(dekat_ulp(mt.exp(0.0 - 700.0), 9.85967654375977e-305), "exp -700.0")
+    pastikan(dekat_ulp(mt.exp(0.0 - 740.0), 4.2e-322), "exp -740.0")
+    pastikan(mt.exp(0.0) == 1.0, "exp 0")
+    pastikan(mt.exp(710.0) == angka_tak_hingga, "melimpah")
+    pastikan(mt.exp(0.0 - 746.0) == 0.0, "kurang aliran")
+    pastikan(
+        mt.exp(angka_tak_hingga) == angka_tak_hingga dan mt.exp(0.0 - angka_tak_hingga) == 0.0,
+        "tak hingga",
+    )
+    pastikan(mt.adalah_nan(mt.exp(angka_nan)), "nan")
+selesai
+
+uji "matematika: log"
+    pastikan(dekat_ulp(0.0 - mt.log(1e-300), 690.7755278982137), "log 1e-300")
+    pastikan(dekat_ulp(0.0 - mt.log(5e-324), 744.4400719213812), "log 5e-324")
+    pastikan(dekat_ulp(0.0 - mt.log(1e-05), 11.512925464970229), "log 1e-05")
+    pastikan(dekat_ulp(0.0 - mt.log(0.001), 6.907755278982137), "log 0.001")
+    pastikan(dekat_ulp(0.0 - mt.log(0.5), 0.6931471805599453), "log 0.5")
+    pastikan(
+        dekat_ulp(0.0 - mt.log(0.7071067811865476), 0.3465735902799726),
+        "log 0.7071067811865476",
+    )
+    pastikan(dekat_ulp(0.0 - mt.log(0.9999999), 1.0000000494736474e-07), "log 0.9999999")
+    pastikan(dekat_ulp(mt.log(1.0000001), 9.999999505838704e-08), "log 1.0000001")
+    pastikan(dekat_ulp(mt.log(1.4142135623730951), 0.3465735902799727), "log 1.4142135623730951")
+    pastikan(dekat_ulp(mt.log(2.0), 0.6931471805599453), "log 2.0")
+    pastikan(dekat_ulp(mt.log(3.0), 1.0986122886681098), "log 3.0")
+    pastikan(dekat_ulp(mt.log(8.0), 2.0794415416798357), "log 8.0")
+    pastikan(dekat_ulp(mt.log(10.0), 2.302585092994046), "log 10.0")
+    pastikan(dekat_ulp(mt.log(1000.0), 6.907755278982137), "log 1000.0")
+    pastikan(dekat_ulp(mt.log(123456.789), 11.723646487185881), "log 123456.789")
+    pastikan(dekat_ulp(mt.log(1e+300), 690.7755278982137), "log 1e+300")
+    pastikan(mt.log(1.0) == 0.0, "1")
+    pastikan(mt.log(0.0) == 0.0 - angka_tak_hingga, "nol")
+    pastikan(mt.adalah_nan(mt.log(0.0 - 1.0)), "negatif")
+    pastikan(mt.adalah_nan(mt.log(angka_nan)), "nan")
+    pastikan(mt.log(angka_tak_hingga) == angka_tak_hingga, "tak hingga")
+selesai
+
+uji "matematika: log2"
+    pastikan(dekat_ulp(0.0 - mt.log2(1e-300), 996.5784284662087), "log2 1e-300")
+    pastikan(dekat_ulp(0.0 - mt.log2(5e-324), 1074.0), "log2 5e-324")
+    pastikan(dekat_ulp(0.0 - mt.log2(1e-05), 16.609640474436812), "log2 1e-05")
+    pastikan(dekat_ulp(0.0 - mt.log2(0.001), 9.965784284662087), "log2 0.001")
+    pastikan(dekat_ulp(0.0 - mt.log2(0.5), 1.0), "log2 0.5")
+    pastikan(
+        dekat_ulp(0.0 - mt.log2(0.7071067811865476), 0.4999999999999999),
+        "log2 0.7071067811865476",
+    )
+    pastikan(dekat_ulp(0.0 - mt.log2(0.9999999), 1.4426951122643492e-07), "log2 0.9999999")
+    pastikan(dekat_ulp(mt.log2(1.0000001), 1.4426949695965583e-07), "log2 1.0000001")
+    pastikan(dekat_ulp(mt.log2(1.4142135623730951), 0.5000000000000001), "log2 1.4142135623730951")
+    pastikan(dekat_ulp(mt.log2(2.0), 1.0), "log2 2.0")
+    pastikan(dekat_ulp(mt.log2(3.0), 1.584962500721156), "log2 3.0")
+    pastikan(dekat_ulp(mt.log2(8.0), 3.0), "log2 8.0")
+    pastikan(dekat_ulp(mt.log2(10.0), 3.321928094887362), "log2 10.0")
+    pastikan(dekat_ulp(mt.log2(1000.0), 9.965784284662087), "log2 1000.0")
+    pastikan(dekat_ulp(mt.log2(123456.789), 16.913646648198387), "log2 123456.789")
+    pastikan(dekat_ulp(mt.log2(1e+300), 996.5784284662087), "log2 1e+300")
+    pastikan(mt.log2(1.0) == 0.0, "1")
+    pastikan(mt.log2(0.0) == 0.0 - angka_tak_hingga, "nol")
+    pastikan(mt.adalah_nan(mt.log2(0.0 - 1.0)), "negatif")
+    pastikan(mt.adalah_nan(mt.log2(angka_nan)), "nan")
+    pastikan(mt.log2(angka_tak_hingga) == angka_tak_hingga, "tak hingga")
+selesai
+
+uji "matematika: log10"
+    pastikan(dekat_ulp(0.0 - mt.log10(1e-300), 300.0), "log10 1e-300")
+    pastikan(dekat_ulp(0.0 - mt.log10(5e-324), 323.3062153431158), "log10 5e-324")
+    pastikan(dekat_ulp(0.0 - mt.log10(1e-05), 5.0), "log10 1e-05")
+    pastikan(dekat_ulp(0.0 - mt.log10(0.001), 3.0), "log10 0.001")
+    pastikan(dekat_ulp(0.0 - mt.log10(0.5), 0.3010299956639812), "log10 0.5")
+    pastikan(
+        dekat_ulp(0.0 - mt.log10(0.7071067811865476), 0.15051499783199057),
+        "log10 0.7071067811865476",
+    )
+    pastikan(dekat_ulp(0.0 - mt.log10(0.9999999), 4.342945033893839e-08), "log10 0.9999999")
+    pastikan(dekat_ulp(mt.log10(1.0000001), 4.3429446044209946e-08), "log10 1.0000001")
+    pastikan(
+        dekat_ulp(mt.log10(1.4142135623730951), 0.15051499783199063),
+        "log10 1.4142135623730951",
+    )
+    pastikan(dekat_ulp(mt.log10(2.0), 0.3010299956639812), "log10 2.0")
+    pastikan(dekat_ulp(mt.log10(3.0), 0.47712125471966244), "log10 3.0")
+    pastikan(dekat_ulp(mt.log10(8.0), 0.9030899869919435), "log10 8.0")
+    pastikan(dekat_ulp(mt.log10(10.0), 1.0), "log10 10.0")
+    pastikan(dekat_ulp(mt.log10(1000.0), 3.0), "log10 1000.0")
+    pastikan(dekat_ulp(mt.log10(123456.789), 5.09151497716927), "log10 123456.789")
+    pastikan(dekat_ulp(mt.log10(1e+300), 300.0), "log10 1e+300")
+    pastikan(mt.log10(1.0) == 0.0, "1")
+    pastikan(mt.log10(0.0) == 0.0 - angka_tak_hingga, "nol")
+    pastikan(mt.adalah_nan(mt.log10(0.0 - 1.0)), "negatif")
+    pastikan(mt.adalah_nan(mt.log10(angka_nan)), "nan")
+    pastikan(mt.log10(angka_tak_hingga) == angka_tak_hingga, "tak hingga")
+selesai
+
+uji "matematika: atan"
+    pastikan(dekat_ulp(mt.atan(1e-10), 1e-10), "atan 1e-10")
+    pastikan(dekat_ulp(mt.atan(0.1), 0.09966865249116204), "atan 0.1")
+    pastikan(dekat_ulp(mt.atan(0.4375), 0.4124104415973873), "atan 0.4375")
+    pastikan(dekat_ulp(mt.atan(0.4376), 0.4124943729413507), "atan 0.4376")
+    pastikan(dekat_ulp(mt.atan(0.5), 0.4636476090008061), "atan 0.5")
+    pastikan(dekat_ulp(mt.atan(0.6875), 0.6022873461349642), "atan 0.6875")
+    pastikan(dekat_ulp(mt.atan(0.6876), 0.6023552474742138), "atan 0.6876")
+    pastikan(dekat_ulp(mt.atan(1.0), 0.7853981633974483), "atan 1.0")
+    pastikan(dekat_ulp(mt.atan(1.1875), 0.870903457075653), "atan 1.1875")
+    pastikan(dekat_ulp(mt.atan(1.1876), 0.870944946117336), "atan 1.1876")
+    pastikan(dekat_ulp(mt.atan(1.5), 0.982793723247329), "atan 1.5")
+    pastikan(dekat_ulp(mt.atan(2.4375), 1.1814796049617557), "atan 2.4375")
+    pastikan(dekat_ulp(mt.atan(2.4376), 1.1814940107586476), "atan 2.4376")
+    pastikan(dekat_ulp(mt.atan(10.0), 1.4711276743037347), "atan 10.0")
+    pastikan(dekat_ulp(mt.atan(10000000000.0), 1.5707963266948965), "atan 10000000000.0")
+    pastikan(dekat_ulp(mt.atan(1e+20), 1.5707963267948966), "atan 1e+20")
+    pastikan(dekat_ulp(mt.atan(1e+300), 1.5707963267948966), "atan 1e+300")
+    pastikan(dekat_ulp(mt.atan(0.0 - 0.5), 0.0 - 0.4636476090008061), "atan -0.5")
+    pastikan(dekat_ulp(mt.atan(0.0 - 3.0), 0.0 - 1.2490457723982544), "atan -3.0")
+    pastikan(dekat_ulp(mt.atan(0.0 - 1e-10), 0.0 - 1e-10), "atan -1e-10")
+    pastikan(mt.atan(0.0) == 0.0 dan sama(mt.atan(nol_neg()), nol_neg()), "nol bertanda")
+    pastikan(dekat_ulp(mt.atan(angka_tak_hingga), 1.5707963267948966), "tak hingga")
+    pastikan(
+        dekat_ulp(mt.atan(0.0 - angka_tak_hingga), 0.0 - 1.5707963267948966),
+        "minus tak hingga",
+    )
+    pastikan(mt.adalah_nan(mt.atan(angka_nan)), "nan")
+selesai
+
+uji "matematika: atan2"
+    pastikan(dekat_ulp(mt.atan2(1.0, 1.0), 0.7853981633974483), "atan2 1.0 1.0")
+    pastikan(dekat_ulp(mt.atan2(1.0, 0.0 - 1.0), 2.356194490192345), "atan2 1.0 -1.0")
+    pastikan(dekat_ulp(mt.atan2(0.0 - 1.0, 1.0), 0.0 - 0.7853981633974483), "atan2 -1.0 1.0")
+    pastikan(dekat_ulp(mt.atan2(0.0 - 1.0, 0.0 - 1.0), 0.0 - 2.356194490192345), "atan2 -1.0 -1.0")
+    pastikan(dekat_ulp(mt.atan2(0.5, 2.0), 0.24497866312686414), "atan2 0.5 2.0")
+    pastikan(dekat_ulp(mt.atan2(2.0, 0.5), 1.3258176636680326), "atan2 2.0 0.5")
+    pastikan(dekat_ulp(mt.atan2(0.0 - 0.3, 0.0 - 7.0), 0.0 - 3.098761720921066), "atan2 -0.3 -7.0")
+    pastikan(dekat_ulp(mt.atan2(1e-300, 1.0), 1e-300), "atan2 1e-300 1.0")
+    pastikan(dekat_ulp(mt.atan2(1.0, 1e+300), 1e-300), "atan2 1.0 1e+300")
+    pastikan(dekat_ulp(mt.atan2(1e+300, 1.0), 1.5707963267948966), "atan2 1e+300 1.0")
+    pastikan(dekat_ulp(mt.atan2(1.0, 0.0 - 1e+300), 3.141592653589793), "atan2 1.0 -1e+300")
+    pastikan(
+        dekat_ulp(mt.atan2(0.0 - 1.0, 0.0 - 1e+300), 0.0 - 3.141592653589793),
+        "atan2 -1.0 -1e+300",
+    )
+    pastikan(dekat_ulp(mt.atan2(1.0, 0.0), 1.5707963267948966), "atan2 1.0 0.0")
+    pastikan(dekat_ulp(mt.atan2(0.0 - 1.0, 0.0), 0.0 - 1.5707963267948966), "atan2 -1.0 0.0")
+    pastikan(dekat_ulp(mt.atan2(3.0, 0.0 - 4.0), 2.498091544796509), "atan2 3.0 -4.0")
+    pastikan(sama(mt.atan2(0.0, 0.0 - 1.0), 3.141592653589793), "+0, -1 = pi")
+    pastikan(sama(mt.atan2(nol_neg(), 0.0 - 1.0), 0.0 - 3.141592653589793), "-0, -1 = -pi")
+    pastikan(
+        sama(mt.atan2(0.0, 1.0), 0.0) dan sama(mt.atan2(nol_neg(), 1.0), nol_neg()),
+        "nol, x positif",
+    )
+    pastikan(
+        sama(mt.atan2(0.0, 0.0), 0.0) dan sama(mt.atan2(0.0, nol_neg()), 3.141592653589793),
+        "nol, nol",
+    )
+    pastikan(
+        dekat_ulp(mt.atan2(angka_tak_hingga, angka_tak_hingga), 0.7853981633974483),
+        "inf, inf",
+    )
+    pastikan(
+        dekat_ulp(mt.atan2(angka_tak_hingga, 0.0 - angka_tak_hingga), 2.356194490192345),
+        "inf, -inf",
+    )
+    pastikan(
+        dekat_ulp(
+            mt.atan2(0.0 - angka_tak_hingga, 0.0 - angka_tak_hingga),
+            0.0 - 2.356194490192345,
+        ),
+        "-inf, -inf",
+    )
+    pastikan(
+        sama(
+            mt.atan2(1.0, angka_tak_hingga),
+            0.0,
+        ) dan sama(mt.atan2(0.0 - 1.0, angka_tak_hingga), nol_neg()),
+        "x tak hingga",
+    )
+    pastikan(dekat_ulp(mt.atan2(1.0, 0.0 - angka_tak_hingga), 3.141592653589793), "x -inf")
+    pastikan(dekat_ulp(mt.atan2(angka_tak_hingga, 2.0), 1.5707963267948966), "y inf")
+    pastikan(
+        mt.adalah_nan(mt.atan2(angka_nan, 1.0)) dan mt.adalah_nan(mt.atan2(1.0, angka_nan)),
+        "nan",
+    )
+selesai
+
+# Selisih paling banyak 1 ULP (magnitudo, tanda sama) terhadap acuan Python `decimal` (120 digit) untuk `sin`, `cos`, `tan`.
+fungsi dekat_tanda(a: angka, b: angka): boolan
+    kembalikan (a < 0.0) == (b < 0.0) dan dekat_ulp(mt.mutlak(a), mt.mutlak(b))
+selesai
+
+uji "matematika: sin"
+    pastikan(dekat_tanda(mt.sin(1e-10), 1e-10), "sin 1e-10")
+    pastikan(dekat_tanda(mt.sin(0.0 - 1e-10), 0.0 - 1e-10), "sin 0.0 - 1e-10")
+    pastikan(dekat_tanda(mt.sin(1e-05), 9.999999999833334e-06), "sin 1e-05")
+    pastikan(dekat_tanda(mt.sin(0.0 - 1e-05), 0.0 - 9.999999999833334e-06), "sin 0.0 - 1e-05")
+    pastikan(dekat_tanda(mt.sin(0.1), 0.09983341664682815), "sin 0.1")
+    pastikan(dekat_tanda(mt.sin(0.0 - 0.1), 0.0 - 0.09983341664682815), "sin 0.0 - 0.1")
+    pastikan(dekat_tanda(mt.sin(0.5), 0.479425538604203), "sin 0.5")
+    pastikan(dekat_tanda(mt.sin(0.0 - 0.5), 0.0 - 0.479425538604203), "sin 0.0 - 0.5")
+    pastikan(dekat_tanda(mt.sin(0.7853981633974483), 0.7071067811865475), "sin 0.7853981633974483")
+    pastikan(
+        dekat_tanda(mt.sin(0.0 - 0.7853981633974483), 0.0 - 0.7071067811865475),
+        "sin 0.0 - 0.7853981633974483",
+    )
+    pastikan(dekat_tanda(mt.sin(0.8), 0.7173560908995228), "sin 0.8")
+    pastikan(dekat_tanda(mt.sin(0.0 - 0.8), 0.0 - 0.7173560908995228), "sin 0.0 - 0.8")
+    pastikan(dekat_tanda(mt.sin(1.0), 0.8414709848078965), "sin 1.0")
+    pastikan(dekat_tanda(mt.sin(0.0 - 1.0), 0.0 - 0.8414709848078965), "sin 0.0 - 1.0")
+    pastikan(dekat_tanda(mt.sin(1.5), 0.9974949866040544), "sin 1.5")
+    pastikan(dekat_tanda(mt.sin(0.0 - 1.5), 0.0 - 0.9974949866040544), "sin 0.0 - 1.5")
+    pastikan(dekat_tanda(mt.sin(2.0), 0.9092974268256817), "sin 2.0")
+    pastikan(dekat_tanda(mt.sin(0.0 - 2.0), 0.0 - 0.9092974268256817), "sin 0.0 - 2.0")
+    pastikan(dekat_tanda(mt.sin(2.3), 0.7457052121767203), "sin 2.3")
+    pastikan(dekat_tanda(mt.sin(0.0 - 2.3), 0.0 - 0.7457052121767203), "sin 0.0 - 2.3")
+    pastikan(dekat_tanda(mt.sin(3.0), 0.1411200080598672), "sin 3.0")
+    pastikan(dekat_tanda(mt.sin(0.0 - 3.0), 0.0 - 0.1411200080598672), "sin 0.0 - 3.0")
+    pastikan(dekat_tanda(mt.sin(3.14159), 2.65358979335273e-06), "sin 3.14159")
+    pastikan(dekat_tanda(mt.sin(0.0 - 3.14159), 0.0 - 2.65358979335273e-06), "sin 0.0 - 3.14159")
+    pastikan(dekat_tanda(mt.sin(4.0), 0.0 - 0.7568024953079282), "sin 4.0")
+    pastikan(dekat_tanda(mt.sin(0.0 - 4.0), 0.7568024953079282), "sin 0.0 - 4.0")
+    pastikan(dekat_tanda(mt.sin(5.0), 0.0 - 0.9589242746631385), "sin 5.0")
+    pastikan(dekat_tanda(mt.sin(0.0 - 5.0), 0.9589242746631385), "sin 0.0 - 5.0")
+    pastikan(dekat_tanda(mt.sin(6.0), 0.0 - 0.27941549819892586), "sin 6.0")
+    pastikan(dekat_tanda(mt.sin(0.0 - 6.0), 0.27941549819892586), "sin 0.0 - 6.0")
+    pastikan(dekat_tanda(mt.sin(7.0), 0.6569865987187891), "sin 7.0")
+    pastikan(dekat_tanda(mt.sin(0.0 - 7.0), 0.0 - 0.6569865987187891), "sin 0.0 - 7.0")
+    pastikan(dekat_tanda(mt.sin(10.0), 0.0 - 0.5440211108893698), "sin 10.0")
+    pastikan(dekat_tanda(mt.sin(0.0 - 10.0), 0.5440211108893698), "sin 0.0 - 10.0")
+    pastikan(dekat_tanda(mt.sin(12.5), 0.0 - 0.06632189735120068), "sin 12.5")
+    pastikan(dekat_tanda(mt.sin(0.0 - 12.5), 0.06632189735120068), "sin 0.0 - 12.5")
+    pastikan(dekat_tanda(mt.sin(100.0), 0.0 - 0.5063656411097588), "sin 100.0")
+    pastikan(dekat_tanda(mt.sin(0.0 - 100.0), 0.5063656411097588), "sin 0.0 - 100.0")
+    pastikan(dekat_tanda(mt.sin(1000.5), 0.9952739571052135), "sin 1000.5")
+    pastikan(dekat_tanda(mt.sin(0.0 - 1000.5), 0.0 - 0.9952739571052135), "sin 0.0 - 1000.5")
+    pastikan(dekat_tanda(mt.sin(12345.678), 0.0 - 0.7040813137533816), "sin 12345.678")
+    pastikan(dekat_tanda(mt.sin(0.0 - 12345.678), 0.7040813137533816), "sin 0.0 - 12345.678")
+    pastikan(dekat_tanda(mt.sin(65536.5), 0.2612785597220341), "sin 65536.5")
+    pastikan(dekat_tanda(mt.sin(0.0 - 65536.5), 0.0 - 0.2612785597220341), "sin 0.0 - 65536.5")
+    pastikan(dekat_tanda(mt.sin(1000000.0), 0.0 - 0.34999350217129294), "sin 1000000.0")
+    pastikan(dekat_tanda(mt.sin(0.0 - 1000000.0), 0.34999350217129294), "sin 0.0 - 1000000.0")
+    pastikan(dekat_tanda(mt.sin(1647098.5), 0.0 - 0.7373677855283095), "sin 1647098.5")
+    pastikan(dekat_tanda(mt.sin(0.0 - 1647098.5), 0.7373677855283095), "sin 0.0 - 1647098.5")
+    pastikan(sama(mt.sin(0.0), 0.0) dan sama(mt.sin(nol_neg()), nol_neg()), "sin nol bertanda")
+    pastikan(
+        mt.adalah_nan(mt.sin(angka_tak_hingga)) dan mt.adalah_nan(mt.sin(0.0 - angka_tak_hingga)),
+        "sin tak hingga",
+    )
+    pastikan(mt.adalah_nan(mt.sin(angka_nan)), "sin nan")
+selesai
+
+uji "matematika: cos"
+    pastikan(dekat_tanda(mt.cos(1e-10), 1.0), "cos 1e-10")
+    pastikan(dekat_tanda(mt.cos(0.0 - 1e-10), 1.0), "cos 0.0 - 1e-10")
+    pastikan(dekat_tanda(mt.cos(1e-05), 0.99999999995), "cos 1e-05")
+    pastikan(dekat_tanda(mt.cos(0.0 - 1e-05), 0.99999999995), "cos 0.0 - 1e-05")
+    pastikan(dekat_tanda(mt.cos(0.1), 0.9950041652780258), "cos 0.1")
+    pastikan(dekat_tanda(mt.cos(0.0 - 0.1), 0.9950041652780258), "cos 0.0 - 0.1")
+    pastikan(dekat_tanda(mt.cos(0.5), 0.8775825618903728), "cos 0.5")
+    pastikan(dekat_tanda(mt.cos(0.0 - 0.5), 0.8775825618903728), "cos 0.0 - 0.5")
+    pastikan(dekat_tanda(mt.cos(0.7853981633974483), 0.7071067811865476), "cos 0.7853981633974483")
+    pastikan(
+        dekat_tanda(mt.cos(0.0 - 0.7853981633974483), 0.7071067811865476),
+        "cos 0.0 - 0.7853981633974483",
+    )
+    pastikan(dekat_tanda(mt.cos(0.8), 0.6967067093471654), "cos 0.8")
+    pastikan(dekat_tanda(mt.cos(0.0 - 0.8), 0.6967067093471654), "cos 0.0 - 0.8")
+    pastikan(dekat_tanda(mt.cos(1.0), 0.5403023058681398), "cos 1.0")
+    pastikan(dekat_tanda(mt.cos(0.0 - 1.0), 0.5403023058681398), "cos 0.0 - 1.0")
+    pastikan(dekat_tanda(mt.cos(1.5), 0.0707372016677029), "cos 1.5")
+    pastikan(dekat_tanda(mt.cos(0.0 - 1.5), 0.0707372016677029), "cos 0.0 - 1.5")
+    pastikan(dekat_tanda(mt.cos(2.0), 0.0 - 0.4161468365471424), "cos 2.0")
+    pastikan(dekat_tanda(mt.cos(0.0 - 2.0), 0.0 - 0.4161468365471424), "cos 0.0 - 2.0")
+    pastikan(dekat_tanda(mt.cos(2.3), 0.0 - 0.6662760212798241), "cos 2.3")
+    pastikan(dekat_tanda(mt.cos(0.0 - 2.3), 0.0 - 0.6662760212798241), "cos 0.0 - 2.3")
+    pastikan(dekat_tanda(mt.cos(3.0), 0.0 - 0.9899924966004454), "cos 3.0")
+    pastikan(dekat_tanda(mt.cos(0.0 - 3.0), 0.0 - 0.9899924966004454), "cos 0.0 - 3.0")
+    pastikan(dekat_tanda(mt.cos(3.14159), 0.0 - 0.9999999999964793), "cos 3.14159")
+    pastikan(dekat_tanda(mt.cos(0.0 - 3.14159), 0.0 - 0.9999999999964793), "cos 0.0 - 3.14159")
+    pastikan(dekat_tanda(mt.cos(4.0), 0.0 - 0.6536436208636119), "cos 4.0")
+    pastikan(dekat_tanda(mt.cos(0.0 - 4.0), 0.0 - 0.6536436208636119), "cos 0.0 - 4.0")
+    pastikan(dekat_tanda(mt.cos(5.0), 0.28366218546322625), "cos 5.0")
+    pastikan(dekat_tanda(mt.cos(0.0 - 5.0), 0.28366218546322625), "cos 0.0 - 5.0")
+    pastikan(dekat_tanda(mt.cos(6.0), 0.960170286650366), "cos 6.0")
+    pastikan(dekat_tanda(mt.cos(0.0 - 6.0), 0.960170286650366), "cos 0.0 - 6.0")
+    pastikan(dekat_tanda(mt.cos(7.0), 0.7539022543433046), "cos 7.0")
+    pastikan(dekat_tanda(mt.cos(0.0 - 7.0), 0.7539022543433046), "cos 0.0 - 7.0")
+    pastikan(dekat_tanda(mt.cos(10.0), 0.0 - 0.8390715290764524), "cos 10.0")
+    pastikan(dekat_tanda(mt.cos(0.0 - 10.0), 0.0 - 0.8390715290764524), "cos 0.0 - 10.0")
+    pastikan(dekat_tanda(mt.cos(12.5), 0.9977982791785807), "cos 12.5")
+    pastikan(dekat_tanda(mt.cos(0.0 - 12.5), 0.9977982791785807), "cos 0.0 - 12.5")
+    pastikan(dekat_tanda(mt.cos(100.0), 0.8623188722876839), "cos 100.0")
+    pastikan(dekat_tanda(mt.cos(0.0 - 100.0), 0.8623188722876839), "cos 0.0 - 100.0")
+    pastikan(dekat_tanda(mt.cos(1000.5), 0.09710690144438526), "cos 1000.5")
+    pastikan(dekat_tanda(mt.cos(0.0 - 1000.5), 0.09710690144438526), "cos 0.0 - 1000.5")
+    pastikan(dekat_tanda(mt.cos(12345.678), 0.7101193587160628), "cos 12345.678")
+    pastikan(dekat_tanda(mt.cos(0.0 - 12345.678), 0.7101193587160628), "cos 0.0 - 12345.678")
+    pastikan(dekat_tanda(mt.cos(65536.5), 0.0 - 0.9652634429157563), "cos 65536.5")
+    pastikan(dekat_tanda(mt.cos(0.0 - 65536.5), 0.0 - 0.9652634429157563), "cos 0.0 - 65536.5")
+    pastikan(dekat_tanda(mt.cos(1000000.0), 0.9367521275331447), "cos 1000000.0")
+    pastikan(dekat_tanda(mt.cos(0.0 - 1000000.0), 0.9367521275331447), "cos 0.0 - 1000000.0")
+    pastikan(dekat_tanda(mt.cos(1647098.5), 0.6754914868931192), "cos 1647098.5")
+    pastikan(dekat_tanda(mt.cos(0.0 - 1647098.5), 0.6754914868931192), "cos 0.0 - 1647098.5")
+    pastikan(mt.cos(0.0) == 1.0, "cos 0")
+    pastikan(
+        mt.adalah_nan(mt.cos(angka_tak_hingga)) dan mt.adalah_nan(mt.cos(0.0 - angka_tak_hingga)),
+        "cos tak hingga",
+    )
+    pastikan(mt.adalah_nan(mt.cos(angka_nan)), "cos nan")
+selesai
+
+uji "matematika: tan"
+    pastikan(dekat_tanda(mt.tan(1e-10), 1e-10), "tan 1e-10")
+    pastikan(dekat_tanda(mt.tan(0.0 - 1e-10), 0.0 - 1e-10), "tan 0.0 - 1e-10")
+    pastikan(dekat_tanda(mt.tan(1e-05), 1.0000000000333334e-05), "tan 1e-05")
+    pastikan(dekat_tanda(mt.tan(0.0 - 1e-05), 0.0 - 1.0000000000333334e-05), "tan 0.0 - 1e-05")
+    pastikan(dekat_tanda(mt.tan(0.1), 0.10033467208545055), "tan 0.1")
+    pastikan(dekat_tanda(mt.tan(0.0 - 0.1), 0.0 - 0.10033467208545055), "tan 0.0 - 0.1")
+    pastikan(dekat_tanda(mt.tan(0.5), 0.5463024898437905), "tan 0.5")
+    pastikan(dekat_tanda(mt.tan(0.0 - 0.5), 0.0 - 0.5463024898437905), "tan 0.0 - 0.5")
+    pastikan(dekat_tanda(mt.tan(0.7853981633974483), 0.9999999999999999), "tan 0.7853981633974483")
+    pastikan(
+        dekat_tanda(mt.tan(0.0 - 0.7853981633974483), 0.0 - 0.9999999999999999),
+        "tan 0.0 - 0.7853981633974483",
+    )
+    pastikan(dekat_tanda(mt.tan(0.8), 1.0296385570503641), "tan 0.8")
+    pastikan(dekat_tanda(mt.tan(0.0 - 0.8), 0.0 - 1.0296385570503641), "tan 0.0 - 0.8")
+    pastikan(dekat_tanda(mt.tan(1.0), 1.5574077246549023), "tan 1.0")
+    pastikan(dekat_tanda(mt.tan(0.0 - 1.0), 0.0 - 1.5574077246549023), "tan 0.0 - 1.0")
+    pastikan(dekat_tanda(mt.tan(1.5), 14.101419947171719), "tan 1.5")
+    pastikan(dekat_tanda(mt.tan(0.0 - 1.5), 0.0 - 14.101419947171719), "tan 0.0 - 1.5")
+    pastikan(dekat_tanda(mt.tan(2.0), 0.0 - 2.185039863261519), "tan 2.0")
+    pastikan(dekat_tanda(mt.tan(0.0 - 2.0), 2.185039863261519), "tan 0.0 - 2.0")
+    pastikan(dekat_tanda(mt.tan(2.3), 0.0 - 1.1192136417341325), "tan 2.3")
+    pastikan(dekat_tanda(mt.tan(0.0 - 2.3), 1.1192136417341325), "tan 0.0 - 2.3")
+    pastikan(dekat_tanda(mt.tan(3.0), 0.0 - 0.1425465430742778), "tan 3.0")
+    pastikan(dekat_tanda(mt.tan(0.0 - 3.0), 0.1425465430742778), "tan 0.0 - 3.0")
+    pastikan(dekat_tanda(mt.tan(3.14159), 0.0 - 2.6535897933620727e-06), "tan 3.14159")
+    pastikan(dekat_tanda(mt.tan(0.0 - 3.14159), 2.6535897933620727e-06), "tan 0.0 - 3.14159")
+    pastikan(dekat_tanda(mt.tan(4.0), 1.1578212823495775), "tan 4.0")
+    pastikan(dekat_tanda(mt.tan(0.0 - 4.0), 0.0 - 1.1578212823495775), "tan 0.0 - 4.0")
+    pastikan(dekat_tanda(mt.tan(5.0), 0.0 - 3.380515006246586), "tan 5.0")
+    pastikan(dekat_tanda(mt.tan(0.0 - 5.0), 3.380515006246586), "tan 0.0 - 5.0")
+    pastikan(dekat_tanda(mt.tan(6.0), 0.0 - 0.29100619138474915), "tan 6.0")
+    pastikan(dekat_tanda(mt.tan(0.0 - 6.0), 0.29100619138474915), "tan 0.0 - 6.0")
+    pastikan(dekat_tanda(mt.tan(7.0), 0.8714479827243188), "tan 7.0")
+    pastikan(dekat_tanda(mt.tan(0.0 - 7.0), 0.0 - 0.8714479827243188), "tan 0.0 - 7.0")
+    pastikan(dekat_tanda(mt.tan(10.0), 0.6483608274590866), "tan 10.0")
+    pastikan(dekat_tanda(mt.tan(0.0 - 10.0), 0.0 - 0.6483608274590866), "tan 0.0 - 10.0")
+    pastikan(dekat_tanda(mt.tan(12.5), 0.0 - 0.0664682418632742), "tan 12.5")
+    pastikan(dekat_tanda(mt.tan(0.0 - 12.5), 0.0664682418632742), "tan 0.0 - 12.5")
+    pastikan(dekat_tanda(mt.tan(100.0), 0.0 - 0.5872139151569291), "tan 100.0")
+    pastikan(dekat_tanda(mt.tan(0.0 - 100.0), 0.5872139151569291), "tan 0.0 - 100.0")
+    pastikan(dekat_tanda(mt.tan(1000.5), 10.249260786837313), "tan 1000.5")
+    pastikan(dekat_tanda(mt.tan(0.0 - 1000.5), 0.0 - 10.249260786837313), "tan 0.0 - 1000.5")
+    pastikan(dekat_tanda(mt.tan(12345.678), 0.0 - 0.9914971407432149), "tan 12345.678")
+    pastikan(dekat_tanda(mt.tan(0.0 - 12345.678), 0.9914971407432149), "tan 0.0 - 12345.678")
+    pastikan(dekat_tanda(mt.tan(65536.5), 0.0 - 0.27068108881529174), "tan 65536.5")
+    pastikan(dekat_tanda(mt.tan(0.0 - 65536.5), 0.27068108881529174), "tan 0.0 - 65536.5")
+    pastikan(dekat_tanda(mt.tan(1000000.0), 0.0 - 0.373624453987599), "tan 1000000.0")
+    pastikan(dekat_tanda(mt.tan(0.0 - 1000000.0), 0.373624453987599), "tan 0.0 - 1000000.0")
+    pastikan(dekat_tanda(mt.tan(1647098.5), 0.0 - 1.091601892600877), "tan 1647098.5")
+    pastikan(dekat_tanda(mt.tan(0.0 - 1647098.5), 1.091601892600877), "tan 0.0 - 1647098.5")
+    pastikan(sama(mt.tan(0.0), 0.0) dan sama(mt.tan(nol_neg()), nol_neg()), "tan nol bertanda")
+    pastikan(
+        mt.adalah_nan(mt.tan(angka_tak_hingga)) dan mt.adalah_nan(mt.tan(0.0 - angka_tak_hingga)),
+        "tan tak hingga",
+    )
+    pastikan(mt.adalah_nan(mt.tan(angka_nan)), "tan nan")
+selesai
+
+# Argumen besar (m3c, `kernel_rem_pio2`): acuan Python `decimal` (900 digit) pada argumen ganda eksak; 1647100.0 tepat di atas 2^20 * pi/2, 1.7976931348623157e+308 = angka terbesar.
+uji "matematika: sin cos tan argumen besar"
+    pastikan(dekat_tanda(mt.sin(1647100.0), 0.6216400379214212), "sin 1647100.0")
+    pastikan(dekat_tanda(mt.cos(1647100.0), 0.7833030468809974), "cos 1647100.0")
+    pastikan(dekat_tanda(mt.tan(1647100.0), 0.7936137110620269), "tan 1647100.0")
+    pastikan(dekat_tanda(mt.sin(10000000.0), 0.4205477931907825), "sin 10000000.0")
+    pastikan(dekat_tanda(mt.cos(10000000.0), 0.0 - 0.9072703861817396), "cos 10000000.0")
+    pastikan(dekat_tanda(mt.tan(10000000.0), 0.0 - 0.46353082785018906), "tan 10000000.0")
+    pastikan(dekat_tanda(mt.sin(123456789.0), 0.9901147518020355), "sin 123456789.0")
+    pastikan(dekat_tanda(mt.cos(123456789.0), 0.14025968153390964), "cos 123456789.0")
+    pastikan(dekat_tanda(mt.tan(123456789.0), 7.059154426802703), "tan 123456789.0")
+    pastikan(dekat_tanda(mt.sin(0.0 - 123456789.0), 0.0 - 0.9901147518020355), "sin -123456789.0")
+    pastikan(dekat_tanda(mt.cos(0.0 - 123456789.0), 0.14025968153390964), "cos -123456789.0")
+    pastikan(dekat_tanda(mt.tan(0.0 - 123456789.0), 0.0 - 7.059154426802703), "tan -123456789.0")
+    pastikan(dekat_tanda(mt.sin(1000000000000000.0), 0.8582727931702359), "sin 1000000000000000.0")
+    pastikan(
+        dekat_tanda(mt.cos(1000000000000000.0), 0.0 - 0.5131937377869703),
+        "cos 1000000000000000.0",
+    )
+    pastikan(
+        dekat_tanda(mt.tan(1000000000000000.0), 0.0 - 1.672414782127583),
+        "tan 1000000000000000.0",
+    )
+    pastikan(dekat_tanda(mt.sin(4503599627370496.0), 0.8742173026236351), "sin 4503599627370496.0")
+    pastikan(
+        dekat_tanda(mt.cos(4503599627370496.0), 0.0 - 0.4855348677422206),
+        "cos 4503599627370496.0",
+    )
+    pastikan(
+        dekat_tanda(mt.tan(4503599627370496.0), 0.0 - 1.8005242480088435),
+        "tan 4503599627370496.0",
+    )
+    pastikan(dekat_tanda(mt.sin(1e+22), 0.0 - 0.8522008497671888), "sin 1e+22")
+    pastikan(dekat_tanda(mt.cos(1e+22), 0.523214785395139), "cos 1e+22")
+    pastikan(dekat_tanda(mt.tan(1e+22), 0.0 - 1.6287782256068988), "tan 1e+22")
+    pastikan(dekat_tanda(mt.sin(0.0 - 1e+22), 0.8522008497671888), "sin -1e+22")
+    pastikan(dekat_tanda(mt.cos(0.0 - 1e+22), 0.523214785395139), "cos -1e+22")
+    pastikan(dekat_tanda(mt.tan(0.0 - 1e+22), 1.6287782256068988), "tan -1e+22")
+    pastikan(dekat_tanda(mt.sin(1e+100), 0.0 - 0.3806377310050287), "sin 1e+100")
+    pastikan(dekat_tanda(mt.cos(1e+100), 0.9247242387519338), "cos 1e+100")
+    pastikan(dekat_tanda(mt.tan(1e+100), 0.0 - 0.4116229628832498), "tan 1e+100")
+    pastikan(dekat_tanda(mt.sin(1e+300), 0.0 - 0.8178819121159085), "sin 1e+300")
+    pastikan(dekat_tanda(mt.cos(1e+300), 0.0 - 0.5753861119575491), "cos 1e+300")
+    pastikan(dekat_tanda(mt.tan(1e+300), 1.4214488238747245), "tan 1e+300")
+    pastikan(
+        dekat_tanda(mt.sin(1.0715086071862673e+301), 0.0 - 0.15920170308624243),
+        "sin 1.0715086071862673e+301",
+    )
+    pastikan(
+        dekat_tanda(mt.cos(1.0715086071862673e+301), 0.9872460775989135),
+        "cos 1.0715086071862673e+301",
+    )
+    pastikan(
+        dekat_tanda(mt.tan(1.0715086071862673e+301), 0.0 - 0.16125837995065806),
+        "tan 1.0715086071862673e+301",
+    )
+    pastikan(
+        dekat_tanda(mt.sin(0.0 - 1.0715086071862673e+301), 0.15920170308624243),
+        "sin -1.0715086071862673e+301",
+    )
+    pastikan(
+        dekat_tanda(mt.cos(0.0 - 1.0715086071862673e+301), 0.9872460775989135),
+        "cos -1.0715086071862673e+301",
+    )
+    pastikan(
+        dekat_tanda(mt.tan(0.0 - 1.0715086071862673e+301), 0.16125837995065806),
+        "tan -1.0715086071862673e+301",
+    )
+    pastikan(
+        dekat_tanda(mt.sin(8.98846567431158e+307), 0.563127779850884),
+        "sin 8.98846567431158e+307",
+    )
+    pastikan(
+        dekat_tanda(mt.cos(8.98846567431158e+307), 0.0 - 0.826369834614148),
+        "cos 8.98846567431158e+307",
+    )
+    pastikan(
+        dekat_tanda(mt.tan(8.98846567431158e+307), 0.0 - 0.6814476476066215),
+        "tan 8.98846567431158e+307",
+    )
+    pastikan(
+        dekat_tanda(mt.sin(1.7976931348623157e+308), 0.004961954789184062),
+        "sin 1.7976931348623157e+308",
+    )
+    pastikan(
+        dekat_tanda(mt.cos(1.7976931348623157e+308), 0.0 - 0.9999876894265599),
+        "cos 1.7976931348623157e+308",
+    )
+    pastikan(
+        dekat_tanda(mt.tan(1.7976931348623157e+308), 0.0 - 0.004962015874444895),
+        "tan 1.7976931348623157e+308",
+    )
+    pastikan(
+        dekat_tanda(mt.sin(1.2313540015556415e+284), 0.9367165121121005),
+        "sin 1.2313540015556415e+284",
+    )
+    pastikan(
+        dekat_tanda(mt.cos(1.2313540015556415e+284), 0.0 - 0.35008881149865534),
+        "cos 1.2313540015556415e+284",
+    )
+    pastikan(
+        dekat_tanda(mt.tan(1.2313540015556415e+284), 0.0 - 2.67565395221349),
+        "tan 1.2313540015556415e+284",
+    )
+    pastikan(
+        dekat_tanda(mt.sin(1.1585291889971946e+69), 0.0 - 0.457053318515711),
+        "sin 1.1585291889971946e+69",
+    )
+    pastikan(
+        dekat_tanda(mt.cos(1.1585291889971946e+69), 0.0 - 0.8894392975542378),
+        "cos 1.1585291889971946e+69",
+    )
+    pastikan(
+        dekat_tanda(mt.tan(1.1585291889971946e+69), 0.5138667920031271),
+        "tan 1.1585291889971946e+69",
+    )
+    pastikan(
+        dekat_tanda(mt.sin(2.586340872129889e+20), 0.586086489708677),
+        "sin 2.586340872129889e+20",
+    )
+    pastikan(
+        dekat_tanda(mt.cos(2.586340872129889e+20), 0.8102484968088252),
+        "cos 2.586340872129889e+20",
+    )
+    pastikan(
+        dekat_tanda(mt.tan(2.586340872129889e+20), 0.7233416563152992),
+        "tan 2.586340872129889e+20",
+    )
+    pastikan(
+        dekat_tanda(mt.sin(4.998235007286668e+75), 0.6544941918275485),
+        "sin 4.998235007286668e+75",
+    )
+    pastikan(
+        dekat_tanda(mt.cos(4.998235007286668e+75), 0.7560670293459464),
+        "cos 4.998235007286668e+75",
+    )
+    pastikan(
+        dekat_tanda(mt.tan(4.998235007286668e+75), 0.8656563061528212),
+        "tan 4.998235007286668e+75",
+    )
+    pastikan(
+        dekat_tanda(mt.sin(7.483367809390964e+158), 0.0 - 0.9041294704213877),
+        "sin 7.483367809390964e+158",
+    )
+    pastikan(
+        dekat_tanda(mt.cos(7.483367809390964e+158), 0.42725858764399455),
+        "cos 7.483367809390964e+158",
+    )
+    pastikan(
+        dekat_tanda(mt.tan(7.483367809390964e+158), 0.0 - 2.1161177248817222),
+        "tan 7.483367809390964e+158",
+    )
+    pastikan(
+        dekat_tanda(mt.sin(3.369427772332353e+222), 0.0 - 0.7395134512215585),
+        "sin 3.369427772332353e+222",
+    )
+    pastikan(
+        dekat_tanda(mt.cos(3.369427772332353e+222), 0.6731417796143541),
+        "cos 3.369427772332353e+222",
+    )
+    pastikan(
+        dekat_tanda(mt.tan(3.369427772332353e+222), 0.0 - 1.0985998397621808),
+        "tan 3.369427772332353e+222",
+    )
+    pastikan(
+        dekat_tanda(mt.sin(1.6143046109925784e+215), 0.010723997162418092),
+        "sin 1.6143046109925784e+215",
+    )
+    pastikan(
+        dekat_tanda(mt.cos(1.6143046109925784e+215), 0.0 - 0.9999424962890918),
+        "cos 1.6143046109925784e+215",
+    )
+    pastikan(
+        dekat_tanda(mt.tan(1.6143046109925784e+215), 0.0 - 0.01072461386751353),
+        "tan 1.6143046109925784e+215",
+    )
+    pastikan(
+        dekat_tanda(mt.sin(0.0 - 1.6143046109925784e+215), 0.0 - 0.010723997162418092),
+        "sin -1.6143046109925784e+215",
+    )
+    pastikan(
+        dekat_tanda(mt.cos(0.0 - 1.6143046109925784e+215), 0.0 - 0.9999424962890918),
+        "cos -1.6143046109925784e+215",
+    )
+    pastikan(
+        dekat_tanda(mt.tan(0.0 - 1.6143046109925784e+215), 0.01072461386751353),
+        "tan -1.6143046109925784e+215",
+    )
+selesai
+
+# m4 `pangkat`: acuan Python `decimal` (400 digit) pada argumen ganda eksak; hasil subnormal lewat `angka_bit`.
+uji "matematika: pangkat"
+    pastikan(dekat_tanda(mt.pangkat(2.0, 10.0), 1024.0), "pangkat 2.0 10.0")
+    pastikan(dekat_tanda(mt.pangkat(2.0, 0.5), 1.4142135623730951), "pangkat 2.0 0.5")
+    pastikan(dekat_tanda(mt.pangkat(2.0, 0.0 - 3.0), 0.125), "pangkat 2.0 -3.0")
+    pastikan(dekat_tanda(mt.pangkat(10.0, 2.5), 316.22776601683796), "pangkat 10.0 2.5")
+    pastikan(dekat_tanda(mt.pangkat(10.0, 0.0 - 2.5), 0.0031622776601683794), "pangkat 10.0 -2.5")
+    pastikan(dekat_tanda(mt.pangkat(0.1, 3.0), 0.0010000000000000002), "pangkat 0.1 3.0")
+    pastikan(dekat_tanda(mt.pangkat(0.1, 0.0 - 7.5), 31622776.60168378), "pangkat 0.1 -7.5")
+    pastikan(dekat_tanda(mt.pangkat(1.5, 2.5), 2.7556759606310752), "pangkat 1.5 2.5")
+    pastikan(dekat_tanda(mt.pangkat(1.0001, 10000.0), 2.7181459268249255), "pangkat 1.0001 10000.0")
+    pastikan(
+        dekat_tanda(mt.pangkat(0.9999, 10000.0), 0.36786104643297046),
+        "pangkat 0.9999 10000.0",
+    )
+    pastikan(dekat_tanda(mt.pangkat(3.0, 0.333), 1.4417215093019393), "pangkat 3.0 0.333")
+    pastikan(dekat_tanda(mt.pangkat(7.0, 1.5), 18.520259177452136), "pangkat 7.0 1.5")
+    pastikan(dekat_tanda(mt.pangkat(123.456, 0.789), 44.68925627034346), "pangkat 123.456 0.789")
+    pastikan(dekat_tanda(mt.pangkat(0.001, 0.001), 0.9931160484209338), "pangkat 0.001 0.001")
+    pastikan(dekat_tanda(mt.pangkat(1e-05, 3.3), 3.162277660168387e-17), "pangkat 1e-05 3.3")
+    pastikan(
+        dekat_tanda(mt.pangkat(2.718281828459045, 10.0), 22026.465794806703),
+        "pangkat 2.718281828459045 10.0",
+    )
+    pastikan(dekat_tanda(mt.pangkat(5.0, 100.0), 7.888609052210118e+69), "pangkat 5.0 100.0")
+    pastikan(dekat_tanda(mt.pangkat(0.9, 200.5), 6.693035716806453e-10), "pangkat 0.9 200.5")
+    pastikan(
+        dekat_tanda(mt.pangkat(1.1, 0.0 - 400.25), 2.7075579799049516e-17),
+        "pangkat 1.1 -400.25",
+    )
+    pastikan(dekat_tanda(mt.pangkat(100.0, 0.01), 1.0471285480508996), "pangkat 100.0 0.01")
+    pastikan(dekat_tanda(mt.pangkat(2.0, 1023.0), 8.98846567431158e+307), "pangkat 2.0 1023.0")
+    pastikan(
+        dekat_tanda(mt.pangkat(2.0, 0.0 - 1022.0), 2.2250738585072014e-308),
+        "pangkat 2.0 -1022.0",
+    )
+    pastikan(dekat_tanda(mt.pangkat(2.0, 0.0 - 1074.0), angka_bit(1)), "pangkat 2.0 -1074.0")
+    pastikan(dekat_tanda(mt.pangkat(2.0, 0.0 - 1060.5), angka_bit(11585)), "pangkat 2.0 -1060.5")
+    pastikan(dekat_tanda(mt.pangkat(10.0, 308.0), 1e+308), "pangkat 10.0 308.0")
+    pastikan(dekat_tanda(mt.pangkat(10.0, 0.0 - 307.0), 1e-307), "pangkat 10.0 -307.0")
+    pastikan(dekat_tanda(mt.pangkat(10.0, 0.0 - 320.0), angka_bit(2024)), "pangkat 10.0 -320.0")
+    pastikan(dekat_tanda(mt.pangkat(0.5, 1074.0), angka_bit(1)), "pangkat 0.5 1074.0")
+    pastikan(
+        dekat_tanda(mt.pangkat(0.5, 0.0 - 1023.0), 8.98846567431158e+307),
+        "pangkat 0.5 -1023.0",
+    )
+    pastikan(
+        sama(mt.pangkat(1.7976931348623157e+308, 1.0000001), angka_tak_hingga),
+        "pangkat maks 1.0000001",
+    )
+    pastikan(
+        dekat_tanda(mt.pangkat(angka_bit(1), 0.5), 2.2227587494850775e-162),
+        "pangkat 5e-324 0.5",
+    )
+    pastikan(
+        mt.pangkat(
+            2.2250738585072014e-308,
+            1.5,
+        ) == 0.0 dan (mt.pangkat(2.2250738585072014e-308, 1.5) < 0.0) == salah,
+        "pangkat 2.2250738585072014e-308 1.5",
+    )
+    pastikan(
+        dekat_tanda(mt.pangkat(angka_bit(20240225330731), 0.0 - 0.5), 1.0000000000000016e+155),
+        "pangkat 1e-310 -0.5",
+    )
+    pastikan(dekat_tanda(mt.pangkat(1e+300, 0.99), 9.999999999999939e+296), "pangkat 1e+300 0.99")
+    pastikan(dekat_tanda(mt.pangkat(1e-300, 0.99), 1.0000000000000062e-297), "pangkat 1e-300 0.99")
+    pastikan(
+        dekat_tanda(mt.pangkat(1.0000000001, 30000000000.0), 20.085541905829785),
+        "pangkat 1.0000000001 30000000000.0",
+    )
+    pastikan(
+        dekat_tanda(mt.pangkat(0.9999999999, 30000000000.0), 0.04978705600219589),
+        "pangkat 0.9999999999 30000000000.0",
+    )
+    pastikan(
+        dekat_tanda(mt.pangkat(1.0000000001, 0.0 - 30000000000.0), 0.049787056017132014),
+        "pangkat 1.0000000001 -30000000000.0",
+    )
+    pastikan(
+        sama(mt.pangkat(1.0000000000000002, 4.611686018427388e+18), angka_tak_hingga),
+        "pangkat 1+2^-52 2^62",
+    )
+    pastikan(
+        dekat_tanda(mt.pangkat(0.9999999999999999, 4.611686018427388e+18), 4.377491037052927e-223),
+        "pangkat 1-2^-53 2^62",
+    )
+    pastikan(
+        dekat_tanda(mt.pangkat(1.0000000000000002, 0.0 - 1099511627776.0), 0.9997558891748972),
+        "pangkat 1+2^-52 -2^40",
+    )
+    pastikan(
+        dekat_tanda(mt.pangkat(1.0000001, 1000000000.5), 2.6881039926196544e+43),
+        "pangkat 1.0000001 1000000000.5",
+    )
+    pastikan(dekat_tanda(mt.pangkat(0.0 - 2.0, 3.0), 0.0 - 8.0), "pangkat -2.0 3.0")
+    pastikan(dekat_tanda(mt.pangkat(0.0 - 2.0, 0.0 - 3.0), 0.0 - 0.125), "pangkat -2.0 -3.0")
+    pastikan(dekat_tanda(mt.pangkat(0.0 - 2.0, 10.0), 1024.0), "pangkat -2.0 10.0")
+    pastikan(dekat_tanda(mt.pangkat(0.0 - 0.5, 5.0), 0.0 - 0.03125), "pangkat -0.5 5.0")
+    pastikan(dekat_tanda(mt.pangkat(0.0 - 1.5, 7.0), 0.0 - 17.0859375), "pangkat -1.5 7.0")
+    pastikan(dekat_tanda(mt.pangkat(0.0 - 10.0, 0.0 - 2.0), 0.01), "pangkat -10.0 -2.0")
+    pastikan(dekat_tanda(mt.pangkat(0.0 - 3.0, 31.0), 0.0 - 617673396283947.0), "pangkat -3.0 31.0")
+    pastikan(sama(mt.pangkat(0.0 - 1.1, 1e+18), angka_tak_hingga), "pangkat -1.1 1e+18")
+    pastikan(dekat_tanda(mt.pangkat(0.0 - 1e-10, 3.0), 0.0 - 1e-30), "pangkat -1e-10 3.0")
+    pastikan(sama(mt.pangkat(0.0 - 2.0, 9007199254740992.0), angka_tak_hingga), "pangkat -2.0 2^53")
+    pastikan(
+        dekat_tanda(mt.pangkat(0.0 - 1.0000000001, 30000000000.0), 20.085541905829785),
+        "pangkat -1.0000000001 30000000000.0",
+    )
+    pastikan(
+        dekat_tanda(mt.pangkat(0.0 - 2.0, 1023.0), 0.0 - 8.98846567431158e+307),
+        "pangkat -2.0 1023.0",
+    )
+    pastikan(
+        mt.pangkat(0.0 - 1e-200, 3.0) == 0.0 dan sama(mt.pangkat(0.0 - 1e-200, 3.0), nol_neg()),
+        "pangkat -1e-200 3.0 = -0",
+    )
+    pastikan(dekat_tanda(mt.pangkat(0.0 - 1e+200, 1.0), 0.0 - 1e+200), "pangkat -1e+200 1.0")
+selesai
+
+# Kasus khusus C99.
+uji "matematika: pangkat kasus khusus"
+    pastikan(
+        sama(mt.pangkat(angka_nan, 0.0), 1.0) dan sama(mt.pangkat(angka_nan, nol_neg()), 1.0),
+        "x^+-0 = 1 meski x NaN",
+    )
+    pastikan(
+        sama(mt.pangkat(1.0, angka_nan), 1.0) dan sama(mt.pangkat(1.0, angka_tak_hingga), 1.0),
+        "1^y = 1",
+    )
+    pastikan(
+        sama(
+            mt.pangkat(0.0 - 1.0, angka_tak_hingga),
+            1.0,
+        ) dan sama(mt.pangkat(0.0 - 1.0, 0.0 - angka_tak_hingga), 1.0),
+        "-1^+-tak hingga = 1",
+    )
+    pastikan(
+        mt.adalah_nan(mt.pangkat(angka_nan, 1.0)) dan mt.adalah_nan(mt.pangkat(2.0, angka_nan)),
+        "nan",
+    )
+    pastikan(
+        mt.adalah_nan(mt.pangkat(0.0 - 2.0, 0.5)) dan mt.adalah_nan(mt.pangkat(0.0 - 2.0, 1.5)),
+        "x negatif, y bukan bulat",
+    )
+    pastikan(
+        mt.adalah_nan(
+            mt.pangkat(0.0 - 0.5, 0.25),
+        ) dan mt.adalah_nan(mt.pangkat(0.0 - angka_tak_hingga, 0.5)) == salah,
+        "x negatif nan; -tak hingga^0.5 bukan nan",
+    )
+    pastikan(
+        sama(
+            mt.pangkat(0.0, 0.0 - 1.0),
+            angka_tak_hingga,
+        ) dan sama(mt.pangkat(0.0, 0.0 - 2.5), angka_tak_hingga),
+        "+0^negatif = tak hingga",
+    )
+    pastikan(
+        sama(
+            mt.pangkat(nol_neg(), 0.0 - 3.0),
+            0.0 - angka_tak_hingga,
+        ) dan sama(mt.pangkat(nol_neg(), 0.0 - 2.0), angka_tak_hingga),
+        "-0^negatif",
+    )
+    pastikan(
+        sama(
+            mt.pangkat(nol_neg(), 0.0 - 1.5),
+            angka_tak_hingga,
+        ) dan sama(mt.pangkat(nol_neg(), 0.0 - 1.0), 0.0 - angka_tak_hingga),
+        "-0^bukan ganjil",
+    )
+    pastikan(
+        sama(mt.pangkat(0.0, 3.0), 0.0) dan sama(mt.pangkat(nol_neg(), 3.0), nol_neg()),
+        "nol^ganjil",
+    )
+    pastikan(
+        sama(
+            mt.pangkat(0.0, 2.0),
+            0.0,
+        ) dan sama(mt.pangkat(nol_neg(), 2.0), 0.0) dan sama(mt.pangkat(nol_neg(), 0.5), 0.0),
+        "nol^genap atau pecahan",
+    )
+    pastikan(
+        sama(
+            mt.pangkat(2.0, angka_tak_hingga),
+            angka_tak_hingga,
+        ) dan sama(mt.pangkat(0.5, angka_tak_hingga), 0.0),
+        "|x| lawan 1, y tak hingga",
+    )
+    pastikan(
+        sama(
+            mt.pangkat(2.0, 0.0 - angka_tak_hingga),
+            0.0,
+        ) dan sama(mt.pangkat(0.5, 0.0 - angka_tak_hingga), angka_tak_hingga),
+        "y minus tak hingga",
+    )
+    pastikan(
+        sama(
+            mt.pangkat(angka_tak_hingga, 2.0),
+            angka_tak_hingga,
+        ) dan sama(mt.pangkat(angka_tak_hingga, 0.0 - 2.0), 0.0),
+        "tak hingga^y",
+    )
+    pastikan(
+        sama(
+            mt.pangkat(0.0 - angka_tak_hingga, 3.0),
+            0.0 - angka_tak_hingga,
+        ) dan sama(mt.pangkat(0.0 - angka_tak_hingga, 2.0), angka_tak_hingga),
+        "-tak hingga^bulat positif",
+    )
+    pastikan(
+        sama(
+            mt.pangkat(0.0 - angka_tak_hingga, 0.0 - 3.0),
+            nol_neg(),
+        ) dan sama(mt.pangkat(0.0 - angka_tak_hingga, 0.0 - 2.0), 0.0),
+        "-tak hingga^bulat negatif",
+    )
+    pastikan(
+        sama(
+            mt.pangkat(angka_tak_hingga, 0.0 - 1.0),
+            0.0,
+        ) dan sama(mt.pangkat(angka_tak_hingga, 1.0), angka_tak_hingga),
+        "tak hingga^+-1",
+    )
+    pastikan(
+        sama(
+            mt.pangkat(7.0, 1.0),
+            7.0,
+        ) dan sama(mt.pangkat(4.0, 0.5), 2.0) dan sama(mt.pangkat(3.0, 2.0), 9.0),
+        "y = 1, 0.5, 2",
+    )
+    pastikan(
+        sama(
+            mt.pangkat(4.0, 0.0 - 1.0),
+            0.25,
+        ) dan sama(mt.pangkat(0.0 - 4.0, 0.0 - 1.0), 0.0 - 0.25),
+        "y = -1",
+    )
+    pastikan(
+        sama(
+            mt.pangkat(2.0, 1024.0),
+            angka_tak_hingga,
+        ) dan sama(mt.pangkat(0.0 - 2.0, 1025.0), 0.0 - angka_tak_hingga),
+        "luapan bertanda",
+    )
+    pastikan(
+        sama(
+            mt.pangkat(2.0, 0.0 - 1076.0),
+            0.0,
+        ) dan sama(mt.pangkat(0.0 - 2.0, 0.0 - 1077.0), nol_neg()),
+        "kurang luapan bertanda",
+    )
+    pastikan(
+        sama(
+            mt.pangkat(1.0000000001, 1e+300),
+            angka_tak_hingga,
+        ) dan sama(mt.pangkat(0.9999999999, 1e+300), 0.0),
+        "|y| > 2^64",
+    )
+    pastikan(
+        sama(
+            mt.pangkat(1.0000000001, 0.0 - 1e+300),
+            0.0,
+        ) dan sama(mt.pangkat(0.9999999999, 0.0 - 1e+300), angka_tak_hingga),
+        "|y| > 2^64, y negatif",
+    )
+    pastikan(
+        sama(mt.pangkat(10.0, 5.0), 100000.0) dan sama(mt.pangkat(2.0, 52.0), 4503599627370496.0),
+        "tepat",
+    )
+selesai
