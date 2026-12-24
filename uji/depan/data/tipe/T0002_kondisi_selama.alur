@@ -1,0 +1,6 @@
+fungsi f()
+    selama 1 lakukan
+    selesai
+selesai
+fungsi utama()
+selesai

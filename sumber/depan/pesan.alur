@@ -67,6 +67,7 @@ ekspor jenis Pesan
     IndeksBukanBulat
     RentangBukanBulat
     UntukBukanIrisan
+    KondisiBukanBoolan
     MedanTiada
     VarianTiada
     AlamatBukanTempat
@@ -204,6 +205,8 @@ ekspor fungsi pesan_kode(p: Pesan): teks
         kasus Pesan.RentangBukanBulat maka
             kembalikan "T0002"
         kasus Pesan.UntukBukanIrisan maka
+            kembalikan "T0002"
+        kasus Pesan.KondisiBukanBoolan maka
             kembalikan "T0002"
         kasus Pesan.MedanTiada maka
             kembalikan "T0003"
@@ -350,6 +353,8 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "rentang `..` hanya untuk bilangan bulat, ditemukan `{}`"
         kasus Pesan.UntukBukanIrisan maka
             kembalikan "`untuk` hanya untuk irisan `[]T` atau rentang `a..b`, ditemukan `{}`"
+        kasus Pesan.KondisiBukanBoolan maka
+            kembalikan "kondisi harus boolan, ditemukan `{}`"
         kasus Pesan.MedanTiada maka
             kembalikan "rekaman `{}` tidak punya medan `{}`"
         kasus Pesan.VarianTiada maka

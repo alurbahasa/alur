@@ -1,4 +1,4 @@
-# Pernyataan (Desain Tipe): `var`, `tetap`, dan sementara `untuk`. Ekspresi ditelusuri `tipe_periksa`.
+# Pernyataan (Desain Tipe): `var`, `tetap`, kondisi, dan sementara `untuk`. Ekspresi ditelusuri `tipe_periksa`.
 impor daftar sebagai dft
 impor inti_pohon ambil PohonInti
 impor pohon sebagai ph
@@ -89,6 +89,27 @@ fungsi lapor_pada(
     var a = tipe_nama(t, bn, tipe)
     lapor_tipe(x, dg, inti, id, p, lihat(a), "")
     lepas(a)
+selesai
+
+# `boolan`: konteks dan tipe wajib kondisi `jika` dan `selama`.
+tetap bawaan_boolan = 13
+
+ekspor fungsi tipe_boolan(t: *Bertipe): Id
+    kembalikan tipe_bawaan_ke(t, bawaan_boolan)
+selesai
+
+ekspor fungsi kondisi_selesai(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    tipe: Id,
+)
+    jika tidak rusak_p(tipe) dan macam_dari(t, tipe) != bulat(MacamTipe.Boolan) maka
+        lapor_pada(t, bn, x, dg, inti, id, Pesan.KondisiBukanBoolan, tipe)
+    selesai
 selesai
 
 # `untuk x dalam a..b`: kedua batas bulat dan setipe (T0002); nomor awal dan akhir (+1) bertipe itu.

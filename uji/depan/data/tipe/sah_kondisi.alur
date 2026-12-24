@@ -1,0 +1,11 @@
+fungsi f()
+    var x = 1
+    jika x == 1 maka
+        lainnya jika x > 2 maka
+    selesai
+    selama x < 3 lakukan
+        x = x + 1
+    selesai
+selesai
+fungsi utama()
+selesai
