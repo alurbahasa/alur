@@ -125,7 +125,14 @@ ekspor fungsi urut<T>(s: []T, kurang: fungsi(T, T): boolan)
 selesai
 
 # Menggabung s[awal:tengah] dan s[tengah:akhir]; `sangga` menampung bagian kiri.
-fungsi satukan<T>(s: []T, sangga: []T, awal: bulat, tengah: bulat, akhir: bulat, kurang: fungsi(T, T): boolan)
+fungsi satukan<T>(
+    s: []T,
+    sangga: []T,
+    awal: bulat,
+    tengah: bulat,
+    akhir: bulat,
+    kurang: fungsi(T, T): boolan,
+)
     var nk = tengah - awal
     var i = 0
     selama i < nk lakukan

@@ -62,7 +62,13 @@ fungsi baca_byte(h: Pegangan, buf: []byte): bulat!GalatOS
 selesai
 
 # Mengisi `b` sampai `\n` (bila `per_baris`) atau akhir masukan; hasil = ada byte terbaca.
-fungsi isi(h: Pegangan, b: *pb.Pembangun, maks: bulat, per_baris: boolan, buf: []byte): boolan!GalatOS
+fungsi isi(
+    h: Pegangan,
+    b: *pb.Pembangun,
+    maks: bulat,
+    per_baris: boolan,
+    buf: []byte,
+): boolan!GalatOS
     var jumlah = 0
     var terbaca = salah
     var cr = salah

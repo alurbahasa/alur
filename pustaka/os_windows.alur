@@ -87,9 +87,33 @@ selesai
 # Berkas dan folder. Jalur UTF-8 diubah ke UTF-16; kosong, NUL, atau UTF-8 tak sah = `ParameterSalah`.
 luar "kernel32.dll"
     fungsi CloseHandle(h: *byte): taktanda32
-    fungsi MultiByteToWideChar(cp: taktanda32, bendera: taktanda32, u: *byte, nu: taktanda32, w: *byte, nw: taktanda32): taktanda32
-    fungsi WideCharToMultiByte(cp: taktanda32, bendera: taktanda32, w: *byte, nw: taktanda32, u: *byte, nu: taktanda32, d: bulat, e: bulat): taktanda32
-    fungsi CreateFileW(nama: *byte, akses: taktanda32, bagi: taktanda32, sa: *byte, buat: taktanda32, atribut: taktanda32, templat: *byte): *byte
+    fungsi MultiByteToWideChar(
+        cp: taktanda32,
+        bendera: taktanda32,
+        u: *byte,
+        nu: taktanda32,
+        w: *byte,
+        nw: taktanda32,
+    ): taktanda32
+    fungsi WideCharToMultiByte(
+        cp: taktanda32,
+        bendera: taktanda32,
+        w: *byte,
+        nw: taktanda32,
+        u: *byte,
+        nu: taktanda32,
+        d: bulat,
+        e: bulat,
+    ): taktanda32
+    fungsi CreateFileW(
+        nama: *byte,
+        akses: taktanda32,
+        bagi: taktanda32,
+        sa: *byte,
+        buat: taktanda32,
+        atribut: taktanda32,
+        templat: *byte,
+    ): *byte
     fungsi SetFilePointerEx(h: *byte, ofs: bulat, baru: *bulat, asal: taktanda32): taktanda32
     fungsi GetFileAttributesExW(nama: *byte, tingkat: taktanda32, data: *byte): taktanda32
     fungsi GetFileAttributesW(nama: *byte): taktanda32
@@ -321,7 +345,9 @@ selesai
 # UTF-16 berakhiran NUL menjadi UTF-8 berukuran tepat; `maks` = batas byte termasuk NUL.
 fungsi dari_lebar(w: *byte, maks: bulat): TeksMilik
     var pt = alokasi<byte>(maks)
-    var r = bulat(WideCharToMultiByte(65001, 0, w, taktanda32(4294967295), pt, taktanda32(maks), 0, 0))
+    var r = bulat(
+        WideCharToMultiByte(65001, 0, w, taktanda32(4294967295), pt, taktanda32(maks), 0, 0),
+    )
     pastikan(r > 1, "os_windows: nama tak terkonversi")
     var t = irisan(pt, maks)
     var n = r - 1
@@ -390,7 +416,18 @@ luar "kernel32.dll"
     fungsi GetEnvironmentVariableW(nama: *byte, w: *byte, n: taktanda32): taktanda32
     fungsi CreatePipe(baca: *byte, tulis: *byte, sa: *byte, ukuran: taktanda32): taktanda32
     fungsi SetHandleInformation(h: *byte, topeng: taktanda32, bendera: taktanda32): taktanda32
-    fungsi CreateProcessW(aplikasi: *byte, baris: *byte, pa: *byte, ta: *byte, warisi: taktanda32, bendera: taktanda32, lingk: *byte, folder: *byte, si: *byte, pi: *byte): taktanda32
+    fungsi CreateProcessW(
+        aplikasi: *byte,
+        baris: *byte,
+        pa: *byte,
+        ta: *byte,
+        warisi: taktanda32,
+        bendera: taktanda32,
+        lingk: *byte,
+        folder: *byte,
+        si: *byte,
+        pi: *byte,
+    ): taktanda32
     fungsi WaitForSingleObject(h: *byte, ms: taktanda32): taktanda32
     fungsi GetExitCodeProcess(h: *byte, kode: *taktanda32): taktanda32
 selesai
@@ -697,7 +734,18 @@ fungsi mulai_baris(baris: Lebar, tangkap: boolan): Anak!GalatOS
         bebaskan(pt, 8)
     selesai
     jika k == 0 maka
-        jika CreateProcessW(nihil(), baris.data, nihil(), nihil(), 1, 0, nihil(), nihil(), psi, ppi) == 0 maka
+        jika CreateProcessW(
+            nihil(),
+            baris.data,
+            nihil(),
+            nihil(),
+            1,
+            0,
+            nihil(),
+            nihil(),
+            psi,
+            ppi,
+        ) == 0 maka
             k = bulat(GetLastError())
         selesai
     selesai

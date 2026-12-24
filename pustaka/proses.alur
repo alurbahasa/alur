@@ -83,7 +83,11 @@ fungsi tutup_pipa(h: Pegangan)
     selesai
 selesai
 
-ekspor fungsi jalankan_tangkap_maks(program: teks, argumen: []teks, maks: bulat): HasilProses!GalatOS
+ekspor fungsi jalankan_tangkap_maks(
+    program: teks,
+    argumen: []teks,
+    maks: bulat,
+): HasilProses!GalatOS
     var a = coba os_mulai(program, argumen, benar)
     var mem = alokasi<byte>(4096)
     var b = pb.baru()

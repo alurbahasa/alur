@@ -57,7 +57,13 @@ uji "proses: diri dan lingkungan"
     pastikan(panjang(tk.lihat(f)) > 0 dan panjang(tk.lihat(j)) > panjang(tk.lihat(f)), "jalur")
     tk.lepas(j)
     tk.lepas(f)
-    pastikan(punya(pr.lingkungan("path")) dan punya(pr.lingkungan("UJI_TAK_ADA_TMP")) == salah, "lingkungan")
-    pastikan(punya(pr.lingkungan("")) == salah dan punya(pr.lingkungan("A=B")) == salah, "nama tak sah")
+    pastikan(
+        punya(pr.lingkungan("path")) dan punya(pr.lingkungan("UJI_TAK_ADA_TMP")) == salah,
+        "lingkungan",
+    )
+    pastikan(
+        punya(pr.lingkungan("")) == salah dan punya(pr.lingkungan("A=B")) == salah,
+        "nama tak sah",
+    )
     pastikan(panjang(pr.argumen()) >= 1, "argumen")
 selesai

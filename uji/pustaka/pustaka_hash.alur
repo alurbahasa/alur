@@ -4,7 +4,10 @@ impor hash
 uji "hash: bilangan"
     var b = taktanda64(7)
     pastikan(hash.hash_bulat(-5, b) == hash.hash_bulat(-5, b), "tetap")
-    pastikan(hash.hash_bulat(-5, b) >= 0 dan hash.hash_bulat(5, b) != hash.hash_bulat(-5, b), "tanda")
+    pastikan(
+        hash.hash_bulat(-5, b) >= 0 dan hash.hash_bulat(5, b) != hash.hash_bulat(-5, b),
+        "tanda",
+    )
     pastikan(hash.hash_bulat(1, b) != hash.hash_bulat(1, taktanda64(8)), "benih")
     pastikan(hash.hash_gabung(1, 2) != hash.hash_gabung(2, 1), "urutan")
 selesai

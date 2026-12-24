@@ -38,7 +38,8 @@ ekspor fungsi baru<K, V>(
     benih: taktanda64,
 ): Peta<K, V>
     kembalikan Peta(
-        entri: slot_baru<K, V>(kapasitas_awal),
+        entri: slot_baru<K,
+        V>(kapasitas_awal),
         panjang: 0,
         kapasitas: cacah(kapasitas_awal),
         hash: hash,

@@ -28,11 +28,17 @@ fungsi ditolak(basis: teks, rel: teks): boolan
 selesai
 
 uji "jalur: nama, induk, ekstensi"
-    pastikan(sama(jalur.nama_berkas("/a/b.txt"), "b.txt") dan sama(jalur.nama_berkas("a/b//"), "b"), "nama")
+    pastikan(
+        sama(jalur.nama_berkas("/a/b.txt"), "b.txt") dan sama(jalur.nama_berkas("a/b//"), "b"),
+        "nama",
+    )
     pastikan(sama(jalur.nama_berkas("/"), "/") dan sama(jalur.nama_berkas(""), ""), "nama tepi")
     pastikan(sama(jalur.induk("/a/b"), "/a") dan sama(jalur.induk("a//b"), "a"), "induk")
     pastikan(sama(jalur.induk("a"), ".") dan sama(jalur.induk("/a"), "/"), "induk tepi")
-    pastikan(sama(jalur.ekstensi("x.tar.gz"), "gz") dan sama(jalur.ekstensi(".bashrc"), ""), "ekstensi")
+    pastikan(
+        sama(jalur.ekstensi("x.tar.gz"), "gz") dan sama(jalur.ekstensi(".bashrc"), ""),
+        "ekstensi",
+    )
     pastikan(sama(jalur.ekstensi("a."), "") dan sama(jalur.ekstensi(".."), ""), "ekstensi tepi")
 selesai
 
