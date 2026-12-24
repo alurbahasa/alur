@@ -1,0 +1,114 @@
+# proses (lapisan 4): argumen, lingkungan, dan anak proses tanpa shell (CWE-78).
+impor os ambil Anak, Pegangan, os_argumen, os_folder_biner, os_jalur_biner, os_keluar, os_lingkungan, os_mulai, os_tunggu, os_tutup, os_baca
+impor galat_os ambil GalatOS
+impor opsi ambil Opsi
+impor teks sebagai tk ambil TeksMilik
+impor teks.pembangun sebagai pb
+
+ekspor rekaman HasilProses
+    kode: bulat
+    keluaran: TeksMilik
+selesai
+
+# `argv[0]` disertakan; hidup selama proses.
+ekspor fungsi argumen(): []teks
+    kembalikan os_argumen()
+selesai
+
+# Tanpa pemisah akhir; kosong bila tak diketahui. Milik pemanggil.
+ekspor fungsi folder_biner(): TeksMilik
+    kembalikan os_folder_biner()
+selesai
+
+ekspor fungsi jalur_biner(): TeksMilik
+    kembalikan os_jalur_biner()
+selesai
+
+# `Tidak` bila tak ada, `nama` kosong, atau memuat `=`.
+ekspor fungsi lingkungan(nama: teks): Opsi<teks>
+    kembalikan os_lingkungan(nama)
+selesai
+
+# `kode` di luar 0..255 = panik; `tunda` tidak dijalankan.
+ekspor fungsi keluar(kode: bulat)
+    pastikan(kode >= 0 dan kode <= 255, "proses: kode di luar 0..255")
+    os_keluar(kode)
+selesai
+
+# Menunggu anak selesai; pegangan standar diwarisi; hasil = kode keluar.
+ekspor fungsi jalankan(program: teks, argumen: []teks): bulat!GalatOS
+    var a = coba os_mulai(program, argumen, salah)
+    var k = coba os_tunggu(a)
+    kembalikan k
+selesai
+
+# Membaca pipa sampai habis; lewat `maks` byte = `Penuh` (CWE-400).
+fungsi tampung(h: Pegangan, b: *pb.Pembangun, buf: []byte, maks: bulat): boolan!GalatOS
+    var jumlah = 0
+    var terus = benar
+    selama terus lakukan
+        var k = coba os_baca(h, buf)
+        jika k == 0 maka
+            terus = salah
+        lainnya
+            jika k > maks - jumlah maka
+                kembalikan GalatOS.Penuh(0)
+            selesai
+            var i = 0
+            selama i < k lakukan
+                pb.tambah_byte(b, buf[i])
+                i = i + 1
+            selesai
+            jumlah = jumlah + k
+        selesai
+    selesai
+    kembalikan benar
+selesai
+
+# Menunggu tanpa memedulikan hasil; dipakai pada jalur galat.
+fungsi buang(a: Anak)
+    jika os_tunggu(a) galat _ maka
+        kembalikan
+    lainnya _
+        kembalikan
+    selesai
+selesai
+
+# Pipa ditutup sebelum menunggu agar anak yang masih menulis tidak macet.
+fungsi tutup_pipa(h: Pegangan)
+    jika os_tutup(h) galat _ maka
+        kembalikan
+    lainnya _
+        kembalikan
+    selesai
+selesai
+
+ekspor fungsi jalankan_tangkap_maks(program: teks, argumen: []teks, maks: bulat): HasilProses!GalatOS
+    var a = coba os_mulai(program, argumen, benar)
+    var mem = alokasi<byte>(4096)
+    var b = pb.baru()
+    jika tampung(a.keluaran, &b, irisan(mem, 4096), maks) galat e maka
+        bebaskan(mem, 4096)
+        pb.lepas(b)
+        tutup_pipa(a.keluaran)
+        buang(a)
+        kembalikan e
+    lainnya _
+        bebaskan(mem, 4096)
+        tutup_pipa(a.keluaran)
+        jika os_tunggu(a) galat e2 maka
+            pb.lepas(b)
+            kembalikan e2
+        lainnya k
+            var t = pb.ke_teks(b)
+            pb.lepas(b)
+            kembalikan HasilProses(kode: k, keluaran: t)
+        selesai
+    selesai
+selesai
+
+# Keluaran paling banyak 16 MiB.
+ekspor fungsi jalankan_tangkap(program: teks, argumen: []teks): HasilProses!GalatOS
+    var r = coba jalankan_tangkap_maks(program, argumen, 16777216)
+    kembalikan r
+selesai

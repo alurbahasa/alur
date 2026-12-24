@@ -1,0 +1,63 @@
+# Uji `proses`. Pulang-pergi argumen diperiksa manual dengan biner yang menjalankan dirinya sendiri.
+impor proses sebagai pr
+impor teks sebagai tk
+impor opsi ambil Opsi, punya
+
+fungsi ditolak(program: teks): boolan
+    var a = irisan(alokasi<teks>(1), 1)
+    a[0] = "x"
+    jika pr.jalankan(program, a[0:0]) galat _ maka
+        kembalikan benar
+    lainnya _
+        kembalikan salah
+    selesai
+selesai
+
+# Kode keluar `cmd /c exit 7`.
+fungsi kode_cmd(): bulat
+    var a = irisan(alokasi<teks>(3), 3)
+    a[0] = "/c"
+    a[1] = "exit"
+    a[2] = "7"
+    jika pr.jalankan("cmd", a) galat _ maka
+        kembalikan -1
+    lainnya k
+        kembalikan k
+    selesai
+selesai
+
+fungsi tangkap_cocok(maks: bulat): bulat
+    var a = irisan(alokasi<teks>(3), 3)
+    a[0] = "/c"
+    a[1] = "echo"
+    a[2] = "halo"
+    jika pr.jalankan_tangkap_maks("cmd", a, maks) galat _ maka
+        kembalikan -1
+    lainnya h
+        var n = panjang(tk.lihat(h.keluaran))
+        tk.lepas(h.keluaran)
+        kembalikan n
+    selesai
+selesai
+
+uji "proses: jalankan dan tolak"
+    pastikan(kode_cmd() == 7, "kode keluar")
+    pastikan(ditolak("") dan ditolak("a.bat") dan ditolak("A.CMD. ") dan ditolak("a\"b"), "tolak")
+    pastikan(ditolak("uji_tak_ada_tmp.exe"), "tak ada")
+selesai
+
+uji "proses: tangkap"
+    pastikan(tangkap_cocok(100) > 4, "keluaran")
+    pastikan(tangkap_cocok(2) == -1, "batas")
+selesai
+
+uji "proses: diri dan lingkungan"
+    var j = pr.jalur_biner()
+    var f = pr.folder_biner()
+    pastikan(panjang(tk.lihat(f)) > 0 dan panjang(tk.lihat(j)) > panjang(tk.lihat(f)), "jalur")
+    tk.lepas(j)
+    tk.lepas(f)
+    pastikan(punya(pr.lingkungan("path")) dan punya(pr.lingkungan("UJI_TAK_ADA_TMP")) == salah, "lingkungan")
+    pastikan(punya(pr.lingkungan("")) == salah dan punya(pr.lingkungan("A=B")) == salah, "nama tak sah")
+    pastikan(panjang(pr.argumen()) >= 1, "argumen")
+selesai

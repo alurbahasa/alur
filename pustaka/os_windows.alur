@@ -2,6 +2,7 @@
 impor galat_os ambil GalatOS
 impor daftar sebagai dft ambil Daftar
 impor teks sebagai tk ambil TeksMilik
+impor opsi ambil Opsi
 
 ekspor jenis Pegangan = bulat
 
@@ -379,4 +380,407 @@ ekspor fungsi os_baca_folder(jalur: teks): Daftar<TeksMilik>!GalatOS
         kembalikan peta_galat(k)
     selesai
     kembalikan hasil
+selesai
+
+# Proses. Anak dijalankan tanpa shell; kutipan argumen mengikuti aturan CRT Microsoft (CWE-78).
+luar "kernel32.dll"
+    fungsi ExitProcess(kode: taktanda32)
+    fungsi GetCommandLineW(): *byte
+    fungsi GetModuleFileNameW(modul: *byte, w: *byte, n: taktanda32): taktanda32
+    fungsi GetEnvironmentVariableW(nama: *byte, w: *byte, n: taktanda32): taktanda32
+    fungsi CreatePipe(baca: *byte, tulis: *byte, sa: *byte, ukuran: taktanda32): taktanda32
+    fungsi SetHandleInformation(h: *byte, topeng: taktanda32, bendera: taktanda32): taktanda32
+    fungsi CreateProcessW(aplikasi: *byte, baris: *byte, pa: *byte, ta: *byte, warisi: taktanda32, bendera: taktanda32, lingk: *byte, folder: *byte, si: *byte, pi: *byte): taktanda32
+    fungsi WaitForSingleObject(h: *byte, ms: taktanda32): taktanda32
+    fungsi GetExitCodeProcess(h: *byte, kode: *taktanda32): taktanda32
+selesai
+
+ekspor rekaman Anak
+    proses: bulat
+    keluaran: Pegangan
+selesai
+
+ekspor fungsi os_keluar(kode: bulat)
+    ExitProcess(taktanda32(kode))
+selesai
+
+# `argv[0]`: dikutip sampai kutip berikutnya, atau sampai spasi; tanpa pelolosan. Lainnya: 2n `\` + kutip = n `\`
+# dan alih kutip; 2n+1 = n `\` dan kutip harfiah; `""` di dalam kutip = kutip harfiah. Hidup selama proses.
+ekspor fungsi os_argumen(): []teks
+    var baris = tk.lihat(dari_lebar(GetCommandLineW(), 98305))
+    var n = panjang(baris)
+    var maks = n / 2 + 2
+    var semua = irisan(alokasi<teks>(maks), maks)
+    var jumlah = 0
+    var i = 0
+    var dikutip = salah
+    jika baris[0] == byte(34) maka
+        dikutip = benar
+        i = 1
+    selesai
+    var awal = i
+    var cari = benar
+    selama cari dan i < n lakukan
+        jika dikutip dan baris[i] == byte(34) maka
+            cari = salah
+        lainnya
+            jika dikutip == salah dan spasi_arg(baris[i]) maka
+                cari = salah
+            lainnya
+                i = i + 1
+            selesai
+        selesai
+    selesai
+    semua[0] = baris[awal:i]
+    jumlah = 1
+    i = i + 1
+    selama i < n lakukan
+        jika spasi_arg(baris[i]) maka
+            i = i + 1
+        lainnya
+            var mem = alokasi<byte>(n)
+            var u = irisan(mem, n)
+            var p = 0
+            var kutip = salah
+            var terus = benar
+            selama terus dan i < n lakukan
+                var miring = 0
+                selama i < n dan baris[i] == byte(92) lakukan
+                    miring = miring + 1
+                    i = i + 1
+                selesai
+                var sebelum_kutip = salah
+                jika i < n maka
+                    sebelum_kutip = baris[i] == byte(34)
+                selesai
+                var tulis = miring
+                jika sebelum_kutip maka
+                    tulis = miring / 2
+                selesai
+                var j = 0
+                selama j < tulis lakukan
+                    u[p] = byte(92)
+                    p = p + 1
+                    j = j + 1
+                selesai
+                jika sebelum_kutip maka
+                    jika miring % 2 == 1 maka
+                        u[p] = byte(34)
+                        p = p + 1
+                    lainnya
+                        var ganda = salah
+                        jika kutip dan i + 1 < n maka
+                            ganda = baris[i + 1] == byte(34)
+                        selesai
+                        jika ganda maka
+                            u[p] = byte(34)
+                            p = p + 1
+                            i = i + 1
+                        lainnya
+                            kutip = tidak kutip
+                        selesai
+                    selesai
+                    i = i + 1
+                lainnya
+                    jika i < n maka
+                        jika kutip == salah dan spasi_arg(baris[i]) maka
+                            terus = salah
+                        lainnya
+                            u[p] = baris[i]
+                            p = p + 1
+                            i = i + 1
+                        selesai
+                    selesai
+                selesai
+            selesai
+            semua[jumlah] = tk.lihat(TeksMilik(data: mem, panjang: cacah(p)))
+            jumlah = jumlah + 1
+        selesai
+    selesai
+    kembalikan semua[0:jumlah]
+selesai
+
+fungsi spasi_arg(c: byte): boolan
+    kembalikan c == byte(32) atau c == byte(9)
+selesai
+
+# Nama tanpa kepekaan huruf menurut Windows. Nilai hidup selama proses.
+ekspor fungsi os_lingkungan(nama: teks): Opsi<teks>
+    var i = 0
+    selama i < panjang(nama) lakukan
+        jika nama[i] == byte(61) maka
+            kembalikan Opsi.Tidak
+        selesai
+        i = i + 1
+    selesai
+    jika lebar(nama, "") galat _ maka
+        kembalikan Opsi.Tidak
+    lainnya w
+        # Batas nilai variabel Windows: 32767 unit.
+        var pn = alokasi<byte>(65536)
+        var r = bulat(GetEnvironmentVariableW(w.data, pn, 32768))
+        var k = bulat(GetLastError())
+        lepas_lebar(w)
+        jika r == 0 maka
+            bebaskan(pn, 65536)
+            # ERROR_ENVVAR_NOT_FOUND = 203; selain itu nilai kosong.
+            jika k == 203 maka
+                kembalikan Opsi.Tidak
+            selesai
+            kembalikan Opsi.Ada("")
+        selesai
+        pastikan(r < 32768, "os_windows: nilai lingkungan terlalu panjang")
+        var nilai = tk.lihat(dari_lebar(pn, 98305))
+        bebaskan(pn, 65536)
+        kembalikan Opsi.Ada(nilai)
+    selesai
+selesai
+
+# Teks kosong bila gagal atau terpotong.
+ekspor fungsi os_jalur_biner(): TeksMilik
+    var pw = alokasi<byte>(65536)
+    var r = bulat(GetModuleFileNameW(nihil(), pw, 32768))
+    jika r == 0 atau r >= 32768 maka
+        bebaskan(pw, 65536)
+        kembalikan tk.salin_teks("")
+    selesai
+    var hasil = dari_lebar(pw, 98305)
+    bebaskan(pw, 65536)
+    kembalikan hasil
+selesai
+
+ekspor fungsi os_folder_biner(): TeksMilik
+    var jalur = os_jalur_biner()
+    var s = tk.lihat(jalur)
+    var i = panjang(s)
+    selama i > 0 dan s[i - 1] != byte(92) dan s[i - 1] != byte(47) lakukan
+        i = i - 1
+    selesai
+    jika i > 0 maka
+        i = i - 1
+    selesai
+    var hasil = tk.salin_teks(s[0:i])
+    tk.lepas(jalur)
+    kembalikan hasil
+selesai
+
+# `.bat` dan `.cmd` dijalankan lewat `cmd.exe` sehingga kutipan CRT tidak berlaku (CVE-2024-24576).
+# Windows membuang titik dan spasi di ujung nama.
+fungsi skrip_perintah(program: teks): boolan
+    var n = panjang(program)
+    selama n > 0 dan (program[n - 1] == byte(46) atau program[n - 1] == byte(32)) lakukan
+        n = n - 1
+    selesai
+    jika n < 4 maka
+        kembalikan salah
+    selesai
+    jika program[n - 4] != byte(46) maka
+        kembalikan salah
+    selesai
+    var a = bulat(program[n - 3]) bit_atau 32
+    var b = bulat(program[n - 2]) bit_atau 32
+    var c = bulat(program[n - 1]) bit_atau 32
+    kembalikan (a == 98 dan b == 97 dan c == 116) atau (a == 99 dan b == 109 dan c == 100)
+selesai
+
+fungsi isi(u: []byte, pos: bulat, c: byte, kali: bulat): bulat
+    var i = 0
+    selama i < kali lakukan
+        u[pos + i] = c
+        i = i + 1
+    selesai
+    kembalikan pos + kali
+selesai
+
+# Kosong, atau memuat spasi, tab, atau kutip (seperti Rust dan Go; `cmd /c` salah membaca kutip berlebih).
+fungsi perlu_kutip(a: teks): boolan
+    var i = 0
+    selama i < panjang(a) lakukan
+        jika spasi_arg(a[i]) atau a[i] == byte(34) maka
+            kembalikan benar
+        selesai
+        i = i + 1
+    selesai
+    kembalikan panjang(a) == 0
+selesai
+
+# Menulis `a` mulai `pos`, dikutip bila perlu; hasil = posisi sesudahnya. Paling banyak 2 * panjang + 2 byte.
+fungsi kutip_arg(u: []byte, pos: bulat, a: teks): bulat
+    var i = 0
+    jika perlu_kutip(a) == salah maka
+        var q = pos
+        selama i < panjang(a) lakukan
+            u[q] = a[i]
+            q = q + 1
+            i = i + 1
+        selesai
+        kembalikan q
+    selesai
+    var p = isi(u, pos, byte(34), 1)
+    var miring = 0
+    selama i < panjang(a) lakukan
+        jika a[i] == byte(92) maka
+            miring = miring + 1
+        lainnya
+            jika a[i] == byte(34) maka
+                # Seluruh `\` sebelum kutip digandakan, lalu satu `\` meloloskan kutip.
+                p = isi(u, p, byte(92), miring + 1)
+            selesai
+            miring = 0
+        selesai
+        p = isi(u, p, a[i], 1)
+        i = i + 1
+    selesai
+    # `\` di ujung digandakan agar kutip penutup tidak terloloskan.
+    p = isi(u, p, byte(92), miring)
+    kembalikan isi(u, p, byte(34), 1)
+selesai
+
+fungsi nol(s: []byte)
+    var i = 0
+    selama i < panjang(s) lakukan
+        s[i] = byte(0)
+        i = i + 1
+    selesai
+selesai
+
+fungsi taruh_le(s: []byte, pos: bulat, v: bulat)
+    var i = 0
+    selama i < 8 lakukan
+        s[pos + i] = byte((v geser_kanan (8 * i)) bit_dan 255)
+        i = i + 1
+    selesai
+selesai
+
+# Pegangan standar `n` ditandai dapat diwarisi.
+fungsi warisan(n: bulat): bulat
+    var h = bulat(os_konsol(n))
+    SetHandleInformation(penunjuk_dari_bulat(h), 1, 1)
+    kembalikan h
+selesai
+
+# Menjalankan baris perintah UTF-16; `tangkap` = keluaran standar anak ke pipa.
+fungsi mulai_baris(baris: Lebar, tangkap: boolan): Anak!GalatOS
+    var psi = alokasi<byte>(104)
+    var si = irisan(psi, 104)
+    nol(si)
+    si[0] = byte(104)
+    var ppi = alokasi<byte>(24)
+    var spi = irisan(ppi, 24)
+    nol(spi)
+    var baca = -1
+    var tulis = -1
+    var k = 0
+    jika tangkap maka
+        # SECURITY_ATTRIBUTES: panjang 24, warisi di offset 16.
+        var psa = alokasi<byte>(24)
+        var sa = irisan(psa, 24)
+        nol(sa)
+        sa[0] = byte(24)
+        sa[16] = byte(1)
+        var pb = alokasi<byte>(8)
+        var pt = alokasi<byte>(8)
+        jika CreatePipe(pb, pt, psa, 0) == 0 maka
+            k = bulat(GetLastError())
+        lainnya
+            baca = muat_le(irisan(pb, 8), 0, 8)
+            tulis = muat_le(irisan(pt, 8), 0, 8)
+            SetHandleInformation(penunjuk_dari_bulat(baca), 1, 0)
+            # STARTF_USESTDHANDLES = 0x100.
+            si[61] = byte(1)
+            taruh_le(si, 80, warisan(0))
+            taruh_le(si, 88, tulis)
+            taruh_le(si, 96, warisan(2))
+        selesai
+        bebaskan(psa, 24)
+        bebaskan(pb, 8)
+        bebaskan(pt, 8)
+    selesai
+    jika k == 0 maka
+        jika CreateProcessW(nihil(), baris.data, nihil(), nihil(), 1, 0, nihil(), nihil(), psi, ppi) == 0 maka
+            k = bulat(GetLastError())
+        selesai
+    selesai
+    bebaskan(psi, 104)
+    jika tulis != -1 maka
+        CloseHandle(penunjuk_dari_bulat(tulis))
+    selesai
+    var proses = muat_le(spi, 0, 8)
+    var utas = muat_le(spi, 8, 8)
+    bebaskan(ppi, 24)
+    jika k != 0 maka
+        jika baca != -1 maka
+            CloseHandle(penunjuk_dari_bulat(baca))
+        selesai
+        kembalikan peta_galat(k)
+    selesai
+    CloseHandle(penunjuk_dari_bulat(utas))
+    kembalikan Anak(proses: proses, keluaran: Pegangan(baca))
+selesai
+
+# `argv[0]` = `program`. `program` kosong, memuat kutip atau NUL, atau skrip perintah = `ParameterSalah`.
+ekspor fungsi os_mulai(program: teks, argumen: []teks, tangkap: boolan): Anak!GalatOS
+    jika panjang(program) == 0 atau skrip_perintah(program) maka
+        kembalikan GalatOS.ParameterSalah(87)
+    selesai
+    var i = 0
+    selama i < panjang(program) lakukan
+        jika program[i] == byte(34) atau program[i] == byte(0) maka
+            kembalikan GalatOS.ParameterSalah(87)
+        selesai
+        i = i + 1
+    selesai
+    var ukuran = panjang(program) + 2
+    i = 0
+    selama i < panjang(argumen) lakukan
+        ukuran = ukuran + 2 * panjang(argumen[i]) + 3
+        i = i + 1
+    selesai
+    var mem = alokasi<byte>(ukuran)
+    var u = irisan(mem, ukuran)
+    var pos = isi(u, 0, byte(34), 1)
+    i = 0
+    selama i < panjang(program) lakukan
+        u[pos] = program[i]
+        pos = pos + 1
+        i = i + 1
+    selesai
+    pos = isi(u, pos, byte(34), 1)
+    i = 0
+    selama i < panjang(argumen) lakukan
+        pos = isi(u, pos, byte(32), 1)
+        pos = kutip_arg(u, pos, argumen[i])
+        i = i + 1
+    selesai
+    # `lebar` menolak NUL dan UTF-8 tak sah.
+    var baris = tk.lihat(TeksMilik(data: mem, panjang: cacah(pos)))
+    jika lebar(baris, "") galat e maka
+        bebaskan(mem, ukuran)
+        kembalikan e
+    lainnya w
+        bebaskan(mem, ukuran)
+        jika mulai_baris(w, tangkap) galat e2 maka
+            lepas_lebar(w)
+            kembalikan e2
+        lainnya a
+            lepas_lebar(w)
+            kembalikan a
+        selesai
+    selesai
+selesai
+
+# Menunggu `a`, menutup pegangan proses; hasil = kode keluar.
+ekspor fungsi os_tunggu(a: Anak): bulat!GalatOS
+    var h = penunjuk_dari_bulat(a.proses)
+    var kode = taktanda32(0)
+    var ok = bulat(WaitForSingleObject(h, 4294967295)) == 0
+    jika ok maka
+        ok = GetExitCodeProcess(h, &kode) != 0
+    selesai
+    var k = bulat(GetLastError())
+    CloseHandle(h)
+    jika ok == salah maka
+        kembalikan peta_galat(k)
+    selesai
+    kembalikan bulat(kode)
 selesai
