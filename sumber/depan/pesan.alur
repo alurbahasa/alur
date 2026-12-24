@@ -38,6 +38,8 @@ ekspor jenis Pesan
     VarianKosong
     NamaGanda
     NamaBentrokModul
+    AnggotaTiada
+    EksporUtama
 selesai
 
 ekspor fungsi pesan_kode(p: Pesan): teks
@@ -112,6 +114,10 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "N0002"
         kasus Pesan.NamaBentrokModul maka
             kembalikan "N0003"
+        kasus Pesan.AnggotaTiada maka
+            kembalikan "N0004"
+        kasus Pesan.EksporUtama maka
+            kembalikan "N0005"
     selesai
 selesai
 
@@ -187,6 +193,10 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "nama `{}` sudah dideklarasikan di lingkup ini"
         kasus Pesan.NamaBentrokModul maka
             kembalikan "nama `{}` bentrok dengan modul yang diimpor"
+        kasus Pesan.AnggotaTiada maka
+            kembalikan "anggota `{}` tidak ada atau tidak diekspor di modul `{}`"
+        kasus Pesan.EksporUtama maka
+            kembalikan "`ekspor` tidak boleh ada di modul utama"
     selesai
 selesai
 

@@ -1,0 +1,188 @@
+# Angkat deklarasi tingkat atas dan `impor ... ambil` satu modul (Desain Nama bagian 3).
+# Impor modul itu wajib sudah dianalisis (urutan graf). Modul tak siap tidak menimbulkan galat turunan.
+impor daftar sebagai dft
+impor hash
+impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah
+impor inti_alur.posisi ambil Rentang, rentang_ada_berkas
+impor inti_alur.sumber ambil DaftarSumber, daftar_sumber_teks
+impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
+impor teks ambil lepas, lihat
+impor lingkup ambil Lingkup, lingkup_cari_berkas, lingkup_deklarasi, lingkup_mulai_modul, lingkup_pilih
+impor modul ambil GrafModul
+impor pesan ambil Pesan, pesan_isi, pesan_kode
+impor pohon ambil JenisSimpul, Pohon, Simpul, pohon_anak, pohon_simpul
+impor simbol ambil Bernama, BernamaModul, MacamSimbol, Simbol, bernama_simbol
+
+fungsi lapor(dg: *DaftarDiagnostik, p: Pesan, r: Rentang, a: teks, c: teks)
+    var isi = pesan_isi(p, a, c)
+    var d = diagnostik_tambah(dg, Tingkat.Galat, pesan_kode(p), r, lihat(isi))
+    lepas(isi)
+selesai
+
+fungsi deklarasi(
+    l: *Lingkup,
+    b: *Bernama,
+    dg: *DaftarDiagnostik,
+    s: DaftarSumber,
+    macam: MacamSimbol,
+    rentang: Rentang,
+    simpul: Id,
+    target: Id,
+    diekspor: boolan,
+)
+    jika tidak rentang_ada_berkas(rentang) maka
+        kembalikan
+    selesai
+    var id = lingkup_deklarasi(l, b, dg, Simbol(
+            macam: macam,
+            nama: daftar_sumber_teks(s, rentang),
+            rentang: rentang,
+            modul: id_kosong(),
+            simpul: simpul,
+            target: target,
+            diekspor: diekspor,
+            atas: benar,
+            tidak_ditugasi: salah,
+        ))
+selesai
+
+# `id` = deklarasi tingkat atas; simpul lain diabaikan.
+fungsi angkat(
+    l: *Lingkup,
+    b: *Bernama,
+    dg: *DaftarDiagnostik,
+    s: DaftarSumber,
+    p: Pohon,
+    id: Id,
+    diekspor: boolan,
+)
+    jika id_kosong_p(id) maka
+        kembalikan
+    selesai
+    var n = pohon_simpul(p, id)
+    var k = bulat(n.macam)
+    jika k == bulat(JenisSimpul.Luar) maka
+        untuk i dalam 0 .. bulat(n.daftar_jumlah) lakukan
+            var fid = pohon_anak(p, n, i)
+            var f = pohon_simpul(p, fid)
+            deklarasi(l, b, dg, s, MacamSimbol.Luar, f.nama, fid, id_kosong(), salah)
+        selesai
+        kembalikan
+    selesai
+    var macam = MacamSimbol.Fungsi
+    jika k == bulat(JenisSimpul.Rekaman) maka
+        macam = MacamSimbol.Rekaman
+        lainnya jika k == bulat(JenisSimpul.Jenis) maka
+            macam = MacamSimbol.Jenis
+            lainnya jika k == bulat(JenisSimpul.GalatDekl) maka
+                macam = MacamSimbol.Galat
+                lainnya jika k == bulat(JenisSimpul.TipeBaru) maka
+                    macam = MacamSimbol.TipeBaru
+                    lainnya jika k == bulat(JenisSimpul.Handle) maka
+                        macam = MacamSimbol.Handle
+                        lainnya jika k == bulat(JenisSimpul.Tetap) maka
+                            macam = MacamSimbol.Tetap
+                            lainnya jika k != bulat(JenisSimpul.Fungsi) maka
+                                kembalikan
+    selesai
+    deklarasi(l, b, dg, s, macam, n.nama, id, id_kosong(), diekspor)
+selesai
+
+# Simbol diekspor bernama `nama` di modul `m`; kosong bila tidak ada.
+fungsi cari_anggota(b: *Bernama, m: BernamaModul, nama: teks): Id
+    untuk i dalam 0 .. m.atas_jumlah lakukan
+        var id = dft.ambil<Id>(b.atas, m.atas_mulai + i)
+        var s = bernama_simbol(b, id)
+        jika s.diekspor dan hash.sama_teks(s.nama, nama) maka
+            kembalikan id
+        selesai
+    selesai
+    kembalikan id_kosong()
+selesai
+
+# Nama terpilih satu simpul `impor x ambil a, b` dari modul `target`.
+fungsi pilih(
+    l: *Lingkup,
+    b: *Bernama,
+    dg: *DaftarDiagnostik,
+    s: DaftarSumber,
+    p: Pohon,
+    n: Simpul,
+    target: Id,
+)
+    jika id_kosong_p(target) maka
+        kembalikan
+    selesai
+    var m = dft.ambil<BernamaModul>(b.modul, indeks(target))
+    jika tidak m.siap maka
+        kembalikan
+    selesai
+    untuk j dalam 0 .. bulat(n.daftar_jumlah) lakukan
+        var pn = pohon_simpul(p, pohon_anak(p, n, j))
+        var nama = daftar_sumber_teks(s, pn.nama)
+        var id = cari_anggota(b, m, nama)
+        jika id_kosong_p(id) maka
+            lapor(dg, Pesan.AnggotaTiada, pn.nama, nama, daftar_sumber_teks(s, n.nama))
+            lanjut
+        selesai
+        var ada_nama = lingkup_cari_berkas(l, nama)
+        jika tidak id_kosong_p(ada_nama) maka
+            lapor(dg, Pesan.NamaGanda, pn.nama, nama, "")
+            lanjut
+        selesai
+        lingkup_pilih(l, nama, id)
+    selesai
+selesai
+
+# Menganalisis tingkat atas modul ke-`mi` (0 = utama); menandai `siap`.
+ekspor fungsi nama_atas_modul(
+    l: *Lingkup,
+    b: *Bernama,
+    dg: *DaftarDiagnostik,
+    s: DaftarSumber,
+    g: *GrafModul,
+    mi: bulat,
+)
+    var md = dft.ambil(g.modul, mi)
+    var p = md.pohon
+    lingkup_mulai_modul(l, id_dari_indeks(mi))
+    var mulai = dft.panjang<Id>(b.atas)
+    var akar = pohon_simpul(p, p.akar)
+    var ke = 0
+    untuk i dalam 0 .. bulat(akar.daftar_jumlah) lakukan
+        var id = pohon_anak(p, akar, i)
+        var n = pohon_simpul(p, id)
+        var k = bulat(n.macam)
+        jika k == bulat(JenisSimpul.Impor) maka
+            jika ke >= md.impor_jumlah maka
+                lanjut
+            selesai
+            var imp = dft.ambil(g.sisi, md.impor_mulai + ke)
+            ke = ke + 1
+            jika imp.lewati maka
+                lanjut
+            selesai
+            # `ambil` tanpa `sebagai` (nilai_bulat 1) tidak mengikat nama modul.
+            jika n.nilai_bulat == taktanda64(0) maka
+                var lokal_nama = n.nama
+                jika rentang_ada_berkas(n.nama2) maka
+                    lokal_nama = n.nama2
+                selesai
+                deklarasi(l, b, dg, s, MacamSimbol.Modul, lokal_nama, id, imp.modul, salah)
+            selesai
+            pilih(l, b, dg, s, p, n, imp.modul)
+            lainnya jika k == bulat(JenisSimpul.Ekspor) maka
+                jika mi == 0 maka
+                    lapor(dg, Pesan.EksporUtama, n.rentang, "", "")
+                selesai
+                angkat(l, b, dg, s, p, n.a, benar)
+            lainnya
+                angkat(l, b, dg, s, p, id, salah)
+        selesai
+    selesai
+    var bm = dft.ambil<BernamaModul>(b.modul, mi)
+    bm.atas_mulai = mulai
+    bm.atas_jumlah = dft.panjang<Id>(b.atas) - mulai
+    bm.siap = benar
+    dft.pasang<BernamaModul>(b.modul, mi, bm)
+selesai

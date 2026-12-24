@@ -1,0 +1,82 @@
+# Uji Desain Nama tahap 2: angkat, `ambil`, alias, N0002..N0005.
+impor daftar sebagai dft
+impor depan_alur.katalog sebagai kt
+impor depan_alur.modul ambil graf_modul_bangun, graf_modul_lepas
+impor depan_alur.lingkup sebagai lk
+impor depan_alur.nama_atas ambil nama_atas_modul
+impor depan_alur.simbol sebagai sm
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.sumber sebagai sb
+impor inti_alur.tabel ambil id_kosong_p, indeks
+impor teks ambil TeksMilik, banding, lepas, lihat, salin_teks
+impor teks.pembangun sebagai bgn
+
+fungsi katalog_uji(): kt.Katalog
+    var k = kt.katalog_awal()
+    var f = kt.katalog_folder(&k, salah, benar)
+    kt.katalog_modul(&k, f, "pustaka_a", "uji/depan/data/nama/pustaka_a.alur", salah)
+    kembalikan k
+selesai
+
+# Semua kode galat berurutan. `cari` = nama yang wajib terlihat di modul utama ("" = tidak diperiksa).
+fungsi jalankan(isi: teks, cari: teks): TeksMilik
+    var k = katalog_uji()
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&s, "u.alur", isi)
+    var d = dg.daftar_diagnostik_awal()
+    var g = graf_modul_bangun(&s, h.berkas, "u", k, &d)
+    var b = sm.bernama_awal()
+    var l = lk.lingkup_awal(&b, taktanda64(7))
+    sm.bernama_siapkan(&b, dft.panjang(g.modul))
+    untuk i dalam 0 .. dft.panjang(g.urutan) lakukan
+        var m = dft.ambil(g.urutan, i)
+        nama_atas_modul(&l, &b, &d, sb.daftar_sumber_nilai(&s), &g, indeks(m))
+    selesai
+    var p = bgn.baru()
+    untuk i dalam 0 .. dg.daftar_diagnostik_jumlah(d) lakukan
+        var x = dft.ambil(d.isi, i)
+        bgn.tambah(&p, lihat(x.kode))
+    selesai
+    jika panjang(cari) > 0 maka
+        var c = lk.lingkup_cari(&l, &b, cari)
+        jika id_kosong_p(c.simbol) maka
+            bgn.tambah(&p, "tiada")
+        selesai
+    selesai
+    var hasil = salin_teks(bgn.hasil(p))
+    bgn.lepas(p)
+    lk.lingkup_lepas(l)
+    sm.bernama_lepas(b)
+    graf_modul_lepas(g)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+    kt.katalog_lepas(k)
+    kembalikan hasil
+selesai
+
+fungsi cocok(isi: teks, cari: teks, harapan: teks): boolan
+    var h = jalankan(isi, cari)
+    var sama = banding(lihat(h), harapan) == 0
+    lepas(h)
+    kembalikan sama
+selesai
+
+uji "nama atas: angkat, ambil, alias"
+    var isi = "impor pustaka_a sebagai pa ambil f\nfungsi g()\nselesai\n"
+    pastikan(cocok(isi, "g", ""), "angkat")
+    pastikan(cocok(isi, "f", ""), "ambil")
+    pastikan(cocok(isi, "pa", ""), "alias")
+    pastikan(cocok("impor pustaka_a ambil f\n", "pustaka_a", "tiada"), "ambil tidak mengikat modul")
+selesai
+
+uji "nama atas: N0002 sampai N0005"
+    pastikan(cocok("fungsi g()\nselesai\nfungsi g()\nselesai\n", "", "N0002"), "ganda")
+    pastikan(
+        cocok("impor pustaka_a ambil f\nfungsi f()\nselesai\n", "", "N0002"),
+        "ganda dengan ambil",
+    )
+    pastikan(cocok("impor pustaka_a\nfungsi pustaka_a()\nselesai\n", "", "N0003"), "bentrok modul")
+    pastikan(cocok("impor pustaka_a ambil rahasia\n", "", "N0004"), "tidak diekspor")
+    pastikan(cocok("ekspor fungsi g()\nselesai\n", "", "N0005"), "ekspor di utama")
+    pastikan(cocok("impor tiada ambil f\n", "", "M0001"), "tanpa galat turunan")
+selesai

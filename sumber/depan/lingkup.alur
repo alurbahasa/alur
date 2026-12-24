@@ -126,7 +126,7 @@ ekspor fungsi lingkup_cari_atas(l: *Lingkup, nama: teks): Id
     kembalikan nilai_atau(peta.cari<teks, Id>(l.atas, nama), id_kosong())
 selesai
 
-fungsi cari_berkas(l: *Lingkup, nama: teks): Id
+ekspor fungsi lingkup_cari_berkas(l: *Lingkup, nama: teks): Id
     var id = lingkup_cari_atas(l, nama)
     jika id_kosong_p(id) maka
         kembalikan nilai_atau(peta.cari<teks, Id>(l.pilih, nama), id_kosong())
@@ -164,7 +164,7 @@ ekspor fungsi lingkup_cari(l: *Lingkup, b: *Bernama, nama: teks): HasilCari
         selesai
         i = i - 1
     selesai
-    var id = cari_berkas(l, nama)
+    var id = lingkup_cari_berkas(l, nama)
     jika id_kosong_p(id) maka
         id = nilai_atau(peta.cari<teks, Id>(l.bawaan, nama), id_kosong())
     selesai
@@ -182,7 +182,7 @@ selesai
 fungsi cari_sekarang(l: *Lingkup, b: *Bernama, nama: teks): Id
     var n = dft.panjang<Bingkai>(l.bingkai)
     jika n == 0 maka
-        kembalikan cari_berkas(l, nama)
+        kembalikan lingkup_cari_berkas(l, nama)
     selesai
     var bk = dft.ambil<Bingkai>(l.bingkai, n - 1)
     var dasar = bk.awal

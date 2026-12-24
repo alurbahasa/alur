@@ -130,3 +130,16 @@ selesai
 ekspor fungsi macam_simbol_nama(m: MacamSimbol): teks
     kembalikan nama_macam[bulat(m)]
 selesai
+
+# Satu entri kosong per modul graf, sejajar dengan `GrafModul.modul`.
+ekspor fungsi bernama_siapkan(b: *Bernama, jumlah: bulat)
+    untuk i dalam 0 .. jumlah lakukan
+        dft.tambah<BernamaModul>(&b.modul, BernamaModul(
+                atas_mulai: 0,
+                atas_jumlah: 0,
+                ikat_mulai: 0,
+                ikat_jumlah: 0,
+                siap: salah,
+            ))
+    selesai
+selesai
