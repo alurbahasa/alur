@@ -1,0 +1,75 @@
+# Glosarium
+
+Istilah baku untuk nama berkas, folder, tipe, fungsi, dan variabel. Tambahkan istilah baru sebelum dipakai di kode.
+
+## Folder dan berkas
+
+| Istilah | Arti | Menggantikan |
+| --- | --- | --- |
+| `pustaka` | Pustaka standar; satu berkas satu modul | library |
+| `uji` | Pengujian | test |
+| `sumber` | Kode program | source |
+| `paket`, `alur.paket` | Satu folder kode dengan satu tanggung jawab, dan manifesnya | package |
+
+## Modul
+
+| Istilah | Arti | Menggantikan |
+| --- | --- | --- |
+| `inti` | Konstanta batas bilangan, dipakai semua modul | core |
+| `memori`, `arena` | Operasi byte; penampung memori yang dibebaskan sekaligus | memory, arena |
+| `opsi` | Nilai yang boleh tidak ada | option |
+| `daftar` | Larik yang tumbuh | vector |
+| `peta`, `set` | Tabel hash kunci-nilai; himpunan | map, set |
+| `teks`, `pembangun` | Teks UTF-8; perakit teks | string, builder |
+| `bilangan`, `angka` | Bilangan bulat; bilangan pecahan | integer, float |
+| `aman` | Aritmetika dengan cek luapan | checked |
+| `biner` | Baca tulis bilangan berurutan byte `le` atau `be` | binary |
+| `jalur` | Lokasi berkas | path |
+| `urut` | Pengurutan dan pencarian biner | sort |
+| `berkas`, `proses`, `konsol` | Berkas, proses anak, masukan dan keluaran baku | file, process, console |
+| `utas` | Jalur eksekusi serentak | thread |
+| `waktu`, `acak`, `matematika` | Waktu, bilangan acak, fungsi matematika | time, random, math |
+| `panggilan` | Fungsi beserta konteksnya | callback |
+| `galat_os` | Kesalahan dari sistem operasi | OS error |
+| `os_windows`, `os_linux` | Lapisan sistem operasi per target | platform layer |
+
+## Tipe
+
+| Istilah | Arti | Menggantikan |
+| --- | --- | --- |
+| `Galat...` | Jenis kesalahan per modul | error |
+| `Pegangan` | Rujukan ke sumber daya sistem operasi | handle |
+| `Aliran` | Masukan, keluaran, atau keluaran galat | stream |
+| `Anak` | Proses anak | child process |
+| `Kunci` | Pengunci antar-utas; pada `Peta`, `kunci` berarti kunci data | mutex, key |
+| `Antrean` | Antrean pekerjaan untuk pekerja | queue |
+| `Entri` | Satu pasangan kunci-nilai | entry |
+| `Spek` | Aturan tampilan nilai | format spec |
+| `Durasi`, `Waktu`, `Kalender` | Lama; titik waktu; tanggal dan jam | duration, instant, calendar |
+| `TeksMilik` | Teks yang memiliki memorinya | owned string |
+
+## Kata dalam nama fungsi
+
+| Istilah | Arti | Menggantikan |
+| --- | --- | --- |
+| `baru`, `..._buat` | Membuat nilai atau sumber daya | new, create |
+| `lepas` | Membebaskan memori atau kunci | free, unlock |
+| `tutup` | Menutup pegangan sistem operasi | close |
+| `tambah`, `sisip`, `taruh` | Menambah di akhir; di posisi; pada kunci | push, insert, put |
+| `hapus` | Membuang elemen atau berkas | remove, delete |
+| `ambil` | Mengambil elemen; pada `Kunci`, mengunci | get, lock |
+| `cari`, `memuat` | Mencari posisi atau nilai; memeriksa keberadaan | find, contains |
+| `adalah_...`, `sah_...` | Pemeriksaan yang menghasilkan `boolan` | is, valid |
+| `ke_...`, `dari_...` | Konversi ke; konversi dari | to, from |
+| `..._maks` | Berbatas ukuran maksimum | limit |
+| `os_...` | Fungsi lapisan sistem operasi | platform |
+
+## Variabel dan medan
+
+| Istilah | Arti | Menggantikan |
+| --- | --- | --- |
+| `panjang` | Jumlah elemen terisi | length |
+| `kapasitas` | Jumlah elemen yang muat tanpa alokasi ulang | capacity |
+| `nilai` | Isi data | value |
+| `benih` | Nilai awal acak | seed |
+| `status` | Keadaan slot tabel | state |
