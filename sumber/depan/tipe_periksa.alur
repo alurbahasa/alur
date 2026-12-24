@@ -4,10 +4,12 @@ impor inti_pohon ambil PohonInti
 impor pohon sebagai ph ambil JenisSimpul
 impor simbol ambil Bernama
 impor tipe ambil Bertipe, tipe_rusak
+impor tipe_akses ambil akses_langkah, akses_p, literal_bulat_p
 impor tipe_deklarasi ambil terikat
-impor tipe_ekspresi ambil Bingkai, Konteks, ekspresi_langkah, konteks_awal, konteks_lepas
-impor tipe_pernyataan ambil var_anotasi, var_selesai
+impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, ekspresi_langkah, konteks_awal, konteks_lepas
+impor tipe_pernyataan ambil irisan_selesai, rentang_selesai, sementara_isi, sementara_naik, var_anotasi, var_selesai
 impor inti_alur.diagnostik ambil DaftarDiagnostik
+impor inti_alur.sumber ambil DaftarSumber
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 
 fungsi periksa_ekspresi(
@@ -30,7 +32,13 @@ fungsi periksa_ekspresi(
             hasil = tipe_rusak()
             lanjut
         selesai
-        var l = ekspresi_langkah(t, bn, x, dg, inti, &b, hasil)
+        var s = ph.pohon_simpul(inti.pohon, b.simpul)
+        var l = Lanjutan(minta: id_kosong(), ctx: id_kosong(), tipe: id_kosong())
+        jika akses_p(bulat(s.macam)) maka
+            l = akses_langkah(t, bn, x, dg, inti, &b, hasil)
+        lainnya
+            l = ekspresi_langkah(t, bn, x, dg, inti, &b, hasil)
+        selesai
         jika id_kosong_p(l.minta) maka
             hasil = l.tipe
             dft.pasang<Id>(x.simpul, indeks(b.simpul), hasil)
@@ -63,6 +71,70 @@ fungsi periksa_var(
     var_selesai(t, bn, x, dg, inti, id, anotasi, nilai)
 selesai
 
+# Literal mengikuti batas lain: batas non-literal ditelusuri dulu.
+fungsi periksa_rentang(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var awal = id_kosong()
+    var akhir = id_kosong()
+    jika literal_bulat_p(inti, n.a) maka
+        akhir = periksa_ekspresi(t, bn, x, dg, inti, n.b, id_kosong())
+        awal = periksa_ekspresi(t, bn, x, dg, inti, n.a, akhir)
+    lainnya
+        awal = periksa_ekspresi(t, bn, x, dg, inti, n.a, id_kosong())
+        akhir = periksa_ekspresi(t, bn, x, dg, inti, n.b, awal)
+    selesai
+    rentang_selesai(t, bn, x, dg, inti, id, awal, akhir)
+selesai
+
+# Pernyataan yang diketik tahap ini; benar = anaknya tidak ditelusuri lagi.
+fungsi periksa_pernyataan(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+): boolan
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var m = bulat(n.macam)
+    jika m == bulat(JenisSimpul.Var) maka
+        periksa_var(t, bn, x, dg, inti, id)
+        kembalikan benar
+    selesai
+    jika m == bulat(JenisSimpul.Tetap) maka
+        jika tidak sudah_bertipe(t, x, inti, id) maka
+            periksa_var(t, bn, x, dg, inti, id)
+        selesai
+        kembalikan benar
+    selesai
+    jika m == bulat(JenisSimpul.RentangDekl) maka
+        periksa_rentang(t, bn, x, dg, inti, id)
+        kembalikan benar
+    selesai
+    jika m == bulat(JenisSimpul.IrisanDekl) maka
+        var sumber = periksa_ekspresi(t, bn, x, dg, inti, n.a, id_kosong())
+        irisan_selesai(t, bn, x, dg, inti, id, sumber)
+        kembalikan benar
+    selesai
+    jika m == bulat(JenisSimpul.SementaraDekl) maka
+        var nilai = periksa_ekspresi(t, bn, x, dg, inti, n.a, id_kosong())
+        sementara_isi(x, inti, id, nilai)
+        kembalikan benar
+    selesai
+    jika m == bulat(JenisSimpul.SementaraNaik) maka
+        sementara_naik(x, inti, id)
+        kembalikan benar
+    selesai
+    kembalikan salah
+selesai
+
 # `tetap` yang sudah bertipe tidak ditelusuri ulang.
 fungsi sudah_bertipe(t: *Bertipe, x: *Konteks, inti: PohonInti, id: Id): boolan
     var sim = terikat(&x.kerja, inti, id)
@@ -83,11 +155,19 @@ selesai
 ekspor fungsi tipe_periksa_modul(
     t: *Bertipe,
     bn: *Bernama,
+    sumber: DaftarSumber,
     inti: PohonInti,
     mi: bulat,
     dg: *DaftarDiagnostik,
 )
-    var x = konteks_awal(t.benih, bn, mi, dft.panjang(inti.pohon.simpul))
+    var x = konteks_awal(
+        t.benih,
+        bn,
+        mi,
+        dft.panjang(inti.pohon.simpul),
+        bulat(inti.sementara_jumlah),
+        sumber,
+    )
     var akar = ph.pohon_simpul(inti.pohon, inti.pohon.akar)
     untuk i dalam 0 .. bulat(akar.daftar_jumlah) lakukan
         var id = ph.pohon_anak(inti.pohon, akar, i)
@@ -106,18 +186,10 @@ ekspor fungsi tipe_periksa_modul(
         var atas = dft.panjang<Id>(tumpukan) - 1
         var id = dft.ambil<Id>(tumpukan, atas)
         dft.hapus_di(&tumpukan, atas)
+        jika periksa_pernyataan(t, bn, &x, dg, inti, id) maka
+            lanjut
+        selesai
         var n = ph.pohon_simpul(inti.pohon, id)
-        var m = bulat(n.macam)
-        jika m == bulat(JenisSimpul.Var) maka
-            periksa_var(t, bn, &x, dg, inti, id)
-            lanjut
-        selesai
-        jika m == bulat(JenisSimpul.Tetap) maka
-            jika tidak sudah_bertipe(t, &x, inti, id) maka
-                periksa_var(t, bn, &x, dg, inti, id)
-            selesai
-            lanjut
-        selesai
         var i = bulat(n.daftar_jumlah)
         selama i > 0 lakukan
             i = i - 1

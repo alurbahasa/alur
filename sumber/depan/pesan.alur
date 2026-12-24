@@ -64,6 +64,15 @@ ekspor jenis Pesan
     LiteralLuarRentang
     KosongTakDisimpul
     KosongHanyaOpsional
+    IndeksBukanBulat
+    RentangBukanBulat
+    UntukBukanIrisan
+    MedanTiada
+    VarianTiada
+    AlamatBukanTempat
+    VarianButuhMuatan
+    TanpaTipe
+    AlamatKemas
 selesai
 
 ekspor fungsi pesan_kode(p: Pesan): teks
@@ -190,6 +199,24 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "T0006"
         kasus Pesan.KosongHanyaOpsional maka
             kembalikan "T0002"
+        kasus Pesan.IndeksBukanBulat maka
+            kembalikan "T0002"
+        kasus Pesan.RentangBukanBulat maka
+            kembalikan "T0002"
+        kasus Pesan.UntukBukanIrisan maka
+            kembalikan "T0002"
+        kasus Pesan.MedanTiada maka
+            kembalikan "T0003"
+        kasus Pesan.VarianTiada maka
+            kembalikan "T0003"
+        kasus Pesan.AlamatBukanTempat maka
+            kembalikan "T0003"
+        kasus Pesan.VarianButuhMuatan maka
+            kembalikan "T0004"
+        kasus Pesan.TanpaTipe maka
+            kembalikan "T0006"
+        kasus Pesan.AlamatKemas maka
+            kembalikan "T0027"
     selesai
 selesai
 
@@ -317,6 +344,24 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "tipe `kosong` tidak dapat disimpulkan"
         kasus Pesan.KosongHanyaOpsional maka
             kembalikan "`kosong` hanya untuk tipe `?`; diharapkan `{}`"
+        kasus Pesan.IndeksBukanBulat maka
+            kembalikan "indeks harus bulat, ditemukan `{}`"
+        kasus Pesan.RentangBukanBulat maka
+            kembalikan "rentang `..` hanya untuk bilangan bulat, ditemukan `{}`"
+        kasus Pesan.UntukBukanIrisan maka
+            kembalikan "`untuk` hanya untuk irisan `[]T` atau rentang `a..b`, ditemukan `{}`"
+        kasus Pesan.MedanTiada maka
+            kembalikan "rekaman `{}` tidak punya medan `{}`"
+        kasus Pesan.VarianTiada maka
+            kembalikan "`jenis` `{}` tidak punya varian `{}`"
+        kasus Pesan.AlamatBukanTempat maka
+            kembalikan "alamat hanya dapat diambil dari nama, medan, indeks, atau `.*`"
+        kasus Pesan.VarianButuhMuatan maka
+            kembalikan "varian `{}` memuat nilai: tulis `Jenis.Varian(nilai)`"
+        kasus Pesan.TanpaTipe maka
+            kembalikan "{} tidak bertipe"
+        kasus Pesan.AlamatKemas maka
+            kembalikan "alamat medan rekaman `kemas` dapat tak selaras; salin nilainya"
     selesai
 selesai
 

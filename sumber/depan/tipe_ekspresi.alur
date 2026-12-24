@@ -13,6 +13,7 @@ impor tipe_deklarasi ambil Kerja, kerja_awal, kerja_lepas, terikat
 impor tipe_nama ambil tipe_nama
 impor token ambil JenisToken
 impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah
+impor inti_alur.sumber ambil DaftarSumber
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 
 # Indeks `depan/bawaan`.
@@ -21,11 +22,14 @@ tetap bawaan_angka = 10
 tetap bawaan_boolan = 13
 tetap bawaan_teks = 14
 
-# Keadaan satu modul: ikatan, tipe per simpul inti, dan simpul sumber yang sudah dilapori.
+# Keadaan satu modul: ikatan, tipe per simpul inti, tipe sementara, dan simpul sumber yang sudah
+# dilapori. `sumber` dipinjam.
 ekspor rekaman Konteks
     kerja: Kerja
     simpul: dft.Daftar<Id>
     sudah: peta.Peta<bulat, bulat>
+    sementara: dft.Daftar<Id>
+    sumber: DaftarSumber
 selesai
 
 ekspor rekaman Bingkai
@@ -47,15 +51,22 @@ ekspor fungsi konteks_awal(
     bn: *Bernama,
     mi: bulat,
     jumlah_simpul: bulat,
+    jumlah_sementara: bulat,
+    sumber: DaftarSumber,
 ): Konteks
     var x = Konteks(
         kerja: kerja_awal(benih, bn, mi),
         simpul: dft.baru<Id>(),
         sudah: peta.baru<bulat,
         bulat>(hash.hash_bulat, hash.sama_bulat, benih),
+        sementara: dft.baru<Id>(),
+        sumber: sumber,
     )
     untuk i dalam 0 .. jumlah_simpul lakukan
         dft.tambah<Id>(&x.simpul, id_kosong())
+    selesai
+    untuk i dalam 0 .. jumlah_sementara lakukan
+        dft.tambah<Id>(&x.sementara, id_kosong())
     selesai
     kembalikan x
 selesai
@@ -64,6 +75,7 @@ ekspor fungsi konteks_lepas(x: Konteks)
     kerja_lepas(x.kerja)
     dft.lepas<Id>(x.simpul)
     peta.lepas<bulat, bulat>(x.sudah)
+    dft.lepas<Id>(x.sementara)
 selesai
 
 # Satu galat per simpul sumber: salinan `tunda` tidak melapor ulang.
@@ -87,7 +99,7 @@ ekspor fungsi lapor_tipe(
     lepas(isi)
 selesai
 
-fungsi macam_dari(t: *Bertipe, id: Id): bulat
+ekspor fungsi macam_dari(t: *Bertipe, id: Id): bulat
     jika id_kosong_p(id) maka
         kembalikan bulat(MacamTipe.Tanpa)
     selesai
@@ -95,7 +107,7 @@ fungsi macam_dari(t: *Bertipe, id: Id): bulat
     kembalikan bulat(x.macam)
 selesai
 
-fungsi rusak_p(id: Id): boolan
+ekspor fungsi rusak_p(id: Id): boolan
     kembalikan tidak id_kosong_p(id) dan indeks(id) == 0
 selesai
 
@@ -158,7 +170,7 @@ ekspor fungsi lapor_tidak_cocok(
     lepas(b)
 selesai
 
-fungsi lapor_operator(
+ekspor fungsi lapor_operator(
     t: *Bertipe,
     bn: *Bernama,
     x: *Konteks,
@@ -381,11 +393,11 @@ fungsi hasil_biner(
     kembalikan tipe_bawaan_ke(t, bawaan_boolan)
 selesai
 
-fungsi minta(anak: Id, ctx: Id): Lanjutan
+ekspor fungsi minta(anak: Id, ctx: Id): Lanjutan
     kembalikan Lanjutan(minta: anak, ctx: ctx, tipe: id_kosong())
 selesai
 
-fungsi jadi(hasil: Id): Lanjutan
+ekspor fungsi jadi(hasil: Id): Lanjutan
     kembalikan Lanjutan(minta: id_kosong(), ctx: id_kosong(), tipe: hasil)
 selesai
 
@@ -446,6 +458,18 @@ fungsi langkah_uner(
     kembalikan jadi(lepas_selang(t, anak))
 selesai
 
+# Tipe sementara bernomor `nomor`; belum diisi = rusak.
+fungsi tipe_sementara(x: *Konteks, nomor: bulat): Id
+    jika nomor >= dft.panjang<Id>(x.sementara) maka
+        kembalikan tipe_rusak()
+    selesai
+    var w = dft.ambil<Id>(x.sementara, nomor)
+    jika id_kosong_p(w) maka
+        kembalikan tipe_rusak()
+    selesai
+    kembalikan w
+selesai
+
 # Satu langkah atas bingkai `b`; `anak` = tipe anak yang terakhir diminta.
 ekspor fungsi ekspresi_langkah(
     t: *Bertipe,
@@ -487,6 +511,12 @@ ekspor fungsi ekspresi_langkah(
                 lepas(a)
         selesai
         kembalikan jadi(tipe_rusak())
+    selesai
+    jika m == bulat(JenisSimpul.Sementara) maka
+        kembalikan jadi(tipe_sementara(x, bulat(n.nilai_bulat)))
+    selesai
+    jika m == bulat(JenisSimpul.IrisanElemen) maka
+        kembalikan jadi(tipe_sementara(x, bulat(n.nilai_bulat) + 2))
     selesai
     jika m == bulat(JenisSimpul.Nama) maka
         var sim = terikat(&x.kerja, inti, b.simpul)

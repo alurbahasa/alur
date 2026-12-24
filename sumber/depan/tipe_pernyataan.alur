@@ -1,11 +1,14 @@
-# Pernyataan (Desain Tipe): `var` dan `tetap`. Ekspresi ditelusuri `tipe_periksa`.
+# Pernyataan (Desain Tipe): `var`, `tetap`, dan sementara `untuk`. Ekspresi ditelusuri `tipe_periksa`.
 impor daftar sebagai dft
 impor inti_pohon ambil PohonInti
 impor pohon sebagai ph
+impor pesan ambil Pesan
 impor simbol ambil Bernama
-impor tipe ambil Bertipe, tipe_rusak
+impor tipe ambil Bertipe, MacamTipe, Tipe, tipe_ambil, tipe_bawaan_ke, tipe_memuat_milik, tipe_rusak, tipe_satu
+impor tipe_nama ambil tipe_nama
+impor teks ambil lepas, lihat
 impor tipe_deklarasi ambil terikat, tipe_dari_simpul
-impor tipe_ekspresi ambil Konteks, bisa_ke, lapor_tidak_cocok
+impor tipe_ekspresi ambil Konteks, bisa_ke, lapor_tidak_cocok, lapor_tipe, macam_dari, rusak_p
 impor inti_alur.diagnostik ambil DaftarDiagnostik
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 
@@ -48,4 +51,109 @@ ekspor fungsi var_selesai(
         dft.pasang<Id>(t.simbol, indeks(sim), hasil)
     selesai
     dft.pasang<Id>(x.simpul, indeks(id), hasil)
+selesai
+
+# `taktanda64`: tipe indeks dan panjang irisan.
+tetap bawaan_ukuran = 8
+
+fungsi sementara_pasang(x: *Konteks, nomor: bulat, tipe: Id)
+    jika nomor < dft.panjang<Id>(x.sementara) maka
+        dft.pasang<Id>(x.sementara, nomor, tipe)
+    selesai
+selesai
+
+ekspor fungsi sementara_isi(x: *Konteks, inti: PohonInti, id: Id, tipe: Id)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    sementara_pasang(x, bulat(n.nilai_bulat), tipe)
+    dft.pasang<Id>(x.simpul, indeks(id), tipe)
+selesai
+
+ekspor fungsi sementara_naik(x: *Konteks, inti: PohonInti, id: Id)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var nomor = bulat(n.nilai_bulat)
+    jika nomor < dft.panjang<Id>(x.sementara) maka
+        dft.pasang<Id>(x.simpul, indeks(id), dft.ambil<Id>(x.sementara, nomor))
+    selesai
+selesai
+
+fungsi lapor_pada(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    p: Pesan,
+    tipe: Id,
+)
+    var a = tipe_nama(t, bn, tipe)
+    lapor_tipe(x, dg, inti, id, p, lihat(a), "")
+    lepas(a)
+selesai
+
+# `untuk x dalam a..b`: kedua batas bulat dan setipe (T0002); nomor awal dan akhir (+1) bertipe itu.
+ekspor fungsi rentang_selesai(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    awal: Id,
+    akhir: Id,
+)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var hasil = awal
+    jika rusak_p(awal) maka
+        hasil = akhir
+    selesai
+    var bulat_ = bulat(MacamTipe.Bulat)
+    jika tidak rusak_p(awal) dan macam_dari(t, awal) != bulat_ maka
+        lapor_pada(t, bn, x, dg, inti, n.a, Pesan.RentangBukanBulat, awal)
+        hasil = tipe_rusak()
+        lainnya jika tidak rusak_p(akhir) dan macam_dari(t, akhir) != bulat_ maka
+            lapor_pada(t, bn, x, dg, inti, n.b, Pesan.RentangBukanBulat, akhir)
+            hasil = tipe_rusak()
+            lainnya jika tidak rusak_p(
+                awal,
+            ) dan tidak rusak_p(akhir) dan indeks(awal) != indeks(akhir) maka
+                lapor_tidak_cocok(t, bn, x, dg, inti, n.b, awal, akhir)
+                hasil = tipe_rusak()
+    selesai
+    var nomor = bulat(n.nilai_bulat)
+    sementara_pasang(x, nomor, hasil)
+    sementara_pasang(x, nomor + 1, hasil)
+    dft.pasang<Id>(x.simpul, indeks(id), hasil)
+selesai
+
+# `untuk x dalam irisan`: nomor indeks dan panjang (+1) bertipe ukuran; +2 = tipe elemen.
+# Elemen yang memuat milik dipinjam baca, bukan disalin.
+ekspor fungsi irisan_selesai(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    sumber: Id,
+)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var elemen = tipe_rusak()
+    jika tidak rusak_p(sumber) maka
+        jika macam_dari(t, sumber) == bulat(MacamTipe.Irisan) maka
+            var s = tipe_ambil(t, sumber)
+            elemen = s.a
+            jika tipe_memuat_milik(t, elemen) maka
+                elemen = tipe_satu(t, MacamTipe.PenunjukBaca, elemen, taktanda64(0))
+            selesai
+        lainnya
+            lapor_pada(t, bn, x, dg, inti, n.a, Pesan.UntukBukanIrisan, sumber)
+        selesai
+    selesai
+    var ukuran_ = tipe_bawaan_ke(t, bawaan_ukuran)
+    var nomor = bulat(n.nilai_bulat)
+    sementara_pasang(x, nomor, ukuran_)
+    sementara_pasang(x, nomor + 1, ukuran_)
+    sementara_pasang(x, nomor + 2, elemen)
+    dft.pasang<Id>(x.simpul, indeks(id), sumber)
 selesai

@@ -771,6 +771,7 @@ fungsi jalankan(a: *Analisis, lk: Langkah)
             var d = nyatakan(a, s.nama, MacamSimbol.Var, id)
             jika tidak id_kosong_p(d) maka
                 bernama_tak_ditugasi(a.b, d)
+                ikat(a, id, d) # tahap Tipe mengetik peubah lewat simpul `untuk`
             selesai
         kasus Aksi.DeklTetap maka
             var s = simpul(a, id)

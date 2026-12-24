@@ -239,6 +239,9 @@ fungsi dekl_nominal(t: *Bertipe, k: *Kerja, inti: PohonInti, id: Id)
     selesai
     var x = tipe_kosongan(macam)
     x.simbol = sim
+    jika bulat(macam) == bulat(MacamTipe.Rekaman) maka
+        x.n = n.nilai_bulat # bendera tata letak: bit 2 = `kemas`
+    selesai
     var tid = tipe_tambah(t, x)
     atur_simbol(t, sim, tid)
 selesai

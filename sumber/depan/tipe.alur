@@ -179,6 +179,16 @@ ekspor fungsi tipe_bentuk(p: *Bertipe, t: Tipe): Id
     kembalikan id
 selesai
 
+# Tipe bungkus atas satu tipe `a` (`n` = panjang larik). `b` = `Tanpa`, sama dengan tipe dari anotasi,
+# supaya ter-intern menjadi satu `Id`.
+ekspor fungsi tipe_satu(p: *Bertipe, macam: MacamTipe, a: Id, n: taktanda64): Id
+    var t = tipe_kosongan(macam)
+    t.a = a
+    t.b = tipe_tanpa()
+    t.n = n
+    kembalikan tipe_bentuk(p, t)
+selesai
+
 ekspor fungsi tipe_rusak(): Id
     kembalikan id_dari_indeks(0)
 selesai
@@ -203,6 +213,39 @@ ekspor fungsi tipe_bawaan_ke(p: *Bertipe, i: bulat): Id
     t.bertanda = g == 1 atau g == 6
     t.selang = g == 6
     kembalikan tipe_bentuk(p, t)
+selesai
+
+# Memuat penunjuk milik menurut nilai. Antrean sendiri; tiap tipe diperiksa sekali.
+ekspor fungsi tipe_memuat_milik(p: *Bertipe, akar: Id): boolan
+    var antre = dft.baru<Id>()
+    var sudah = peta.baru<bulat, bulat>(hash.hash_bulat, hash.sama_bulat, p.benih)
+    var ketemu = salah
+    dft.tambah<Id>(&antre, akar)
+    selama dft.panjang<Id>(antre) > 0 dan tidak ketemu lakukan
+        var atas = dft.panjang<Id>(antre) - 1
+        var id = dft.ambil<Id>(antre, atas)
+        dft.hapus_di(&antre, atas)
+        jika id_kosong_p(id) atau peta.memuat<bulat, bulat>(sudah, indeks(id)) maka
+            lanjut
+        selesai
+        peta.taruh<bulat, bulat>(&sudah, indeks(id), 1)
+        var x = tipe_ambil(p, id)
+        var m = bulat(x.macam)
+        var milik = m == bulat(MacamTipe.Pemilik) atau m == bulat(MacamTipe.PemilikKosong)
+        jika milik atau m == bulat(MacamTipe.LarikPemilik) maka
+            ketemu = benar
+            lainnya jika m == bulat(MacamTipe.Larik) atau m == bulat(MacamTipe.Hasil) maka
+                dft.tambah<Id>(&antre, x.a)
+                lainnya jika m == bulat(MacamTipe.Rekaman) atau m == bulat(MacamTipe.Jenis) maka
+                    untuk i dalam 0 .. x.medan_jumlah lakukan
+                        var md = dft.ambil<Medan>(p.medan, x.medan_mulai + i)
+                        dft.tambah<Id>(&antre, md.tipe)
+                    selesai
+        selesai
+    selesai
+    peta.lepas<bulat, bulat>(sudah)
+    dft.lepas<Id>(antre)
+    kembalikan ketemu
 selesai
 
 # `benih` wajib acak (CWE-407).
