@@ -1,0 +1,170 @@
+# Katalog modul (Desain Modul): data yang disusun pemanggil (`driver/pencari`) sebelum graf dibangun.
+# Folder pencarian ditambahkan lebih dulu (folder 0 = berkas masukan), lalu folder dependensi.
+impor daftar sebagai dft ambil Daftar
+impor teks ambil TeksMilik, banding, lepas, lihat, salin_teks
+
+# `ambigu` = lebih dari satu berkas cocok, termasuk yang hanya beda huruf besar.
+ekspor rekaman EntriModul
+    nama: TeksMilik
+    jalur: TeksMilik
+    ambigu: boolan
+selesai
+
+# Alias `[varian]` untuk target; `tujuan` "" = tanpa modul untuk target ini.
+ekspor rekaman Alias
+    nama: TeksMilik
+    tujuan: TeksMilik
+selesai
+
+# Nama lokal dependensi; `rusak` = gagal dimuat dan sudah dilaporkan.
+ekspor rekaman Lokal
+    nama: TeksMilik
+    folder: bulat
+    rusak: boolan
+selesai
+
+ekspor rekaman Folder
+    standar: boolan
+    modul: Daftar<EntriModul>
+    internal: Daftar<TeksMilik>
+    varian: Daftar<Alias>
+    dependensi: Daftar<Lokal>
+selesai
+
+ekspor rekaman Katalog
+    folder: Daftar<Folder>
+    jumlah_cari: bulat
+selesai
+
+ekspor fungsi katalog_awal(): Katalog
+    kembalikan Katalog(folder: dft.baru<Folder>(), jumlah_cari: 0)
+selesai
+
+# `pencarian` = folder pencarian; wajib sebelum folder dependensi pertama. Hasil = nomor folder.
+ekspor fungsi katalog_folder(k: *Katalog, standar: boolan, pencarian: boolan): bulat
+    jika pencarian maka
+        pastikan(
+            k.jumlah_cari == dft.panjang(k.folder),
+            "folder pencarian sesudah folder dependensi",
+        )
+        k.jumlah_cari = k.jumlah_cari + 1
+    selesai
+    dft.tambah(
+        &k.folder,
+        Folder(
+            standar: standar,
+            modul: dft.baru<EntriModul>(),
+            internal: dft.baru<TeksMilik>(),
+            varian: dft.baru<Alias>(),
+            dependensi: dft.baru<Lokal>(),
+        ),
+    )
+    kembalikan dft.panjang(k.folder) - 1
+selesai
+
+ekspor fungsi katalog_modul(k: *Katalog, folder: bulat, nama: teks, jalur: teks, ambigu: boolan)
+    var f = dft.ambil(k.folder, folder)
+    dft.tambah(
+        &f.modul,
+        EntriModul(nama: salin_teks(nama), jalur: salin_teks(jalur), ambigu: ambigu),
+    )
+    dft.pasang(k.folder, folder, f)
+selesai
+
+ekspor fungsi katalog_internal(k: *Katalog, folder: bulat, nama: teks)
+    var f = dft.ambil(k.folder, folder)
+    dft.tambah(&f.internal, salin_teks(nama))
+    dft.pasang(k.folder, folder, f)
+selesai
+
+ekspor fungsi katalog_varian(k: *Katalog, folder: bulat, nama: teks, tujuan: teks)
+    var f = dft.ambil(k.folder, folder)
+    dft.tambah(&f.varian, Alias(nama: salin_teks(nama), tujuan: salin_teks(tujuan)))
+    dft.pasang(k.folder, folder, f)
+selesai
+
+ekspor fungsi katalog_dependensi(
+    k: *Katalog,
+    folder: bulat,
+    nama: teks,
+    sasaran: bulat,
+    rusak: boolan,
+)
+    var f = dft.ambil(k.folder, folder)
+    dft.tambah(&f.dependensi, Lokal(nama: salin_teks(nama), folder: sasaran, rusak: rusak))
+    dft.pasang(k.folder, folder, f)
+selesai
+
+# Pencarian cocok persis; hasil = indeks entri, atau -1.
+ekspor fungsi cari_entri(k: Katalog, folder: bulat, nama: teks): bulat
+    var f = dft.ambil(k.folder, folder)
+    untuk i dalam 0 .. dft.panjang(f.modul) lakukan
+        var e = dft.ambil(f.modul, i)
+        jika banding(lihat(e.nama), nama) == 0 maka
+            kembalikan i
+        selesai
+    selesai
+    kembalikan -1
+selesai
+
+ekspor fungsi cari_alias(k: Katalog, folder: bulat, nama: teks): bulat
+    var f = dft.ambil(k.folder, folder)
+    untuk i dalam 0 .. dft.panjang(f.varian) lakukan
+        var a = dft.ambil(f.varian, i)
+        jika banding(lihat(a.nama), nama) == 0 maka
+            kembalikan i
+        selesai
+    selesai
+    kembalikan -1
+selesai
+
+ekspor fungsi cari_lokal(k: Katalog, folder: bulat, nama: teks): bulat
+    var f = dft.ambil(k.folder, folder)
+    untuk i dalam 0 .. dft.panjang(f.dependensi) lakukan
+        var d = dft.ambil(f.dependensi, i)
+        jika banding(lihat(d.nama), nama) == 0 maka
+            kembalikan i
+        selesai
+    selesai
+    kembalikan -1
+selesai
+
+ekspor fungsi adalah_internal(k: Katalog, folder: bulat, nama: teks): boolan
+    var f = dft.ambil(k.folder, folder)
+    untuk i dalam 0 .. dft.panjang(f.internal) lakukan
+        var m = dft.ambil(f.internal, i)
+        jika banding(lihat(m), nama) == 0 maka
+            kembalikan benar
+        selesai
+    selesai
+    kembalikan salah
+selesai
+
+ekspor fungsi katalog_lepas(k: Katalog)
+    untuk i dalam 0 .. dft.panjang(k.folder) lakukan
+        var f = dft.ambil(k.folder, i)
+        untuk j dalam 0 .. dft.panjang(f.modul) lakukan
+            var e = dft.ambil(f.modul, j)
+            lepas(e.nama)
+            lepas(e.jalur)
+        selesai
+        untuk j dalam 0 .. dft.panjang(f.internal) lakukan
+            var m = dft.ambil(f.internal, j)
+            lepas(m)
+        selesai
+        untuk j dalam 0 .. dft.panjang(f.varian) lakukan
+            var a = dft.ambil(f.varian, j)
+            lepas(a.nama)
+            lepas(a.tujuan)
+        selesai
+        untuk j dalam 0 .. dft.panjang(f.dependensi) lakukan
+            var d = dft.ambil(f.dependensi, j)
+            lepas(d.nama)
+        selesai
+        dft.lepas(f.modul)
+        dft.lepas(f.internal)
+        dft.lepas(f.varian)
+        dft.lepas(f.dependensi)
+    selesai
+    dft.lepas(k.folder)
+selesai

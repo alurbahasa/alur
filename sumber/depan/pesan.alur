@@ -26,6 +26,16 @@ ekspor jenis Pesan
     HanyaAtas
     VarAtas
     TanpaBlok
+    ModulTiada
+    ModulTanpaNama
+    ModulAmbigu
+    SiklusModul
+    NamaModul
+    ImporGanda
+    BatasModul
+    ModulTakTerbaca
+    ModulInternal
+    VarianKosong
 selesai
 
 ekspor fungsi pesan_kode(p: Pesan): teks
@@ -76,6 +86,26 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "S0008"
         kasus Pesan.TanpaBlok maka
             kembalikan "S0001"
+        kasus Pesan.ModulTiada maka
+            kembalikan "M0001"
+        kasus Pesan.ModulTanpaNama maka
+            kembalikan "M0001"
+        kasus Pesan.ModulAmbigu maka
+            kembalikan "M0002"
+        kasus Pesan.SiklusModul maka
+            kembalikan "M0003"
+        kasus Pesan.NamaModul maka
+            kembalikan "M0004"
+        kasus Pesan.ImporGanda maka
+            kembalikan "M0005"
+        kasus Pesan.BatasModul maka
+            kembalikan "M0006"
+        kasus Pesan.ModulTakTerbaca maka
+            kembalikan "M0007"
+        kasus Pesan.ModulInternal maka
+            kembalikan "M0009"
+        kasus Pesan.VarianKosong maka
+            kembalikan "M0015"
     selesai
 selesai
 
@@ -127,6 +157,26 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "`var` tidak sah di tingkat atas; pakai `tetap` atau deklarasikan di dalam fungsi"
         kasus Pesan.TanpaBlok maka
             kembalikan "{} tanpa blok yang dibuka"
+        kasus Pesan.ModulTiada maka
+            kembalikan "modul `{}` tidak ditemukan"
+        kasus Pesan.ModulTanpaNama maka
+            kembalikan "modul `{}` tidak ditemukan: nama lokal dependensi harus diikuti nama modul"
+        kasus Pesan.ModulAmbigu maka
+            kembalikan "modul `{}` ambigu: {}"
+        kasus Pesan.SiklusModul maka
+            kembalikan "siklus modul: {}"
+        kasus Pesan.NamaModul maka
+            kembalikan "nama modul `{}` tidak sah: hanya A-Z, a-z, 0-9, dan _, ruas dipisah satu titik"
+        kasus Pesan.ImporGanda maka
+            kembalikan "modul `{}` diimpor lebih dari sekali"
+        kasus Pesan.BatasModul maka
+            kembalikan "jumlah modul melebihi batas 1024"
+        kasus Pesan.ModulTakTerbaca maka
+            kembalikan "modul `{}` tidak dapat dibaca"
+        kasus Pesan.ModulInternal maka
+            kembalikan "modul `{}` internal; hanya modul tingkat standar yang boleh mengimpornya"
+        kasus Pesan.VarianKosong maka
+            kembalikan "alias varian `{}` tidak punya modul untuk target ini"
     selesai
 selesai
 

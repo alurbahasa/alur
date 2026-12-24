@@ -1,0 +1,191 @@
+# Graf modul: satu uji per kode `M`, urutan deterministik, dan sumber repo terselesaikan.
+impor berkas ambil baca_folder
+impor daftar sebagai dft
+impor depan_alur.cetak_modul ambil graf_modul_cetak
+impor depan_alur.katalog sebagai kt
+impor depan_alur.modul ambil graf_modul_bangun, graf_modul_lepas
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.sumber sebagai sb
+impor teks ambil TeksMilik, banding, lepas, lihat, memuat, salin_teks
+impor teks.pembangun sebagai bgn
+
+# Folder 0 = data uji; `terbalik` membalik urutan entri.
+fungsi katalog_uji(terbalik: boolan): kt.Katalog
+    var k = kt.katalog_awal()
+    var f = kt.katalog_folder(&k, salah, benar)
+    var nama = ["a", "b", "c", "putar", "balik", "ke_utama"]
+    untuk i dalam 0 .. 6 lakukan
+        var n = i
+        jika terbalik maka
+            n = 5 - i
+        selesai
+        var p = bgn.baru()
+        bgn.tambah(&p, "uji/depan/data/modul/")
+        bgn.tambah(&p, nama[n])
+        bgn.tambah(&p, ".alur")
+        kt.katalog_modul(&k, f, nama[n], bgn.hasil(p), salah)
+        bgn.lepas(p)
+    selesai
+    # Berkas utama selalu terdaftar di folder 0; isinya tidak dimuat ulang.
+    kt.katalog_modul(&k, f, "u", "uji/depan/data/modul/c.alur", salah)
+    kembalikan k
+selesai
+
+# Membangun dari `isi` bernama `u`; hasil = semua kode galat berurutan, lalu cetakan bila `cetak`.
+fungsi jalankan(isi: teks, k: kt.Katalog, cetak: boolan): TeksMilik
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&s, "u.alur", isi)
+    var d = dg.daftar_diagnostik_awal()
+    var g = graf_modul_bangun(&s, h.berkas, "u", k, &d)
+    var p = bgn.baru()
+    untuk i dalam 0 .. dg.daftar_diagnostik_jumlah(d) lakukan
+        var x = dft.ambil(d.isi, i)
+        bgn.tambah(&p, lihat(x.kode))
+    selesai
+    jika cetak maka
+        graf_modul_cetak(g, s, &p)
+    selesai
+    var hasil = salin_teks(bgn.hasil(p))
+    bgn.lepas(p)
+    graf_modul_lepas(g)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+    kembalikan hasil
+selesai
+
+fungsi cocok(isi: teks, k: kt.Katalog, harapan: teks, cetak: boolan): boolan
+    var h = jalankan(isi, k, cetak)
+    var sama = banding(lihat(h), harapan) == 0
+    lepas(h)
+    kembalikan sama
+selesai
+
+uji "modul: urutan dependensi dahulu dan deterministik"
+    var harapan = "modul 0 nama=u\n  impor a -> 1\nmodul 1 nama=a\n  impor b -> 2\n  impor c -> 3\nmodul 2 nama=b\n  impor c -> 3\nmodul 3 nama=c\nurutan: 3 2 1 0\n"
+    var k = katalog_uji(salah)
+    pastikan(cocok("impor a\n", k, harapan, benar), "golden")
+    kt.katalog_lepas(k)
+    var t = katalog_uji(benar)
+    pastikan(cocok("impor a\n", t, harapan, benar), "urutan katalog terbalik")
+    kt.katalog_lepas(t)
+selesai
+
+uji "modul: galat nama, siklus, ganda"
+    var k = katalog_uji(salah)
+    pastikan(cocok("impor tiada\n", k, "M0001", salah), "tidak ada")
+    pastikan(cocok("impor C\n", k, "M0001", salah), "huruf persis")
+    pastikan(cocok("impor putar\n", k, "M0003", salah), "siklus")
+    pastikan(cocok("impor ke_utama\n", k, "M0003", salah), "siklus ke utama")
+    pastikan(cocok("impor u\n", k, "M0003", salah), "impor diri")
+    pastikan(cocok("impor a . b\n", k, "M0004", salah), "nama tidak sah")
+    pastikan(cocok("impor c\nimpor c\n", k, "M0005", salah), "ganda")
+    kt.katalog_lepas(k)
+selesai
+
+uji "modul: ambigu, tak terbaca, internal, varian, dependensi"
+    var k = kt.katalog_awal()
+    var utama = kt.katalog_folder(&k, salah, benar)
+    var std = kt.katalog_folder(&k, benar, benar)
+    var dep = kt.katalog_folder(&k, salah, salah)
+    var c = "uji/depan/data/modul/c.alur"
+    kt.katalog_modul(&k, utama, "dua", c, salah)
+    kt.katalog_modul(&k, std, "dua", c, salah)
+    kt.katalog_modul(&k, utama, "Kembar", c, benar)
+    kt.katalog_modul(&k, utama, "hilang", "uji/depan/data/modul/tidak_ada.alur", salah)
+    kt.katalog_modul(&k, std, "os_x", c, salah)
+    kt.katalog_internal(&k, std, "os_x")
+    kt.katalog_varian(&k, utama, "os", "")
+    kt.katalog_modul(&k, dep, "m", c, salah)
+    kt.katalog_dependensi(&k, utama, "lok", dep, salah)
+    kt.katalog_dependensi(&k, utama, "rusak", dep, benar)
+    pastikan(cocok("impor dua\n", k, "M0002", salah), "dua folder")
+    pastikan(cocok("impor Kembar\n", k, "M0002", salah), "dua berkas")
+    pastikan(cocok("impor hilang\n", k, "M0007", salah), "tak terbaca")
+    pastikan(cocok("impor os_x\n", k, "M0009", salah), "internal")
+    pastikan(cocok("impor os\n", k, "M0015", salah), "varian kosong")
+    pastikan(cocok("impor lok\n", k, "M0001", salah), "lokal tanpa modul")
+    pastikan(cocok("impor rusak.m\n", k, "", salah), "rusak sudah dilaporkan")
+    pastikan(
+        cocok(
+            "impor lok.m\n",
+            k,
+            "modul 0 nama=u\n  impor lok.m -> 1\nmodul 1 nama=lok.m\nurutan: 1 0\n",
+            benar,
+        ),
+        "dependensi",
+    )
+    kt.katalog_lepas(k)
+selesai
+
+uji "modul: batas jumlah"
+    var k = kt.katalog_awal()
+    var f = kt.katalog_folder(&k, salah, benar)
+    var isi = bgn.baru()
+    untuk i dalam 0 .. 1025 lakukan
+        var n = bgn.baru()
+        bgn.tambah(&n, "m")
+        bgn.tambah_bulat(&n, i)
+        kt.katalog_modul(&k, f, bgn.hasil(n), "uji/depan/data/modul/c.alur", salah)
+        bgn.tambah(&isi, "impor ")
+        bgn.tambah(&isi, bgn.hasil(n))
+        bgn.tambah(&isi, "\n")
+        bgn.lepas(n)
+    selesai
+    pastikan(cocok(bgn.hasil(isi), k, "M0006", salah), "batas sekali")
+    bgn.lepas(isi)
+    kt.katalog_lepas(k)
+selesai
+
+# Mendaftarkan semua `.alur` di `folder` ke folder katalog `f`; `awalan` = subfolder bertitik.
+fungsi isi_folder(k: *kt.Katalog, f: bulat, folder: teks, awalan: teks)
+    jika baca_folder(folder) galat e maka
+        pastikan(salah, "folder tidak terbaca")
+    lainnya isi
+        untuk i dalam 0 .. dft.panjang(isi) lakukan
+            var nama = dft.ambil(isi, i)
+            var x = lihat(nama)
+            jika memuat(x, ".alur") maka
+                var j = bgn.baru()
+                bgn.tambah(&j, folder)
+                bgn.tambah(&j, "/")
+                bgn.tambah(&j, x)
+                var m = bgn.baru()
+                bgn.tambah(&m, awalan)
+                bgn.tambah(&m, x[:panjang(x) - 5])
+                kt.katalog_modul(k, f, bgn.hasil(m), bgn.hasil(j), salah)
+                bgn.lepas(m)
+                bgn.lepas(j)
+            selesai
+            lepas(nama)
+        selesai
+        dft.lepas(isi)
+    selesai
+selesai
+
+uji "modul: sumber depan terselesaikan"
+    var k = kt.katalog_awal()
+    var utama = kt.katalog_folder(&k, salah, benar)
+    var std = kt.katalog_folder(&k, benar, benar)
+    var inti = kt.katalog_folder(&k, salah, salah)
+    isi_folder(&k, utama, "sumber/depan", "")
+    isi_folder(&k, std, "pustaka", "")
+    isi_folder(&k, std, "pustaka/teks", "teks.")
+    isi_folder(&k, std, "pustaka/bilangan", "bilangan.")
+    isi_folder(&k, std, "pustaka/memori", "memori.")
+    isi_folder(&k, inti, "sumber/inti", "")
+    kt.katalog_varian(&k, std, "os", "os_windows")
+    kt.katalog_dependensi(&k, utama, "inti_alur", inti, salah)
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_muat(&s, "sumber/depan/cetak_modul.alur")
+    var d = dg.daftar_diagnostik_awal()
+    var g = graf_modul_bangun(&s, h.berkas, "cetak_modul", k, &d)
+    pastikan(dg.daftar_diagnostik_jumlah(d) == 0, "tanpa galat")
+    pastikan(
+        dft.panjang(g.urutan) == dft.panjang(g.modul) dan dft.panjang(g.modul) > 10,
+        "semua berurutan",
+    )
+    graf_modul_lepas(g)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+    kt.katalog_lepas(k)
+selesai

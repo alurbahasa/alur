@@ -95,3 +95,5 @@ Istilah baku untuk nama berkas, folder, tipe, fungsi, dan variabel. Tambahkan is
 | `penulis`, `pembaca` | Penampung tulis; tampilan baca berbatas | writer, reader |
 | `host` | Mesin tempat kompilator berjalan | host |
 | `uner` | Operator dengan satu operan (lawan `biner`) | unary |
+| `katalog` | Daftar folder dan modul yang tersedia bagi satu bangun | catalog |
+| `graf modul` | Modul dan hubungan impor antarmodul | module graph |

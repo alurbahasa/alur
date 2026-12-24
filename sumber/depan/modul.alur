@@ -1,0 +1,459 @@
+# Tahap 4, Modul (Desain Modul). Jaminan: graf berisi semua modul terjangkau dari utama; `urutan` =
+# pasca-urut DFS iteratif (dependensi dahulu, utama terakhir); tiap modul dimuat sekali; galat dikumpulkan.
+impor daftar sebagai dft ambil Daftar
+impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah
+impor inti_alur.posisi ambil Rentang, rentang_tanpa
+impor inti_alur.sumber ambil DaftarSumber, StatusSumber, daftar_sumber_muat, daftar_sumber_nilai, daftar_sumber_teks
+impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, indeks
+impor katalog ambil Katalog, adalah_internal, cari_alias, cari_entri, cari_lokal
+impor leksikal ambil HasilLeksikal, hasil_leksikal_lepas, leksikal
+impor pesan ambil Pesan, pesan_isi, pesan_kode
+impor pohon ambil JenisSimpul, Pohon, pohon_anak, pohon_awal, pohon_lepas, pohon_simpul
+impor sintaksis ambil sintaksis
+impor teks ambil TeksMilik, banding, lepas, lihat, salin_teks
+impor teks.pembangun sebagai bgn
+
+# Batas jumlah modul satu bangun (termasuk utama).
+ekspor fungsi batas_modul(): bulat
+    kembalikan 1024
+selesai
+
+# Identitas = (`folder`, `kunci`). `warna`: 0 putih, 1 di tumpukan, 2 selesai.
+ekspor rekaman Modul
+    berkas: Id
+    nama: TeksMilik
+    lek: HasilLeksikal
+    pohon: Pohon
+    impor_mulai: bulat
+    impor_jumlah: bulat
+    folder: bulat
+    kunci: TeksMilik
+    awalan: TeksMilik
+    standar: boolan
+    warna: bulat
+selesai
+
+# `modul` kosong = tidak terselesaikan; `lewati` = impor ganda.
+ekspor rekaman Impor
+    nama: Rentang
+    modul: Id
+    lewati: boolan
+selesai
+
+# Modul pertama = utama.
+ekspor rekaman GrafModul
+    modul: Daftar<Modul>
+    sisi: Daftar<Impor>
+    urutan: Daftar<Id>
+selesai
+
+rekaman Bingkai
+    modul: bulat
+    indeks: bulat
+selesai
+
+rekaman Calon
+    folder: bulat
+    entri: bulat
+    lewat_lokal: boolan
+selesai
+
+rekaman Bangun
+    sumber: *DaftarSumber
+    k: Katalog
+    dg: *DaftarDiagnostik
+    g: *GrafModul
+    tumpukan: Daftar<Bingkai>
+    batas_dilapor: boolan
+selesai
+
+fungsi lapor(b: *Bangun, p: Pesan, r: Rentang, a: teks, c: teks)
+    var isi = pesan_isi(p, a, c)
+    var id = diagnostik_tambah(b.dg, Tingkat.Galat, pesan_kode(p), r, lihat(isi))
+    lepas(isi)
+selesai
+
+# `awalan` + "." + `nama`; `awalan` "" = `nama`. Milik pemanggil.
+fungsi gabung_nama(awalan: teks, nama: teks): TeksMilik
+    var p = bgn.baru()
+    jika panjang(awalan) > 0 maka
+        bgn.tambah(&p, awalan)
+        bgn.tambah(&p, ".")
+    selesai
+    bgn.tambah(&p, nama)
+    var hasil = salin_teks(bgn.hasil(p))
+    bgn.lepas(p)
+    kembalikan hasil
+selesai
+
+# Ruas `[A-Za-z0-9_]` tidak kosong dipisah satu titik (cegah lintasan jalur).
+fungsi jalur_sah(s: teks): boolan
+    var ruas = 0
+    untuk i dalam 0 .. panjang(s) lakukan
+        var c = bulat(s[i])
+        jika c == 46 maka
+            jika ruas == 0 maka
+                kembalikan salah
+            selesai
+            ruas = 0
+        lainnya
+            var huruf = (c >= 65 dan c <= 90) atau (c >= 97 dan c <= 122)
+            jika tidak (huruf atau (c >= 48 dan c <= 57) atau c == 95) maka
+                kembalikan salah
+            selesai
+            ruas = ruas + 1
+        selesai
+    selesai
+    kembalikan ruas > 0
+selesai
+
+# Posisi titik pertama, atau -1.
+fungsi titik_pertama(s: teks): bulat
+    untuk i dalam 0 .. panjang(s) lakukan
+        jika bulat(s[i]) == 46 maka
+            kembalikan i
+        selesai
+    selesai
+    kembalikan -1
+selesai
+
+fungsi ruas_akhir(s: teks): teks
+    var mulai = 0
+    untuk i dalam 0 .. panjang(s) lakukan
+        jika bulat(s[i]) == 46 maka
+            mulai = i + 1
+        selesai
+    selesai
+    kembalikan s[mulai:]
+selesai
+
+# Mengurai `berkas` dan mendaftarkan modul beserta impornya; hasil = indeks modul.
+fungsi buat_modul(
+    b: *Bangun,
+    berkas: Id,
+    nama: teks,
+    folder: bulat,
+    kunci: teks,
+    awalan: teks,
+    standar: boolan,
+): bulat
+    var s = daftar_sumber_nilai(b.sumber)
+    var lek = leksikal(s, berkas, b.dg)
+    var p = pohon_awal()
+    sintaksis(s, berkas, lek, b.dg, &p)
+    var g = b.g
+    var mulai = dft.panjang(g.sisi)
+    var akar = pohon_simpul(p, p.akar)
+    untuk i dalam 0 .. bulat(akar.daftar_jumlah) lakukan
+        var anak = pohon_simpul(p, pohon_anak(p, akar, i))
+        jika bulat(anak.macam) != bulat(JenisSimpul.Impor) maka
+            lanjut
+        selesai
+        var teks_nama = daftar_sumber_teks(s, anak.nama)
+        var ganda = salah
+        untuk j dalam mulai .. dft.panjang(g.sisi) lakukan
+            var lama = dft.ambil(g.sisi, j)
+            jika tidak lama.lewati dan banding(
+                daftar_sumber_teks(s, lama.nama),
+                teks_nama,
+            ) == 0 maka
+                ganda = benar
+                hentikan
+            selesai
+        selesai
+        dft.tambah(&g.sisi, Impor(nama: anak.nama, modul: id_kosong(), lewati: ganda))
+        jika ganda maka
+            lapor(b, Pesan.ImporGanda, anak.nama, teks_nama, "")
+        selesai
+    selesai
+    dft.tambah(
+        &g.modul,
+        Modul(
+            berkas: berkas,
+            nama: salin_teks(nama),
+            lek: lek,
+            pohon: p,
+            impor_mulai: mulai,
+            impor_jumlah: dft.panjang(g.sisi) - mulai,
+            folder: folder,
+            kunci: salin_teks(kunci),
+            awalan: salin_teks(awalan),
+            standar: standar,
+            warna: 0,
+        ),
+    )
+    kembalikan dft.panjang(g.modul) - 1
+selesai
+
+fungsi warnai(b: *Bangun, m: bulat, warna: bulat)
+    var g = b.g
+    var x = dft.ambil(g.modul, m)
+    x.warna = warna
+    dft.pasang(g.modul, m, x)
+selesai
+
+fungsi dorong(b: *Bangun, m: bulat)
+    warnai(b, m, 1)
+    dft.tambah(&b.tumpukan, Bingkai(modul: m, indeks: 0))
+selesai
+
+fungsi tambah_tampil(p: *bgn.Pembangun, m: Modul)
+    jika panjang(lihat(m.nama)) == 0 maka
+        bgn.tambah(p, "(utama)")
+    lainnya
+        bgn.tambah(p, lihat(m.nama))
+    selesai
+selesai
+
+fungsi lapor_siklus(b: *Bangun, sasaran: bulat, r: Rentang)
+    var g = b.g
+    var p = bgn.baru()
+    var masuk_rantai = salah
+    untuk i dalam 0 .. dft.panjang(b.tumpukan) lakukan
+        var t = dft.ambil(b.tumpukan, i)
+        jika t.modul == sasaran maka
+            masuk_rantai = benar
+        selesai
+        jika masuk_rantai maka
+            tambah_tampil(&p, dft.ambil(g.modul, t.modul))
+            bgn.tambah(&p, " -> ")
+        selesai
+    selesai
+    tambah_tampil(&p, dft.ambil(g.modul, sasaran))
+    lapor(b, Pesan.SiklusModul, r, bgn.hasil(p), "")
+    bgn.lepas(p)
+selesai
+
+fungsi cari_termuat(b: *Bangun, folder: bulat, kunci: teks): bulat
+    var g = b.g
+    untuk i dalam 0 .. dft.panjang(g.modul) lakukan
+        var m = dft.ambil(g.modul, i)
+        jika m.folder == folder dan banding(lihat(m.kunci), kunci) == 0 maka
+            kembalikan i
+        selesai
+    selesai
+    kembalikan -1
+selesai
+
+fungsi tambah_calon(
+    b: *Bangun,
+    calon: *Daftar<Calon>,
+    folder: bulat,
+    nama: teks,
+    lewat_lokal: boolan,
+)
+    var entri = cari_entri(b.k, folder, nama)
+    jika entri >= 0 maka
+        dft.tambah(calon, Calon(folder: folder, entri: entri, lewat_lokal: lewat_lokal))
+    selesai
+selesai
+
+# Modul calon `c` untuk `nama` (tanpa alias); memuat bila belum ada. -1 = gagal (sudah dilaporkan).
+fungsi muat_calon(b: *Bangun, c: Calon, asal: Modul, nama: teks, r: Rentang): bulat
+    var folder = dft.ambil(b.k.folder, c.folder)
+    var e = dft.ambil(folder.modul, c.entri)
+    jika e.ambigu maka
+        lapor(b, Pesan.ModulAmbigu, r, nama, "lebih dari satu berkas cocok")
+        kembalikan -1
+    selesai
+    var ada_modul = cari_termuat(b, c.folder, lihat(e.nama))
+    jika ada_modul >= 0 maka
+        kembalikan ada_modul
+    selesai
+    var awalan = ""
+    var awalan_milik = salin_teks("")
+    var nama_graf = salin_teks(nama)
+    jika c.folder >= b.k.jumlah_cari maka
+        lepas(nama_graf)
+        nama_graf = gabung_nama(lihat(asal.awalan), nama)
+        lepas(awalan_milik)
+        jika c.lewat_lokal maka
+            awalan_milik = gabung_nama(lihat(asal.awalan), nama[:titik_pertama(nama)])
+        lainnya
+            awalan_milik = salin_teks(lihat(asal.awalan))
+        selesai
+    selesai
+    var hasil = -1
+    var g = b.g
+    var bentrok = salah
+    untuk i dalam 0 .. dft.panjang(g.modul) lakukan
+        var m = dft.ambil(g.modul, i)
+        jika banding(lihat(m.nama), lihat(nama_graf)) == 0 maka
+            bentrok = benar
+        selesai
+    selesai
+    jika dft.panjang(g.modul) >= batas_modul() maka
+        jika tidak b.batas_dilapor maka
+            b.batas_dilapor = benar
+            lapor(b, Pesan.BatasModul, r, "", "")
+        selesai
+        lainnya jika bentrok maka
+            lapor(b, Pesan.ModulAmbigu, r, lihat(nama_graf), "nama bentrok antarpaket")
+        lainnya
+            var muat = daftar_sumber_muat(b.sumber, lihat(e.jalur))
+            jika bulat(muat.status) != bulat(StatusSumber.Berhasil) maka
+                lapor(b, Pesan.ModulTakTerbaca, r, nama, "")
+            lainnya
+                hasil = buat_modul(
+                    b,
+                    muat.berkas,
+                    lihat(nama_graf),
+                    c.folder,
+                    lihat(e.nama),
+                    lihat(awalan_milik),
+                    folder.standar,
+                )
+            selesai
+    selesai
+    lepas(nama_graf)
+    lepas(awalan_milik)
+    kembalikan hasil
+selesai
+
+# Menyelesaikan satu impor modul `m`: tepat satu calon (Desain Paket P7, P8).
+fungsi selesaikan(b: *Bangun, m: bulat, slot: bulat)
+    var g = b.g
+    var asal = dft.ambil(g.modul, m)
+    var imp = dft.ambil(g.sisi, slot)
+    jika imp.lewati maka
+        kembalikan
+    selesai
+    var r = imp.nama
+    var nm = daftar_sumber_teks(daftar_sumber_nilai(b.sumber), r)
+    jika tidak jalur_sah(nm) maka
+        lapor(b, Pesan.NamaModul, r, nm, "")
+        kembalikan
+    selesai
+    var hanya_sendiri = salah
+    var alias = cari_alias(b.k, asal.folder, nm)
+    jika alias >= 0 maka
+        var f = dft.ambil(b.k.folder, asal.folder)
+        var a = dft.ambil(f.varian, alias)
+        jika panjang(lihat(a.tujuan)) == 0 maka
+            lapor(b, Pesan.VarianKosong, r, nm, "")
+            kembalikan
+        selesai
+        nm = lihat(a.tujuan)
+        hanya_sendiri = benar
+    selesai
+    var dep = -1
+    var sisa = ""
+    var titik = titik_pertama(nm)
+    var awal_nama = nm
+    jika titik >= 0 maka
+        awal_nama = nm[:titik]
+    selesai
+    var lokal = cari_lokal(b.k, asal.folder, awal_nama)
+    jika lokal >= 0 maka
+        var f = dft.ambil(b.k.folder, asal.folder)
+        var d = dft.ambil(f.dependensi, lokal)
+        jika d.rusak maka
+            kembalikan
+        selesai
+        jika titik < 0 maka
+            lapor(b, Pesan.ModulTanpaNama, r, nm, "")
+            kembalikan
+        selesai
+        dep = d.folder
+        sisa = nm[titik + 1:]
+    selesai
+    var calon = dft.baru<Calon>()
+    jika hanya_sendiri maka
+        tambah_calon(b, &calon, asal.folder, nm, salah)
+    lainnya
+        jika asal.folder >= b.k.jumlah_cari maka
+            tambah_calon(b, &calon, asal.folder, nm, salah)
+        selesai
+        untuk i dalam 0 .. b.k.jumlah_cari lakukan
+            var f = dft.ambil(b.k.folder, i)
+            jika asal.folder < b.k.jumlah_cari atau f.standar maka
+                tambah_calon(b, &calon, i, nm, salah)
+            selesai
+        selesai
+    selesai
+    jika dep >= 0 maka
+        tambah_calon(b, &calon, dep, sisa, benar)
+    selesai
+    var sasaran = -1
+    jika dft.panjang(calon) == 0 maka
+        lapor(b, Pesan.ModulTiada, r, nm, "")
+        lainnya jika dft.panjang(calon) > 1 maka
+            lapor(b, Pesan.ModulAmbigu, r, nm, "lebih dari satu paket cocok")
+        lainnya
+            sasaran = muat_calon(b, dft.ambil(calon, 0), asal, nm, r)
+    selesai
+    dft.lepas(calon)
+    jika sasaran < 0 maka
+        kembalikan
+    selesai
+    var tm = dft.ambil(g.modul, sasaran)
+    var terlindung = (tm.standar dan tidak asal.standar) atau tm.folder >= b.k.jumlah_cari
+    jika tm.folder != asal.folder dan terlindung dan adalah_internal(
+        b.k,
+        tm.folder,
+        ruas_akhir(nm),
+    ) maka
+        lapor(b, Pesan.ModulInternal, r, nm, "")
+        kembalikan
+    selesai
+    imp.modul = id_dari_indeks(sasaran)
+    dft.pasang(g.sisi, slot, imp)
+    jika tm.warna == 1 maka
+        lapor_siklus(b, sasaran, r)
+        lainnya jika tm.warna == 0 maka
+            dorong(b, sasaran)
+    selesai
+selesai
+
+# Membangun graf dari berkas `utama` (sudah ada di `sumber`); `nama_utama` "" = tanpa nama.
+# Meminjam `k`; pemanggil wajib `graf_modul_lepas`.
+ekspor fungsi graf_modul_bangun(
+    sumber: *DaftarSumber,
+    utama: Id,
+    nama_utama: teks,
+    k: Katalog,
+    diag: *DaftarDiagnostik,
+): GrafModul
+    var g = GrafModul(modul: dft.baru<Modul>(), sisi: dft.baru<Impor>(), urutan: dft.baru<Id>())
+    var b = Bangun(
+        sumber: sumber,
+        k: k,
+        dg: diag,
+        g: &g,
+        tumpukan: dft.baru<Bingkai>(),
+        batas_dilapor: salah,
+    )
+    var akar = buat_modul(&b, utama, nama_utama, 0, nama_utama, "", salah)
+    dorong(&b, akar)
+    selama dft.panjang(b.tumpukan) > 0 lakukan
+        var atas = dft.panjang(b.tumpukan) - 1
+        var t = dft.ambil(b.tumpukan, atas)
+        var m = dft.ambil(g.modul, t.modul)
+        jika t.indeks < m.impor_jumlah maka
+            var slot = m.impor_mulai + t.indeks
+            t.indeks = t.indeks + 1
+            dft.pasang(b.tumpukan, atas, t)
+            selesaikan(&b, t.modul, slot)
+        lainnya
+            warnai(&b, t.modul, 2)
+            dft.tambah(&g.urutan, id_dari_indeks(t.modul))
+            dft.hapus_di(&b.tumpukan, atas)
+        selesai
+    selesai
+    dft.lepas(b.tumpukan)
+    kembalikan g
+selesai
+
+ekspor fungsi graf_modul_lepas(g: GrafModul)
+    untuk i dalam 0 .. dft.panjang(g.modul) lakukan
+        var m = dft.ambil(g.modul, i)
+        lepas(m.nama)
+        lepas(m.kunci)
+        lepas(m.awalan)
+        pohon_lepas(m.pohon)
+        hasil_leksikal_lepas(m.lek)
+    selesai
+    dft.lepas(g.modul)
+    dft.lepas(g.sisi)
+    dft.lepas(g.urutan)
+selesai

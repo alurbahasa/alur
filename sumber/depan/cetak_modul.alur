@@ -1,0 +1,39 @@
+# Pencetak graf modul (Desain Modul): deterministik, dasar uji golden.
+impor daftar sebagai dft
+impor inti_alur.sumber ambil DaftarSumber, daftar_sumber_teks
+impor inti_alur.tabel ambil id_kosong_p, indeks
+impor modul ambil GrafModul
+impor teks ambil lihat
+impor teks.pembangun sebagai bgn ambil Pembangun
+
+# Tiap modul `modul N nama=X` dan impornya `  impor X -> N|-|(ganda)`, lalu `urutan: N ...`.
+ekspor fungsi graf_modul_cetak(g: GrafModul, sumber: DaftarSumber, p: *Pembangun)
+    untuk i dalam 0 .. dft.panjang(g.modul) lakukan
+        var m = dft.ambil(g.modul, i)
+        bgn.tambah(p, "modul ")
+        bgn.tambah_bulat(p, i)
+        bgn.tambah(p, " nama=")
+        bgn.tambah(p, lihat(m.nama))
+        bgn.tambah(p, "\n")
+        untuk j dalam m.impor_mulai .. m.impor_mulai + m.impor_jumlah lakukan
+            var imp = dft.ambil(g.sisi, j)
+            bgn.tambah(p, "  impor ")
+            bgn.tambah(p, daftar_sumber_teks(sumber, imp.nama))
+            bgn.tambah(p, " -> ")
+            jika imp.lewati maka
+                bgn.tambah(p, "(ganda)")
+                lainnya jika id_kosong_p(imp.modul) maka
+                    bgn.tambah(p, "-")
+                lainnya
+                    bgn.tambah_bulat(p, indeks(imp.modul))
+            selesai
+            bgn.tambah(p, "\n")
+        selesai
+    selesai
+    bgn.tambah(p, "urutan:")
+    untuk i dalam 0 .. dft.panjang(g.urutan) lakukan
+        bgn.tambah(p, " ")
+        bgn.tambah_bulat(p, indeks(dft.ambil(g.urutan, i)))
+    selesai
+    bgn.tambah(p, "\n")
+selesai
