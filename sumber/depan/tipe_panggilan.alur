@@ -1,15 +1,15 @@
 # Panggilan, pembuatan, dan intrinsik (Desain Tipe). `*_langkah` menerima tipe anak; penelusur =
-# `tipe_periksa`. Varian dan generik belum diketik (tipe rusak); bawaan di `tipe_intrinsik`.
+# `tipe_periksa`. Generik belum diketik (tipe rusak); bawaan di `tipe_intrinsik`, varian di `tipe_varian`.
 impor daftar sebagai dft
 impor inti_pohon ambil PohonInti
 impor pesan ambil Pesan
 impor pohon sebagai ph ambil JenisSimpul
-impor token ambil JenisToken
 impor simbol ambil Bernama, MacamSimbol, Simbol
 impor teks ambil lepas, lihat
 impor teks.pembangun sebagai bgn
 impor tipe ambil Bertipe, MacamTipe, Medan, Tipe, tipe_ambil, tipe_bawaan_ke, tipe_rusak, tipe_satu, tipe_tanpa
-impor tipe_akses ambil cari_medan
+impor tipe_akses ambil cari_medan, literal_bulat_p
+impor tipe_varian ambil varian_jenis, varian_langkah
 impor tipe_nama ambil tipe_nama
 impor tipe_deklarasi ambil terikat, tipe_simbol
 impor tipe_intrinsik ambil bawaan_langkah, lapor_jumlah, nama_bawaan
@@ -17,20 +17,6 @@ impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, bisa_ke, jadi, lapor_tidak
 impor inti_alur.diagnostik ambil DaftarDiagnostik
 impor inti_alur.sumber ambil daftar_sumber_teks
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
-
-# `Jenis.Varian(...)` atau `modul.Jenis.Varian(...)`: tahap 4.
-fungsi varian_p(bn: *Bernama, x: *Konteks, inti: PohonInti, id: Id): boolan
-    var n = ph.pohon_simpul(inti.pohon, id)
-    jika bulat(n.macam) != bulat(JenisSimpul.Medan) atau id_kosong_p(n.a) maka
-        kembalikan salah
-    selesai
-    var sim = terikat(&x.kerja, inti, n.a)
-    jika id_kosong_p(sim) maka
-        kembalikan salah
-    selesai
-    var s = dft.ambil<Simbol>(bn.simbol, indeks(sim))
-    kembalikan bulat(s.macam) == bulat(MacamSimbol.Jenis)
-selesai
 
 # Simbol tipe pada `T(x)`; kosong = bukan konversi.
 fungsi sasaran_konversi(bn: *Bernama, x: *Konteks, inti: PohonInti, id: Id): Id
@@ -48,23 +34,6 @@ fungsi sasaran_konversi(bn: *Bernama, x: *Konteks, inti: PohonInti, id: Id): Id
         kembalikan id_kosong()
     selesai
     kembalikan sim
-selesai
-
-fungsi literal_bulat_p(inti: PohonInti, id: Id): boolan
-    var c = id
-    selama tidak id_kosong_p(c) lakukan
-        var n = ph.pohon_simpul(inti.pohon, c)
-        jika bulat(n.macam) == bulat(JenisSimpul.Bulat) maka
-            kembalikan benar
-        selesai
-        jika bulat(
-            n.macam,
-        ) != bulat(JenisSimpul.Uner) atau bulat(n.nilai_op) != bulat(JenisToken.Min) maka
-            kembalikan salah
-        selesai
-        c = n.a
-    selesai
-    kembalikan salah
 selesai
 
 # `jenis` yang tak punya varian bermuatan: tag boleh dikonversi ke bulat.
@@ -184,18 +153,31 @@ ekspor fungsi panggilan_langkah(
             kembalikan konversi_langkah(t, bn, x, dg, inti, b, anak, sim)
         selesai
     selesai
+    var jt = varian_jenis(t, bn, x, inti, n.a)
+    jika tidak id_kosong_p(jt) maka
+        kembalikan varian_langkah(t, bn, x, dg, inti, b, anak, jt)
+    selesai
     jika b.tahap == 0 maka
-        jika id_kosong_p(n.a) atau varian_p(bn, x, inti, n.a) maka
+        jika id_kosong_p(n.a) maka
             kembalikan jadi(tipe_rusak())
         selesai
         kembalikan minta(n.a, id_kosong())
     selesai
     var jumlah = bulat(n.daftar_jumlah)
     jika b.tahap == 1 maka
-        jika macam_dari(t, anak) != bulat(MacamTipe.Fungsi) maka
-            kembalikan jadi(tipe_rusak())
-        selesai
         b.pertama = anak
+    selesai
+    # Bukan fungsi: argumen tetap diketik, lalu T0003.
+    jika macam_dari(t, b.pertama) != bulat(MacamTipe.Fungsi) maka
+        jika b.tahap - 1 < jumlah maka
+            kembalikan minta(ph.pohon_anak(inti.pohon, n, b.tahap - 1), id_kosong())
+        selesai
+        jika tidak rusak_p(b.pertama) maka
+            var a = tipe_nama(t, bn, b.pertama)
+            lapor_tipe(x, dg, inti, b.simpul, Pesan.BukanFungsi, lihat(a), "")
+            lepas(a)
+        selesai
+        kembalikan jadi(tipe_rusak())
     selesai
     var f = tipe_ambil(t, b.pertama)
     jika b.tahap == 1 maka

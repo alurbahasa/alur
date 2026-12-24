@@ -1,0 +1,10 @@
+jenis Bentuk
+    Titik
+    Bulatan(bulat)
+selesai
+fungsi f(a: Bentuk)
+    cocokkan a
+        kasus Bentuk.Titik maka
+            tulis("t")
+    selesai
+selesai

@@ -806,6 +806,7 @@ fungsi jalankan(a: *Analisis, lk: Langkah)
                 ) dan rentang_ada_berkas(arg.nama) dan teks_di(a, arg.nama) != "_" maka
                     var d = nyatakan(a, arg.nama, MacamSimbol.Var, aid)
                     jika tidak id_kosong_p(d) maka
+                        ikat(a, aid, d) # tahap Tipe mengetik pengikat lewat simpul argumen
                         bernama_tak_ditugasi(a.b, d)
                     selesai
                 selesai

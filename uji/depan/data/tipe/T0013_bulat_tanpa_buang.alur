@@ -1,0 +1,6 @@
+fungsi f(a: bulat)
+    cocokkan a
+        kasus 1 maka
+            tulis("t")
+    selesai
+selesai

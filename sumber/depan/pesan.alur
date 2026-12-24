@@ -90,6 +90,12 @@ ekspor jenis Pesan
     KonversiSasaran
     KonversiEnum
     BawaanStandar
+    BukanFungsi
+    VarianMuatan
+    PengikatKasus
+    PolaKasus
+    KasusKurang
+    KasusMati
 selesai
 
 ekspor fungsi pesan_kode(p: Pesan): teks
@@ -262,6 +268,18 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "T0035"
         kasus Pesan.BawaanStandar maka
             kembalikan "T0029"
+        kasus Pesan.BukanFungsi maka
+            kembalikan "T0003"
+        kasus Pesan.VarianMuatan maka
+            kembalikan "T0004"
+        kasus Pesan.PengikatKasus maka
+            kembalikan "T0004"
+        kasus Pesan.PolaKasus maka
+            kembalikan "T0002"
+        kasus Pesan.KasusKurang maka
+            kembalikan "T0013"
+        kasus Pesan.KasusMati maka
+            kembalikan "T0014"
         kasus Pesan.MedanAsing maka
             kembalikan "T0004"
         kasus Pesan.MedanGanda maka
@@ -439,6 +457,18 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "{}, ditemukan: {}"
         kasus Pesan.BawaanStandar maka
             kembalikan "`{}` hanya sah di modul tingkat standar"
+        kasus Pesan.BukanFungsi maka
+            kembalikan "bukan fungsi: {}"
+        kasus Pesan.VarianMuatan maka
+            kembalikan "varian `{}` {}"
+        kasus Pesan.PengikatKasus maka
+            kembalikan "pengikat `kasus` harus tepat satu nama atau `_`"
+        kasus Pesan.PolaKasus maka
+            kembalikan "pola `kasus` harus `_`, bulat, atau `Jenis.Varian`"
+        kasus Pesan.KasusKurang maka
+            kembalikan "{}"
+        kasus Pesan.KasusMati maka
+            kembalikan "kasus mati: {}"
         kasus Pesan.KonversiSasaran maka
             kembalikan "konversi hanya ke tipe bulat atau angka: {}"
         kasus Pesan.KonversiEnum maka

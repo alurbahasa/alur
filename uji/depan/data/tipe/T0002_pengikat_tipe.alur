@@ -1,0 +1,12 @@
+jenis Bentuk
+    Titik
+    Bulatan(bulat)
+selesai
+fungsi f(a: Bentuk)
+    cocokkan a
+        kasus Bentuk.Bulatan(r) maka
+            var s: teks = r
+        kasus _ maka
+            tulis("x")
+    selesai
+selesai

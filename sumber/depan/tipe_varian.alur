@@ -1,0 +1,391 @@
+# Varian `jenis` (Desain Tipe): pembuatan bermuatan dan pola serta kelengkapan `cocokkan`.
+# Jenis generik: tahap 5.
+impor daftar sebagai dft
+impor inti_pohon ambil PohonInti
+impor pesan ambil Pesan
+impor pohon sebagai ph ambil JenisSimpul
+impor simbol ambil Bernama, MacamSimbol, Simbol
+impor teks ambil lepas, lihat
+impor teks.pembangun sebagai bgn
+impor tipe ambil Bertipe, MacamTipe, Medan, Tipe, tipe_ambil, tipe_rusak
+impor tipe_akses ambil cari_medan, literal_bulat_p
+impor tipe_nama ambil tipe_nama
+impor tipe_deklarasi ambil terikat
+impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, bisa_ke, jadi, lapor_tidak_cocok, lapor_tipe, macam_dari, minta, rusak_p
+impor inti_alur.diagnostik ambil DaftarDiagnostik
+impor inti_alur.sumber ambil daftar_sumber_teks
+impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
+
+# Hasil pola selain nomor varian.
+tetap pola_rusak = -3
+tetap pola_buang = -2
+tetap pola_angka = -1
+
+# Tipe jenis pada bentuk `Jenis.Varian`; kosong = bukan bentuk ini.
+ekspor fungsi varian_jenis(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    inti: PohonInti,
+    mid: Id,
+): Id
+    jika id_kosong_p(mid) maka
+        kembalikan id_kosong()
+    selesai
+    var n = ph.pohon_simpul(inti.pohon, mid)
+    jika bulat(n.macam) != bulat(JenisSimpul.Medan) atau id_kosong_p(n.a) maka
+        kembalikan id_kosong()
+    selesai
+    var a = ph.pohon_simpul(inti.pohon, n.a)
+    jika bulat(a.macam) != bulat(JenisSimpul.Nama) maka
+        kembalikan id_kosong()
+    selesai
+    var sim = terikat(&x.kerja, inti, n.a)
+    jika id_kosong_p(sim) maka
+        kembalikan id_kosong()
+    selesai
+    var s = dft.ambil<Simbol>(bn.simbol, indeks(sim))
+    jika bulat(s.macam) != bulat(MacamSimbol.Jenis) maka
+        kembalikan id_kosong()
+    selesai
+    kembalikan dft.ambil<Id>(t.simbol, indeks(sim))
+selesai
+
+# Nomor varian (di `t.medan`) yang disebut simpul `mid`; -1 = tiada.
+fungsi cari_varian(t: *Bertipe, x: *Konteks, inti: PohonInti, mid: Id, jt: Id): bulat
+    var n = ph.pohon_simpul(inti.pohon, mid)
+    var nama = daftar_sumber_teks(x.sumber, n.nama)
+    kembalikan cari_medan(t, x, tipe_ambil(t, jt), nama)
+selesai
+
+fungsi lapor_tiada(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    mid: Id,
+    jt: Id,
+)
+    var n = ph.pohon_simpul(inti.pohon, mid)
+    var a = tipe_nama(t, bn, jt)
+    lapor_tipe(x, dg, inti, mid, Pesan.VarianTiada, lihat(a), daftar_sumber_teks(x.sumber, n.nama))
+    lepas(a)
+selesai
+
+fungsi tanpa_muatan_p(t: *Bertipe, id: Id): boolan
+    kembalikan macam_dari(t, id) == bulat(MacamTipe.Tanpa)
+selesai
+
+# `Jenis.Varian(x)`: tahap k = argumen ke-`k - 1`.
+ekspor fungsi varian_langkah(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    b: *Bingkai,
+    anak: Id,
+    jt: Id,
+): Lanjutan
+    var n = ph.pohon_simpul(inti.pohon, b.simpul)
+    var mid = n.a
+    var jumlah = bulat(n.daftar_jumlah)
+    var tp = tipe_ambil(t, jt)
+    var i = cari_varian(t, x, inti, mid, jt)
+    var muatan = tipe_rusak()
+    var bermuatan = salah
+    jika i >= 0 maka
+        var md = dft.ambil<Medan>(t.medan, i)
+        bermuatan = tidak tanpa_muatan_p(t, md.tipe)
+        jika bermuatan dan tidak tp.generik maka
+            muatan = md.tipe
+        selesai
+    selesai
+    var ctx = id_kosong()
+    jika b.tahap == 0 maka
+        var c = ph.pohon_simpul(inti.pohon, mid)
+        dft.pasang<Id>(x.simpul, indeks(c.a), jt)
+        dft.pasang<Id>(x.simpul, indeks(mid), jt)
+        jika i < 0 maka
+            lapor_tiada(t, bn, x, dg, inti, mid, jt)
+        lainnya
+            var nama = daftar_sumber_teks(x.sumber, c.nama)
+            jika tidak bermuatan dan jumlah != 0 maka
+                lapor_tipe(x, dg, inti, b.simpul, Pesan.VarianMuatan, nama, "tidak punya muatan")
+            selesai
+            jika bermuatan dan jumlah != 1 maka
+                lapor_tipe(
+                    x,
+                    dg,
+                    inti,
+                    b.simpul,
+                    Pesan.VarianMuatan,
+                    nama,
+                    "butuh tepat satu muatan",
+                )
+            selesai
+        selesai
+        jika tidak rusak_p(muatan) maka
+            ctx = muatan
+        selesai
+        lainnya jika b.tahap == 1 dan tidak rusak_p(muatan) maka
+            jika tidak bisa_ke(t, anak, muatan) maka
+                var aid = ph.pohon_anak(inti.pohon, n, 0)
+                lapor_tidak_cocok(t, bn, x, dg, inti, aid, muatan, anak)
+            selesai
+    selesai
+    jika b.tahap < jumlah maka
+        kembalikan minta(ph.pohon_anak(inti.pohon, n, b.tahap), ctx)
+    selesai
+    jika i < 0 atau tp.generik maka
+        kembalikan jadi(tipe_rusak())
+    selesai
+    kembalikan jadi(jt)
+selesai
+
+fungsi buang_p(x: *Konteks, inti: PohonInti, id: Id): boolan
+    var n = ph.pohon_simpul(inti.pohon, id)
+    jika bulat(n.macam) != bulat(JenisSimpul.Nama) maka
+        kembalikan salah
+    selesai
+    kembalikan daftar_sumber_teks(x.sumber, n.nama) == "_"
+selesai
+
+fungsi angka_pola_p(inti: PohonInti, id: Id): boolan
+    var n = ph.pohon_simpul(inti.pohon, id)
+    kembalikan bulat(n.macam) == bulat(JenisSimpul.Karakter) atau literal_bulat_p(inti, id)
+selesai
+
+# Simpul `Jenis.Varian` di dalam pola; kosong = bukan.
+fungsi medan_pola(t: *Bertipe, bn: *Bernama, x: *Konteks, inti: PohonInti, pid: Id): Id
+    var n = ph.pohon_simpul(inti.pohon, pid)
+    var mid = pid
+    jika bulat(n.macam) == bulat(JenisSimpul.Panggilan) maka
+        mid = n.a
+    selesai
+    jika id_kosong_p(varian_jenis(t, bn, x, inti, mid)) maka
+        kembalikan id_kosong()
+    selesai
+    kembalikan mid
+selesai
+
+# Pola yang wajib diketik sebagai ekspresi oleh penelusur sebelum `cocokkan_periksa`.
+ekspor fungsi pola_ekspresi_p(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    inti: PohonInti,
+    pid: Id,
+): boolan
+    jika id_kosong_p(pid) atau buang_p(x, inti, pid) maka
+        kembalikan salah
+    selesai
+    kembalikan id_kosong_p(medan_pola(t, bn, x, inti, pid))
+selesai
+
+# Pengikat `Jenis.Varian(nama)`: bertipe muatan varian.
+fungsi ikat_muatan(
+    t: *Bertipe,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    pid: Id,
+    i: bulat,
+)
+    var n = ph.pohon_simpul(inti.pohon, pid)
+    var arg = id_kosong()
+    jika bulat(n.daftar_jumlah) == 1 maka
+        arg = ph.pohon_anak(inti.pohon, n, 0)
+    selesai
+    var nama_p = salah
+    jika tidak id_kosong_p(arg) maka
+        var a = ph.pohon_simpul(inti.pohon, arg)
+        nama_p = bulat(a.macam) == bulat(JenisSimpul.Nama)
+    selesai
+    var muatan = tipe_rusak()
+    var kosong_ = salah
+    jika i >= 0 maka
+        var md = dft.ambil<Medan>(t.medan, i)
+        muatan = md.tipe
+        kosong_ = tanpa_muatan_p(t, muatan)
+    selesai
+    jika kosong_ maka
+        var m = dft.ambil<Medan>(t.medan, i)
+        var nama = daftar_sumber_teks(x.sumber, m.nama)
+        lapor_tipe(x, dg, inti, pid, Pesan.VarianMuatan, nama, "tidak punya muatan untuk diikat")
+        muatan = tipe_rusak()
+        lainnya jika tidak nama_p maka
+            lapor_tipe(x, dg, inti, pid, Pesan.PengikatKasus, "", "")
+    selesai
+    jika nama_p maka
+        var sim = terikat(&x.kerja, inti, arg)
+        jika tidak id_kosong_p(sim) maka
+            dft.pasang<Id>(t.simbol, indeks(sim), muatan)
+        selesai
+        dft.pasang<Id>(x.simpul, indeks(arg), muatan)
+    selesai
+selesai
+
+# Nomor varian, atau `pola_*`. `tp` = tipe pola yang diketik sebagai ekspresi.
+fungsi pola_satu(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    pid: Id,
+    ta: Id,
+    tp: Id,
+): bulat
+    jika id_kosong_p(pid) maka
+        kembalikan pola_rusak
+    selesai
+    jika buang_p(x, inti, pid) maka
+        kembalikan pola_buang
+    selesai
+    var mid = medan_pola(t, bn, x, inti, pid)
+    jika tidak id_kosong_p(mid) maka
+        var jt = varian_jenis(t, bn, x, inti, mid)
+        var i = cari_varian(t, x, inti, mid, jt)
+        jika i < 0 maka
+            lapor_tiada(t, bn, x, dg, inti, mid, jt)
+        selesai
+        var n = ph.pohon_simpul(inti.pohon, pid)
+        jika bulat(n.macam) == bulat(JenisSimpul.Panggilan) maka
+            ikat_muatan(t, x, dg, inti, pid, i)
+        selesai
+        jika tidak rusak_p(ta) dan indeks(jt) != indeks(ta) maka
+            lapor_tidak_cocok(t, bn, x, dg, inti, pid, ta, jt)
+            kembalikan pola_rusak
+        selesai
+        jika i < 0 maka
+            kembalikan pola_rusak
+        selesai
+        var r = tipe_ambil(t, jt)
+        kembalikan i - r.medan_mulai
+    selesai
+    jika angka_pola_p(inti, pid) maka
+        jika tidak rusak_p(ta) dan tidak rusak_p(tp) dan tidak bisa_ke(t, tp, ta) maka
+            lapor_tidak_cocok(t, bn, x, dg, inti, pid, ta, tp)
+            kembalikan pola_rusak
+        selesai
+        kembalikan pola_angka
+    selesai
+    lapor_tipe(x, dg, inti, pid, Pesan.PolaKasus, "", "")
+    kembalikan pola_rusak
+selesai
+
+fungsi lapor_kurang(
+    t: *Bertipe,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    ta: Id,
+    tercakup: dft.Daftar<boolan>,
+)
+    var r = tipe_ambil(t, ta)
+    var p = bgn.baru()
+    var kurang = 0
+    untuk v dalam 0 .. r.medan_jumlah lakukan
+        jika tidak dft.ambil<boolan>(tercakup, v) maka
+            var md = dft.ambil<Medan>(t.medan, r.medan_mulai + v)
+            jika kurang == 0 maka
+                bgn.tambah(&p, "`cocokkan` tidak mencakup varian `")
+            lainnya
+                bgn.tambah(&p, ", `")
+            selesai
+            bgn.tambah(&p, daftar_sumber_teks(x.sumber, md.nama))
+            bgn.tambah(&p, "`")
+            kurang = kurang + 1
+        selesai
+    selesai
+    jika kurang > 0 maka
+        bgn.tambah(&p, "; tambah kasus atau `_`")
+        lapor_tipe(x, dg, inti, id, Pesan.KasusKurang, bgn.hasil(p), "")
+    selesai
+    bgn.lepas(p)
+selesai
+
+# `cocokkan` atas jenis atau bulat. `tipe_pola` sejajar daftar kasus.
+ekspor fungsi cocokkan_periksa(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    nilai: Id,
+    tipe_pola: dft.Daftar<Id>,
+)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var ta = nilai
+    var atas_jenis = macam_dari(t, ta) == bulat(MacamTipe.Jenis)
+    var atas_bulat = macam_dari(t, ta) == bulat(MacamTipe.Bulat)
+    jika tidak atas_jenis dan tidak atas_bulat dan tidak rusak_p(ta) maka
+        var a = tipe_nama(t, bn, ta)
+        lapor_tipe(
+            x,
+            dg,
+            inti,
+            n.a,
+            Pesan.ButuhTipe,
+            "`cocokkan` hanya untuk jenis atau bulat",
+            lihat(a),
+        )
+        lepas(a)
+        ta = tipe_rusak()
+    selesai
+    var tercakup = dft.baru<boolan>()
+    jika atas_jenis maka
+        var r = tipe_ambil(t, ta)
+        untuk v dalam 0 .. r.medan_jumlah lakukan
+            dft.tambah<boolan>(&tercakup, salah)
+        selesai
+    selesai
+    var semua = salah
+    untuk i dalam 0 .. bulat(n.daftar_jumlah) lakukan
+        var kid = ph.pohon_anak(inti.pohon, n, i)
+        var ks = ph.pohon_simpul(inti.pohon, kid)
+        var pid = ks.a
+        var lokasi = pid
+        jika id_kosong_p(lokasi) maka
+            lokasi = kid
+        selesai
+        var h = pola_satu(t, bn, x, dg, inti, pid, ta, dft.ambil<Id>(tipe_pola, i))
+        jika semua maka
+            lapor_tipe(x, dg, inti, lokasi, Pesan.KasusMati, "sudah ada kasus `_` di atasnya", "")
+            lainnya jika h == pola_buang maka
+                semua = benar
+                lainnya jika h >= 0 dan h < dft.panjang<boolan>(tercakup) maka
+                    jika dft.ambil<boolan>(tercakup, h) maka
+                        lapor_tipe(
+                            x,
+                            dg,
+                            inti,
+                            lokasi,
+                            Pesan.KasusMati,
+                            "varian sudah dicakup kasus di atasnya",
+                            "",
+                        )
+                    lainnya
+                        dft.pasang<boolan>(tercakup, h, benar)
+                    selesai
+        selesai
+    selesai
+    jika atas_jenis dan tidak semua maka
+        lapor_kurang(t, x, dg, inti, id, ta, tercakup)
+        lainnya jika atas_bulat dan tidak semua maka
+            lapor_tipe(
+                x,
+                dg,
+                inti,
+                id,
+                Pesan.KasusKurang,
+                "`cocokkan` atas bulat wajib punya kasus `_`",
+                "",
+            )
+    selesai
+    dft.lepas<boolan>(tercakup)
+selesai

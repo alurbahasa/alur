@@ -1,0 +1,7 @@
+jenis Bentuk
+    Titik
+    Bulatan(bulat)
+selesai
+fungsi f()
+    var p = Bentuk.Bulatan("a")
+selesai

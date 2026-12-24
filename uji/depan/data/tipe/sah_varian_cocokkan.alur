@@ -1,0 +1,22 @@
+jenis Bentuk
+    Titik
+    Bulatan(bulat)
+selesai
+fungsi f(a: Bentuk, n: bulat8)
+    var p = Bentuk.Bulatan(3)
+    var q: Bentuk = Bentuk.Titik
+    cocokkan a
+        kasus Bentuk.Titik maka
+            tulis("t")
+        kasus Bentuk.Bulatan(r) maka
+            var s: bulat = r
+    selesai
+    cocokkan n
+        kasus 1 maka
+            tulis("1")
+        kasus -2 maka
+            tulis("2")
+        kasus _ maka
+            tulis("x")
+    selesai
+selesai

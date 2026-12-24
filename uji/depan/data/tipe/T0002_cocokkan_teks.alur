@@ -1,0 +1,6 @@
+fungsi f(a: teks)
+    cocokkan a
+        kasus _ maka
+            tulis("x")
+    selesai
+selesai

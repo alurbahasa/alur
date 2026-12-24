@@ -1,0 +1,3 @@
+fungsi f(a: bulat)
+    var x = a(1)
+selesai

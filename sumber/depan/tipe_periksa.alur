@@ -8,6 +8,7 @@ impor tipe_akses ambil akses_langkah, akses_p, literal_bulat_p
 impor tipe_deklarasi ambil terikat
 impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, ekspresi_langkah, konteks_awal, konteks_lepas
 impor tipe_panggilan ambil panggilan_langkah, pembuatan_langkah
+impor tipe_varian ambil cocokkan_periksa, pola_ekspresi_p
 impor tipe_pernyataan ambil TandaFungsi, fungsi_tanda, irisan_selesai, jalur_hitung, jalur_selesai, kembalikan_awal, kembalikan_selesai, kondisi_selesai, penugasan_selesai, rentang_selesai, sasaran_periksa, sementara_isi, sementara_naik, tanda_luar, tipe_boolan, var_anotasi, var_selesai
 impor inti_alur.diagnostik ambil DaftarDiagnostik
 impor inti_alur.sumber ambil DaftarSumber
@@ -100,6 +101,34 @@ fungsi periksa_rentang(
         akhir = periksa_ekspresi(t, bn, x, dg, inti, n.b, awal)
     selesai
     rentang_selesai(t, bn, x, dg, inti, id, awal, akhir)
+selesai
+
+# Nilai dan pola diketik di sini; badan kasus ditelusuri pemanggil.
+fungsi periksa_cocokkan(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var nilai = periksa_ekspresi(t, bn, x, dg, inti, n.a, id_kosong())
+    var tipe_pola = dft.baru<Id>()
+    untuk i dalam 0 .. bulat(n.daftar_jumlah) lakukan
+        var ks = ph.pohon_simpul(inti.pohon, ph.pohon_anak(inti.pohon, n, i))
+        var tp = tipe_rusak()
+        jika pola_ekspresi_p(t, bn, x, inti, ks.a) maka
+            var ctx = id_kosong()
+            jika literal_bulat_p(inti, ks.a) maka
+                ctx = nilai
+            selesai
+            tp = periksa_ekspresi(t, bn, x, dg, inti, ks.a, ctx)
+        selesai
+        dft.tambah<Id>(&tipe_pola, tp)
+    selesai
+    cocokkan_periksa(t, bn, x, dg, inti, id, nilai, tipe_pola)
+    dft.lepas<Id>(tipe_pola)
 selesai
 
 # Pernyataan yang diketik tahap ini; benar = anaknya tidak ditelusuri lagi.
@@ -244,6 +273,15 @@ ekspor fungsi tipe_periksa_modul(
             lanjut
         selesai
         var i = bulat(n.daftar_jumlah)
+        jika bulat(n.macam) == bulat(JenisSimpul.Cocokkan) maka
+            periksa_cocokkan(t, bn, &x, dg, inti, id)
+            selama i > 0 lakukan
+                i = i - 1
+                var ks = ph.pohon_simpul(inti.pohon, ph.pohon_anak(inti.pohon, n, i))
+                dorong(&tumpukan, ks.b, nomor)
+            selesai
+            lanjut
+        selesai
         selama i > 0 lakukan
             i = i - 1
             dorong(&tumpukan, ph.pohon_anak(inti.pohon, n, i), nomor)
