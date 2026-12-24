@@ -1,47 +1,9 @@
-# Pencetak pohon inti (Desain Sederhanakan): format sama dengan `cetak_pohon`; tumpukan sendiri.
-impor daftar sebagai dft
-impor inti_alur.cetak ambil indentasi
-impor inti_alur.fatal ambil galat_internal
+# Pencetak pohon inti (Desain Sederhanakan): format dan penelusuran milik `cetak_pohon`.
 impor inti_alur.sumber ambil DaftarSumber
-impor inti_alur.tabel ambil Id, id_kosong_p
-impor cetak_pohon ambil simpul_cetak_baris
+impor cetak_pohon ambil pohon_cetak
 impor inti_pohon ambil PohonInti
-impor pohon sebagai ph ambil simpul_nama
-impor teks.pembangun sebagai bgn ambil Pembangun
-
-rekaman Baris
-    id: Id
-    tingkat: bulat
-selesai
-
-fungsi jadwalkan(t: *dft.Daftar<Baris>, id: Id, tingkat: bulat)
-    jika tidak id_kosong_p(id) maka
-        dft.tambah(t, Baris(id: id, tingkat: tingkat))
-    selesai
-selesai
+impor teks.pembangun ambil Pembangun
 
 ekspor fungsi inti_cetak(inti: PohonInti, sumber: DaftarSumber, p: *Pembangun)
-    jika id_kosong_p(inti.pohon.akar) maka
-        galat_internal("depan", "pohon inti tanpa akar")
-    selesai
-    var t = dft.baru<Baris>()
-    jadwalkan(&t, inti.pohon.akar, 0)
-    selama dft.panjang(t) > 0 lakukan
-        var akhir = dft.panjang(t) - 1
-        var b = dft.ambil(t, akhir)
-        dft.hapus_di(&t, akhir)
-        var n = ph.pohon_simpul(inti.pohon, b.id)
-        indentasi(p, b.tingkat)
-        simpul_cetak_baris(simpul_nama(n.macam), n, sumber, p)
-        bgn.tambah(p, "\n")
-        var i = bulat(n.daftar_jumlah)
-        selama i > 0 lakukan
-            i = i - 1
-            jadwalkan(&t, ph.pohon_anak(inti.pohon, n, i), b.tingkat + 1)
-        selesai
-        jadwalkan(&t, n.c, b.tingkat + 1)
-        jadwalkan(&t, n.b, b.tingkat + 1)
-        jadwalkan(&t, n.a, b.tingkat + 1)
-    selesai
-    dft.lepas(t)
+    pohon_cetak(inti.pohon, sumber, p)
 selesai

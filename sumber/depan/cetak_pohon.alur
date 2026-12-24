@@ -1,5 +1,6 @@
 # Pencetak pohon (Desain Sintaksis): deterministik, dasar uji golden.
 impor bilangan.angka ambil angka_ke_teks
+impor daftar sebagai dft
 impor inti_alur.cetak ambil indentasi, tambah_heks, teks_lolos
 impor inti_alur.fatal ambil galat_internal
 impor inti_alur.posisi ambil Rentang, rentang_ada_berkas
@@ -23,8 +24,8 @@ fungsi cetak_nama(p: *Pembangun, sumber: DaftarSumber, label: teks, nama: Rentan
 selesai
 
 # Satu baris simpul tanpa baris baru: `JENIS baris:kolom+panjang [nama=..] [nama2=..] [nilai]`.
-# `label` = nama yang dicetak; dipakai pencetak pohon dan tahap 6.
-ekspor fungsi simpul_cetak_baris(label: teks, n: Simpul, sumber: DaftarSumber, p: *Pembangun)
+# `label` = nama yang dicetak.
+fungsi simpul_cetak_baris(label: teks, n: Simpul, sumber: DaftarSumber, p: *Pembangun)
     var s = daftar_sumber_ambil(sumber, n.rentang.berkas)
     var pos = sumber_posisi(s, n.rentang.mulai)
     bgn.tambah(p, label)
@@ -74,29 +75,40 @@ ekspor fungsi simpul_cetak_baris(label: teks, n: Simpul, sumber: DaftarSumber, p
     selesai
 selesai
 
-fungsi cetak_simpul(pohon: Pohon, sumber: DaftarSumber, id: Id, tingkat: bulat, p: *Pembangun)
-    var n = pohon_simpul(pohon, id)
-    indentasi(p, tingkat)
-    simpul_cetak_baris(simpul_nama(n.macam), n, sumber, p)
-    bgn.tambah(p, "\n")
-    jika tidak id_kosong_p(n.a) maka
-        cetak_simpul(pohon, sumber, n.a, tingkat + 1, p)
-    selesai
-    jika tidak id_kosong_p(n.b) maka
-        cetak_simpul(pohon, sumber, n.b, tingkat + 1, p)
-    selesai
-    jika tidak id_kosong_p(n.c) maka
-        cetak_simpul(pohon, sumber, n.c, tingkat + 1, p)
-    selesai
-    untuk i dalam 0 .. bulat(n.daftar_jumlah) lakukan
-        cetak_simpul(pohon, sumber, pohon_anak(pohon, n, i), tingkat + 1, p)
+rekaman Baris
+    id: Id
+    tingkat: bulat
+selesai
+
+fungsi jadwalkan(t: *dft.Daftar<Baris>, id: Id, tingkat: bulat)
+    jika tidak id_kosong_p(id) maka
+        dft.tambah(t, Baris(id: id, tingkat: tingkat))
     selesai
 selesai
 
-# Pohon: satu simpul satu baris, anak menjorok dua spasi; urutan anak `a`, `b`, `c`, lalu daftar. Deterministik.
+# Pohon: satu simpul satu baris, anak menjorok dua spasi; urutan anak `a`, `b`, `c`, lalu daftar. Deterministik; tumpukan sendiri.
 ekspor fungsi pohon_cetak(pohon: Pohon, sumber: DaftarSumber, p: *Pembangun)
     jika id_kosong_p(pohon.akar) maka
         galat_internal("depan", "pohon tanpa akar")
     selesai
-    cetak_simpul(pohon, sumber, pohon.akar, 0, p)
+    var t = dft.baru<Baris>()
+    jadwalkan(&t, pohon.akar, 0)
+    selama dft.panjang(t) > 0 lakukan
+        var akhir = dft.panjang(t) - 1
+        var b = dft.ambil(t, akhir)
+        dft.hapus_di(&t, akhir)
+        var n = pohon_simpul(pohon, b.id)
+        indentasi(p, b.tingkat)
+        simpul_cetak_baris(simpul_nama(n.macam), n, sumber, p)
+        bgn.tambah(p, "\n")
+        var i = bulat(n.daftar_jumlah)
+        selama i > 0 lakukan
+            i = i - 1
+            jadwalkan(&t, pohon_anak(pohon, n, i), b.tingkat + 1)
+        selesai
+        jadwalkan(&t, n.c, b.tingkat + 1)
+        jadwalkan(&t, n.b, b.tingkat + 1)
+        jadwalkan(&t, n.a, b.tingkat + 1)
+    selesai
+    dft.lepas(t)
 selesai
