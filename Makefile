@@ -15,21 +15,12 @@ endif
 UJI := $(patsubst %.alur,%.uji,$(filter-out $(KECUALI),$(wildcard uji/pustaka/*.alur uji/inti/*.alur uji/target/*.alur uji/paket/*.alur uji/depan/*.alur)))
 FORMAT_SUMBER := $(wildcard sumber/*/*.alur pustaka/*.alur pustaka/*/*.alur uji/*/*.alur)
 
-.PHONY: uji banding periksa-format versi-alurc sha-alurc-linux sha-alurc-windows $(UJI)
+.PHONY: uji periksa-format versi-alurc sha-alurc-linux sha-alurc-windows $(UJI)
 
 uji: $(UJI)
 
 $(UJI): %.uji: %.alur
 	$(ALURC) uji --pustaka-standar pustaka $<
-
-# Kode galat tiap kasus Tipe wajib sama dengan `alurc` (nama berkas `<kode>_<ket>.alur`; `sah` = tanpa galat).
-banding:
-	@gagal=0; for f in uji/depan/data/tipe/*.alur; do \
-	  n=$${f##*/}; harap=$${n%%_*}; if [ $$harap = sah ]; then harap=; fi; \
-	  lain=$$(sed -n 's/^# alurc: *\([A-Z0-9]*\).*/\1/p' $$f); if [ -n "$$lain" ]; then harap=$$lain; fi; \
-	  dapat=$$($(ALURC) periksa $$f 2>&1 | sed -n 's/^galat\[\([A-Z][0-9]*\)\].*/\1/p' | tr -d '\r\n'); \
-	  if [ "$$dapat" != "$$harap" ]; then echo "beda $$f: alurc=$$dapat"; gagal=1; fi; \
-	done; exit $$gagal
 
 periksa-format:
 	$(ALURC) format --periksa $(FORMAT_SUMBER)

@@ -16,7 +16,7 @@
 
 - Uji modul pustaka ada di `uji/pustaka/`.
 - Kasus kode galat tahap Tipe: satu berkas `uji/depan/data/tipe/<kode>_<ket>.alur` (`sah` = tanpa galat).
-- `make banding` (Linux): kode galat tiap kasus wajib sama dengan `alurc`; selisih yang disengaja ditulis `# alurc: <kode>` di awal berkas.
+- Alur tidak wajib sama dengan `alurc`; `alurc` hanya seed awal. Perilaku ditentukan desain dan uji Alur.
 - Semua uji dan format: `make uji periksa-format` (Windows: `mingw32-make`).
 - Satu berkas: `alurc uji --pustaka-standar pustaka uji/pustaka/<berkas>`.
 - `alurc` membangun untuk sistem tempat ia berjalan; uji Linux dijalankan di Linux x86-64.

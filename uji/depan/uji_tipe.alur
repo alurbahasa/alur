@@ -65,7 +65,7 @@ fungsi sama(isi: teks, cetak: boolan, harapan: teks): boolan
     kembalikan cocok
 selesai
 
-# Nama berkas `<kode>_<ket>.alur`; kode `sah` = tanpa galat. Berkas yang sama dibandingkan `make banding`.
+# Nama berkas `<kode>_<ket>.alur`; kode `sah` = tanpa galat.
 fungsi kasus_cocok(nama: teks): boolan
     var j = bgn.baru()
     bgn.tambah(&j, "uji/depan/data/tipe/")

@@ -13,7 +13,6 @@ Istilah baku untuk nama berkas, folder, tipe, fungsi, dan variabel. Tambahkan is
 | `leksikal`, `Token` | Tahap pemecah sumber menjadi satuan kata; satu satuan | lexer, token |
 | `modul` | Unit bahasa: satu berkas `.alur`, yang diimpor | module |
 | `uji` | Pengujian | test |
-| `banding` | Uji yang menyamakan hasil Alur dengan `alurc` | differential test |
 | `sumber` | Kode program | source |
 
 ## Modul
