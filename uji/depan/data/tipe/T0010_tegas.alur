@@ -1,0 +1,4 @@
+fungsi g(): bulat
+    var x = tegas 1
+    kembalikan x
+selesai

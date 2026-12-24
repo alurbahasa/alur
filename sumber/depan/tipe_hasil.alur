@@ -1,0 +1,173 @@
+# Hasil `T!G` (Desain Tipe tahap 4): himpunan galat, `coba`, `tegas`, `jika ... galat`.
+impor daftar sebagai dft
+impor inti_pohon ambil PohonInti
+impor pesan ambil Pesan
+impor pohon sebagai ph ambil JenisSimpul
+impor simbol ambil Bernama
+impor teks ambil lepas, lihat
+impor tipe ambil Bertipe, MacamTipe, tipe_ambil, tipe_rusak, tipe_tanpa
+impor tipe_deklarasi ambil terikat
+impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, jadi, lapor_tipe, macam_dari, minta, rusak_p
+impor tipe_nama ambil tipe_nama
+impor token ambil JenisToken
+impor inti_alur.diagnostik ambil DaftarDiagnostik
+impor inti_alur.posisi ambil rentang_ada_berkas
+impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
+
+ekspor fungsi hasil_p(inti: PohonInti, id: Id): boolan
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var m = bulat(n.macam)
+    jika m == bulat(JenisSimpul.Coba) maka
+        kembalikan benar
+    selesai
+    kembalikan m == bulat(JenisSimpul.Uner) dan bulat(n.nilai_op) == bulat(JenisToken.KataTegas)
+selesai
+
+# Diagnostik bertempat di `id` dengan satu nama tipe sebagai argumen.
+fungsi lapor_satu(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    p: Pesan,
+    a: teks,
+    tipe: Id,
+)
+    var nama = tipe_nama(t, bn, tipe)
+    lapor_tipe(x, dg, inti, id, p, a, lihat(nama))
+    lepas(nama)
+selesai
+
+# `nilai` wajib bertipe `T!G`; salah = rusak atau sudah dilapori.
+fungsi wajib_hasil(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    nilai: Id,
+    bentuk: teks,
+): boolan
+    jika rusak_p(nilai) maka
+        kembalikan salah
+    selesai
+    jika macam_dari(t, nilai) == bulat(MacamTipe.Hasil) maka
+        kembalikan benar
+    selesai
+    lapor_satu(t, bn, x, dg, inti, id, Pesan.BukanHasil, bentuk, nilai)
+    kembalikan salah
+selesai
+
+# `G` pada tanda tangan fungsi wajib `galat` atau `jenis`.
+ekspor fungsi tanda_periksa(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    himpunan: Id,
+)
+    jika id_kosong_p(himpunan) atau rusak_p(himpunan) maka
+        kembalikan
+    selesai
+    var m = macam_dari(t, himpunan)
+    jika m != bulat(MacamTipe.Galat) dan m != bulat(MacamTipe.Jenis) maka
+        lapor_satu(t, bn, x, dg, inti, id, Pesan.GalatBukanHimpunan, "", himpunan)
+    selesai
+selesai
+
+fungsi coba_periksa(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    nilai: Id,
+): Id
+    var n = ph.pohon_simpul(inti.pohon, id)
+    jika dft.ambil<boolan>(inti.dari_tunda, indeks(id)) maka
+        lapor_tipe(x, dg, inti, id, Pesan.CobaDalamTunda, "", "")
+    selesai
+    jika tidak wajib_hasil(t, bn, x, dg, inti, n.a, nilai, "`coba`") maka
+        kembalikan tipe_rusak()
+    selesai
+    var h = tipe_ambil(t, nilai)
+    var milik = x.galat_fungsi
+    jika id_kosong_p(milik) maka
+        lapor_tipe(x, dg, inti, id, Pesan.CobaDiLuarHasil, "", "")
+        lainnya jika tidak rusak_p(milik) dan indeks(milik) != indeks(h.b) maka
+            var a = tipe_nama(t, bn, h.b)
+            var b = tipe_nama(t, bn, milik)
+            lapor_tipe(x, dg, inti, id, Pesan.CobaGalatBeda, lihat(a), lihat(b))
+            lepas(a)
+            lepas(b)
+    selesai
+    kembalikan h.a
+selesai
+
+# `coba a` dan `tegas a`. Salinan `tunda` milik `coba` diantrekan ke penelusur pernyataan.
+ekspor fungsi hasil_langkah(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    b: *Bingkai,
+    anak: Id,
+): Lanjutan
+    var n = ph.pohon_simpul(inti.pohon, b.simpul)
+    jika b.tahap == 0 maka
+        kembalikan minta(n.a, id_kosong())
+    selesai
+    jika bulat(n.macam) == bulat(JenisSimpul.Coba) maka
+        jika tidak id_kosong_p(n.b) maka
+            dft.tambah<Id>(&x.antre_tunda, n.b)
+        selesai
+        kembalikan jadi(coba_periksa(t, bn, x, dg, inti, b.simpul, anak))
+    selesai
+    jika tidak wajib_hasil(t, bn, x, dg, inti, n.a, anak, "`tegas`") maka
+        kembalikan jadi(tipe_rusak())
+    selesai
+    var h = tipe_ambil(t, anak)
+    kembalikan jadi(h.a)
+selesai
+
+fungsi ikat_tipe(t: *Bertipe, x: *Konteks, inti: PohonInti, di: Id, tipe: Id)
+    jika id_kosong_p(di) maka
+        kembalikan
+    selesai
+    var sim = terikat(&x.kerja, inti, di)
+    jika tidak id_kosong_p(sim) maka
+        dft.pasang<Id>(t.simbol, indeks(sim), tipe)
+    selesai
+selesai
+
+# `jika a galat e`: `e` terikat pada simpul `jika`, `lainnya v` pada badan `lainnya`.
+ekspor fungsi jika_galat_selesai(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    nilai: Id,
+)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var himpunan = tipe_rusak()
+    var sukses = tipe_rusak()
+    jika wajib_hasil(t, bn, x, dg, inti, n.a, nilai, "`jika ... galat`") maka
+        var h = tipe_ambil(t, nilai)
+        himpunan = h.b
+        sukses = h.a
+        jika indeks(sukses) == indeks(tipe_tanpa()) dan rentang_ada_berkas(n.nama2) maka
+            lapor_tipe(x, dg, inti, n.a, Pesan.LainnyaTanpaMuatan, "", "")
+        selesai
+    selesai
+    ikat_tipe(t, x, inti, id, himpunan)
+    ikat_tipe(t, x, inti, n.c, sukses)
+selesai

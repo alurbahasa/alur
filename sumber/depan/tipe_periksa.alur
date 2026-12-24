@@ -6,6 +6,7 @@ impor simbol ambil Bernama
 impor tipe ambil Bertipe, tipe_rusak
 impor tipe_akses ambil akses_langkah, akses_p, literal_bulat_p
 impor tipe_deklarasi ambil terikat
+impor tipe_hasil ambil hasil_langkah, hasil_p, jika_galat_selesai, tanda_periksa
 impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, ekspresi_langkah, konteks_awal, konteks_lepas
 impor tipe_panggilan ambil panggilan_langkah, pembuatan_langkah
 impor tipe_varian ambil cocokkan_periksa, pola_ekspresi_p
@@ -40,14 +41,16 @@ fungsi periksa_ekspresi(
         selesai
         var s = ph.pohon_simpul(inti.pohon, b.simpul)
         var l = Lanjutan(minta: id_kosong(), ctx: id_kosong(), tipe: id_kosong())
-        jika akses_p(bulat(s.macam)) maka
-            l = akses_langkah(t, bn, x, dg, inti, &b, hasil)
-            lainnya jika bulat(s.macam) == bulat(JenisSimpul.Panggilan) maka
-                l = panggilan_langkah(t, bn, x, dg, inti, &b, hasil)
-                lainnya jika pembuatan_p(bulat(s.macam)) maka
-                    l = pembuatan_langkah(t, bn, x, dg, inti, &b, hasil)
-                lainnya
-                    l = ekspresi_langkah(t, bn, x, dg, inti, &b, hasil)
+        jika hasil_p(inti, b.simpul) maka
+            l = hasil_langkah(t, bn, x, dg, inti, &b, hasil)
+            lainnya jika akses_p(bulat(s.macam)) maka
+                l = akses_langkah(t, bn, x, dg, inti, &b, hasil)
+                lainnya jika bulat(s.macam) == bulat(JenisSimpul.Panggilan) maka
+                    l = panggilan_langkah(t, bn, x, dg, inti, &b, hasil)
+                    lainnya jika pembuatan_p(bulat(s.macam)) maka
+                        l = pembuatan_langkah(t, bn, x, dg, inti, &b, hasil)
+                    lainnya
+                        l = ekspresi_langkah(t, bn, x, dg, inti, &b, hasil)
         selesai
         jika id_kosong_p(l.minta) maka
             hasil = l.tipe
@@ -153,7 +156,7 @@ fungsi periksa_pernyataan(
         selesai
         kembalikan benar
     selesai
-    jika m == bulat(JenisSimpul.Panggilan) maka
+    jika m == bulat(JenisSimpul.Panggilan) atau hasil_p(inti, id) maka
         var h = periksa_ekspresi(t, bn, x, dg, inti, id, id_kosong())
         kembalikan benar
     selesai
@@ -189,6 +192,10 @@ fungsi periksa_pernyataan(
         var nilai = periksa_ekspresi(t, bn, x, dg, inti, n.b, sasaran)
         penugasan_selesai(t, bn, x, dg, inti, n.b, sasaran, nilai)
         kembalikan benar
+    selesai
+    jika m == bulat(JenisSimpul.JikaGalat) maka
+        var nilai = periksa_ekspresi(t, bn, x, dg, inti, n.a, id_kosong())
+        jika_galat_selesai(t, bn, x, dg, inti, id, nilai)
     selesai
     # Kondisi diketik di sini; badan tetap ditelusuri pemanggil.
     jika m == bulat(JenisSimpul.Jika) atau m == bulat(JenisSimpul.Selama) maka
@@ -256,7 +263,13 @@ ekspor fungsi tipe_periksa_modul(
     dft.tambah<TandaFungsi>(&tanda, tanda_luar())
     var tumpukan = dft.baru<Tugas>()
     dft.tambah<Tugas>(&tumpukan, Tugas(simpul: inti.pohon.akar, nomor: 0))
-    selama dft.panjang<Tugas>(tumpukan) > 0 lakukan
+    var nomor_akhir = 0
+    selama dft.panjang<Tugas>(tumpukan) > 0 atau dft.panjang<Id>(x.antre_tunda) > 0 lakukan
+        selama dft.panjang<Id>(x.antre_tunda) > 0 lakukan
+            var ujung = dft.panjang<Id>(x.antre_tunda) - 1
+            dorong(&tumpukan, dft.ambil<Id>(x.antre_tunda, ujung), nomor_akhir)
+            dft.hapus_di(&x.antre_tunda, ujung)
+        selesai
         var atas = dft.panjang<Tugas>(tumpukan) - 1
         var tg = dft.ambil<Tugas>(tumpukan, atas)
         dft.hapus_di(&tumpukan, atas)
@@ -268,7 +281,11 @@ ekspor fungsi tipe_periksa_modul(
             jalur_selesai(t, bn, &x, dg, inti, id, f, akhir)
             nomor = dft.panjang<TandaFungsi>(tanda)
             dft.tambah<TandaFungsi>(&tanda, f)
+            tanda_periksa(t, bn, &x, dg, inti, id, f.hasil_galat)
         selesai
+        nomor_akhir = nomor
+        var milik = dft.ambil<TandaFungsi>(tanda, nomor)
+        x.galat_fungsi = milik.hasil_galat
         jika periksa_pernyataan(t, bn, &x, dg, inti, id, dft.ambil<TandaFungsi>(tanda, nomor)) maka
             lanjut
         selesai

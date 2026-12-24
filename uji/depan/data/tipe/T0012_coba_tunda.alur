@@ -1,0 +1,14 @@
+galat A
+    Satu
+selesai
+galat B
+    Dua
+selesai
+fungsi f(): bulat!A
+    kembalikan 1
+selesai
+fungsi g(): bulat!A
+    var x = 0
+    tunda x = coba f()
+    kembalikan 1
+selesai

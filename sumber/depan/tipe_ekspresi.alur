@@ -31,6 +31,8 @@ ekspor rekaman Konteks
     sementara: dft.Daftar<Id>
     sumber: DaftarSumber
     standar: boolan # modul tingkat standar
+    galat_fungsi: Id # `G` fungsi yang ditelusuri; kosong = hasilnya bukan `T!G`
+    antre_tunda: dft.Daftar<Id> # salinan `tunda` milik `coba`, belum ditelusuri
 selesai
 
 ekspor rekaman Bingkai
@@ -63,6 +65,8 @@ ekspor fungsi konteks_awal(
         sementara: dft.baru<Id>(),
         sumber: sumber,
         standar: salah,
+        galat_fungsi: id_kosong(),
+        antre_tunda: dft.baru<Id>(),
     )
     untuk i dalam 0 .. jumlah_simpul lakukan
         dft.tambah<Id>(&x.simpul, id_kosong())
@@ -78,6 +82,7 @@ ekspor fungsi konteks_lepas(x: Konteks)
     dft.lepas<Id>(x.simpul)
     peta.lepas<bulat, bulat>(x.sudah)
     dft.lepas<Id>(x.sementara)
+    dft.lepas<Id>(x.antre_tunda)
 selesai
 
 # Satu galat per simpul sumber: salinan `tunda` tidak melapor ulang.
@@ -418,7 +423,7 @@ fungsi langkah_uner(
     var negasi = op == bulat(JenisToken.KataTidak)
     var komplemen = op == bulat(JenisToken.KataBitTak)
     jika tidak minus dan tidak negasi dan tidak komplemen maka
-        kembalikan jadi(tipe_rusak()) # `tegas`: tahap 4
+        kembalikan jadi(tipe_rusak())
     selesai
     jika b.tahap == 0 maka
         jika minus dan tidak id_kosong_p(n.a) maka

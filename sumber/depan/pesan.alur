@@ -96,6 +96,12 @@ ekspor jenis Pesan
     PolaKasus
     KasusKurang
     KasusMati
+    BukanHasil
+    GalatBukanHimpunan
+    CobaDalamTunda
+    CobaDiLuarHasil
+    CobaGalatBeda
+    LainnyaTanpaMuatan
 selesai
 
 ekspor fungsi pesan_kode(p: Pesan): teks
@@ -280,6 +286,18 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "T0013"
         kasus Pesan.KasusMati maka
             kembalikan "T0014"
+        kasus Pesan.BukanHasil maka
+            kembalikan "T0010"
+        kasus Pesan.GalatBukanHimpunan maka
+            kembalikan "T0002"
+        kasus Pesan.CobaDalamTunda maka
+            kembalikan "T0012"
+        kasus Pesan.CobaDiLuarHasil maka
+            kembalikan "T0011"
+        kasus Pesan.CobaGalatBeda maka
+            kembalikan "T0011"
+        kasus Pesan.LainnyaTanpaMuatan maka
+            kembalikan "T0030"
         kasus Pesan.MedanAsing maka
             kembalikan "T0004"
         kasus Pesan.MedanGanda maka
@@ -469,6 +487,18 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "{}"
         kasus Pesan.KasusMati maka
             kembalikan "kasus mati: {}"
+        kasus Pesan.BukanHasil maka
+            kembalikan "{} hanya untuk nilai hasil `T!G`, ditemukan {}"
+        kasus Pesan.GalatBukanHimpunan maka
+            kembalikan "{}galat hasil `T!G` harus `galat` atau `jenis`, ditemukan `{}`"
+        kasus Pesan.CobaDalamTunda maka
+            kembalikan "`coba` tidak boleh ada di dalam `tunda`"
+        kasus Pesan.CobaDiLuarHasil maka
+            kembalikan "`coba` hanya di dalam fungsi yang mengembalikan hasil `T!G`"
+        kasus Pesan.CobaGalatBeda maka
+            kembalikan "galat `{}` tidak termasuk himpunan galat fungsi (`{}`)"
+        kasus Pesan.LainnyaTanpaMuatan maka
+            kembalikan "`lainnya` tidak dapat mengikat nama: hasil `!G` tanpa muatan"
         kasus Pesan.KonversiSasaran maka
             kembalikan "konversi hanya ke tipe bulat atau angka: {}"
         kasus Pesan.KonversiEnum maka

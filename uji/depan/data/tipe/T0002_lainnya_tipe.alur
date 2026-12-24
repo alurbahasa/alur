@@ -1,0 +1,16 @@
+galat A
+    Satu
+selesai
+galat B
+    Dua
+selesai
+fungsi f(): bulat!A
+    kembalikan 1
+selesai
+fungsi h(): boolan
+    jika f() galat e maka
+        kembalikan salah
+    lainnya v
+        kembalikan v
+    selesai
+selesai

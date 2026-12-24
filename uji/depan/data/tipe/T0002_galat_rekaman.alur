@@ -1,0 +1,6 @@
+rekaman R
+    x: bulat
+selesai
+fungsi f(): bulat!R
+    kembalikan 1
+selesai

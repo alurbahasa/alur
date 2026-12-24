@@ -1,0 +1,4 @@
+fungsi g(): bulat
+    var x = coba 1
+    kembalikan x
+selesai

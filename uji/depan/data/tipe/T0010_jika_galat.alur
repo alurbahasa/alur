@@ -1,0 +1,7 @@
+fungsi g(): bulat
+    jika 1 galat e maka
+        kembalikan 0
+    lainnya
+        kembalikan 2
+    selesai
+selesai

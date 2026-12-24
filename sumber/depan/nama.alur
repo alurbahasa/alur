@@ -766,6 +766,9 @@ fungsi jalankan(a: *Analisis, lk: Langkah)
         kasus Aksi.DeklVarKedua maka
             var s = simpul(a, id)
             var d = nyatakan(a, s.nama2, MacamSimbol.Var, id)
+            jika tidak id_kosong_p(d) maka
+                ikat(a, s.c, d) # `lainnya v`: diikat pada badannya, `e` pada simpul `jika`
+            selesai
         kasus Aksi.DeklUlang maka
             var s = simpul(a, id)
             var d = nyatakan(a, s.nama, MacamSimbol.Var, id)

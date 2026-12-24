@@ -1,0 +1,13 @@
+galat A
+    Satu
+selesai
+galat B
+    Dua
+selesai
+fungsi f(): bulat!A
+    kembalikan 1
+selesai
+fungsi g(): bulat!B
+    var x = coba f()
+    kembalikan x
+selesai

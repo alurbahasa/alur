@@ -1,0 +1,22 @@
+galat A
+    Satu
+selesai
+galat B
+    Dua
+selesai
+fungsi f(): bulat!A
+    kembalikan 1
+selesai
+fungsi g(): bulat!A
+    var x = coba f()
+    var y = tegas f()
+    kembalikan x + y
+selesai
+fungsi h(): bulat
+    jika f() galat e maka
+        var sama = e == A.Satu
+        kembalikan 0
+    lainnya v
+        kembalikan v + 1
+    selesai
+selesai

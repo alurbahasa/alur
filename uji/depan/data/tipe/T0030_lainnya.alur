@@ -1,0 +1,13 @@
+jenis G
+    A
+selesai
+fungsi f(): !G
+    kembalikan G.A
+selesai
+fungsi h()
+    jika f() galat e maka
+        kembalikan
+    lainnya v
+        kembalikan
+    selesai
+selesai
