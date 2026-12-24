@@ -1,0 +1,551 @@
+# Paket bilangan.angka (lapisan 2e): konversi `angka` <-> teks dan `min`, `maks`, `jepit`.
+# Konversi memakai bilangan bulat presisi penuh, tanpa tabel:
+# baca = pembulatan ke genap terdekat; tulis = terpendek yang kembali identik (Burger dan Dybvig, 1996).
+impor bilangan ambil GalatBilangan
+impor inti ambil angka_tak_hingga, angka_nan
+impor daftar sebagai dft ambil Daftar
+impor teks sebagai tk ambil TeksMilik
+impor teks.pembangun sebagai pb ambil Pembangun
+
+# Bilangan besar tak bertanda: anggota basis 2^32, terendah dahulu; kosong = nol.
+rekaman Besar
+    a: Daftar<bulat>
+selesai
+
+fungsi besar(v: bulat): Besar
+    var a = dft.baru<bulat>()
+    var x = v
+    selama x > 0 lakukan
+        dft.tambah(&a, x % 4294967296)
+        x = x / 4294967296
+    selesai
+    kembalikan Besar(a: a)
+selesai
+
+# a = a * m + c; m dan c paling besar 2^30.
+fungsi kali_tambah(a: *Besar, m: bulat, c: bulat)
+    var sisa = c
+    var n = dft.panjang(a.a)
+    var i = 0
+    selama i < n lakukan
+        var x = dft.ambil(a.a, i) * m + sisa
+        dft.pasang(a.a, i, x % 4294967296)
+        sisa = x / 4294967296
+        i = i + 1
+    selesai
+    selama sisa > 0 lakukan
+        dft.tambah(&a.a, sisa % 4294967296)
+        sisa = sisa / 4294967296
+    selesai
+selesai
+
+fungsi dua_pangkat(k: bulat): bulat
+    var h = 1
+    var i = 0
+    selama i < k lakukan
+        h = h * 2
+        i = i + 1
+    selesai
+    kembalikan h
+selesai
+
+fungsi geser(a: *Besar, n: bulat)
+    var sisa = n
+    selama sisa >= 30 lakukan
+        kali_tambah(a, 1073741824, 0)
+        sisa = sisa - 30
+    selesai
+    jika sisa > 0 maka
+        kali_tambah(a, dua_pangkat(sisa), 0)
+    selesai
+selesai
+
+fungsi kali_sepuluh(a: *Besar, k: bulat)
+    var i = 0
+    selama i < k lakukan
+        kali_tambah(a, 10, 0)
+        i = i + 1
+    selesai
+selesai
+
+fungsi banding(a: *Besar, b: *Besar): bulat
+    var n = dft.panjang(a.a)
+    jika n != dft.panjang(b.a) maka
+        kembalikan n - dft.panjang(b.a)
+    selesai
+    var i = n - 1
+    selama i >= 0 lakukan
+        var d = dft.ambil(a.a, i) - dft.ambil(b.a, i)
+        jika d != 0 maka
+            kembalikan d
+        selesai
+        i = i - 1
+    selesai
+    kembalikan 0
+selesai
+
+# a = a - b; syarat a >= b.
+fungsi kurang(a: *Besar, b: *Besar)
+    var pinjam = 0
+    var i = 0
+    selama i < dft.panjang(a.a) lakukan
+        var x = dft.ambil(a.a, i) - pinjam
+        jika i < dft.panjang(b.a) maka
+            x = x - dft.ambil(b.a, i)
+        selesai
+        pinjam = 0
+        jika x < 0 maka
+            x = x + 4294967296
+            pinjam = 1
+        selesai
+        dft.pasang(a.a, i, x)
+        i = i + 1
+    selesai
+    selama dft.panjang(a.a) > 0 dan dft.ambil(a.a, dft.panjang(a.a) - 1) == 0 lakukan
+        dft.hapus_di(&a.a, dft.panjang(a.a) - 1)
+    selesai
+selesai
+
+# Hasil banding (a + b) dengan c.
+fungsi banding_jumlah(a: *Besar, b: *Besar, c: *Besar): bulat
+    var j = besar(0)
+    var sisa = 0
+    var i = 0
+    selama i < dft.panjang(a.a) atau i < dft.panjang(b.a) atau sisa > 0 lakukan
+        var x = sisa
+        jika i < dft.panjang(a.a) maka
+            x = x + dft.ambil(a.a, i)
+        selesai
+        jika i < dft.panjang(b.a) maka
+            x = x + dft.ambil(b.a, i)
+        selesai
+        dft.tambah(&j.a, x % 4294967296)
+        sisa = x / 4294967296
+        i = i + 1
+    selesai
+    var h = banding(&j, c)
+    dft.lepas(j.a)
+    kembalikan h
+selesai
+
+fungsi panjang_bit(a: *Besar): bulat
+    var n = dft.panjang(a.a)
+    jika n == 0 maka
+        kembalikan 0
+    selesai
+    var atas = dft.ambil(a.a, n - 1)
+    var k = (n - 1) * 32
+    selama atas > 0 lakukan
+        atas = atas / 2
+        k = k + 1
+    selesai
+    kembalikan k
+selesai
+
+# Bit IEEE 754 (tanpa tanda) dari num / den; -1 bila melimpah. Keduanya bukan nol.
+fungsi rasio_ke_bit(num: *Besar, den: *Besar): bulat
+    var k = 52 - (panjang_bit(num) - panjang_bit(den))
+    jika k > 1074 maka
+        k = 1074
+    selesai
+    jika k > 0 maka
+        geser(num, k)
+    selesai
+    jika k < 0 maka
+        geser(den, 0 - k)
+    selesai
+    geser(den, 52)
+    jika k < 1074 dan banding(num, den) < 0 maka
+        geser(num, 1)
+        k = k + 1
+    selesai
+    var q = 0
+    var i = 0
+    selama i < 53 lakukan
+        q = q * 2
+        jika banding(num, den) >= 0 maka
+            kurang(num, den)
+            q = q + 1
+        selesai
+        geser(num, 1)
+        i = i + 1
+    selesai
+    var c = banding(num, den)
+    jika c > 0 atau (c == 0 dan q % 2 == 1) maka
+        q = q + 1
+    selesai
+    jika q == 9007199254740992 maka
+        q = 4503599627370496
+        k = k - 1
+    selesai
+    jika q < 4503599627370496 maka
+        kembalikan q
+    selesai
+    var eks = 1075 - k
+    jika eks >= 2047 maka
+        kembalikan 0 - 1
+    selesai
+    kembalikan eks * 4503599627370496 + (q - 4503599627370496)
+selesai
+
+fungsi beri_tanda(x: angka, negatif: boolan): angka
+    jika negatif == salah maka
+        kembalikan x
+    selesai
+    kembalikan angka_bit(bit_angka(x) bit_atau (taktanda64(1) geser_kiri 63))
+selesai
+
+# Sisa `s` mulai `dari` sama dengan `pola` huruf kecil (huruf besar diabaikan).
+fungsi cocok(s: teks, dari: bulat, pola: teks): boolan
+    jika panjang(s) - dari != panjang(pola) maka
+        kembalikan salah
+    selesai
+    var j = 0
+    selama j < panjang(pola) lakukan
+        var c = bulat(s[dari + j])
+        jika c >= 65 dan c <= 90 maka
+            c = c + 32
+        selesai
+        jika c != bulat(pola[j]) maka
+            kembalikan salah
+        selesai
+        j = j + 1
+    selesai
+    kembalikan benar
+selesai
+
+fungsi digit(s: teks, i: bulat): boolan
+    jika i >= panjang(s) maka
+        kembalikan salah
+    selesai
+    kembalikan s[i] >= byte(48) dan s[i] <= byte(57)
+selesai
+
+# Menerima tanda, digit dengan satu titik, eksponen `e`, `nan`, `inf`, `infinity`.
+ekspor fungsi angka_dari_teks(s: teks): angka!GalatBilangan
+    var n = panjang(s)
+    jika n == 0 maka
+        kembalikan GalatBilangan.Kosong
+    selesai
+    var negatif = s[0] == byte(45)
+    var i = 0
+    jika negatif atau s[0] == byte(43) maka
+        i = 1
+    selesai
+    jika i >= n maka
+        kembalikan GalatBilangan.DigitTakSah(0)
+    selesai
+    jika cocok(s, i, "nan") maka
+        kembalikan angka_nan
+    selesai
+    jika cocok(s, i, "inf") atau cocok(s, i, "infinity") maka
+        kembalikan beri_tanda(angka_tak_hingga, negatif)
+    selesai
+    # Nilai = d * 10^eks. Paling banyak 800 digit; sisa bukan nol diwakili satu digit lekat.
+    var d = besar(0)
+    var nd = 0
+    var eks = 0
+    var titik = salah
+    var ada_digit = salah
+    var lekat = salah
+    selama digit(s, i) atau (i < n dan s[i] == byte(46) dan titik == salah) lakukan
+        jika s[i] == byte(46) maka
+            titik = benar
+        selesai
+        jika s[i] != byte(46) maka
+            ada_digit = benar
+            var v = bulat(s[i]) - 48
+            var simpan = nd < 800 dan (nd > 0 atau v != 0)
+            jika simpan maka
+                kali_tambah(&d, 10, v)
+                nd = nd + 1
+            selesai
+            jika titik dan (simpan atau nd == 0) maka
+                eks = eks - 1
+            selesai
+            jika simpan == salah dan nd > 0 maka
+                lekat = lekat atau v != 0
+                jika titik == salah maka
+                    eks = eks + 1
+                selesai
+            selesai
+        selesai
+        i = i + 1
+    selesai
+    var galat_di = 0 - 1
+    jika ada_digit == salah maka
+        galat_di = i
+    selesai
+    jika galat_di < 0 dan i < n dan (s[i] == byte(101) atau s[i] == byte(69)) maka
+        i = i + 1
+        var eneg = salah
+        jika i < n dan (s[i] == byte(43) atau s[i] == byte(45)) maka
+            eneg = s[i] == byte(45)
+            i = i + 1
+        selesai
+        jika digit(s, i) == salah maka
+            galat_di = i
+        selesai
+        var e = 0
+        selama digit(s, i) lakukan
+            jika e < 100000000 maka
+                e = e * 10 + (bulat(s[i]) - 48)
+            selesai
+            i = i + 1
+        selesai
+        jika eneg maka
+            e = 0 - e
+        selesai
+        eks = eks + e
+    selesai
+    jika galat_di < 0 dan i < n maka
+        galat_di = i
+    selesai
+    jika galat_di >= 0 maka
+        dft.lepas(d.a)
+        kembalikan GalatBilangan.DigitTakSah(galat_di)
+    selesai
+    jika lekat maka
+        kali_tambah(&d, 10, 1)
+        nd = nd + 1
+        eks = eks - 1
+    selesai
+    var bit = 0
+    jika nd > 0 dan nd + eks > 310 maka
+        bit = 0 - 1
+    selesai
+    jika nd > 0 dan nd + eks <= 310 dan nd + eks >= 0 - 330 maka
+        var den = besar(1)
+        jika eks >= 0 maka
+            kali_sepuluh(&d, eks)
+        selesai
+        jika eks < 0 maka
+            kali_sepuluh(&den, 0 - eks)
+        selesai
+        bit = rasio_ke_bit(&d, &den)
+        dft.lepas(den.a)
+    selesai
+    dft.lepas(d.a)
+    jika bit < 0 maka
+        jika negatif maka
+            kembalikan GalatBilangan.LimpahBawah
+        selesai
+        kembalikan GalatBilangan.LimpahAtas
+    selesai
+    kembalikan beri_tanda(angka_bit(taktanda64(bit)), negatif)
+selesai
+
+# Digit terpendek untuk f * 2^e (f > 0): isi `hasil`, kembalikan posisi titik desimal.
+fungsi terpendek(f: bulat, e: bulat, hasil: *Daftar<byte>): bulat
+    var genap = f % 2 == 0
+    # Jarak ke bawah setengah jarak ke atas pada batas pangkat dua.
+    var sempit = 1
+    jika f == 4503599627370496 dan e > 0 - 1074 maka
+        sempit = 2
+    selesai
+    var r = besar(f)
+    var s = besar(1)
+    var naik = besar(sempit)
+    var turun = besar(1)
+    geser(&r, sempit)
+    geser(&s, sempit)
+    jika e > 0 maka
+        geser(&r, e)
+        geser(&naik, e)
+        geser(&turun, e)
+    selesai
+    jika e < 0 maka
+        geser(&s, 0 - e)
+    selesai
+    var k = 0
+    selama banding_jumlah(
+        &r,
+        &naik,
+        &s,
+    ) > 0 atau (genap dan banding_jumlah(&r, &naik, &s) == 0) lakukan
+        kali_tambah(&s, 10, 0)
+        k = k + 1
+    selesai
+    var kecil = benar
+    selama kecil lakukan
+        var r10 = besar(0)
+        var n10 = besar(0)
+        salin_kali(&r10, &r)
+        salin_kali(&n10, &naik)
+        var c = banding_jumlah(&r10, &n10, &s)
+        kecil = c < 0 atau (genap == salah dan c == 0)
+        jika kecil maka
+            kali_tambah(&r, 10, 0)
+            kali_tambah(&naik, 10, 0)
+            kali_tambah(&turun, 10, 0)
+            k = k - 1
+        selesai
+        dft.lepas(r10.a)
+        dft.lepas(n10.a)
+    selesai
+    var selesai_digit = salah
+    selama selesai_digit == salah lakukan
+        kali_tambah(&r, 10, 0)
+        kali_tambah(&naik, 10, 0)
+        kali_tambah(&turun, 10, 0)
+        var d = 0
+        selama banding(&r, &s) >= 0 lakukan
+            kurang(&r, &s)
+            d = d + 1
+        selesai
+        var cb = banding(&r, &turun)
+        var rendah = cb < 0 atau (genap dan cb == 0)
+        var ca = banding_jumlah(&r, &naik, &s)
+        var tinggi = ca > 0 atau (genap dan ca == 0)
+        jika rendah atau tinggi maka
+            selesai_digit = benar
+            var atas = tinggi
+            jika rendah dan tinggi maka
+                kali_tambah(&r, 2, 0)
+                var tengah = banding(&r, &s)
+                atas = tengah > 0 atau (tengah == 0 dan d % 2 == 1)
+            selesai
+            jika atas maka
+                d = d + 1
+            selesai
+        selesai
+        dft.tambah(hasil, byte(48 + d))
+    selesai
+    dft.lepas(r.a)
+    dft.lepas(s.a)
+    dft.lepas(naik.a)
+    dft.lepas(turun.a)
+    kembalikan k
+selesai
+
+# t = a * 10; t awalnya kosong.
+fungsi salin_kali(t: *Besar, a: *Besar)
+    var i = 0
+    selama i < dft.panjang(a.a) lakukan
+        dft.tambah(&t.a, dft.ambil(a.a, i))
+        i = i + 1
+    selesai
+    kali_tambah(t, 10, 0)
+selesai
+
+fungsi tambah_digit(p: *Pembangun, d: Daftar<byte>, dari: bulat, sampai: bulat)
+    var i = dari
+    selama i < sampai lakukan
+        pb.tambah_byte(p, dft.ambil(d, i))
+        i = i + 1
+    selesai
+selesai
+
+fungsi tambah_nol(p: *Pembangun, k: bulat)
+    var i = 0
+    selama i < k lakukan
+        pb.tambah_byte(p, byte(48))
+        i = i + 1
+    selesai
+selesai
+
+# Notasi tetap bila eksponen -6..20, selain itu ilmiah.
+fungsi tulis_hingga(p: *Pembangun, f: bulat, e: bulat)
+    var d = dft.baru<byte>()
+    var titik = terpendek(f, e, &d)
+    var n = dft.panjang(d)
+    var e10 = titik - 1
+    jika e10 < 0 - 6 atau e10 >= 21 maka
+        tambah_digit(p, d, 0, 1)
+        jika n > 1 maka
+            pb.tambah_byte(p, byte(46))
+            tambah_digit(p, d, 1, n)
+        selesai
+        pb.tambah_byte(p, byte(101))
+        jika e10 >= 0 maka
+            pb.tambah_byte(p, byte(43))
+        selesai
+        pb.tambah_bulat(p, e10)
+    selesai
+    jika e10 >= 0 - 6 dan e10 < 21 maka
+        jika titik <= 0 maka
+            pb.tambah(p, "0.")
+            tambah_nol(p, 0 - titik)
+            tambah_digit(p, d, 0, n)
+        selesai
+        jika titik > 0 dan titik >= n maka
+            tambah_digit(p, d, 0, n)
+            tambah_nol(p, titik - n)
+        selesai
+        jika titik > 0 dan titik < n maka
+            tambah_digit(p, d, 0, titik)
+            pb.tambah_byte(p, byte(46))
+            tambah_digit(p, d, titik, n)
+        selesai
+    selesai
+    dft.lepas(d)
+selesai
+
+# Terpendek yang kembali ke bit sama; milik pemanggil.
+ekspor fungsi angka_ke_teks(x: angka): TeksMilik
+    var b = bit_angka(x)
+    var negatif = (b geser_kanan 63) != taktanda64(0)
+    var mant = bulat(b bit_dan taktanda64(4503599627370495))
+    var eb = bulat((b geser_kanan 52) bit_dan taktanda64(2047))
+    var p = pb.baru()
+    jika eb == 2047 dan mant != 0 maka
+        pb.tambah(&p, "NaN")
+    selesai
+    jika negatif dan (eb != 2047 atau mant == 0) maka
+        pb.tambah_byte(&p, byte(45))
+    selesai
+    jika eb == 2047 dan mant == 0 maka
+        pb.tambah(&p, "Inf")
+    selesai
+    jika eb == 0 dan mant == 0 maka
+        pb.tambah_byte(&p, byte(48))
+    selesai
+    jika eb == 0 dan mant != 0 maka
+        tulis_hingga(&p, mant, 0 - 1074)
+    selesai
+    jika eb > 0 dan eb < 2047 maka
+        tulis_hingga(&p, mant + 4503599627370496, eb - 1075)
+    selesai
+    var hasil = pb.ke_teks(p)
+    pb.lepas(p)
+    kembalikan hasil
+selesai
+
+fungsi nan(x: angka): boolan
+    kembalikan x != x
+selesai
+
+# NaN bila salah satu argumen NaN; `jepit` panik bila `bawah > atas`.
+ekspor fungsi min(a: angka, b: angka): angka
+    jika nan(a) atau nan(b) maka
+        kembalikan angka_nan
+    selesai
+    jika b < a maka
+        kembalikan b
+    selesai
+    kembalikan a
+selesai
+
+ekspor fungsi maks(a: angka, b: angka): angka
+    jika nan(a) atau nan(b) maka
+        kembalikan angka_nan
+    selesai
+    jika b > a maka
+        kembalikan b
+    selesai
+    kembalikan a
+selesai
+
+ekspor fungsi jepit(x: angka, bawah: angka, atas: angka): angka
+    jika nan(x) atau nan(bawah) atau nan(atas) maka
+        kembalikan angka_nan
+    selesai
+    pastikan(bawah <= atas, "jepit: bawah lebih besar dari atas")
+    jika x < bawah maka
+        kembalikan bawah
+    selesai
+    jika x > atas maka
+        kembalikan atas
+    selesai
+    kembalikan x
+selesai

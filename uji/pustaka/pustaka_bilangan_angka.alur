@@ -1,0 +1,67 @@
+# Uji `bilangan.angka`.
+impor inti ambil angka_tak_hingga
+impor teks sebagai tk
+impor bilangan.angka sebagai ak
+
+fungsi pergi_pulang(x: angka): boolan
+    var t = ak.angka_ke_teks(x)
+    var y = baca(tk.lihat(t))
+    tk.lepas(t)
+    kembalikan bit_angka(x) == bit_angka(y)
+selesai
+
+fungsi tulis_sama(x: angka, harap: teks): boolan
+    var t = ak.angka_ke_teks(x)
+    var h = tk.lihat(t) == harap
+    tk.lepas(t)
+    kembalikan h
+selesai
+
+fungsi baca(s: teks): angka
+    jika ak.angka_dari_teks(s) galat e maka
+        kembalikan -7.0
+    lainnya v
+        kembalikan v
+    selesai
+selesai
+
+uji "bilangan.angka: tulis terpendek"
+    pastikan(tulis_sama(0.0, "0") dan tulis_sama(1.0, "1") dan tulis_sama(-1.5, "-1.5"), "dasar")
+    pastikan(tulis_sama(0.1, "0.1") dan tulis_sama(100.0, "100"), "desimal")
+    pastikan(tulis_sama(1e21, "1e+21") dan tulis_sama(1e-7, "1e-7"), "ilmiah")
+    pastikan(tulis_sama(5e-324, "5e-324"), "subnormal terkecil")
+    pastikan(tulis_sama(1.7976931348623157e308, "1.7976931348623157e+308"), "maksimum")
+    pastikan(tulis_sama(angka_tak_hingga, "Inf"), "tak hingga")
+selesai
+
+uji "bilangan.angka: baca dan pembulatan"
+    pastikan(baca("9007199254740993") == 9007199254740992.0, "genap bawah")
+    pastikan(baca("9007199254740995") == 9007199254740996.0, "genap atas")
+    pastikan(baca("9007199254740993.0000000000000000001") == 9007199254740994.0, "lekat")
+    pastikan(baca("2.4703282292062328e-324") == 5e-324 dan baca("2.47e-324") == 0.0, "subnormal")
+    pastikan(baca("1e309") == -7.0 dan baca("1.7976931348623159e308") == -7.0, "limpah")
+    pastikan(
+        baca("") == -7.0 dan baca(".") == -7.0 dan baca("1e") == -7.0 dan baca("1.2.3") == -7.0,
+        "tak sah",
+    )
+    pastikan(baca("-inf") == 0.0 - angka_tak_hingga, "inf")
+    pastikan(
+        baca("+12.5E2") == 1250.0 dan baca(".5") == 0.5 dan baca("000.0001e4") == 1.0,
+        "bentuk",
+    )
+selesai
+
+uji "bilangan.angka: pergi pulang bit acak"
+    var h = taktanda64(88172645463325252)
+    var i = 0
+    selama i < 3000 lakukan
+        h = h bit_xor (h geser_kiri 13)
+        h = h bit_xor (h geser_kanan 7)
+        h = h bit_xor (h geser_kiri 17)
+        var x = angka_bit(h)
+        jika x == x maka
+            pastikan(pergi_pulang(x), "pergi pulang")
+        selesai
+        i = i + 1
+    selesai
+selesai
