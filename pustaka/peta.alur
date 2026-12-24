@@ -1,0 +1,187 @@
+# peta (lapisan 3a): tabel hash pengalamatan terbuka, probe linier, hapus geser-mundur.
+# Kunci dari data luar wajib memakai `benih` acak (CWE-407).
+impor inti ambil bulat_maks
+impor opsi ambil Opsi
+impor daftar sebagai dl ambil Daftar
+
+tetap kapasitas_awal = 8
+
+ekspor rekaman Entri<K, V>
+    status: byte
+    kunci: K
+    nilai: V
+selesai
+
+ekspor rekaman Peta<K, V>
+    entri: *Entri<K, V>
+    panjang: cacah
+    kapasitas: cacah
+    hash: fungsi(K, taktanda64): bulat
+    sama: fungsi(K, K): boolan
+    benih: taktanda64
+selesai
+
+fungsi slot_baru<K, V>(kap: bulat): *Entri<K, V>
+    var p = alokasi<Entri<K, V>>(kap)
+    var s = irisan(p, kap)
+    var i = 0
+    selama i < kap lakukan
+        s[i].status = byte(0)
+        i = i + 1
+    selesai
+    kembalikan p
+selesai
+
+ekspor fungsi baru<K, V>(
+    hash: fungsi(K, taktanda64): bulat,
+    sama: fungsi(K, K): boolan,
+    benih: taktanda64,
+): Peta<K, V>
+    kembalikan Peta(
+        entri: slot_baru<K, V>(kapasitas_awal),
+        panjang: 0,
+        kapasitas: cacah(kapasitas_awal),
+        hash: hash,
+        sama: sama,
+        benih: benih,
+    )
+selesai
+
+# Salinan kepala tabel untuk fungsi yang membaca menurut nilai.
+fungsi salin_kepala<K, V>(p: *Peta<K, V>): Peta<K, V>
+    kembalikan Peta(
+        entri: p.entri,
+        panjang: p.panjang,
+        kapasitas: p.kapasitas,
+        hash: p.hash,
+        sama: p.sama,
+        benih: p.benih,
+    )
+selesai
+
+# Slot asal kunci `k`.
+fungsi asal<K, V>(p: Peta<K, V>, k: K): bulat
+    var h = p.hash
+    var kap = bulat(p.kapasitas)
+    var i = h(k, p.benih) % kap
+    jika i < 0 maka
+        i = i + kap
+    selesai
+    kembalikan i
+selesai
+
+# Slot berisi `k`, atau slot kosong tempatnya.
+fungsi temukan<K, V>(p: Peta<K, V>, k: K): bulat
+    var kap = bulat(p.kapasitas)
+    var s = irisan(p.entri, kap)
+    var sama = p.sama
+    var i = asal<K, V>(p, k)
+    selama s[i].status != byte(0) lakukan
+        jika sama(s[i].kunci, k) maka
+            kembalikan i
+        selesai
+        i = (i + 1) % kap
+    selesai
+    kembalikan i
+selesai
+
+fungsi besarkan<K, V>(p: *Peta<K, V>)
+    var lama = bulat(p.kapasitas)
+    pastikan(lama <= bulat_maks / 2, "peta: kapasitas melimpah")
+    var entri_lama = p.entri
+    var s = irisan(entri_lama, lama)
+    var kap = lama * 2
+    p.entri = slot_baru<K, V>(kap)
+    p.kapasitas = cacah(kap)
+    var tujuan = irisan(p.entri, kap)
+    var q = salin_kepala<K, V>(p)
+    var i = 0
+    selama i < lama lakukan
+        jika s[i].status != byte(0) maka
+            var j = asal<K, V>(q, s[i].kunci)
+            selama tujuan[j].status != byte(0) lakukan
+                j = (j + 1) % kap
+            selesai
+            tujuan[j] = s[i]
+        selesai
+        i = i + 1
+    selesai
+    bebaskan(entri_lama, lama)
+selesai
+
+ekspor fungsi taruh<K, V>(p: *Peta<K, V>, k: K, v: V)
+    # Muatan maksimal 3/4 agar slot kosong selalu ada.
+    jika bulat(p.panjang) >= bulat(p.kapasitas) / 4 * 3 maka
+        besarkan<K, V>(p)
+    selesai
+    var q = salin_kepala<K, V>(p)
+    var i = temukan<K, V>(q, k)
+    var s = irisan(p.entri, bulat(p.kapasitas))
+    jika s[i].status == byte(0) maka
+        s[i].status = byte(1)
+        s[i].kunci = k
+        p.panjang = cacah(bulat(p.panjang) + 1)
+    selesai
+    s[i].nilai = v
+selesai
+
+ekspor fungsi cari<K, V>(p: Peta<K, V>, k: K): Opsi<V>
+    var i = temukan<K, V>(p, k)
+    var s = irisan(p.entri, bulat(p.kapasitas))
+    jika s[i].status == byte(0) maka
+        kembalikan Opsi.Tidak
+    selesai
+    kembalikan Opsi.Ada(s[i].nilai)
+selesai
+
+ekspor fungsi memuat<K, V>(p: Peta<K, V>, k: K): boolan
+    var i = temukan<K, V>(p, k)
+    var s = irisan(p.entri, bulat(p.kapasitas))
+    kembalikan s[i].status != byte(0)
+selesai
+
+# Kunci yang tak ada diabaikan.
+ekspor fungsi hapus<K, V>(p: *Peta<K, V>, k: K)
+    var kap = bulat(p.kapasitas)
+    var s = irisan(p.entri, kap)
+    var q = salin_kepala<K, V>(p)
+    var lubang = temukan<K, V>(q, k)
+    jika s[lubang].status == byte(0) maka
+        kembalikan
+    selesai
+    var i = (lubang + 1) % kap
+    selama s[i].status != byte(0) lakukan
+        # Entri digeser ke lubang bila lubang berada di lintasan probenya.
+        var a = asal<K, V>(q, s[i].kunci)
+        jika (i - a + kap) % kap >= (i - lubang + kap) % kap maka
+            s[lubang] = s[i]
+            lubang = i
+        selesai
+        i = (i + 1) % kap
+    selesai
+    s[lubang].status = byte(0)
+    p.panjang = cacah(bulat(p.panjang) - 1)
+selesai
+
+ekspor fungsi ukuran<K, V>(p: Peta<K, V>): bulat
+    kembalikan bulat(p.panjang)
+selesai
+
+# Semua kunci, urutan tak dijanjikan; daftar milik pemanggil.
+ekspor fungsi kunci<K, V>(p: Peta<K, V>): Daftar<K>
+    var d = dl.dengan_kapasitas<K>(bulat(p.panjang))
+    var kap = bulat(p.kapasitas)
+    var s = irisan(p.entri, kap)
+    var i = 0
+    selama i < kap lakukan
+        jika s[i].status != byte(0) maka
+            dl.tambah<K>(&d, s[i].kunci)
+        selesai
+        i = i + 1
+    selesai
+    kembalikan d
+selesai
+
+ekspor fungsi lepas<K, V>(p: Peta<K, V>)
+    bebaskan(p.entri, bulat(p.kapasitas))
+selesai

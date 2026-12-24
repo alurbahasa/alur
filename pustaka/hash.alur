@@ -1,0 +1,116 @@
+# hash (lapisan 2a): splitmix64 dan SipHash-1-3. Hasil hash selalu tak negatif.
+# Kunci dari data luar wajib memakai `benih` acak (CWE-407).
+rekaman Sip
+    v0: taktanda64
+    v1: taktanda64
+    v2: taktanda64
+    v3: taktanda64
+selesai
+
+ekspor fungsi gabung(hi: taktanda64, lo: taktanda64): taktanda64
+    kembalikan (hi geser_kiri taktanda64(32)) bit_atau lo
+selesai
+
+# Putar kiri; 0 < k < 64.
+ekspor fungsi putar(x: taktanda64, k: bulat): taktanda64
+    kembalikan (x geser_kiri taktanda64(k)) bit_atau (x geser_kanan taktanda64(64 - k))
+selesai
+
+ekspor fungsi campur(z0: taktanda64): taktanda64
+    var m1 = gabung(taktanda64(3210233709), taktanda64(484763065))
+    var m2 = gabung(taktanda64(2496678331), taktanda64(321982955))
+    var z = kali_bungkus(z0 bit_xor (z0 geser_kanan 30), m1)
+    z = kali_bungkus(z bit_xor (z geser_kanan 27), m2)
+    kembalikan z bit_xor (z geser_kanan 31)
+selesai
+
+fungsi gamma(): taktanda64
+    kembalikan gabung(taktanda64(2654435769), taktanda64(2135587861))
+selesai
+
+fungsi ke_hash(x: taktanda64): bulat
+    kembalikan bulat(x geser_kanan 1)
+selesai
+
+ekspor fungsi hash_bulat(x: bulat, benih: taktanda64): bulat
+    var k = tambah_bungkus(benih, gamma())
+    kembalikan ke_hash(campur(campur(k) bit_xor taktanda64(bit_bulat(x))))
+selesai
+
+ekspor fungsi sama_bulat(a: bulat, b: bulat): boolan
+    kembalikan a == b
+selesai
+
+fungsi bit_bulat(x: bulat): taktanda64
+    jika x >= 0 maka
+        kembalikan taktanda64(x)
+    selesai
+    kembalikan bit_tak taktanda64(0 - (x + 1))
+selesai
+
+fungsi ronde(s: *Sip)
+    s.v0 = tambah_bungkus(s.v0, s.v1)
+    s.v1 = putar(s.v1, 13) bit_xor s.v0
+    s.v0 = putar(s.v0, 32)
+    s.v2 = tambah_bungkus(s.v2, s.v3)
+    s.v3 = putar(s.v3, 16) bit_xor s.v2
+    s.v0 = tambah_bungkus(s.v0, s.v3)
+    s.v3 = putar(s.v3, 21) bit_xor s.v0
+    s.v2 = tambah_bungkus(s.v2, s.v1)
+    s.v1 = putar(s.v1, 17) bit_xor s.v2
+    s.v2 = putar(s.v2, 32)
+selesai
+
+fungsi serap(s: *Sip, m: taktanda64)
+    s.v3 = s.v3 bit_xor m
+    ronde(s)
+    s.v0 = s.v0 bit_xor m
+selesai
+
+ekspor fungsi hash_teks(t: teks, benih: taktanda64): bulat
+    var k0 = benih
+    var k1 = campur(tambah_bungkus(benih, gamma()))
+    var s = Sip(
+        v0: k0 bit_xor gabung(taktanda64(1936682341), taktanda64(1886610805)),
+        v1: k1 bit_xor gabung(taktanda64(1685025377), taktanda64(1852075885)),
+        v2: k0 bit_xor gabung(taktanda64(1819895653), taktanda64(1852142177)),
+        v3: k1 bit_xor gabung(taktanda64(1952801890), taktanda64(2037671283)),
+    )
+    var n = panjang(t)
+    var m = taktanda64(0)
+    var i = 0
+    selama i < n lakukan
+        m = m bit_atau (taktanda64(bulat(t[i])) geser_kiri taktanda64((i % 8) * 8))
+        i = i + 1
+        jika i % 8 == 0 maka
+            serap(&s, m)
+            m = taktanda64(0)
+        selesai
+    selesai
+    serap(&s, m bit_atau (taktanda64(n % 256) geser_kiri taktanda64(56)))
+    s.v2 = s.v2 bit_xor taktanda64(255)
+    ronde(&s)
+    ronde(&s)
+    ronde(&s)
+    kembalikan ke_hash((s.v0 bit_xor s.v1) bit_xor (s.v2 bit_xor s.v3))
+selesai
+
+ekspor fungsi sama_teks(a: teks, b: teks): boolan
+    jika panjang(a) != panjang(b) maka
+        kembalikan salah
+    selesai
+    var i = 0
+    selama i < panjang(a) lakukan
+        jika a[i] != b[i] maka
+            kembalikan salah
+        selesai
+        i = i + 1
+    selesai
+    kembalikan benar
+selesai
+
+# Urutan berpengaruh.
+ekspor fungsi hash_gabung(a: bulat, b: bulat): bulat
+    var x = putar(bit_bulat(a), 23)
+    kembalikan ke_hash(campur(tambah_bungkus(x, campur(tambah_bungkus(bit_bulat(b), gamma())))))
+selesai

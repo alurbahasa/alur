@@ -1,0 +1,213 @@
+# urut (lapisan 3a): introsort dan merge sort generik, tanpa OS. Terburuk O(n log n) (CWE-407).
+# `kurang(a, b)` = benar bila `a` mendahului `b`.
+impor opsi ambil Opsi
+
+tetap batas_sisip = 16
+
+fungsi tukar<T>(s: []T, i: bulat, j: bulat)
+    var x = s[i]
+    s[i] = s[j]
+    s[j] = x
+selesai
+
+fungsi urut_sisip<T>(s: []T, kurang: fungsi(T, T): boolan)
+    var i = 1
+    selama i < panjang(s) lakukan
+        var x = s[i]
+        var j = i
+        var geser = benar
+        selama geser dan j > 0 lakukan
+            jika kurang(x, s[j - 1]) maka
+                s[j] = s[j - 1]
+                j = j - 1
+            lainnya
+                geser = salah
+            selesai
+        selesai
+        s[j] = x
+        i = i + 1
+    selesai
+selesai
+
+# Menurunkan `akar` pada tumpukan maks sepanjang `n`.
+fungsi turunkan<T>(s: []T, akar: bulat, n: bulat, kurang: fungsi(T, T): boolan)
+    var i = akar
+    selama i < n / 2 lakukan
+        var anak = 2 * i + 1
+        jika anak + 1 < n maka
+            jika kurang(s[anak], s[anak + 1]) maka
+                anak = anak + 1
+            selesai
+        selesai
+        jika kurang(s[i], s[anak]) maka
+            tukar<T>(s, i, anak)
+            i = anak
+        lainnya
+            i = n
+        selesai
+    selesai
+selesai
+
+fungsi urut_tumpuk<T>(s: []T, kurang: fungsi(T, T): boolan)
+    var n = panjang(s)
+    var i = n / 2
+    selama i > 0 lakukan
+        i = i - 1
+        turunkan<T>(s, i, n, kurang)
+    selesai
+    selama n > 1 lakukan
+        n = n - 1
+        tukar<T>(s, 0, n)
+        turunkan<T>(s, 0, n, kurang)
+    selesai
+selesai
+
+# Partisi Hoare dengan pivot median tiga; hasil = panjang bagian kiri (1..n-1).
+fungsi partisi<T>(s: []T, kurang: fungsi(T, T): boolan): bulat
+    var n = panjang(s)
+    var t = n / 2
+    jika kurang(s[t], s[0]) maka
+        tukar<T>(s, t, 0)
+    selesai
+    jika kurang(s[n - 1], s[0]) maka
+        tukar<T>(s, n - 1, 0)
+    selesai
+    jika kurang(s[n - 1], s[t]) maka
+        tukar<T>(s, n - 1, t)
+    selesai
+    tukar<T>(s, 0, t)
+    var pivot = s[0]
+    var i = -1
+    var j = n
+    var batas = 0
+    selama batas == 0 lakukan
+        i = i + 1
+        selama kurang(s[i], pivot) lakukan
+            i = i + 1
+        selesai
+        j = j - 1
+        selama kurang(pivot, s[j]) lakukan
+            j = j - 1
+        selesai
+        jika i >= j maka
+            batas = j + 1
+        lainnya
+            tukar<T>(s, i, j)
+        selesai
+    selesai
+    kembalikan batas
+selesai
+
+fungsi introsort<T>(s: []T, dalam_sisa: bulat, kurang: fungsi(T, T): boolan)
+    var n = panjang(s)
+    jika n <= batas_sisip maka
+        urut_sisip<T>(s, kurang)
+        kembalikan
+    selesai
+    jika dalam_sisa == 0 maka
+        urut_tumpuk<T>(s, kurang)
+        kembalikan
+    selesai
+    var b = partisi<T>(s, kurang)
+    introsort<T>(s[0:b], dalam_sisa - 1, kurang)
+    introsort<T>(s[b:n], dalam_sisa - 1, kurang)
+selesai
+
+# Di tempat; tidak stabil.
+ekspor fungsi urut<T>(s: []T, kurang: fungsi(T, T): boolan)
+    var dalam_maks = 0
+    var n = panjang(s)
+    selama n > 1 lakukan
+        n = n / 2
+        dalam_maks = dalam_maks + 2
+    selesai
+    introsort<T>(s, dalam_maks, kurang)
+selesai
+
+# Menggabung s[awal:tengah] dan s[tengah:akhir]; `sangga` menampung bagian kiri.
+fungsi satukan<T>(s: []T, sangga: []T, awal: bulat, tengah: bulat, akhir: bulat, kurang: fungsi(T, T): boolan)
+    var nk = tengah - awal
+    var i = 0
+    selama i < nk lakukan
+        sangga[i] = s[awal + i]
+        i = i + 1
+    selesai
+    i = 0
+    var j = tengah
+    var k = awal
+    selama i < nk lakukan
+        var ambil_kanan = salah
+        jika j < akhir maka
+            ambil_kanan = kurang(s[j], sangga[i])
+        selesai
+        jika ambil_kanan maka
+            s[k] = s[j]
+            j = j + 1
+        lainnya
+            s[k] = sangga[i]
+            i = i + 1
+        selesai
+        k = k + 1
+    selesai
+selesai
+
+# Stabil; penyangga sepanjang `s`.
+ekspor fungsi urut_stabil<T>(s: []T, kurang: fungsi(T, T): boolan)
+    var n = panjang(s)
+    jika n < 2 maka
+        kembalikan
+    selesai
+    var mem = alokasi<T>(n)
+    var sangga = irisan(mem, n)
+    var lebar = 1
+    selama lebar < n lakukan
+        var awal = 0
+        selama awal < n - lebar lakukan
+            var tengah = awal + lebar
+            var akhir = n
+            jika n - tengah > lebar maka
+                akhir = tengah + lebar
+            selesai
+            satukan<T>(s, sangga, awal, tengah, akhir, kurang)
+            awal = akhir
+        selesai
+        lebar = lebar * 2
+    selesai
+    bebaskan(mem, n)
+selesai
+
+ekspor fungsi sudah_urut<T>(s: []T, kurang: fungsi(T, T): boolan): boolan
+    var i = 1
+    selama i < panjang(s) lakukan
+        jika kurang(s[i], s[i - 1]) maka
+            kembalikan salah
+        selesai
+        i = i + 1
+    selesai
+    kembalikan benar
+selesai
+
+# Indeks pertama yang tidak lebih kecil dari `x` (0..panjang); `s` terurut.
+ekspor fungsi batas_bawah<T>(s: []T, x: T, kurang: fungsi(T, T): boolan): bulat
+    var kiri = 0
+    var kanan = panjang(s)
+    selama kiri < kanan lakukan
+        var t = kiri + (kanan - kiri) / 2
+        jika kurang(s[t], x) maka
+            kiri = t + 1
+        lainnya
+            kanan = t
+        selesai
+    selesai
+    kembalikan kiri
+selesai
+
+ekspor fungsi cari_biner<T>(s: []T, x: T, kurang: fungsi(T, T): boolan): Opsi<bulat>
+    var i = batas_bawah<T>(s, x, kurang)
+    jika i < panjang(s) maka
+        jika kurang(x, s[i]) == salah maka
+            kembalikan Opsi.Ada(i)
+        selesai
+    selesai
+    kembalikan Opsi.Tidak
+selesai

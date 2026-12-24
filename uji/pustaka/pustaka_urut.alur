@@ -1,0 +1,72 @@
+# Uji `urut`.
+impor urut
+impor opsi ambil nilai_atau
+
+fungsi naik(a: bulat, b: bulat): boolan
+    kembalikan a < b
+selesai
+
+# Urut per puluhan; elemen setara dipakai untuk menguji kestabilan.
+fungsi puluhan(a: bulat, b: bulat): boolan
+    kembalikan a / 10 < b / 10
+selesai
+
+fungsi jumlah(s: []bulat): bulat
+    var t = 0
+    var i = 0
+    selama i < panjang(s) lakukan
+        t = t + s[i]
+        i = i + 1
+    selesai
+    kembalikan t
+selesai
+
+# pola: 0 acak, 1 menurun, 2 konstan.
+fungsi periksa(n: bulat, pola: bulat): boolan
+    var mem = alokasi<bulat>(n)
+    var s = irisan(mem, n)
+    var x = 12345
+    var i = 0
+    selama i < n lakukan
+        x = (x * 1103515245 + 12345) % 2147483648
+        jika pola == 0 maka
+            s[i] = x % 1000
+        lainnya
+            jika pola == 1 maka
+                s[i] = n - i
+            lainnya
+                s[i] = 5
+            selesai
+        selesai
+        i = i + 1
+    selesai
+    var sebelum = jumlah(s)
+    urut.urut<bulat>(s, naik)
+    var cocok = urut.sudah_urut<bulat>(s, naik) dan jumlah(s) == sebelum
+    bebaskan(mem, n)
+    kembalikan cocok
+selesai
+
+uji "urut: berbagai ukuran dan pola"
+    var n = 1
+    selama n <= 1000 lakukan
+        pastikan(periksa(n, 0) dan periksa(n, 1) dan periksa(n, 2), "urut")
+        n = n + 37
+    selesai
+selesai
+
+uji "urut: stabil dan cari"
+    var mem = alokasi<bulat>(40)
+    var s = irisan(mem, 40)
+    var i = 0
+    selama i < 40 lakukan
+        s[i] = (3 - i % 4) * 10 + i / 4
+        i = i + 1
+    selesai
+    urut.urut_stabil<bulat>(s, puluhan)
+    pastikan(urut.sudah_urut<bulat>(s, naik), "stabil")
+    pastikan(urut.batas_bawah<bulat>(s, 10, naik) == 10, "batas bawah")
+    pastikan(nilai_atau(urut.cari_biner<bulat>(s, 21, naik), -1) == 21, "ketemu")
+    pastikan(nilai_atau(urut.cari_biner<bulat>(s, 99, naik), -1) == -1, "tak ada")
+    bebaskan(mem, 40)
+selesai

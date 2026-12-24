@@ -1,0 +1,46 @@
+# Uji `jalur`.
+impor jalur
+impor teks sebagai tk
+impor daftar sebagai dft
+
+fungsi sama(a: teks, b: teks): boolan
+    kembalikan tk.banding(a, b) == 0
+selesai
+
+# Gabungan sama dengan `harap`; galat = salah.
+fungsi gabung_sama(basis: teks, rel: teks, harap: teks): boolan
+    jika jalur.gabung(basis, rel) galat e maka
+        kembalikan salah
+    lainnya t
+        var cocok = sama(tk.lihat(t), harap)
+        tk.lepas(t)
+        kembalikan cocok
+    selesai
+selesai
+
+fungsi ditolak(basis: teks, rel: teks): boolan
+    jika jalur.gabung(basis, rel) galat e maka
+        kembalikan benar
+    lainnya t
+        tk.lepas(t)
+        kembalikan salah
+    selesai
+selesai
+
+uji "jalur: nama, induk, ekstensi"
+    pastikan(sama(jalur.nama_berkas("/a/b.txt"), "b.txt") dan sama(jalur.nama_berkas("a/b//"), "b"), "nama")
+    pastikan(sama(jalur.nama_berkas("/"), "/") dan sama(jalur.nama_berkas(""), ""), "nama tepi")
+    pastikan(sama(jalur.induk("/a/b"), "/a") dan sama(jalur.induk("a//b"), "a"), "induk")
+    pastikan(sama(jalur.induk("a"), ".") dan sama(jalur.induk("/a"), "/"), "induk tepi")
+    pastikan(sama(jalur.ekstensi("x.tar.gz"), "gz") dan sama(jalur.ekstensi(".bashrc"), ""), "ekstensi")
+    pastikan(sama(jalur.ekstensi("a."), "") dan sama(jalur.ekstensi(".."), ""), "ekstensi tepi")
+selesai
+
+uji "jalur: komponen dan gabung"
+    var d = jalur.komponen("/a//b/")
+    pastikan(dft.panjang<teks>(d) == 2 dan sama(dft.ambil<teks>(d, 1), "b"), "komponen")
+    dft.lepas<teks>(d)
+    pastikan(gabung_sama("a", "b/c", "a/b/c") dan gabung_sama("a/", "b", "a/b"), "gabung")
+    pastikan(gabung_sama("", "b", "b") dan gabung_sama("a", "", "a"), "kosong")
+    pastikan(ditolak("a", "/b") dan ditolak("a", "b/../../c"), "keluar basis")
+selesai

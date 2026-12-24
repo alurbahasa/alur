@@ -1,0 +1,50 @@
+# Uji `peta`.
+impor peta
+impor hash
+impor opsi ambil nilai_atau
+impor daftar sebagai dft
+
+# Hash buruk: semua kunci bertabrakan di dua slot.
+fungsi hash_buruk(x: bulat, benih: taktanda64): bulat
+    kembalikan x % 2 + 6
+selesai
+
+# Isi, timpa, hapus sepertiga, lalu periksa semua kunci.
+fungsi periksa(h: fungsi(bulat, taktanda64): bulat, n: bulat): boolan
+    var p = peta.baru<bulat, bulat>(h, hash.sama_bulat, taktanda64(3))
+    var i = 0
+    selama i < n lakukan
+        peta.taruh<bulat, bulat>(&p, i, i)
+        peta.taruh<bulat, bulat>(&p, i, i * 2)
+        i = i + 1
+    selesai
+    var cocok = peta.ukuran<bulat, bulat>(p) == n
+    i = 0
+    selama i < n lakukan
+        peta.hapus<bulat, bulat>(&p, i)
+        peta.hapus<bulat, bulat>(&p, i)
+        i = i + 3
+    selesai
+    i = 0
+    selama i < n lakukan
+        var harap = i * 2
+        jika i % 3 == 0 maka
+            harap = -1
+        selesai
+        cocok = cocok dan nilai_atau(peta.cari<bulat, bulat>(p, i), -1) == harap
+        i = i + 1
+    selesai
+    var k = peta.kunci<bulat, bulat>(p)
+    cocok = cocok dan dft.panjang<bulat>(k) == peta.ukuran<bulat, bulat>(p)
+    dft.lepas<bulat>(k)
+    peta.lepas<bulat, bulat>(p)
+    kembalikan cocok
+selesai
+
+uji "peta: sebaran biasa"
+    pastikan(periksa(hash.hash_bulat, 500), "biasa")
+selesai
+
+uji "peta: tabrakan dan lingkar"
+    pastikan(periksa(hash_buruk, 100), "tabrakan")
+selesai

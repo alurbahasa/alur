@@ -1,0 +1,14 @@
+# Uji `set`.
+impor set
+impor hash
+
+uji "set: tambah, memuat, hapus"
+    var s = set.baru<teks>(hash.hash_teks, hash.sama_teks, taktanda64(9))
+    set.tambah<teks>(&s, "a")
+    set.tambah<teks>(&s, "a")
+    set.tambah<teks>(&s, "b")
+    pastikan(set.ukuran<teks>(s) == 2 dan set.memuat<teks>(s, "a"), "tambah")
+    set.hapus<teks>(&s, "a")
+    pastikan(set.memuat<teks>(s, "a") == salah dan set.memuat<teks>(s, "b"), "hapus")
+    set.lepas<teks>(s)
+selesai

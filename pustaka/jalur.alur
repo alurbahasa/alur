@@ -1,0 +1,152 @@
+# jalur (lapisan 2c): jalur sebagai teks, tanpa OS; pemisah `/`. Acuan POSIX `basename`, `dirname`.
+impor daftar sebagai dft ambil Daftar
+impor teks sebagai tk ambil TeksMilik
+
+ekspor jenis GalatJalur
+    Absolut
+    NaikKeluar
+    NulDalamJalur
+selesai
+
+ekspor fungsi adalah_absolut(j: teks): boolan
+    jika panjang(j) == 0 maka
+        kembalikan salah
+    selesai
+    kembalikan j[0] == byte(47)
+selesai
+
+# Panjang tanpa `/` penutup; akar tetap 1.
+fungsi ujung(j: teks): bulat
+    var n = panjang(j)
+    selama n > 1 dan j[n - 1] == byte(47) lakukan
+        n = n - 1
+    selesai
+    kembalikan n
+selesai
+
+# Offset awal komponen terakhir sebelum `n`.
+fungsi awal_nama(j: teks, n: bulat): bulat
+    var i = n
+    selama i > 0 dan j[i - 1] != byte(47) lakukan
+        i = i - 1
+    selesai
+    kembalikan i
+selesai
+
+ekspor fungsi nama_berkas(j: teks): teks
+    var n = ujung(j)
+    jika n == 1 maka
+        kembalikan j[0:1]
+    selesai
+    kembalikan j[awal_nama(j, n):n]
+selesai
+
+ekspor fungsi induk(j: teks): teks
+    var i = awal_nama(j, ujung(j))
+    jika i == 0 maka
+        jika adalah_absolut(j) maka
+            kembalikan "/"
+        selesai
+        kembalikan "."
+    selesai
+    selama i > 1 dan j[i - 1] == byte(47) lakukan
+        i = i - 1
+    selesai
+    kembalikan j[0:i]
+selesai
+
+# Sesudah titik terakhir; kosong bila tanpa titik, titik di awal, titik penutup, atau `..`.
+ekspor fungsi ekstensi(j: teks): teks
+    var nama = nama_berkas(j)
+    var n = panjang(nama)
+    jika n == 2 dan nama[0] == byte(46) dan nama[1] == byte(46) maka
+        kembalikan nama[n:n]
+    selesai
+    var i = n - 1
+    selama i > 0 lakukan
+        jika nama[i] == byte(46) maka
+            kembalikan nama[i + 1:n]
+        selesai
+        i = i - 1
+    selesai
+    kembalikan nama[n:n]
+selesai
+
+# Komponen tak kosong sebagai tampilan atas `j`; daftar milik pemanggil.
+ekspor fungsi komponen(j: teks): Daftar<teks>
+    var d = dft.baru<teks>()
+    var n = panjang(j)
+    var awal = 0
+    var i = 0
+    selama i <= n lakukan
+        var batas = i == n
+        jika batas == salah maka
+            batas = j[i] == byte(47)
+        selesai
+        jika batas maka
+            jika i > awal maka
+                dft.tambah<teks>(&d, j[awal:i])
+            selesai
+            awal = i + 1
+        selesai
+        i = i + 1
+    selesai
+    kembalikan d
+selesai
+
+fungsi memuat_nul(j: teks): boolan
+    var i = 0
+    selama i < panjang(j) lakukan
+        jika j[i] == byte(0) maka
+            kembalikan benar
+        selesai
+        i = i + 1
+    selesai
+    kembalikan salah
+selesai
+
+fungsi memuat_naik(j: teks): boolan
+    var d = komponen(j)
+    var naik = salah
+    var i = 0
+    selama i < dft.panjang<teks>(d) lakukan
+        var k = dft.ambil<teks>(d, i)
+        jika tk.banding(k, "..") == 0 maka
+            naik = benar
+        selesai
+        i = i + 1
+    selesai
+    dft.lepas<teks>(d)
+    kembalikan naik
+selesai
+
+# `basis` + `/` + `rel`; hasil milik pemanggil. Menolak jalur keluar basis (CWE-22) dan NUL (CWE-158).
+ekspor fungsi gabung(basis: teks, rel: teks): TeksMilik!GalatJalur
+    jika memuat_nul(basis) atau memuat_nul(rel) maka
+        kembalikan GalatJalur.NulDalamJalur
+    selesai
+    jika adalah_absolut(rel) maka
+        kembalikan GalatJalur.Absolut
+    selesai
+    jika memuat_naik(rel) maka
+        kembalikan GalatJalur.NaikKeluar
+    selesai
+    var nb = panjang(basis)
+    jika nb == 0 maka
+        kembalikan tk.salin_teks(rel)
+    selesai
+    jika panjang(rel) == 0 maka
+        kembalikan tk.salin_teks(basis)
+    selesai
+    var pemisah = "/"
+    jika basis[nb - 1] == byte(47) maka
+        pemisah = ""
+    selesai
+    var mem = alokasi<teks>(2)
+    var bagian = irisan(mem, 2)
+    bagian[0] = basis
+    bagian[1] = rel
+    var hasil = tk.gabung(bagian, pemisah)
+    bebaskan(mem, 2)
+    kembalikan hasil
+selesai

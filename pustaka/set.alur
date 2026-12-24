@@ -1,0 +1,34 @@
+# set (lapisan 3b): himpunan di atas `peta`.
+impor peta sebagai pt ambil Peta
+
+ekspor rekaman Set<T>
+    peta: Peta<T, byte>
+selesai
+
+ekspor fungsi baru<T>(
+    hash: fungsi(T, taktanda64): bulat,
+    sama: fungsi(T, T): boolan,
+    benih: taktanda64,
+): Set<T>
+    kembalikan Set(peta: pt.baru<T, byte>(hash, sama, benih))
+selesai
+
+ekspor fungsi tambah<T>(s: *Set<T>, x: T)
+    pt.taruh<T, byte>(&s.peta, x, byte(1))
+selesai
+
+ekspor fungsi memuat<T>(s: Set<T>, x: T): boolan
+    kembalikan pt.memuat<T, byte>(s.peta, x)
+selesai
+
+ekspor fungsi hapus<T>(s: *Set<T>, x: T)
+    pt.hapus<T, byte>(&s.peta, x)
+selesai
+
+ekspor fungsi ukuran<T>(s: Set<T>): bulat
+    kembalikan pt.ukuran<T, byte>(s.peta)
+selesai
+
+ekspor fungsi lepas<T>(s: Set<T>)
+    pt.lepas<T, byte>(s.peta)
+selesai
