@@ -26,6 +26,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 - Kompilator: tahap Nama bagian 2 (angkat deklarasi, `impor ... ambil`, alias, galat `N0004`, `N0005`) beserta uji.
 - Kompilator: tahap Nama bagian 3 (pengikatan badan, tipe, antarmuka `ekspor`, pencetak ikatan, galat `N0001`, `N0006`..`N0011`) beserta uji.
 - Kompilator: tahap Sederhanakan bagian 1 (pohon inti, pembuangan kelompok, pencetak) beserta uji.
+- Kompilator: tahap Sederhanakan bagian 2 (`tunda`, `kembalikan`, `hentikan`, `lanjut`, `coba`) beserta uji.
 - Pustaka standar: modul `inti`, `memori`, `memori.arena`, `opsi`, `daftar`, `teks`, `teks.pembangun`, `bilangan`, `biner`, `sha256`, `jalur`, `urut`, `hash`, `peta`, `set`, `galat_os`, `konsol`, `os_windows` (bagian konsol, berkas, dan proses), `berkas`, `proses`, `acak`, `bilangan.aman`, `waktu`, `matematika`, `format`, `bilangan.angka`, `panggilan`, `utas`, `os_windows` bagian utas, `os_linux` (Linux x86-64), beserta uji.
 
 ## [0.0.0] - 2026-10-07

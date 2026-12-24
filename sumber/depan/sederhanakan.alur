@@ -1,37 +1,58 @@
 # Tahap 6 Sederhanakan (Desain Sederhanakan): `Pohon` satu modul menjadi `PohonInti`. Tanpa galat.
-# Tahap 1: simpul disalin apa adanya, `Kelompok` berisi dibuang. Penelusuran memakai tumpukan sendiri.
+# `Kelompok` berisi dibuang; `tunda` disalin terbalik di tiap titik keluar (kontrak `alurc`, `inti.h`).
+# Penelusuran memakai tumpukan sendiri: tiap langkah menaruh satu id di `hasil` atau menjadwalkan langkah.
 impor daftar sebagai dft
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p
 impor inti_pohon ambil PohonInti, inti_tambah
 impor pohon sebagai ph ambil JenisSimpul
 impor teks ambil lihat, salin_teks
+impor token ambil JenisToken
 
-# `susun` = anak sudah diproses; hasilnya berada di ujung tumpukan `hasil`.
-rekaman Langkah
-    sumber: Id
-    susun: boolan
+# Arti `n`, `m`, `p` mengikuti `aksi`; `n` = awal anak di `hasil` untuk langkah penutup.
+jenis Aksi
+    Salin
+    BadanFungsi
+    Pernyataan
+    Tutup
+    TutupDaftar
+    TutupDekl
+    TutupKembali
+    TutupCoba
+    Daun
+    SalinTunda
+    AkhirBadan
+    PulihBadan
+    PulihTunda
+    PulihUlang
+    KeluarCoba
 selesai
 
-# Menembus `( )`; kelompok kosong dari pemulihan galat dipertahankan.
-fungsi tanpa_kelompok(pohon: ph.Pohon, awal: Id): Id
-    var id = awal
-    selama tidak id_kosong_p(id) lakukan
-        var n = ph.pohon_simpul(pohon, id)
-        jika bulat(n.macam) != bulat(JenisSimpul.Kelompok) atau id_kosong_p(n.a) maka
-            hentikan
-        selesai
-        id = n.a
-    selesai
-    kembalikan id
+rekaman Langkah
+    aksi: Aksi
+    sumber: Id
+    n: bulat
+    m: bulat
+    p: bulat
 selesai
 
 rekaman Kerja
     langkah: dft.Daftar<Langkah>
     hasil: dft.Daftar<Id>
+    ditunda: dft.Daftar<Id>
+    lantai: bulat # entri `ditunda` di bawahnya tidak dijalankan
+    dalam_salinan: bulat
+    dalam_fungsi: bulat
+    dasar_fungsi: bulat
+    dasar_ulang: bulat
+    dalam_ulang: bulat
 selesai
 
-fungsi jadwalkan(k: *Kerja, id: Id)
-    dft.tambah(&k.langkah, Langkah(sumber: id, susun: salah))
+fungsi jadwal(k: *Kerja, aksi: Aksi, sumber: Id, n: bulat, m: bulat, p: bulat)
+    dft.tambah(&k.langkah, Langkah(aksi: aksi, sumber: sumber, n: n, m: m, p: p))
+selesai
+
+fungsi jadwal_salin(k: *Kerja, id: Id)
+    jadwal(k, Aksi.Salin, id, 0, 0, 0)
 selesai
 
 fungsi ambil_langkah(k: *Kerja): Langkah
@@ -48,23 +69,52 @@ fungsi ambil_hasil(k: *Kerja): Id
     kembalikan x
 selesai
 
-# Menjadwalkan penyusunan `id`, lalu anaknya terbalik agar urutan proses = `a`, `b`, `c`, daftar.
-fungsi buka(pohon: ph.Pohon, k: *Kerja, id: Id)
-    var n = ph.pohon_simpul(pohon, id)
-    dft.tambah(&k.langkah, Langkah(sumber: id, susun: benar))
-    var i = bulat(n.daftar_jumlah)
-    selama i > 0 lakukan
-        i = i - 1
-        jadwalkan(k, ph.pohon_anak(pohon, n, i))
+fungsi pangkas_hasil(k: *Kerja, panjang_baru: bulat)
+    selama dft.panjang(k.hasil) > panjang_baru lakukan
+        dft.hapus_di(&k.hasil, dft.panjang(k.hasil) - 1)
     selesai
-    jadwalkan(k, n.c)
-    jadwalkan(k, n.b)
-    jadwalkan(k, n.a)
 selesai
 
-# Menyalin simpul `id`; hasil anaknya (3 slot + daftar) diambil dari ujung `hasil`.
-fungsi susun(pohon: ph.Pohon, keluar: *PohonInti, k: *Kerja, id: Id)
+fungsi pangkas_ditunda(k: *Kerja, panjang_baru: bulat)
+    selama dft.panjang(k.ditunda) > panjang_baru lakukan
+        dft.hapus_di(&k.ditunda, dft.panjang(k.ditunda) - 1)
+    selesai
+selesai
+
+fungsi macam_di(pohon: ph.Pohon, id: Id): bulat
     var n = ph.pohon_simpul(pohon, id)
+    kembalikan bulat(n.macam)
+selesai
+
+fungsi lompatan(m: bulat): boolan
+    kembalikan m == bulat(JenisSimpul.Hentikan) atau m == bulat(JenisSimpul.Lanjut)
+selesai
+
+# Menambah simpul inti; daftar anaknya = `hasil[dasar + lewati..]`, lalu id-nya menggantikan `hasil[dasar..]`.
+fungsi tutup_simpul(
+    keluar: *PohonInti,
+    k: *Kerja,
+    n: ph.Simpul,
+    asal: Id,
+    dasar: bulat,
+    lewati: bulat,
+)
+    var baru = n
+    var jumlah = dft.panjang(k.hasil) - dasar - lewati
+    baru.daftar_mulai = taktanda32(0)
+    untuk i dalam 0 .. jumlah lakukan
+        var posisi = ph.pohon_tambah_daftar(&keluar.pohon, dft.ambil(k.hasil, dasar + lewati + i))
+        jika i == 0 maka
+            baru.daftar_mulai = posisi
+        selesai
+    selesai
+    baru.daftar_jumlah = taktanda32(jumlah)
+    pangkas_hasil(k, dasar)
+    dft.tambah(&k.hasil, inti_tambah(keluar, baru, asal, k.dalam_salinan > 0))
+selesai
+
+# Salinan medan bukan anak dari simpul sumber.
+fungsi salinan_medan(n: ph.Simpul): ph.Simpul
     var baru = ph.simpul_baru(n.macam, n.rentang)
     baru.nama = n.nama
     baru.nama2 = n.nama2
@@ -73,42 +123,312 @@ fungsi susun(pohon: ph.Pohon, keluar: *PohonInti, k: *Kerja, id: Id)
     baru.nilai_karakter = n.nilai_karakter
     baru.nilai_op = n.nilai_op
     baru.nilai_teks = salin_teks(lihat(n.nilai_teks))
-    var jumlah = bulat(n.daftar_jumlah)
-    var dasar = dft.panjang(k.hasil) - jumlah - 3
-    baru.a = dft.ambil(k.hasil, dasar)
-    baru.b = dft.ambil(k.hasil, dasar + 1)
-    baru.c = dft.ambil(k.hasil, dasar + 2)
-    untuk i dalam 0 .. jumlah lakukan
-        var posisi = ph.pohon_tambah_daftar(&keluar.pohon, dft.ambil(k.hasil, dasar + 3 + i))
-        jika i == 0 maka
-            baru.daftar_mulai = posisi
+    kembalikan baru
+selesai
+
+# Menjadwalkan salinan umum `id`: slot `a`, `b`, `c`, lalu daftar, lalu penutup.
+fungsi buka_umum(pohon: ph.Pohon, k: *Kerja, id: Id)
+    var n = ph.pohon_simpul(pohon, id)
+    var m = bulat(n.macam)
+    jadwal(k, Aksi.Tutup, id, dft.panjang(k.hasil), 0, 0)
+    var i = bulat(n.daftar_jumlah)
+    selama i > 0 lakukan
+        i = i - 1
+        var anak = ph.pohon_anak(pohon, n, i)
+        # `tunda` tingkat atas (di luar fungsi) dibuang.
+        jika m != bulat(
+            JenisSimpul.Program,
+        ) atau macam_di(pohon, anak) != bulat(JenisSimpul.Tunda) maka
+            jadwal_salin(k, anak)
         selesai
     selesai
-    baru.daftar_jumlah = n.daftar_jumlah
-    untuk i dalam 0 .. jumlah + 3 lakukan
-        var buang = ambil_hasil(k)
+    jadwal_salin(k, n.c)
+    jika m == bulat(JenisSimpul.Fungsi) maka
+        jadwal(k, Aksi.BadanFungsi, n.b, 0, 0, 0)
+    lainnya
+        jadwal_salin(k, n.b)
     selesai
-    dft.tambah(&k.hasil, inti_tambah(keluar, baru, id, salah))
+    jadwal_salin(k, n.a)
+selesai
+
+# BADAN = lingkup `tunda`; `fungsi_baru` = badan fungsi.
+fungsi buka_badan(pohon: ph.Pohon, k: *Kerja, id: Id, fungsi_baru: boolan)
+    jika id_kosong_p(id) atau macam_di(pohon, id) != bulat(JenisSimpul.Badan) maka
+        jadwal_salin(k, id)
+        kembalikan
+    selesai
+    var n = ph.pohon_simpul(pohon, id)
+    var mulai = dft.panjang(k.ditunda)
+    var i = bulat(n.daftar_jumlah)
+    var berakhir_lompat = salah
+    jika i > 0 maka
+        var m = macam_di(pohon, ph.pohon_anak(pohon, n, i - 1))
+        berakhir_lompat = m == bulat(JenisSimpul.Kembalikan) atau lompatan(m)
+    selesai
+    jadwal(k, Aksi.TutupDaftar, id, dft.panjang(k.hasil), 0, 0)
+    var fungsi_tambah = 0
+    jika fungsi_baru maka
+        fungsi_tambah = 1
+    selesai
+    jadwal(k, Aksi.PulihBadan, id, mulai, k.dasar_fungsi, fungsi_tambah)
+    jika tidak berakhir_lompat maka
+        jadwal(k, Aksi.AkhirBadan, id, mulai, 0, 0)
+    selesai
+    selama i > 0 lakukan
+        i = i - 1
+        jadwal(k, Aksi.Pernyataan, ph.pohon_anak(pohon, n, i), 0, 0, 0)
+    selesai
+    jika fungsi_baru maka
+        k.dasar_fungsi = mulai
+        k.dalam_fungsi = k.dalam_fungsi + 1
+    selesai
+selesai
+
+fungsi pernyataan_badan(pohon: ph.Pohon, k: *Kerja, id: Id)
+    jika macam_di(pohon, id) != bulat(JenisSimpul.Tunda) maka
+        jadwal_salin(k, id)
+        kembalikan
+    selesai
+    jika k.dalam_fungsi == 0 maka
+        kembalikan
+    selesai
+    var isi = id
+    selama tidak id_kosong_p(isi) lakukan
+        var n = ph.pohon_simpul(pohon, isi)
+        jika bulat(n.macam) != bulat(JenisSimpul.Tunda) maka
+            hentikan
+        selesai
+        isi = n.a
+    selesai
+    jika tidak id_kosong_p(isi) maka
+        dft.tambah(&k.ditunda, isi)
+    selesai
+selesai
+
+# Awal entri yang dijalankan `kembalikan` dan `coba`; sama dengan panjang bila tidak ada.
+fungsi dasar_keluar(k: *Kerja): bulat
+    jika k.dalam_fungsi == 0 maka
+        kembalikan dft.panjang(k.ditunda)
+    selesai
+    jika k.dasar_fungsi < k.lantai maka
+        kembalikan k.lantai
+    selesai
+    kembalikan k.dasar_fungsi
+selesai
+
+# Salinan `ditunda[dasar..]` terbalik; salinan tidak menjalankan `tunda` di luar dirinya (`lantai`).
+fungsi salin_tunda(k: *Kerja, dasar: bulat)
+    var atas = dft.panjang(k.ditunda)
+    jadwal(k, Aksi.PulihTunda, id_kosong(), k.lantai, 0, 0)
+    var i = dasar
+    selama i < atas lakukan
+        jadwal_salin(k, dft.ambil(k.ditunda, i))
+        i = i + 1
+    selesai
+    k.lantai = atas
+    k.dalam_salinan = k.dalam_salinan + 1
+selesai
+
+fungsi buka_kembalikan(pohon: ph.Pohon, keluar: *PohonInti, k: *Kerja, id: Id)
+    var dasar = dasar_keluar(k)
+    jika dasar >= dft.panjang(k.ditunda) maka
+        buka_umum(pohon, k, id)
+        kembalikan
+    selesai
+    var n = ph.pohon_simpul(pohon, id)
+    var nomor = 0
+    var bernilai = tidak id_kosong_p(n.a)
+    jika bernilai maka
+        nomor = bulat(keluar.sementara_jumlah)
+        keluar.sementara_jumlah = keluar.sementara_jumlah + taktanda32(1)
+    selesai
+    var blok = dft.panjang(k.hasil)
+    jadwal(k, Aksi.TutupDaftar, id, blok, 1, 0)
+    jadwal(k, Aksi.TutupKembali, id, 0, nomor, 0)
+    jadwal(k, Aksi.SalinTunda, id, dasar, 0, 0)
+    jika bernilai maka
+        jadwal(k, Aksi.TutupDekl, id, 0, nomor, 0)
+        jadwal_salin(k, n.a)
+    selesai
+selesai
+
+fungsi buka_lompat(pohon: ph.Pohon, k: *Kerja, id: Id)
+    var dasar = k.dasar_ulang
+    jika dasar < k.lantai maka
+        dasar = k.lantai
+    selesai
+    jika k.dalam_ulang == 0 atau dasar >= dft.panjang(k.ditunda) maka
+        buka_umum(pohon, k, id)
+        kembalikan
+    selesai
+    jadwal(k, Aksi.TutupDaftar, id, dft.panjang(k.hasil), 1, 0)
+    jadwal(k, Aksi.Daun, id, 0, 0, 0)
+    jadwal(k, Aksi.SalinTunda, id, dasar, 0, 0)
+selesai
+
+# Memilih cara menyalin satu simpul sumber.
+fungsi salin_simpul(pohon: ph.Pohon, keluar: *PohonInti, k: *Kerja, id: Id)
+    jika id_kosong_p(id) maka
+        dft.tambah(&k.hasil, id_kosong())
+        kembalikan
+    selesai
+    var n = ph.pohon_simpul(pohon, id)
+    var m = bulat(n.macam)
+    jika m == bulat(JenisSimpul.Badan) maka
+        buka_badan(pohon, k, id, salah)
+        kembalikan
+    selesai
+    # `( )` ditembus; kelompok kosong dari pemulihan galat dipertahankan.
+    jika m == bulat(JenisSimpul.Kelompok) dan tidak id_kosong_p(n.a) maka
+        jadwal_salin(k, n.a)
+        kembalikan
+    selesai
+    jika m == bulat(JenisSimpul.Kembalikan) maka
+        buka_kembalikan(pohon, keluar, k, id)
+        kembalikan
+    selesai
+    jika lompatan(m) maka
+        buka_lompat(pohon, k, id)
+        kembalikan
+    selesai
+    # Hanya tercapai di dalam salinan `tunda` (pernyataan bukan anak langsung BADAN).
+    jika m == bulat(JenisSimpul.Tunda) maka
+        jika id_kosong_p(n.a) maka
+            jadwal(k, Aksi.TutupDaftar, id, dft.panjang(k.hasil), 1, 0)
+        lainnya
+            jadwal_salin(k, n.a)
+        selesai
+        kembalikan
+    selesai
+    jika m == bulat(JenisSimpul.Uner) dan bulat(n.nilai_op) == bulat(JenisToken.KataCoba) maka
+        jadwal(k, Aksi.TutupCoba, id, 0, 0, 0)
+        jadwal(k, Aksi.KeluarCoba, id, 0, 0, 0)
+        jadwal_salin(k, n.a)
+        kembalikan
+    selesai
+    var fungsi_baru = m == bulat(JenisSimpul.Fungsi)
+    jika fungsi_baru atau m == bulat(JenisSimpul.Selama) atau m == bulat(JenisSimpul.Untuk) maka
+        jadwal(k, Aksi.PulihUlang, id, k.dalam_ulang, k.dasar_ulang, 0)
+        jika fungsi_baru maka
+            k.dalam_ulang = 0
+        lainnya
+            k.dalam_ulang = 1
+            k.dasar_ulang = dft.panjang(k.ditunda)
+        selesai
+    selesai
+    buka_umum(pohon, k, id)
+selesai
+
+# Simpul penutup: meniru sumber (`Tutup`, `TutupDaftar`, `Daun`) atau sintetis pada rentang penyebab.
+fungsi tutup(pohon: ph.Pohon, keluar: *PohonInti, k: *Kerja, l: Langkah)
+    var s = ph.pohon_simpul(pohon, l.sumber)
+    var aksi = bulat(l.aksi)
+    jika aksi == bulat(Aksi.Tutup) maka
+        var baru = salinan_medan(s)
+        baru.a = dft.ambil(k.hasil, l.n)
+        baru.b = dft.ambil(k.hasil, l.n + 1)
+        baru.c = dft.ambil(k.hasil, l.n + 2)
+        tutup_simpul(keluar, k, baru, l.sumber, l.n, 3)
+        kembalikan
+    selesai
+    jika aksi == bulat(Aksi.TutupDaftar) maka
+        jika l.m == 1 maka
+            tutup_simpul(keluar, k, ph.simpul_baru(JenisSimpul.Blok, s.rentang), l.sumber, l.n, 0)
+        lainnya
+            tutup_simpul(keluar, k, salinan_medan(s), l.sumber, l.n, 0)
+        selesai
+        kembalikan
+    selesai
+    jika aksi == bulat(Aksi.Daun) maka
+        tutup_simpul(keluar, k, salinan_medan(s), l.sumber, dft.panjang(k.hasil), 0)
+        kembalikan
+    selesai
+    jika aksi == bulat(Aksi.TutupCoba) maka
+        var baru = ph.simpul_baru(JenisSimpul.Coba, s.rentang)
+        baru.b = ambil_hasil(k)
+        baru.a = ambil_hasil(k)
+        tutup_simpul(keluar, k, baru, l.sumber, dft.panjang(k.hasil), 0)
+        kembalikan
+    selesai
+    # `TutupDekl` dan `TutupKembali`: `l.m` = nomor sementara.
+    var rentang = s.rentang
+    jika tidak id_kosong_p(s.a) maka
+        var nilai = ph.pohon_simpul(pohon, s.a)
+        rentang = nilai.rentang
+    selesai
+    jika aksi == bulat(Aksi.TutupDekl) maka
+        var dekl = ph.simpul_baru(JenisSimpul.SementaraDekl, rentang)
+        dekl.nilai_bulat = taktanda64(l.m)
+        dekl.a = ambil_hasil(k)
+        tutup_simpul(keluar, k, dekl, l.sumber, dft.panjang(k.hasil), 0)
+        kembalikan
+    selesai
+    var kembali = ph.simpul_baru(JenisSimpul.Kembalikan, s.rentang)
+    jika tidak id_kosong_p(s.a) maka
+        var baca = ph.simpul_baru(JenisSimpul.Sementara, rentang)
+        baca.nilai_bulat = taktanda64(l.m)
+        tutup_simpul(keluar, k, baca, l.sumber, dft.panjang(k.hasil), 0)
+        kembali.a = ambil_hasil(k)
+    selesai
+    tutup_simpul(keluar, k, kembali, l.sumber, dft.panjang(k.hasil), 0)
 selesai
 
 # `keluar` wajib kosong (`inti_awal`); pemanggil melepasnya.
 ekspor fungsi sederhanakan(pohon: ph.Pohon, keluar: *PohonInti)
-    var k = Kerja(langkah: dft.baru<Langkah>(), hasil: dft.baru<Id>())
-    jadwalkan(&k, pohon.akar)
+    var k = Kerja(
+        langkah: dft.baru<Langkah>(),
+        hasil: dft.baru<Id>(),
+        ditunda: dft.baru<Id>(),
+        lantai: 0,
+        dalam_salinan: 0,
+        dalam_fungsi: 0,
+        dasar_fungsi: 0,
+        dasar_ulang: 0,
+        dalam_ulang: 0,
+    )
+    jadwal_salin(&k, pohon.akar)
     selama dft.panjang(k.langkah) > 0 lakukan
         var l = ambil_langkah(&k)
-        jika l.susun maka
-            susun(pohon, keluar, &k, l.sumber)
-            lanjut
-        selesai
-        var id = tanpa_kelompok(pohon, l.sumber)
-        jika id_kosong_p(id) maka
-            dft.tambah(&k.hasil, id_kosong())
-        lainnya
-            buka(pohon, &k, id)
+        var aksi = bulat(l.aksi)
+        jika aksi == bulat(Aksi.Salin) maka
+            salin_simpul(pohon, keluar, &k, l.sumber)
+            lainnya jika aksi == bulat(Aksi.BadanFungsi) maka
+                buka_badan(pohon, &k, l.sumber, benar)
+                lainnya jika aksi == bulat(Aksi.Pernyataan) maka
+                    pernyataan_badan(pohon, &k, l.sumber)
+                    lainnya jika aksi == bulat(Aksi.SalinTunda) maka
+                        salin_tunda(&k, l.n)
+                        lainnya jika aksi == bulat(Aksi.AkhirBadan) maka
+                            jika dft.panjang(k.ditunda) > l.n maka
+                                var awal = dft.panjang(k.hasil)
+                                jadwal(&k, Aksi.TutupDaftar, l.sumber, awal, 1, 0)
+                                jadwal(&k, Aksi.SalinTunda, l.sumber, l.n, 0, 0)
+                            selesai
+                            lainnya jika aksi == bulat(Aksi.PulihBadan) maka
+                                pangkas_ditunda(&k, l.n)
+                                k.dasar_fungsi = l.m
+                                k.dalam_fungsi = k.dalam_fungsi - l.p
+                                lainnya jika aksi == bulat(Aksi.PulihTunda) maka
+                                    k.lantai = l.n
+                                    k.dalam_salinan = k.dalam_salinan - 1
+                                    lainnya jika aksi == bulat(Aksi.PulihUlang) maka
+                                        k.dalam_ulang = l.n
+                                        k.dasar_ulang = l.m
+                                        lainnya jika aksi == bulat(Aksi.KeluarCoba) maka
+                                            var dasar = dasar_keluar(&k)
+                                            jika dasar < dft.panjang(k.ditunda) maka
+                                                var awal = dft.panjang(k.hasil)
+                                                jadwal(&k, Aksi.TutupDaftar, l.sumber, awal, 1, 0)
+                                                jadwal(&k, Aksi.SalinTunda, l.sumber, dasar, 0, 0)
+                                            lainnya
+                                                dft.tambah(&k.hasil, id_kosong())
+                                            selesai
+                                        lainnya
+                                            tutup(pohon, keluar, &k, l)
         selesai
     selesai
     keluar.pohon.akar = ambil_hasil(&k)
     dft.lepas(k.langkah)
     dft.lepas(k.hasil)
+    dft.lepas(k.ditunda)
 selesai

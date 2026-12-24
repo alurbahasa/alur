@@ -1,13 +1,14 @@
 # Uji tahap 6 bagian 1: salin pohon, buang kelompok, asal, pencetak, kedalaman.
 impor daftar sebagai dft
 impor depan_alur.cetak_inti ambil inti_cetak
-impor depan_alur.inti_pohon ambil inti_asal, inti_awal, inti_lepas
+impor depan_alur.inti_pohon ambil PohonInti, inti_asal, inti_awal, inti_lepas
 impor depan_alur.leksikal ambil leksikal, hasil_leksikal_lepas
 impor depan_alur.pohon sebagai ph ambil JenisSimpul
 impor depan_alur.sederhanakan ambil sederhanakan
 impor depan_alur.sintaksis ambil sintaksis
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.sumber sebagai sb
+impor inti_alur.tabel ambil Id, id_kosong_p
 impor teks ambil memuat
 impor teks.pembangun sebagai bgn
 
@@ -61,4 +62,105 @@ uji "sederhana: rantai 100000 operator"
     dg.daftar_diagnostik_lepas(d)
     sb.daftar_sumber_lepas(s)
     bgn.lepas(isi)
+selesai
+
+# Bentuk ringkas pohon inti: `NAMA(anak,...)`; daun dicetak lexemnya, sementara `#n`.
+fungsi bentuk(k: PohonInti, isi: teks, id: Id, b: *bgn.Pembangun)
+    var n = ph.pohon_simpul(k.pohon, id)
+    var m = bulat(n.macam)
+    jika m == bulat(JenisSimpul.Sementara) maka
+        bgn.tambah(b, "#")
+        bgn.tambah_bulat(b, bulat(n.nilai_bulat))
+        kembalikan
+    selesai
+    jika m == bulat(
+        JenisSimpul.Panggilan,
+    ) atau m == bulat(JenisSimpul.Nama) atau m == bulat(JenisSimpul.Benar) maka
+        bgn.tambah(b, isi[bulat(n.rentang.mulai):bulat(n.rentang.akhir)])
+        kembalikan
+    selesai
+    bgn.tambah(b, ph.simpul_nama(n.macam))
+    bgn.tambah(b, "(")
+    var sudah = 0
+    var jumlah = bulat(n.daftar_jumlah)
+    untuk i dalam 0 .. jumlah + 3 lakukan
+        var anak = n.a
+        jika i == 1 maka
+            anak = n.b
+            lainnya jika i == 2 maka
+                anak = n.c
+                lainnya jika i > 2 maka
+                    anak = ph.pohon_anak(k.pohon, n, i - 3)
+        selesai
+        jika tidak id_kosong_p(anak) maka
+            jika sudah > 0 maka
+                bgn.tambah(b, ",")
+            selesai
+            sudah = sudah + 1
+            bentuk(k, isi, anak, b)
+        selesai
+    selesai
+    bgn.tambah(b, ")")
+selesai
+
+# Menurunkan `isi` (satu fungsi) dan membandingkan bentuk badannya.
+fungsi periksa(isi: teks, harapan: teks)
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&s, "a.alur", isi)
+    var d = dg.daftar_diagnostik_awal()
+    var lek = leksikal(s, h.berkas, &d)
+    var p = ph.pohon_awal()
+    sintaksis(s, h.berkas, lek, &d, &p)
+    var k = inti_awal()
+    sederhanakan(p, &k)
+    var akar = ph.pohon_simpul(k.pohon, k.pohon.akar)
+    var f = ph.pohon_simpul(k.pohon, ph.pohon_anak(k.pohon, akar, 0))
+    var b = bgn.baru()
+    bentuk(k, isi, f.b, &b)
+    pastikan(memuat(bgn.hasil(b), harapan) dan memuat(harapan, bgn.hasil(b)), "bentuk badan")
+    bgn.lepas(b)
+    inti_lepas(k)
+    ph.pohon_lepas(p)
+    hasil_leksikal_lepas(lek)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+selesai
+
+uji "sederhana: tunda di akhir lingkup, terbalik dan bersarang"
+    periksa(
+        "fungsi f()\n    tunda a()\n    tunda b()\n    c()\nselesai\n",
+        "BADAN(c(),BLOK(b(),a()))",
+    )
+    periksa("fungsi f()\n    tunda tunda a()\nselesai\n", "BADAN(BLOK(a()))")
+    periksa(
+        "fungsi f()\n    tunda a()\n    jika benar maka\n        tunda b()\n    selesai\nselesai\n",
+        "BADAN(JIKA(benar,BADAN(BLOK(b()))),BLOK(a()))",
+    )
+selesai
+
+uji "sederhana: tunda pada kembalikan"
+    periksa(
+        "fungsi f()\n    tunda a()\n    kembalikan g()\nselesai\n",
+        "BADAN(BLOK(SEMENTARA_DEKL(g()),a(),KEMBALIKAN(#0)))",
+    )
+    periksa("fungsi f()\n    tunda a()\n    kembalikan\nselesai\n", "BADAN(BLOK(a(),KEMBALIKAN()))")
+selesai
+
+uji "sederhana: tunda pada hentikan dan lanjut sampai perulangan"
+    periksa(
+        "fungsi f()\n    tunda a()\n    selama benar lakukan\n        tunda b()\n        hentikan\n    selesai\nselesai\n",
+        "BADAN(SELAMA(benar,BADAN(BLOK(b(),HENTIKAN()))),BLOK(a()))",
+    )
+    periksa(
+        "fungsi f()\n    selama benar lakukan\n        tunda b()\n        jika benar maka\n            lanjut\n        selesai\n    selesai\nselesai\n",
+        "BADAN(SELAMA(benar,BADAN(JIKA(benar,BADAN(BLOK(b(),LANJUT()))),BLOK(b()))))",
+    )
+selesai
+
+uji "sederhana: coba membawa semua tunda fungsi"
+    periksa(
+        "fungsi f()\n    tunda a()\n    x = coba g()\nselesai\n",
+        "BADAN(PENUGASAN(x,COBA(g(),BLOK(a()))),BLOK(a()))",
+    )
+    periksa("fungsi f()\n    x = coba g()\nselesai\n", "BADAN(PENUGASAN(x,COBA(g())))")
 selesai
