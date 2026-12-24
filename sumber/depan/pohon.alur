@@ -1,0 +1,294 @@
+# Pohon sintaksis, keluaran tahap 3 (Desain Sintaksis). Satu bentuk `Simpul` di `Daftar` berindeks `Id`;
+# `macam` menentukan arti medan.
+impor daftar sebagai dft
+impor inti_alur.fatal ambil galat_internal
+impor inti_alur.posisi ambil Rentang, rentang_tanpa
+impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
+impor teks ambil TeksMilik, lepas, salin_teks
+impor token ambil JenisToken
+
+# Jenis simpul; urutan = urutan `nama_simpul`.
+ekspor jenis JenisSimpul
+    Galat
+    Program
+    Badan
+    Impor
+    Ekspor
+    Var
+    Tetap
+    Penugasan
+    Jika
+    JikaGalat
+    JikaAda
+    Selama
+    Untuk
+    TidakAman
+    Tunda
+    Kembalikan
+    Hentikan
+    Lanjut
+    Pastikan
+    Uji
+    Cocokkan
+    Kasus
+    Fungsi
+    Parameter
+    DaftarParamTipe
+    ParamTipe
+    Rekaman
+    MedanDekl
+    Jenis
+    VarianDekl
+    GalatDekl
+    TipeBaru
+    Luar
+    FungsiLuar
+    Handle
+    Nama
+    TipeNama
+    TipePenunjuk
+    TipePenunjukKosong
+    TipePemilik
+    TipePemilikKosong
+    TipeMentah
+    TipeLarikPemilik
+    TipeIrisan
+    TipeLarik
+    TipeFungsi
+    TipeFungsiKosong
+    TipeHasil
+    TipePenunjukBaca
+    Bulat
+    Angka
+    Teks
+    Karakter
+    Benar
+    Salah
+    Kosong
+    Larik
+    Kelompok
+    Uner
+    Alamat
+    Biner
+    Panggilan
+    Pembuatan
+    PembuatanMilik
+    Instansi
+    ArgBernama
+    Medan
+    Indeks
+    Irisan
+    Deref
+selesai
+
+tetap nama_simpul = [
+    "GALAT",
+    "PROGRAM",
+    "BADAN",
+    "IMPOR",
+    "EKSPOR",
+    "VAR",
+    "TETAP",
+    "PENUGASAN",
+    "JIKA",
+    "JIKA_GALAT",
+    "JIKA_ADA",
+    "SELAMA",
+    "UNTUK",
+    "TIDAK_AMAN",
+    "TUNDA",
+    "KEMBALIKAN",
+    "HENTIKAN",
+    "LANJUT",
+    "PASTIKAN",
+    "UJI",
+    "COCOKKAN",
+    "KASUS",
+    "FUNGSI",
+    "PARAMETER",
+    "DAFTAR_PARAM_TIPE",
+    "PARAM_TIPE",
+    "REKAMAN",
+    "MEDAN_DEKL",
+    "JENIS",
+    "VARIAN_DEKL",
+    "GALAT_DEKL",
+    "TIPE_BARU",
+    "LUAR",
+    "FUNGSI_LUAR",
+    "HANDLE",
+    "NAMA",
+    "TIPE_NAMA",
+    "TIPE_PENUNJUK",
+    "TIPE_PENUNJUK_KOSONG",
+    "TIPE_PEMILIK",
+    "TIPE_PEMILIK_KOSONG",
+    "TIPE_MENTAH",
+    "TIPE_LARIK_PEMILIK",
+    "TIPE_IRISAN",
+    "TIPE_LARIK",
+    "TIPE_FUNGSI",
+    "TIPE_FUNGSI_KOSONG",
+    "TIPE_HASIL",
+    "TIPE_PENUNJUK_BACA",
+    "BULAT",
+    "ANGKA",
+    "TEKS",
+    "KARAKTER",
+    "BENAR",
+    "SALAH",
+    "KOSONG",
+    "LARIK",
+    "KELOMPOK",
+    "UNER",
+    "ALAMAT",
+    "BINER",
+    "PANGGILAN",
+    "PEMBUATAN",
+    "PEMBUATAN_MILIK",
+    "INSTANSI",
+    "ARG_BERNAMA",
+    "MEDAN",
+    "INDEKS",
+    "IRISAN",
+    "DEREF",
+]
+
+# Bit `nilai_bulat` simpul Fungsi.
+ekspor fungsi fungsi_sebaris(): taktanda64
+    kembalikan taktanda64(1)
+selesai
+
+ekspor fungsi fungsi_jangan_sebaris(): taktanda64
+    kembalikan taktanda64(2)
+selesai
+
+ekspor fungsi fungsi_luar(): taktanda64
+    kembalikan taktanda64(4)
+selesai
+
+# Simpul: `a`, `b`, `c` = anak tunggal (`id_kosong()` = tidak ada); anak berurut di `Pohon.daftar` mulai
+# `daftar_mulai` sebanyak `daftar_jumlah`; `nama`, `nama2` = rentang lexem (`rentang_tanpa()` = tidak ada).
+ekspor rekaman Simpul
+    macam: JenisSimpul
+    rentang: Rentang
+    a: Id
+    b: Id
+    c: Id
+    daftar_mulai: taktanda32
+    daftar_jumlah: taktanda32
+    nama: Rentang
+    nama2: Rentang
+    nilai_bulat: taktanda64
+    nilai_angka: angka
+    nilai_karakter: taktanda32
+    nilai_op: JenisToken
+    nilai_teks: TeksMilik
+selesai
+
+# Pohon: `akar` = simpul Program (`id_kosong()` sampai dibangun). Pemilik tunggal = pemanggil (`pohon_lepas`).
+ekspor rekaman Pohon
+    simpul: dft.Daftar<Simpul>
+    daftar: dft.Daftar<Id>
+    akar: Id
+selesai
+
+ekspor fungsi pohon_awal(): Pohon
+    kembalikan Pohon(simpul: dft.baru<Simpul>(), daftar: dft.baru<Id>(), akar: id_kosong())
+selesai
+
+# Melepas semua isi, termasuk `nilai_teks` tiap simpul.
+ekspor fungsi pohon_lepas(p: Pohon)
+    untuk i dalam 0 .. dft.panjang(p.simpul) lakukan
+        var n = dft.ambil(p.simpul, i)
+        lepas(n.nilai_teks)
+    selesai
+    dft.lepas(p.simpul)
+    dft.lepas(p.daftar)
+selesai
+
+# Simpul kosong berjenis `macam` pada `rentang`: semua anak, nama, dan nilai kosong.
+ekspor fungsi simpul_baru(macam: JenisSimpul, rentang: Rentang): Simpul
+    kembalikan Simpul(
+        macam: macam,
+        rentang: rentang,
+        a: id_kosong(),
+        b: id_kosong(),
+        c: id_kosong(),
+        daftar_mulai: taktanda32(0),
+        daftar_jumlah: taktanda32(0),
+        nama: rentang_tanpa(),
+        nama2: rentang_tanpa(),
+        nilai_bulat: taktanda64(0),
+        nilai_angka: 0.0,
+        nilai_karakter: taktanda32(0),
+        nilai_op: JenisToken.Eof,
+        nilai_teks: salin_teks(""),
+    )
+selesai
+
+# Menambah simpul; mengembalikan id-nya. Batas jumlah = `batas_jumlah()` (galat fatal bila terlampaui).
+ekspor fungsi pohon_tambah(p: *Pohon, n: Simpul): Id
+    var id = id_dari_indeks(dft.panjang(p.simpul))
+    dft.tambah(&p.simpul, n)
+    kembalikan id
+selesai
+
+# Mengganti simpul `id` (mis. mengisi anak sesudah anak dibangun).
+ekspor fungsi pohon_pasang(p: *Pohon, id: Id, n: Simpul)
+    dft.pasang(p.simpul, indeks(id), n)
+selesai
+
+# Menambah id ke `Pohon.daftar`; mengembalikan indeksnya (untuk `daftar_mulai`).
+ekspor fungsi pohon_tambah_daftar(p: *Pohon, anak: Id): taktanda32
+    var posisi = dft.panjang(p.daftar)
+    dft.tambah(&p.daftar, anak)
+    kembalikan taktanda32(posisi)
+selesai
+
+# Meminjamkan simpul; `id` tidak sah = galat fatal.
+ekspor fungsi pohon_simpul(p: Pohon, id: Id): Simpul
+    jika id_kosong_p(id) atau indeks(id) >= dft.panjang(p.simpul) maka
+        galat_internal("depan", "id simpul tidak sah")
+    selesai
+    kembalikan dft.ambil(p.simpul, indeks(id))
+selesai
+
+# Id anak ke-`i` dalam daftar simpul; `i` di luar `daftar_jumlah` = galat fatal.
+ekspor fungsi pohon_anak(p: Pohon, n: Simpul, i: bulat): Id
+    jika i < 0 atau i >= bulat(n.daftar_jumlah) maka
+        galat_internal("depan", "indeks anak di luar daftar simpul")
+    selesai
+    kembalikan dft.ambil(p.daftar, bulat(n.daftar_mulai) + i)
+selesai
+
+# Membuang semua Uji dari daftar anak akar (blok `uji` hanya dibangun oleh `alur uji`); urutan anak lain tetap.
+# Mengembalikan jumlah yang dibuang.
+ekspor fungsi pohon_buang_uji(p: *Pohon): bulat
+    jika id_kosong_p(p.akar) maka
+        kembalikan 0
+    selesai
+    var akar = dft.ambil(p.simpul, indeks(p.akar))
+    var tersisa = 0
+    var jumlah = bulat(akar.daftar_jumlah)
+    var mulai = bulat(akar.daftar_mulai)
+    untuk i dalam 0 .. jumlah lakukan
+        var anak = dft.ambil(p.daftar, mulai + i)
+        var n = dft.ambil(p.simpul, indeks(anak))
+        jika bulat(n.macam) == bulat(JenisSimpul.Uji) maka
+            lanjut
+        selesai
+        jika tersisa != i maka
+            dft.pasang(p.daftar, mulai + tersisa, anak)
+        selesai
+        tersisa = tersisa + 1
+    selesai
+    akar.daftar_jumlah = taktanda32(tersisa)
+    dft.pasang(p.simpul, indeks(p.akar), akar)
+    kembalikan jumlah - tersisa
+selesai
+
+# Nama jenis simpul untuk pencetak (huruf besar).
+ekspor fungsi simpul_nama(j: JenisSimpul): teks
+    kembalikan nama_simpul[bulat(j)]
+selesai

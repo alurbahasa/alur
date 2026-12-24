@@ -1,0 +1,102 @@
+# Pencetak pohon (Desain Sintaksis): deterministik, dasar uji golden.
+impor bilangan.angka ambil angka_ke_teks
+impor inti_alur.cetak ambil indentasi, tambah_heks, teks_lolos
+impor inti_alur.fatal ambil galat_internal
+impor inti_alur.posisi ambil Rentang, rentang_ada_berkas
+impor inti_alur.sumber ambil DaftarSumber, daftar_sumber_ambil, sumber_isi, sumber_posisi
+impor inti_alur.tabel ambil Id, id_kosong_p
+impor pohon ambil JenisSimpul, Pohon, Simpul, fungsi_luar, pohon_anak, pohon_simpul, simpul_nama
+impor teks ambil lepas, lihat
+impor teks.pembangun sebagai bgn ambil Pembangun
+impor token ambil jenis_nama
+
+fungsi cetak_nama(p: *Pembangun, sumber: DaftarSumber, label: teks, nama: Rentang)
+    jika tidak rentang_ada_berkas(nama) maka
+        kembalikan
+    selesai
+    var s = daftar_sumber_ambil(sumber, nama.berkas)
+    var isi = sumber_isi(s)
+    bgn.tambah(p, " ")
+    bgn.tambah(p, label)
+    bgn.tambah(p, "=")
+    bgn.tambah(p, isi[bulat(nama.mulai):bulat(nama.akhir)])
+selesai
+
+# Satu baris simpul tanpa baris baru: `JENIS baris:kolom+panjang [nama=..] [nama2=..] [nilai]`.
+# `label` = nama yang dicetak; dipakai pencetak pohon dan tahap 6.
+ekspor fungsi simpul_cetak_baris(label: teks, n: Simpul, sumber: DaftarSumber, p: *Pembangun)
+    var s = daftar_sumber_ambil(sumber, n.rentang.berkas)
+    var pos = sumber_posisi(s, n.rentang.mulai)
+    bgn.tambah(p, label)
+    bgn.tambah(p, " ")
+    bgn.tambah_bulat(p, bulat(pos.baris))
+    bgn.tambah(p, ":")
+    bgn.tambah_bulat(p, bulat(pos.kolom))
+    bgn.tambah(p, "+")
+    bgn.tambah_bulat(p, bulat(n.rentang.akhir) - bulat(n.rentang.mulai))
+    cetak_nama(p, sumber, "nama", n.nama)
+    cetak_nama(p, sumber, "nama2", n.nama2)
+    var m = bulat(n.macam)
+    jika m == bulat(JenisSimpul.Bulat) atau m == bulat(JenisSimpul.TipeLarik) maka
+        bgn.tambah(p, " ")
+        bgn.tambah_taktanda_basis(p, n.nilai_bulat, 10)
+    selesai
+    jika m == bulat(JenisSimpul.Rekaman) maka
+        jika (n.nilai_bulat bit_dan taktanda64(1)) != taktanda64(0) maka
+            bgn.tambah(p, " tata_c")
+        selesai
+        jika (n.nilai_bulat bit_dan taktanda64(2)) != taktanda64(0) maka
+            bgn.tambah(p, " kemas")
+        selesai
+    selesai
+    jika m == bulat(JenisSimpul.Fungsi) maka
+        jika (n.nilai_bulat bit_dan fungsi_luar()) != taktanda64(0) maka
+            bgn.tambah(p, " luar")
+        selesai
+    selesai
+    jika m == bulat(JenisSimpul.Angka) maka
+        bgn.tambah(p, " ")
+        var teks_angka = angka_ke_teks(n.nilai_angka)
+        bgn.tambah(p, lihat(teks_angka))
+        lepas(teks_angka)
+    selesai
+    jika m == bulat(JenisSimpul.Karakter) maka
+        bgn.tambah(p, " U+")
+        tambah_heks(p, bulat(n.nilai_karakter), 4)
+    selesai
+    jika m == bulat(JenisSimpul.Teks) atau m == bulat(JenisSimpul.Luar) maka
+        bgn.tambah(p, " ")
+        teks_lolos(p, lihat(n.nilai_teks))
+    selesai
+    jika m == bulat(JenisSimpul.Uner) atau m == bulat(JenisSimpul.Biner) maka
+        bgn.tambah(p, " ")
+        bgn.tambah(p, jenis_nama(n.nilai_op))
+    selesai
+selesai
+
+fungsi cetak_simpul(pohon: Pohon, sumber: DaftarSumber, id: Id, tingkat: bulat, p: *Pembangun)
+    var n = pohon_simpul(pohon, id)
+    indentasi(p, tingkat)
+    simpul_cetak_baris(simpul_nama(n.macam), n, sumber, p)
+    bgn.tambah(p, "\n")
+    jika tidak id_kosong_p(n.a) maka
+        cetak_simpul(pohon, sumber, n.a, tingkat + 1, p)
+    selesai
+    jika tidak id_kosong_p(n.b) maka
+        cetak_simpul(pohon, sumber, n.b, tingkat + 1, p)
+    selesai
+    jika tidak id_kosong_p(n.c) maka
+        cetak_simpul(pohon, sumber, n.c, tingkat + 1, p)
+    selesai
+    untuk i dalam 0 .. bulat(n.daftar_jumlah) lakukan
+        cetak_simpul(pohon, sumber, pohon_anak(pohon, n, i), tingkat + 1, p)
+    selesai
+selesai
+
+# Pohon: satu simpul satu baris, anak menjorok dua spasi; urutan anak `a`, `b`, `c`, lalu daftar. Deterministik.
+ekspor fungsi pohon_cetak(pohon: Pohon, sumber: DaftarSumber, p: *Pembangun)
+    jika id_kosong_p(pohon.akar) maka
+        galat_internal("depan", "pohon tanpa akar")
+    selesai
+    cetak_simpul(pohon, sumber, pohon.akar, 0, p)
+selesai

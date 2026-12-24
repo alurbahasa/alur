@@ -1,0 +1,54 @@
+# Uji paket `depan`: pohon dan pencetaknya (pohon dirakit tangan; pengurai menyusul).
+impor depan_alur.cetak_pohon ambil pohon_cetak
+impor depan_alur.pohon sebagai ph ambil JenisSimpul
+impor depan_alur.token ambil JenisToken
+impor inti_alur.posisi ambil rentang_buat
+impor inti_alur.sumber sebagai sb
+impor inti_alur.tabel ambil Id
+impor teks ambil memuat
+impor teks.pembangun sebagai bgn
+
+fungsi simpul(p: *ph.Pohon, macam: JenisSimpul, berkas: Id, mulai: bulat, akhir: bulat): ph.Simpul
+    kembalikan ph.simpul_baru(macam, rentang_buat(berkas, taktanda32(mulai), taktanda32(akhir)))
+selesai
+
+uji "pohon: golden dan buang uji"
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&s, "a.alur", "var a = 1 + 2\n")
+    var p = ph.pohon_awal()
+
+    var satu = simpul(&p, JenisSimpul.Bulat, h.berkas, 8, 9)
+    satu.nilai_bulat = taktanda64(1)
+    var dua = simpul(&p, JenisSimpul.Bulat, h.berkas, 12, 13)
+    dua.nilai_bulat = taktanda64(2)
+    var biner = simpul(&p, JenisSimpul.Biner, h.berkas, 8, 13)
+    biner.nilai_op = JenisToken.Plus
+    biner.a = ph.pohon_tambah(&p, satu)
+    biner.b = ph.pohon_tambah(&p, dua)
+    var peubah = simpul(&p, JenisSimpul.Var, h.berkas, 0, 13)
+    peubah.nama = rentang_buat(h.berkas, taktanda32(4), taktanda32(5))
+    peubah.a = ph.pohon_tambah(&p, biner)
+
+    var program = simpul(&p, JenisSimpul.Program, h.berkas, 0, 13)
+    var id_var = ph.pohon_tambah(&p, peubah)
+    var blok = simpul(&p, JenisSimpul.Uji, h.berkas, 0, 0)
+    var id_uji = ph.pohon_tambah(&p, blok)
+    program.daftar_mulai = ph.pohon_tambah_daftar(&p, id_uji)
+    var id_kedua = ph.pohon_tambah_daftar(&p, id_var)
+    program.daftar_jumlah = taktanda32(2)
+    p.akar = ph.pohon_tambah(&p, program)
+
+    pastikan(ph.pohon_buang_uji(&p) == 1, "satu blok uji dibuang")
+    var b = bgn.baru()
+    pohon_cetak(p, s, &b)
+    pastikan(
+        memuat(
+            bgn.hasil(b),
+            "PROGRAM 1:1+13\n  VAR 1:1+13 nama=a\n    BINER 1:9+5 +\n      BULAT 1:9+1 1\n      BULAT 1:13+1 2\n",
+        ),
+        "golden",
+    )
+    bgn.lepas(b)
+    ph.pohon_lepas(p)
+    sb.daftar_sumber_lepas(s)
+selesai
