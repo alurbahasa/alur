@@ -1,0 +1,6 @@
+tetap batas = 1
+fungsi f()
+    batas = 2
+selesai
+fungsi utama()
+selesai

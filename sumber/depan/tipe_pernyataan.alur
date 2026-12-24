@@ -1,10 +1,11 @@
-# Pernyataan (Desain Tipe): `var`, `tetap`, kondisi, dan sementara `untuk`. Ekspresi ditelusuri `tipe_periksa`.
+# Pernyataan (Desain Tipe): `var`, `tetap`, kondisi, penugasan, dan sementara `untuk`. Ekspresi ditelusuri `tipe_periksa`.
 impor daftar sebagai dft
 impor inti_pohon ambil PohonInti
-impor pohon sebagai ph
+impor pohon sebagai ph ambil JenisSimpul
 impor pesan ambil Pesan
-impor simbol ambil Bernama
+impor simbol ambil Bernama, MacamSimbol, Simbol
 impor tipe ambil Bertipe, MacamTipe, Tipe, tipe_ambil, tipe_bawaan_ke, tipe_memuat_milik, tipe_rusak, tipe_satu
+impor tipe_akses ambil bisa_ditugasi
 impor tipe_nama ambil tipe_nama
 impor teks ambil lepas, lihat
 impor tipe_deklarasi ambil terikat, tipe_dari_simpul
@@ -109,6 +110,55 @@ ekspor fungsi kondisi_selesai(
 )
     jika tidak rusak_p(tipe) dan macam_dari(t, tipe) != bulat(MacamTipe.Boolan) maka
         lapor_pada(t, bn, x, dg, inti, id, Pesan.KondisiBukanBoolan, tipe)
+    selesai
+selesai
+
+# Sasaran penugasan `id` bertipe `tipe`; sasaran tidak sah menjadi rusak supaya galat turunan tertahan.
+ekspor fungsi sasaran_periksa(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    tipe: Id,
+): Id
+    jika sasaran_tetap(bn, x, inti, id) maka
+        lapor_tipe(x, dg, inti, id, Pesan.TugasTetap, "", "")
+        kembalikan tipe_rusak()
+    selesai
+    jika tidak bisa_ditugasi(t, bn, x, inti, id) maka
+        lapor_tipe(x, dg, inti, id, Pesan.SasaranTidakSah, "", "")
+        kembalikan tipe_rusak()
+    selesai
+    kembalikan tipe
+selesai
+
+fungsi sasaran_tetap(bn: *Bernama, x: *Konteks, inti: PohonInti, id: Id): boolan
+    var n = ph.pohon_simpul(inti.pohon, id)
+    jika bulat(n.macam) != bulat(JenisSimpul.Nama) maka
+        kembalikan salah
+    selesai
+    var sim = terikat(&x.kerja, inti, id)
+    jika id_kosong_p(sim) maka
+        kembalikan salah
+    selesai
+    var s = dft.ambil<Simbol>(bn.simbol, indeks(sim))
+    kembalikan bulat(s.macam) == bulat(MacamSimbol.Tetap)
+selesai
+
+ekspor fungsi penugasan_selesai(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    sasaran: Id,
+    nilai: Id,
+)
+    jika tidak bisa_ke(t, nilai, sasaran) maka
+        lapor_tidak_cocok(t, bn, x, dg, inti, id, sasaran, nilai)
     selesai
 selesai
 

@@ -7,7 +7,7 @@ impor tipe ambil Bertipe, tipe_rusak
 impor tipe_akses ambil akses_langkah, akses_p, literal_bulat_p
 impor tipe_deklarasi ambil terikat
 impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, ekspresi_langkah, konteks_awal, konteks_lepas
-impor tipe_pernyataan ambil irisan_selesai, kondisi_selesai, rentang_selesai, sementara_isi, sementara_naik, tipe_boolan, var_anotasi, var_selesai
+impor tipe_pernyataan ambil irisan_selesai, kondisi_selesai, penugasan_selesai, rentang_selesai, sasaran_periksa, sementara_isi, sementara_naik, tipe_boolan, var_anotasi, var_selesai
 impor inti_alur.diagnostik ambil DaftarDiagnostik
 impor inti_alur.sumber ambil DaftarSumber
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
@@ -130,6 +130,13 @@ fungsi periksa_pernyataan(
     selesai
     jika m == bulat(JenisSimpul.SementaraNaik) maka
         sementara_naik(x, inti, id)
+        kembalikan benar
+    selesai
+    jika m == bulat(JenisSimpul.Penugasan) maka
+        var kiri = periksa_ekspresi(t, bn, x, dg, inti, n.a, id_kosong())
+        var sasaran = sasaran_periksa(t, bn, x, dg, inti, n.a, kiri)
+        var nilai = periksa_ekspresi(t, bn, x, dg, inti, n.b, sasaran)
+        penugasan_selesai(t, bn, x, dg, inti, n.b, sasaran, nilai)
         kembalikan benar
     selesai
     # Kondisi diketik di sini; badan tetap ditelusuri pemanggil.

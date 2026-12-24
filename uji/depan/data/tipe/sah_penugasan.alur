@@ -1,0 +1,8 @@
+fungsi f()
+    var x = 1
+    var a = [1, 2]
+    x = 2
+    a[0] = x
+selesai
+fungsi utama()
+selesai
