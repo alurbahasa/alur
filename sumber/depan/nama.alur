@@ -782,6 +782,9 @@ fungsi jalankan(a: *Analisis, lk: Langkah)
         kasus Aksi.DeklParam maka
             var s = simpul(a, id)
             var d = nyatakan(a, s.nama, MacamSimbol.Parameter, id)
+            jika tidak id_kosong_p(d) maka
+                ikat(a, id, d) # tahap Tipe mengetik parameter lewat simpul deklarasi
+            selesai
         kasus Aksi.ParamTipe maka
             var s = simpul(a, id)
             untuk i dalam 0 .. bulat(s.daftar_jumlah) lakukan

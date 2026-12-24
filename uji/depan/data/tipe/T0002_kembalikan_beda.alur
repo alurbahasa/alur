@@ -1,0 +1,5 @@
+fungsi f(a: boolan): bulat
+    kembalikan a
+selesai
+fungsi utama()
+selesai

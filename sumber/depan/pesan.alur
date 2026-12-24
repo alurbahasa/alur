@@ -70,6 +70,12 @@ ekspor jenis Pesan
     KondisiBukanBoolan
     TugasTetap
     SasaranTidakSah
+    KembalikanDalamTunda
+    HarusKembalikan
+    TanpaHasil
+    KembalikanSalah
+    KembalikanSalahGalat
+    JalurTanpaKembalikan
     MedanTiada
     VarianTiada
     AlamatBukanTempat
@@ -210,6 +216,18 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "T0002"
         kasus Pesan.KondisiBukanBoolan maka
             kembalikan "T0002"
+        kasus Pesan.KembalikanDalamTunda maka
+            kembalikan "T0012"
+        kasus Pesan.HarusKembalikan maka
+            kembalikan "T0007"
+        kasus Pesan.TanpaHasil maka
+            kembalikan "T0007"
+        kasus Pesan.KembalikanSalah maka
+            kembalikan "T0002"
+        kasus Pesan.KembalikanSalahGalat maka
+            kembalikan "T0002"
+        kasus Pesan.JalurTanpaKembalikan maka
+            kembalikan "T0007"
         kasus Pesan.TugasTetap maka
             kembalikan "T0017"
         kasus Pesan.SasaranTidakSah maka
@@ -359,6 +377,18 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "rentang `..` hanya untuk bilangan bulat, ditemukan `{}`"
         kasus Pesan.UntukBukanIrisan maka
             kembalikan "`untuk` hanya untuk irisan `[]T` atau rentang `a..b`, ditemukan `{}`"
+        kasus Pesan.KembalikanDalamTunda maka
+            kembalikan "`kembalikan` tidak boleh ada di dalam `tunda`"
+        kasus Pesan.HarusKembalikan maka
+            kembalikan "fungsi harus mengembalikan nilai bertipe `{}`"
+        kasus Pesan.TanpaHasil maka
+            kembalikan "fungsi tanpa hasil tidak mengembalikan nilai"
+        kasus Pesan.KembalikanSalah maka
+            kembalikan "`kembalikan` salah: ditemukan `{}`, diharapkan `{}`"
+        kasus Pesan.KembalikanSalahGalat maka
+            kembalikan "`kembalikan` salah: ditemukan `{}`, diharapkan galat `{}`"
+        kasus Pesan.JalurTanpaKembalikan maka
+            kembalikan "tidak semua jalur mengembalikan nilai bertipe `{}`"
         kasus Pesan.TugasTetap maka
             kembalikan "`tetap` bersifat baca-saja dan tidak dapat ditugasi"
         kasus Pesan.SasaranTidakSah maka

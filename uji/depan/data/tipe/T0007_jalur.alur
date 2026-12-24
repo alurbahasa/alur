@@ -1,0 +1,7 @@
+fungsi f(a: bulat): bulat
+    jika a > 0 maka
+        kembalikan a
+    selesai
+selesai
+fungsi utama()
+selesai

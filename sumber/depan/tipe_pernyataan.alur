@@ -1,17 +1,17 @@
-# Pernyataan (Desain Tipe): `var`, `tetap`, kondisi, penugasan, dan sementara `untuk`. Ekspresi ditelusuri `tipe_periksa`.
+# Pernyataan (Desain Tipe): `var`, `tetap`, kondisi, penugasan, `kembalikan`, dan sementara `untuk`. Ekspresi ditelusuri `tipe_periksa`.
 impor daftar sebagai dft
 impor inti_pohon ambil PohonInti
 impor pohon sebagai ph ambil JenisSimpul
 impor pesan ambil Pesan
 impor simbol ambil Bernama, MacamSimbol, Simbol
-impor tipe ambil Bertipe, MacamTipe, Tipe, tipe_ambil, tipe_bawaan_ke, tipe_memuat_milik, tipe_rusak, tipe_satu
+impor tipe ambil Bertipe, MacamTipe, Tipe, tipe_ambil, tipe_bawaan_ke, tipe_memuat_milik, tipe_rusak, tipe_satu, tipe_tanpa
 impor tipe_akses ambil bisa_ditugasi
 impor tipe_nama ambil tipe_nama
 impor teks ambil lepas, lihat
 impor tipe_deklarasi ambil terikat, tipe_dari_simpul
 impor tipe_ekspresi ambil Konteks, bisa_ke, lapor_tidak_cocok, lapor_tipe, macam_dari, rusak_p
 impor inti_alur.diagnostik ambil DaftarDiagnostik
-impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
+impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
 
 # Tipe anotasi `var x: T = e`; kosong = tanpa anotasi.
 ekspor fungsi var_anotasi(
@@ -160,6 +160,200 @@ ekspor fungsi penugasan_selesai(
     jika tidak bisa_ke(t, nilai, sasaran) maka
         lapor_tidak_cocok(t, bn, x, dg, inti, id, sasaran, nilai)
     selesai
+selesai
+
+# Tanda tangan fungsi yang sedang ditelusuri; `di_fungsi` = salah di luar fungsi.
+ekspor rekaman TandaFungsi
+    di_fungsi: boolan
+    sukses: Id
+    hasil_galat: Id
+selesai
+
+ekspor fungsi tanda_luar(): TandaFungsi
+    kembalikan TandaFungsi(di_fungsi: salah, sukses: id_kosong(), hasil_galat: id_kosong())
+selesai
+
+# Mengetik parameter dan hasil fungsi `id`; wajib sebelum badannya ditelusuri.
+ekspor fungsi fungsi_tanda(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    inti: PohonInti,
+    id: Id,
+): TandaFungsi
+    var n = ph.pohon_simpul(inti.pohon, id)
+    untuk i dalam 0 .. bulat(n.daftar_jumlah) lakukan
+        var pid = ph.pohon_anak(inti.pohon, n, i)
+        var p = ph.pohon_simpul(inti.pohon, pid)
+        var sim = terikat(&x.kerja, inti, pid)
+        jika tidak id_kosong_p(sim) dan not_ada(p.a) maka
+            var w = tipe_dari_simpul(t, bn, &x.kerja, inti, p.a)
+            dft.pasang<Id>(t.simbol, indeks(sim), w)
+        selesai
+    selesai
+    var hasil = tipe_tanpa()
+    jika not_ada(n.a) maka
+        hasil = tipe_dari_simpul(t, bn, &x.kerja, inti, n.a)
+    selesai
+    jika macam_dari(t, hasil) == bulat(MacamTipe.Hasil) maka
+        var h = tipe_ambil(t, hasil)
+        kembalikan TandaFungsi(di_fungsi: benar, sukses: h.a, hasil_galat: h.b)
+    selesai
+    kembalikan TandaFungsi(di_fungsi: benar, sukses: hasil, hasil_galat: id_kosong())
+selesai
+
+fungsi not_ada(id: Id): boolan
+    kembalikan tidak id_kosong_p(id)
+selesai
+
+fungsi tanpa_p(id: Id): boolan
+    kembalikan indeks(id) == indeks(tipe_tanpa())
+selesai
+
+# Pemeriksaan sebelum nilai `kembalikan` diketik; hasil = konteks tipe nilainya.
+ekspor fungsi kembalikan_awal(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    f: TandaFungsi,
+): Id
+    var n = ph.pohon_simpul(inti.pohon, id)
+    jika dft.ambil<boolan>(inti.dari_tunda, indeks(id)) maka
+        lapor_tipe(x, dg, inti, id, Pesan.KembalikanDalamTunda, "", "")
+    selesai
+    jika tidak f.di_fungsi atau rusak_p(f.sukses) atau tanpa_p(f.sukses) maka
+        kembalikan id_kosong()
+    selesai
+    jika id_kosong_p(n.a) maka
+        lapor_pada(t, bn, x, dg, inti, id, Pesan.HarusKembalikan, f.sukses)
+    selesai
+    kembalikan f.sukses
+selesai
+
+ekspor fungsi kembalikan_selesai(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    f: TandaFungsi,
+    nilai: Id,
+)
+    jika tidak f.di_fungsi maka
+        kembalikan
+    selesai
+    var tanpa = not_ada(f.sukses) dan tanpa_p(f.sukses)
+    jika tanpa dan id_kosong_p(f.hasil_galat) maka
+        lapor_tipe(x, dg, inti, id, Pesan.TanpaHasil, "", "")
+        kembalikan
+    selesai
+    jika rusak_p(nilai) atau rusak_p(f.sukses) maka
+        kembalikan
+    selesai
+    jika tidak tanpa dan bisa_ke(t, nilai, f.sukses) maka
+        kembalikan
+    selesai
+    var harap = f.sukses
+    var p = Pesan.KembalikanSalah
+    jika not_ada(f.hasil_galat) maka
+        jika rusak_p(f.hasil_galat) atau indeks(nilai) == indeks(f.hasil_galat) maka
+            kembalikan
+        selesai
+        jika tanpa maka
+            harap = f.hasil_galat
+            p = Pesan.KembalikanSalahGalat
+        selesai
+    selesai
+    var a = tipe_nama(t, bn, nilai)
+    var b = tipe_nama(t, bn, harap)
+    lapor_tipe(x, dg, inti, id, p, lihat(a), lihat(b))
+    lepas(a)
+    lepas(b)
+selesai
+
+fungsi ambil_tanda(d: dft.Daftar<boolan>, id: Id): boolan
+    jika id_kosong_p(id) maka
+        kembalikan salah
+    selesai
+    kembalikan dft.ambil<boolan>(d, indeks(id))
+selesai
+
+# Per simpul inti: benar = pasti keluar dengan `kembalikan`. Satu lintasan tanpa rekursi (CWE-674):
+# anak selalu ditambahkan sebelum induknya.
+ekspor fungsi jalur_hitung(inti: PohonInti): dft.Daftar<boolan>
+    var akhir = dft.baru<boolan>()
+    var henti = dft.baru<boolan>()
+    untuk i dalam 0 .. dft.panjang(inti.pohon.simpul) lakukan
+        var n = ph.pohon_simpul(inti.pohon, id_dari_indeks(i))
+        var m = bulat(n.macam)
+        var h = m == bulat(JenisSimpul.Hentikan) atau ambil_tanda(henti, n.a)
+        h = h atau ambil_tanda(henti, n.b) atau ambil_tanda(henti, n.c)
+        var satu = salah
+        var semua = bulat(n.daftar_jumlah) > 0
+        untuk j dalam 0 .. bulat(n.daftar_jumlah) lakukan
+            var c = ph.pohon_anak(inti.pohon, n, j)
+            h = h atau ambil_tanda(henti, c)
+            var v = ambil_tanda(akhir, c)
+            satu = satu atau v
+            semua = semua dan v
+        selesai
+        var k = m == bulat(JenisSimpul.Kembalikan)
+        jika m == bulat(JenisSimpul.Badan) atau m == bulat(JenisSimpul.Blok) maka
+            k = satu
+            lainnya jika m == bulat(
+                JenisSimpul.Jika,
+            ) atau m == bulat(JenisSimpul.JikaGalat) atau m == bulat(JenisSimpul.JikaAda) maka
+                k = ambil_tanda(akhir, n.b) dan ambil_tanda(akhir, n.c)
+                lainnya jika m == bulat(JenisSimpul.TidakAman) maka
+                    k = ambil_tanda(akhir, n.a)
+                    lainnya jika m == bulat(JenisSimpul.Kasus) maka
+                        k = ambil_tanda(akhir, n.b)
+                        lainnya jika m == bulat(JenisSimpul.Cocokkan) maka
+                            k = semua
+                            lainnya jika m == bulat(JenisSimpul.Pastikan) maka
+                                k = adalah_jenis(inti, n.a, JenisSimpul.Salah)
+                                lainnya jika m == bulat(JenisSimpul.Selama) maka
+                                    k = adalah_jenis(
+                                        inti,
+                                        n.a,
+                                        JenisSimpul.Benar,
+                                    ) dan tidak ambil_tanda(henti, n.b)
+                                    h = salah
+        selesai
+        dft.tambah<boolan>(&akhir, k)
+        dft.tambah<boolan>(&henti, h)
+    selesai
+    dft.lepas<boolan>(henti)
+    kembalikan akhir
+selesai
+
+fungsi adalah_jenis(inti: PohonInti, id: Id, mcm: JenisSimpul): boolan
+    jika id_kosong_p(id) maka
+        kembalikan salah
+    selesai
+    var n = ph.pohon_simpul(inti.pohon, id)
+    kembalikan bulat(n.macam) == bulat(mcm)
+selesai
+
+ekspor fungsi jalur_selesai(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    f: TandaFungsi,
+    akhir: dft.Daftar<boolan>,
+)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    jika rusak_p(f.sukses) atau tanpa_p(f.sukses) atau ambil_tanda(akhir, n.b) maka
+        kembalikan
+    selesai
+    lapor_pada(t, bn, x, dg, inti, id, Pesan.JalurTanpaKembalikan, f.sukses)
 selesai
 
 # `untuk x dalam a..b`: kedua batas bulat dan setipe (T0002); nomor awal dan akhir (+1) bertipe itu.

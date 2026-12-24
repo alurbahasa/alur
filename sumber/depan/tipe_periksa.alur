@@ -7,7 +7,7 @@ impor tipe ambil Bertipe, tipe_rusak
 impor tipe_akses ambil akses_langkah, akses_p, literal_bulat_p
 impor tipe_deklarasi ambil terikat
 impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, ekspresi_langkah, konteks_awal, konteks_lepas
-impor tipe_pernyataan ambil irisan_selesai, kondisi_selesai, penugasan_selesai, rentang_selesai, sasaran_periksa, sementara_isi, sementara_naik, tipe_boolan, var_anotasi, var_selesai
+impor tipe_pernyataan ambil TandaFungsi, fungsi_tanda, irisan_selesai, jalur_hitung, jalur_selesai, kembalikan_awal, kembalikan_selesai, kondisi_selesai, penugasan_selesai, rentang_selesai, sasaran_periksa, sementara_isi, sementara_naik, tanda_luar, tipe_boolan, var_anotasi, var_selesai
 impor inti_alur.diagnostik ambil DaftarDiagnostik
 impor inti_alur.sumber ambil DaftarSumber
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
@@ -101,6 +101,7 @@ fungsi periksa_pernyataan(
     dg: *DaftarDiagnostik,
     inti: PohonInti,
     id: Id,
+    f: TandaFungsi,
 ): boolan
     var n = ph.pohon_simpul(inti.pohon, id)
     var m = bulat(n.macam)
@@ -132,6 +133,14 @@ fungsi periksa_pernyataan(
         sementara_naik(x, inti, id)
         kembalikan benar
     selesai
+    jika m == bulat(JenisSimpul.Kembalikan) maka
+        var ctx = kembalikan_awal(t, bn, x, dg, inti, id, f)
+        jika tidak id_kosong_p(n.a) maka
+            var hasil = periksa_ekspresi(t, bn, x, dg, inti, n.a, ctx)
+            kembalikan_selesai(t, bn, x, dg, inti, n.a, f, hasil)
+        selesai
+        kembalikan benar
+    selesai
     jika m == bulat(JenisSimpul.Penugasan) maka
         var kiri = periksa_ekspresi(t, bn, x, dg, inti, n.a, id_kosong())
         var sasaran = sasaran_periksa(t, bn, x, dg, inti, n.a, kiri)
@@ -157,9 +166,15 @@ fungsi sudah_bertipe(t: *Bertipe, x: *Konteks, inti: PohonInti, id: Id): boolan
     kembalikan tidak id_kosong_p(w)
 selesai
 
-fungsi dorong(tumpukan: *dft.Daftar<Id>, id: Id)
+# Simpul antrean beserta nomor tanda tangan fungsi yang melingkupinya.
+rekaman Tugas
+    simpul: Id
+    nomor: bulat
+selesai
+
+fungsi dorong(tumpukan: *dft.Daftar<Tugas>, id: Id, nomor: bulat)
     jika tidak id_kosong_p(id) maka
-        dft.tambah<Id>(tumpukan, id)
+        dft.tambah<Tugas>(tumpukan, Tugas(simpul: id, nomor: nomor))
     selesai
 selesai
 
@@ -192,25 +207,38 @@ ekspor fungsi tipe_periksa_modul(
             periksa_var(t, bn, &x, dg, inti, id)
         selesai
     selesai
-    var tumpukan = dft.baru<Id>()
-    dft.tambah<Id>(&tumpukan, inti.pohon.akar)
-    selama dft.panjang<Id>(tumpukan) > 0 lakukan
-        var atas = dft.panjang<Id>(tumpukan) - 1
-        var id = dft.ambil<Id>(tumpukan, atas)
+    var akhir = jalur_hitung(inti)
+    var tanda = dft.baru<TandaFungsi>()
+    dft.tambah<TandaFungsi>(&tanda, tanda_luar())
+    var tumpukan = dft.baru<Tugas>()
+    dft.tambah<Tugas>(&tumpukan, Tugas(simpul: inti.pohon.akar, nomor: 0))
+    selama dft.panjang<Tugas>(tumpukan) > 0 lakukan
+        var atas = dft.panjang<Tugas>(tumpukan) - 1
+        var tg = dft.ambil<Tugas>(tumpukan, atas)
         dft.hapus_di(&tumpukan, atas)
-        jika periksa_pernyataan(t, bn, &x, dg, inti, id) maka
+        var id = tg.simpul
+        var nomor = tg.nomor
+        var n = ph.pohon_simpul(inti.pohon, id)
+        jika bulat(n.macam) == bulat(JenisSimpul.Fungsi) maka
+            var f = fungsi_tanda(t, bn, &x, inti, id)
+            jalur_selesai(t, bn, &x, dg, inti, id, f, akhir)
+            nomor = dft.panjang<TandaFungsi>(tanda)
+            dft.tambah<TandaFungsi>(&tanda, f)
+        selesai
+        jika periksa_pernyataan(t, bn, &x, dg, inti, id, dft.ambil<TandaFungsi>(tanda, nomor)) maka
             lanjut
         selesai
-        var n = ph.pohon_simpul(inti.pohon, id)
         var i = bulat(n.daftar_jumlah)
         selama i > 0 lakukan
             i = i - 1
-            dorong(&tumpukan, ph.pohon_anak(inti.pohon, n, i))
+            dorong(&tumpukan, ph.pohon_anak(inti.pohon, n, i), nomor)
         selesai
-        dorong(&tumpukan, n.c)
-        dorong(&tumpukan, n.b)
-        dorong(&tumpukan, n.a)
+        dorong(&tumpukan, n.c, nomor)
+        dorong(&tumpukan, n.b, nomor)
+        dorong(&tumpukan, n.a, nomor)
     selesai
-    dft.lepas<Id>(tumpukan)
+    dft.lepas<Tugas>(tumpukan)
+    dft.lepas<TandaFungsi>(tanda)
+    dft.lepas<boolan>(akhir)
     konteks_lepas(x)
 selesai

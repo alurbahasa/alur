@@ -1,0 +1,21 @@
+fungsi f(a: bulat): bulat
+    selama benar lakukan
+        jika a > 0 maka
+            kembalikan a
+        lainnya
+            kembalikan 0
+        selesai
+    selesai
+selesai
+fungsi h(a: bulat): bulat
+    jika a > 0 maka
+        kembalikan 1
+    lainnya
+        kembalikan 2
+    selesai
+selesai
+fungsi i(): bulat
+    pastikan(salah, "x")
+selesai
+fungsi utama()
+selesai
