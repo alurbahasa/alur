@@ -1,0 +1,5 @@
+fungsi f()
+    var a: bulat8 = 128
+selesai
+fungsi utama()
+selesai

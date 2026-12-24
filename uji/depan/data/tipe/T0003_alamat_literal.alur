@@ -1,0 +1,23 @@
+rekaman Titik
+    x: bulat
+    y: bulat8
+selesai
+kemas rekaman K
+    a: bulat8
+    b: bulat
+selesai
+jenis Warna
+    Merah
+    Campur(bulat)
+selesai
+fungsi titik(): Titik
+    kembalikan titik()
+selesai
+fungsi kecil(): K
+    kembalikan kecil()
+selesai
+fungsi f()
+    var a = &1
+selesai
+fungsi utama()
+selesai

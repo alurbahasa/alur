@@ -1,0 +1,8 @@
+fungsi f()
+    var a: bulat8 = 0
+    var b = 1
+    untuk i dalam a .. b lakukan
+    selesai
+selesai
+fungsi utama()
+selesai

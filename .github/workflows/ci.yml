@@ -36,6 +36,7 @@ jobs:
           tar -xzf "$d.tar.gz"
           echo "$PWD/$d" >> "$GITHUB_PATH"
       - run: make uji
+      - run: make banding
       - run: make periksa-format
 
   windows:

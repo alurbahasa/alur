@@ -1,0 +1,11 @@
+fungsi f()
+    var a = [1, 2, 3]
+    var b: bulat = a[0]
+    var c: []bulat = a[1:2]
+    var t = "ab"
+    var d: taktanda8 = t[0]
+    var e: teks = t[:1]
+    var g: [2]bulat8 = [1, -1]
+selesai
+fungsi utama()
+selesai

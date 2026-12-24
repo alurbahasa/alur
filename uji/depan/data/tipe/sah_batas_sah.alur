@@ -1,0 +1,8 @@
+fungsi f()
+    var a: bulat8 = 127
+    var b: bulat8 = -128
+    var c: taktanda8 = 255
+    var d = 9223372036854775807
+selesai
+fungsi utama()
+selesai

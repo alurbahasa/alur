@@ -1,4 +1,5 @@
-# Uji Desain Tipe tahap 1: tabel tipe, deklarasi, pencetak.
+# Uji Desain Tipe: golden, kedalaman, dan kode galat (kasus di `data/tipe`).
+impor berkas ambil baca_folder
 impor daftar sebagai dft
 impor depan_alur.cetak_tipe ambil tipe_cetak_modul
 impor depan_alur.inti_pohon ambil inti_awal, inti_lepas
@@ -64,6 +65,45 @@ fungsi sama(isi: teks, cetak: boolan, harapan: teks): boolan
     kembalikan cocok
 selesai
 
+# Nama berkas `<kode>_<ket>.alur`; kode `sah` = tanpa galat. Berkas yang sama dibandingkan `make banding`.
+fungsi kasus_cocok(nama: teks): boolan
+    var j = bgn.baru()
+    bgn.tambah(&j, "uji/depan/data/tipe/")
+    bgn.tambah(&j, nama)
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_muat(&s, bgn.hasil(j))
+    var n = 0
+    selama n < panjang(nama) dan nama[n] != '_' lakukan
+        n = n + 1
+    selesai
+    var harapan = nama[:n]
+    jika harapan == "sah" maka
+        harapan = ""
+    selesai
+    var cocok = sama(sb.sumber_isi(sb.daftar_sumber_ambil(s, h.berkas)), salah, harapan)
+    jika tidak cocok maka
+        tulis(nama)
+    selesai
+    sb.daftar_sumber_lepas(s)
+    bgn.lepas(j)
+    kembalikan cocok
+selesai
+
+uji "tipe: kasus kode galat"
+    jika baca_folder("uji/depan/data/tipe") galat e maka
+        pastikan(salah, "folder tidak terbaca")
+    lainnya daftar
+        var jumlah = dft.panjang(daftar)
+        untuk i dalam 0 .. jumlah lakukan
+            var nama = dft.ambil(daftar, i)
+            pastikan(kasus_cocok(lihat(nama)), "kode galat beda")
+            lepas(nama)
+        selesai
+        dft.lepas(daftar)
+        pastikan(jumlah > 30, "kasus hilang")
+    selesai
+selesai
+
 uji "tipe: golden deklarasi"
     pastikan(
         sama(
@@ -72,71 +112,6 @@ uji "tipe: golden deklarasi"
             "Titik\n  x: bulat = 0\n  y: *Titik = 1\nWarna\n  Merah = 0\n  Hijau = 5\n  Biru = 6\nNomor\nB\n  a: [3]Nomor = 0\n  b: []teks = 1\n  f: fungsi(taktanda8): boolan = 2\n",
         ),
         "golden",
-    )
-selesai
-
-uji "tipe: T0008 rekaman rekursif"
-    pastikan(sama("rekaman R\n    a: [2]R\nselesai\n", salah, "T0008"), "lewat larik")
-    pastikan(
-        sama("rekaman A\n    b: B\nselesai\nrekaman B\n    a: A\nselesai\n", salah, "T0008"),
-        "tidak langsung",
-    )
-    pastikan(sama("rekaman L\n    n: ?*L\n    s: []L\nselesai\n", salah, ""), "lewat penunjuk")
-selesai
-
-uji "tipe: T0028 dan tag varian"
-    pastikan(sama("jenis X = teks\n", salah, "T0028"), "dasar teks")
-    pastikan(sama("jenis W\n    A = 1\n    B = 1\nselesai\n", salah, "T0033"), "ganda")
-    pastikan(sama("jenis V\n    A(bulat) = 1\n    B\nselesai\n", salah, "T0034"), "bermuatan")
-selesai
-
-uji "tipe: T0005 rentang literal"
-    pastikan(
-        sama(
-            "fungsi f()\n    var a: bulat8 = 127\n    var b: bulat8 = -128\n    var c: taktanda8 = 255\n    var d = 9223372036854775807\nselesai\n",
-            salah,
-            "",
-        ),
-        "batas sah",
-    )
-    pastikan(
-        sama("fungsi f()\n    var a: bulat8 = 128\nselesai\n", salah, "T0005"),
-        "bulat8",
-    )
-    pastikan(
-        sama("fungsi f()\n    var a: taktanda8 = -1\nselesai\n", salah, "T0005"),
-        "tak bertanda",
-    )
-selesai
-
-uji "tipe: operator dan var"
-    pastikan(
-        sama(
-            "fungsi f()\n    var a: bulat8 = 1\n    var b = a + 2\n    var c: bulat8 = 3 + b\n    var d = a < 4 dan tidak salah\n    var e: ?*bulat = kosong\n    var g = bit_tak -a\nselesai\n",
-            salah,
-            "",
-        ),
-        "sah",
-    )
-    pastikan(
-        sama("fungsi f()\n    var a: bulat8 = 1\n    var b: bulat = a\nselesai\n", salah, "T0002"),
-        "var lain tipe",
-    )
-    pastikan(
-        sama("fungsi f()\n    var a = 1 + benar\nselesai\n", salah, "T0002"),
-        "operand",
-    )
-    pastikan(
-        sama("fungsi f()\n    var a = benar + 1\nselesai\n", salah, "T0003"),
-        "operand kiri",
-    )
-    pastikan(
-        sama("fungsi f()\n    var a = tidak 1\nselesai\n", salah, "T0003"),
-        "tidak",
-    )
-    pastikan(
-        sama("fungsi f()\n    var a = kosong\nselesai\n", salah, "T0006"),
-        "kosong",
     )
 selesai
 
@@ -149,165 +124,4 @@ uji "tipe: ekspresi dalam"
     bgn.tambah(&p, "\nselesai\n")
     pastikan(sama(bgn.hasil(p), salah, ""), "tumpukan sendiri")
     bgn.lepas(p)
-selesai
-
-uji "tipe: larik, indeks, irisan"
-    pastikan(
-        sama(
-            "fungsi f()\n    var a = [1, 2, 3]\n    var b: bulat = a[0]\n    var c: []bulat = a[1:2]\n    var t = \"ab\"\n    var d: taktanda8 = t[0]\n    var e: teks = t[:1]\n    var g: [2]bulat8 = [1, -1]\nselesai\n",
-            salah,
-            "",
-        ),
-        "sah",
-    )
-    pastikan(
-        sama(
-            "fungsi f()\n    var a = [1, benar]\nselesai\n",
-            salah,
-            "T0002",
-        ),
-        "elemen beda",
-    )
-    pastikan(
-        sama(
-            "fungsi f()\n    var a = [1]\n    var b = a[benar]\nselesai\n",
-            salah,
-            "T0002",
-        ),
-        "indeks",
-    )
-    pastikan(
-        sama(
-            "fungsi f()\n    var a = 1\n    var b = a[0]\nselesai\n",
-            salah,
-            "T0003",
-        ),
-        "indeks bulat",
-    )
-    pastikan(
-        sama(
-            "fungsi f()\n    var a = 1\n    var b = a[0:1]\nselesai\n",
-            salah,
-            "T0003",
-        ),
-        "iris bulat",
-    )
-    pastikan(
-        sama(
-            "fungsi f()\n    var t = \"ab\"\n    var b: bulat = t[0]\nselesai\n",
-            salah,
-            "T0002",
-        ),
-        "byte teks",
-    )
-selesai
-
-uji "tipe: alamat, deref, medan"
-    pastikan(
-        sama(
-            "rekaman Titik\n    x: bulat\n    y: bulat8\nselesai\nkemas rekaman K\n    a: bulat8\n    b: bulat\nselesai\njenis Warna\n    Merah\n    Campur(bulat)\nselesai\nfungsi titik(): Titik\n    kembalikan titik()\nselesai\nfungsi kecil(): K\n    kembalikan kecil()\nselesai\nfungsi f()\n    var v: Titik = titik()\n    var p = &v\n    var a: bulat = p.x\n    var b: bulat8 = v.y\n    var c = p.*\n    var d: *bulat = &v.x\n    var w: Warna = Warna.Merah\nselesai\n",
-            salah,
-            "",
-        ),
-        "sah",
-    )
-    pastikan(
-        sama(
-            "rekaman Titik\n    x: bulat\n    y: bulat8\nselesai\nkemas rekaman K\n    a: bulat8\n    b: bulat\nselesai\njenis Warna\n    Merah\n    Campur(bulat)\nselesai\nfungsi titik(): Titik\n    kembalikan titik()\nselesai\nfungsi kecil(): K\n    kembalikan kecil()\nselesai\nfungsi f()\n    var v: Titik = titik()\n    var a = v.z\nselesai\n",
-            salah,
-            "T0003",
-        ),
-        "medan tiada",
-    )
-    pastikan(
-        sama(
-            "rekaman Titik\n    x: bulat\n    y: bulat8\nselesai\nkemas rekaman K\n    a: bulat8\n    b: bulat\nselesai\njenis Warna\n    Merah\n    Campur(bulat)\nselesai\nfungsi titik(): Titik\n    kembalikan titik()\nselesai\nfungsi kecil(): K\n    kembalikan kecil()\nselesai\nfungsi f()\n    var a = Warna.Hijau\nselesai\n",
-            salah,
-            "T0003",
-        ),
-        "varian tiada",
-    )
-    pastikan(
-        sama(
-            "rekaman Titik\n    x: bulat\n    y: bulat8\nselesai\nkemas rekaman K\n    a: bulat8\n    b: bulat\nselesai\njenis Warna\n    Merah\n    Campur(bulat)\nselesai\nfungsi titik(): Titik\n    kembalikan titik()\nselesai\nfungsi kecil(): K\n    kembalikan kecil()\nselesai\nfungsi f()\n    var a = Warna.Campur\nselesai\n",
-            salah,
-            "T0004",
-        ),
-        "varian bermuatan",
-    )
-    pastikan(
-        sama(
-            "rekaman Titik\n    x: bulat\n    y: bulat8\nselesai\nkemas rekaman K\n    a: bulat8\n    b: bulat\nselesai\njenis Warna\n    Merah\n    Campur(bulat)\nselesai\nfungsi titik(): Titik\n    kembalikan titik()\nselesai\nfungsi kecil(): K\n    kembalikan kecil()\nselesai\nfungsi f()\n    var a = &1\nselesai\n",
-            salah,
-            "T0003",
-        ),
-        "alamat literal",
-    )
-    pastikan(
-        sama(
-            "rekaman Titik\n    x: bulat\n    y: bulat8\nselesai\nkemas rekaman K\n    a: bulat8\n    b: bulat\nselesai\njenis Warna\n    Merah\n    Campur(bulat)\nselesai\nfungsi titik(): Titik\n    kembalikan titik()\nselesai\nfungsi kecil(): K\n    kembalikan kecil()\nselesai\nfungsi f()\n    var a = 1\n    var b = a.*\nselesai\n",
-            salah,
-            "T0003",
-        ),
-        "deref bulat",
-    )
-    pastikan(
-        sama(
-            "rekaman Titik\n    x: bulat\n    y: bulat8\nselesai\nkemas rekaman K\n    a: bulat8\n    b: bulat\nselesai\njenis Warna\n    Merah\n    Campur(bulat)\nselesai\nfungsi titik(): Titik\n    kembalikan titik()\nselesai\nfungsi kecil(): K\n    kembalikan kecil()\nselesai\nfungsi f()\n    var k: K = kecil()\n    var p = &k.b\nselesai\n",
-            salah,
-            "T0027",
-        ),
-        "medan kemas",
-    )
-    pastikan(
-        sama(
-            "rekaman Titik\n    x: bulat\n    y: bulat8\nselesai\nkemas rekaman K\n    a: bulat8\n    b: bulat\nselesai\njenis Warna\n    Merah\n    Campur(bulat)\nselesai\nfungsi titik(): Titik\n    kembalikan titik()\nselesai\nfungsi kecil(): K\n    kembalikan kecil()\nselesai\nfungsi f()\n    var t = \"ab\"\n    var p = &t[0]\nselesai\n",
-            salah,
-            "T0003",
-        ),
-        "byte teks",
-    )
-selesai
-
-uji "tipe: sementara untuk"
-    pastikan(
-        sama(
-            "fungsi f()\n    var s: bulat8 = 0\n    untuk i dalam 0 .. 3 lakukan\n        var j: bulat = i\n    selesai\n    untuk i dalam 0 .. s lakukan\n        var j: bulat8 = i\n    selesai\n    var a = [1, 2]\n    untuk x dalam a[:] lakukan\n        var y: bulat = x\n        var p = &y\n    selesai\nselesai\n",
-            salah,
-            "",
-        ),
-        "sah",
-    )
-    pastikan(
-        sama(
-            "fungsi f()\n    untuk i dalam 0 .. benar lakukan\n    selesai\nselesai\n",
-            salah,
-            "T0002",
-        ),
-        "batas boolan",
-    )
-    pastikan(
-        sama(
-            "fungsi f()\n    var a: bulat8 = 0\n    var b = 1\n    untuk i dalam a .. b lakukan\n    selesai\nselesai\n",
-            salah,
-            "T0002",
-        ),
-        "batas beda",
-    )
-    pastikan(
-        sama(
-            "fungsi f()\n    untuk x dalam 5 lakukan\n    selesai\nselesai\n",
-            salah,
-            "T0002",
-        ),
-        "bukan irisan",
-    )
-    pastikan(
-        sama(
-            "fungsi f()\n    untuk i dalam 0 .. 3 lakukan\n        var p = &i\n    selesai\nselesai\n",
-            salah,
-            "T0003",
-        ),
-        "alamat peubah untuk",
-    )
 selesai

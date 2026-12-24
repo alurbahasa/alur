@@ -1,0 +1,7 @@
+fungsi f()
+    untuk i dalam 0 .. 3 lakukan
+        var p = &i
+    selesai
+selesai
+fungsi utama()
+selesai

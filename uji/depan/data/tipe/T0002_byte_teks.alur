@@ -1,0 +1,6 @@
+fungsi f()
+    var t = "ab"
+    var b: bulat = t[0]
+selesai
+fungsi utama()
+selesai

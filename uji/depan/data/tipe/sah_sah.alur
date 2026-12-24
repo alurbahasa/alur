@@ -1,0 +1,10 @@
+fungsi f()
+    var a: bulat8 = 1
+    var b = a + 2
+    var c: bulat8 = 3 + b
+    var d = a < 4 dan tidak salah
+    var e: ?*bulat = kosong
+    var g = bit_tak -a
+selesai
+fungsi utama()
+selesai

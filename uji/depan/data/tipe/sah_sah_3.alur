@@ -1,0 +1,29 @@
+rekaman Titik
+    x: bulat
+    y: bulat8
+selesai
+kemas rekaman K
+    a: bulat8
+    b: bulat
+selesai
+jenis Warna
+    Merah
+    Campur(bulat)
+selesai
+fungsi titik(): Titik
+    kembalikan titik()
+selesai
+fungsi kecil(): K
+    kembalikan kecil()
+selesai
+fungsi f()
+    var v: Titik = titik()
+    var b: bulat8 = v.y
+    var p = &v
+    var a: bulat = p.x
+    var c = p.*
+    var d: *bulat = &v.x
+    var w: Warna = Warna.Merah
+selesai
+fungsi utama()
+selesai

@@ -1,0 +1,16 @@
+fungsi f()
+    var s: bulat8 = 0
+    untuk i dalam 0 .. 3 lakukan
+        var j: bulat = i
+    selesai
+    untuk i dalam 0 .. s lakukan
+        var j: bulat8 = i
+    selesai
+    var a = [1, 2]
+    untuk x dalam a[:] lakukan
+        var y: bulat = x
+        var p = &y
+    selesai
+selesai
+fungsi utama()
+selesai
