@@ -311,7 +311,7 @@ ekspor fungsi daftar_diagnostik_cetak(d: DaftarDiagnostik, sumber: DaftarSumber,
 selesai
 
 # Menambahkan semua diagnostik `sumber` ke `tujuan` menurut urutan `sumber` (salinan penuh: label, catatan, saran, data);
-# padanan `inti_daftar_diagnostik_gabung`. `sumber` tidak berubah.
+# `sumber` tidak berubah.
 ekspor fungsi daftar_diagnostik_gabung(tujuan: *DaftarDiagnostik, sumber: DaftarDiagnostik)
     untuk i dalam 0 .. dft.panjang(sumber.isi) lakukan
         var x = dft.ambil(sumber.isi, i)

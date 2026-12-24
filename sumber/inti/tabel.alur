@@ -34,7 +34,7 @@ selesai
 # Tabel sementara berindeks (SH6a; Riset Tengah butir 95).
 # `sementara_buka` memulai putaran baru dalam O(1): semua entri kembali bernilai `awal` tanpa pengisian ulang
 # (cap putaran per entri). Memori dipakai ulang antar putaran dan tumbuh menurut indeks tertinggi. Baca atau tulis
-# sebelum `sementara_buka` = galat fatal. Selisih dari C: `bulat` 64 bit, putaran tak melilit.
+# sebelum `sementara_buka` = galat fatal. Putaran `bulat` 64 bit tidak melilit.
 ekspor rekaman TabelSementara
     nilai: dft.Daftar<bulat>
     cap: dft.Daftar<bulat>

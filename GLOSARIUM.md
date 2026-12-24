@@ -75,3 +75,15 @@ Istilah baku untuk nama berkas, folder, tipe, fungsi, dan variabel. Tambahkan is
 | `nilai` | Isi data | value |
 | `benih` | Nilai awal acak | seed |
 | `status` | Keadaan slot tabel | state |
+
+## Istilah kompilator
+
+| Istilah | Arti | Menggantikan |
+| --- | --- | --- |
+| `diagnostik` | Laporan galat atau peringatan kompilator | diagnostic |
+| `posisi` | Baris dan kolom dalam sumber | position |
+| `rentang` | Bagian sumber dari awal sampai akhir | span |
+| `label`, `catatan`, `saran` | Keterangan tambahan pada diagnostik | label, note, suggestion |
+| `keyakinan` | Tingkat kepastian saran | applicability |
+| `tabel` | Kumpulan data berindeks | table |
+| `galat_internal` | Galat akibat cacat kompilator | internal compiler error |
