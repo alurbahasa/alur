@@ -22,6 +22,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 - Kompilator: pengurai tipe dan ekspresi (`urai`, galat `S0001`, `S0002`) beserta uji.
 - Kompilator: pengurai deklarasi dan pernyataan (`sintaksis`, galat `S0001`..`S0008`) beserta uji.
 - Kompilator: tahap Modul (katalog, graf modul, galat `M0001`..`M0007`, `M0009`, `M0015`) beserta uji.
+- Kompilator: tahap Nama bagian 1 (nama bawaan, simbol, lingkup, galat `N0002`, `N0003`) beserta uji.
 - Pustaka standar: modul `inti`, `memori`, `memori.arena`, `opsi`, `daftar`, `teks`, `teks.pembangun`, `bilangan`, `biner`, `sha256`, `jalur`, `urut`, `hash`, `peta`, `set`, `galat_os`, `konsol`, `os_windows` (bagian konsol, berkas, dan proses), `berkas`, `proses`, `acak`, `bilangan.aman`, `waktu`, `matematika`, `format`, `bilangan.angka`, `panggilan`, `utas`, `os_windows` bagian utas, `os_linux` (Linux x86-64), beserta uji.
 
 ## [0.0.0] - 2026-10-07

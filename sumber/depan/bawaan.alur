@@ -1,0 +1,71 @@
+# Daftar nama bawaan (Desain Nama bagian 3): tipe dan fungsi yang terikat tanpa deklarasi.
+
+tetap tipe_bawaan = [
+    "bulat",
+    "bulat8",
+    "bulat16",
+    "bulat32",
+    "bulat64",
+    "taktanda8",
+    "taktanda16",
+    "taktanda32",
+    "taktanda64",
+    "byte",
+    "angka",
+    "angka32",
+    "angka64",
+    "boolan",
+    "teks",
+    "cacah",
+]
+
+tetap fungsi_bawaan = [
+    "tulis",
+    "panjang",
+    "irisan",
+    "teks_dari",
+    "alokasi",
+    "bebaskan",
+    "ukuran",
+    "selaras",
+    "penunjuk_ke",
+    "penunjuk_geser",
+    "bit_angka",
+    "angka_bit",
+    "akar_kuadrat",
+    "tambah_bungkus",
+    "kurang_bungkus",
+    "kali_bungkus",
+    "tambah_limpah",
+    "kurang_limpah",
+    "kali_limpah",
+    "bulatkan_angka32",
+    "data_irisan",
+    "penunjuk_dari_bulat",
+    "bulat_dari_penunjuk",
+    "panggilan_sistem",
+    "tumpukan_awal",
+    "atomik_muat",
+    "atomik_simpan",
+    "atomik_tukar",
+    "atomik_banding_tukar",
+    "atomik_tambah",
+    "alamat_sistem",
+    "utas_clone",
+]
+
+ekspor fungsi jumlah_tipe_bawaan(): bulat
+    kembalikan 16
+selesai
+
+ekspor fungsi nama_tipe_bawaan(i: bulat): teks
+    kembalikan tipe_bawaan[i]
+selesai
+
+ekspor fungsi jumlah_fungsi_bawaan(): bulat
+    kembalikan 32
+selesai
+
+ekspor fungsi nama_fungsi_bawaan(i: bulat): teks
+    kembalikan fungsi_bawaan[i]
+selesai

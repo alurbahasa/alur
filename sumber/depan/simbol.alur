@@ -1,0 +1,132 @@
+# Simbol, ikatan, dan `Bernama`: keluaran tahap 5 Nama (Desain Nama bagian 3).
+impor daftar sebagai dft
+impor inti_alur.posisi ambil Rentang
+impor inti_alur.tabel ambil Id, id_dari_indeks, indeks
+
+# Urutan = urutan `nama_macam`.
+ekspor jenis MacamSimbol
+    Modul
+    Fungsi
+    Luar
+    Rekaman
+    Jenis
+    Galat
+    Handle
+    Var
+    Tetap
+    Parameter
+    BawaanTipe
+    BawaanFungsi
+    ParamTipe
+    TipeBaru
+selesai
+
+tetap nama_macam = [
+    "MODUL",
+    "FUNGSI",
+    "LUAR",
+    "REKAMAN",
+    "JENIS",
+    "GALAT",
+    "HANDLE",
+    "VAR",
+    "TETAP",
+    "PARAMETER",
+    "BAWAAN_TIPE",
+    "BAWAAN_FUNGSI",
+    "PARAM_TIPE",
+    "TIPE_BARU",
+]
+
+# `nama` meminjam isi sumber atau daftar bawaan. `modul` kosong = bawaan.
+ekspor rekaman Simbol
+    macam: MacamSimbol
+    nama: teks
+    rentang: Rentang
+    modul: Id
+    simpul: Id
+    target: Id
+    diekspor: boolan
+    atas: boolan
+    tidak_ditugasi: boolan
+selesai
+
+ekspor rekaman Ikatan
+    modul: Id
+    simpul: Id
+    simbol: Id
+selesai
+
+ekspor rekaman BernamaModul
+    atas_mulai: bulat
+    atas_jumlah: bulat
+    ikat_mulai: bulat
+    ikat_jumlah: bulat
+    siap: boolan
+selesai
+
+# `atas` = simbol tingkat atas, per modul berurutan. Pemilik tunggal = pemanggil (`bernama_lepas`).
+ekspor rekaman Bernama
+    simbol: dft.Daftar<Simbol>
+    atas: dft.Daftar<Id>
+    ikatan: dft.Daftar<Ikatan>
+    modul: dft.Daftar<BernamaModul>
+selesai
+
+ekspor fungsi bernama_awal(): Bernama
+    kembalikan Bernama(
+        simbol: dft.baru<Simbol>(),
+        atas: dft.baru<Id>(),
+        ikatan: dft.baru<Ikatan>(),
+        modul: dft.baru<BernamaModul>(),
+    )
+selesai
+
+ekspor fungsi bernama_lepas(b: Bernama)
+    dft.lepas<Simbol>(b.simbol)
+    dft.lepas<Id>(b.atas)
+    dft.lepas<Ikatan>(b.ikatan)
+    dft.lepas<BernamaModul>(b.modul)
+selesai
+
+ekspor fungsi bernama_tambah_simbol(b: *Bernama, s: Simbol): Id
+    var id = id_dari_indeks(dft.panjang<Simbol>(b.simbol))
+    dft.tambah<Simbol>(&b.simbol, s)
+    kembalikan id
+selesai
+
+ekspor fungsi bernama_simbol(b: *Bernama, id: Id): Simbol
+    kembalikan dft.ambil<Simbol>(b.simbol, indeks(id))
+selesai
+
+ekspor fungsi macam_tipe(m: MacamSimbol): boolan
+    var k = bulat(m)
+    kembalikan k == bulat(
+        MacamSimbol.Rekaman,
+    ) atau k == bulat(
+        MacamSimbol.Jenis,
+    ) atau k == bulat(
+        MacamSimbol.Galat,
+    ) atau k == bulat(
+        MacamSimbol.TipeBaru,
+    ) atau k == bulat(
+        MacamSimbol.Handle,
+    ) atau k == bulat(MacamSimbol.BawaanTipe) atau k == bulat(MacamSimbol.ParamTipe)
+selesai
+
+ekspor fungsi macam_nilai(m: MacamSimbol): boolan
+    var k = bulat(m)
+    kembalikan k == bulat(
+        MacamSimbol.Var,
+    ) atau k == bulat(
+        MacamSimbol.Tetap,
+    ) atau k == bulat(
+        MacamSimbol.Parameter,
+    ) atau k == bulat(
+        MacamSimbol.Fungsi,
+    ) atau k == bulat(MacamSimbol.Luar) atau k == bulat(MacamSimbol.BawaanFungsi)
+selesai
+
+ekspor fungsi macam_simbol_nama(m: MacamSimbol): teks
+    kembalikan nama_macam[bulat(m)]
+selesai

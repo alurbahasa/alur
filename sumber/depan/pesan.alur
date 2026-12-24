@@ -36,6 +36,8 @@ ekspor jenis Pesan
     ModulTakTerbaca
     ModulInternal
     VarianKosong
+    NamaGanda
+    NamaBentrokModul
 selesai
 
 ekspor fungsi pesan_kode(p: Pesan): teks
@@ -106,6 +108,10 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "M0009"
         kasus Pesan.VarianKosong maka
             kembalikan "M0015"
+        kasus Pesan.NamaGanda maka
+            kembalikan "N0002"
+        kasus Pesan.NamaBentrokModul maka
+            kembalikan "N0003"
     selesai
 selesai
 
@@ -177,6 +183,10 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "modul `{}` internal; hanya modul tingkat standar yang boleh mengimpornya"
         kasus Pesan.VarianKosong maka
             kembalikan "alias varian `{}` tidak punya modul untuk target ini"
+        kasus Pesan.NamaGanda maka
+            kembalikan "nama `{}` sudah dideklarasikan di lingkup ini"
+        kasus Pesan.NamaBentrokModul maka
+            kembalikan "nama `{}` bentrok dengan modul yang diimpor"
     selesai
 selesai
 

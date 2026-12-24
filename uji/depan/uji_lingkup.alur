@@ -1,0 +1,69 @@
+# Uji Desain Nama tahap 1: bawaan, ganda, bayang, pagar, bentrok modul.
+impor depan_alur.lingkup sebagai lk
+impor depan_alur.simbol sebagai sm ambil MacamSimbol
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.posisi ambil rentang_tanpa
+impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
+
+fungsi contoh(macam: MacamSimbol, nama: teks): sm.Simbol
+    kembalikan sm.Simbol(
+        macam: macam,
+        nama: nama,
+        rentang: rentang_tanpa(),
+        modul: id_kosong(),
+        simpul: id_kosong(),
+        target: id_kosong(),
+        diekspor: salah,
+        atas: salah,
+        tidak_ditugasi: salah,
+    )
+selesai
+
+uji "lingkup: bawaan, ganda, bayang"
+    var b = sm.bernama_awal()
+    var d = dg.daftar_diagnostik_awal()
+    var l = lk.lingkup_awal(&b, taktanda64(7))
+    lk.lingkup_mulai_modul(&l, id_kosong())
+    var c1 = lk.lingkup_cari(&l, &b, "bulat")
+    pastikan(tidak id_kosong_p(c1.simbol), "tipe bawaan")
+    var c2 = lk.lingkup_cari(&l, &b, "x")
+    pastikan(id_kosong_p(c2.simbol), "belum ada")
+    var fungsi_x = lk.lingkup_deklarasi(&l, &b, &d, contoh(MacamSimbol.Fungsi, "x"))
+    lk.lingkup_buka(&l, benar)
+    var lokal_x = lk.lingkup_deklarasi(&l, &b, &d, contoh(MacamSimbol.Var, "x"))
+    var c3 = lk.lingkup_cari(&l, &b, "x")
+    pastikan(indeks(c3.simbol) == indeks(lokal_x), "bayang")
+    var ganda = lk.lingkup_deklarasi(&l, &b, &d, contoh(MacamSimbol.Var, "x"))
+    pastikan(id_kosong_p(ganda), "ganda ditolak")
+    pastikan(dg.daftar_diagnostik_jumlah(d) == 1, "satu N0002")
+    lk.lingkup_tutup(&l)
+    var c4 = lk.lingkup_cari(&l, &b, "x")
+    pastikan(indeks(c4.simbol) == indeks(fungsi_x), "kembali ke atas")
+    lk.lingkup_lepas(l)
+    sm.bernama_lepas(b)
+    dg.daftar_diagnostik_lepas(d)
+selesai
+
+uji "lingkup: pagar fungsi dan bentrok modul"
+    var b = sm.bernama_awal()
+    var d = dg.daftar_diagnostik_awal()
+    var l = lk.lingkup_awal(&b, taktanda64(7))
+    lk.lingkup_mulai_modul(&l, id_kosong())
+    var m = lk.lingkup_deklarasi(&l, &b, &d, contoh(MacamSimbol.Modul, "teks_modul"))
+    pastikan(tidak id_kosong_p(m), "modul")
+    lk.lingkup_buka(&l, benar)
+    var v = lk.lingkup_deklarasi(&l, &b, &d, contoh(MacamSimbol.Var, "v"))
+    lk.lingkup_buka(&l, benar)
+    var h = lk.lingkup_cari(&l, &b, "v")
+    pastikan(id_kosong_p(h.simbol) dan h.terhalang, "terhalang pagar")
+    var bentrok = lk.lingkup_deklarasi(&l, &b, &d, contoh(MacamSimbol.Var, "teks_modul"))
+    pastikan(id_kosong_p(bentrok), "N0003")
+    pastikan(dg.daftar_diagnostik_jumlah(d) == 1, "satu diagnostik")
+    lk.lingkup_tutup(&l)
+    var c5 = lk.lingkup_cari(&l, &b, "v")
+    pastikan(indeks(c5.simbol) == indeks(v), "terlihat lagi")
+    lk.lingkup_tutup(&l)
+    lk.lingkup_lepas(l)
+    sm.bernama_lepas(b)
+    dg.daftar_diagnostik_lepas(d)
+selesai

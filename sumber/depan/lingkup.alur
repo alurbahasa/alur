@@ -1,0 +1,238 @@
+# Lingkup dan pencarian nama (Desain Nama bagian 3). Urutan cari: lokal dari terdalam, tingkat atas,
+# `ambil`, bawaan. Lingkup berpagar (fungsi) menyembunyikan `var`, parameter, dan parameter tipe luar.
+# `benih` peta wajib acak (CWE-407).
+impor daftar sebagai dft
+impor hash
+impor opsi ambil nilai_atau
+impor peta
+impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah, diagnostik_tambah_label
+impor inti_alur.posisi ambil rentang_ada_berkas, rentang_tanpa
+impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p
+impor teks ambil lepas, lihat
+impor bawaan ambil jumlah_fungsi_bawaan, jumlah_tipe_bawaan, nama_fungsi_bawaan, nama_tipe_bawaan
+impor pesan ambil Pesan, pesan_isi, pesan_kode
+impor simbol ambil Bernama, MacamSimbol, Simbol, bernama_simbol, bernama_tambah_simbol
+
+ekspor rekaman Bingkai
+    awal: bulat
+    pagar: boolan
+    perulangan: bulat
+selesai
+
+# `perulangan` = kedalaman `selama` di fungsi sekarang.
+ekspor rekaman Lingkup
+    lokal: dft.Daftar<Id>
+    bingkai: dft.Daftar<Bingkai>
+    atas: peta.Peta<teks, Id>
+    pilih: peta.Peta<teks, Id>
+    bawaan: peta.Peta<teks, Id>
+    modul: Id
+    benih: taktanda64
+    perulangan: bulat
+selesai
+
+# `terhalang` = ada nama itu, tetapi di balik pagar fungsi.
+ekspor rekaman HasilCari
+    simbol: Id
+    terhalang: boolan
+selesai
+
+fungsi peta_nama(benih: taktanda64): peta.Peta<teks, Id>
+    kembalikan peta.baru<teks, Id>(hash.hash_teks, hash.sama_teks, benih)
+selesai
+
+fungsi tambah_bawaan(l: *Lingkup, b: *Bernama, nama: teks, macam: MacamSimbol)
+    var id = bernama_tambah_simbol(b, Simbol(
+            macam: macam,
+            nama: nama,
+            rentang: rentang_tanpa(),
+            modul: id_kosong(),
+            simpul: id_kosong(),
+            target: id_kosong(),
+            diekspor: salah,
+            atas: benar,
+            tidak_ditugasi: salah,
+        ))
+    peta.taruh<teks, Id>(&l.bawaan, nama, id)
+selesai
+
+# Mendaftarkan simbol bawaan ke `b`; dipanggil sekali per `Bernama`.
+ekspor fungsi lingkup_awal(b: *Bernama, benih: taktanda64): Lingkup
+    var l = Lingkup(
+        lokal: dft.baru<Id>(),
+        bingkai: dft.baru<Bingkai>(),
+        atas: peta_nama(benih),
+        pilih: peta_nama(benih),
+        bawaan: peta_nama(benih),
+        modul: id_kosong(),
+        benih: benih,
+        perulangan: 0,
+    )
+    untuk i dalam 0 .. jumlah_tipe_bawaan() lakukan
+        tambah_bawaan(&l, b, nama_tipe_bawaan(i), MacamSimbol.BawaanTipe)
+    selesai
+    untuk i dalam 0 .. jumlah_fungsi_bawaan() lakukan
+        tambah_bawaan(&l, b, nama_fungsi_bawaan(i), MacamSimbol.BawaanFungsi)
+    selesai
+    kembalikan l
+selesai
+
+ekspor fungsi lingkup_lepas(l: Lingkup)
+    dft.lepas<Id>(l.lokal)
+    dft.lepas<Bingkai>(l.bingkai)
+    peta.lepas<teks, Id>(l.atas)
+    peta.lepas<teks, Id>(l.pilih)
+    peta.lepas<teks, Id>(l.bawaan)
+selesai
+
+# Mengosongkan lingkup untuk modul berikutnya.
+ekspor fungsi lingkup_mulai_modul(l: *Lingkup, modul: Id)
+    peta.lepas<teks, Id>(l.atas)
+    peta.lepas<teks, Id>(l.pilih)
+    l.atas = peta_nama(l.benih)
+    l.pilih = peta_nama(l.benih)
+    dft.kosongkan<Id>(&l.lokal)
+    dft.kosongkan<Bingkai>(&l.bingkai)
+    l.modul = modul
+    l.perulangan = 0
+selesai
+
+ekspor fungsi lingkup_buka(l: *Lingkup, pagar: boolan)
+    dft.tambah<Bingkai>(
+        &l.bingkai,
+        Bingkai(awal: dft.panjang<Id>(l.lokal), pagar: pagar, perulangan: l.perulangan),
+    )
+    jika pagar maka
+        l.perulangan = 0
+    selesai
+selesai
+
+ekspor fungsi lingkup_tutup(l: *Lingkup)
+    var akhir = dft.panjang<Bingkai>(l.bingkai) - 1
+    var f = dft.ambil<Bingkai>(l.bingkai, akhir)
+    selama dft.panjang<Id>(l.lokal) > f.awal lakukan
+        dft.hapus_di<Id>(&l.lokal, dft.panjang<Id>(l.lokal) - 1)
+    selesai
+    l.perulangan = f.perulangan
+    dft.hapus_di<Bingkai>(&l.bingkai, akhir)
+selesai
+
+# Nama terpilih `impor ... ambil`: satu lingkup dengan deklarasi tingkat atas.
+ekspor fungsi lingkup_pilih(l: *Lingkup, nama: teks, id: Id)
+    peta.taruh<teks, Id>(&l.pilih, nama, id)
+selesai
+
+ekspor fungsi lingkup_cari_atas(l: *Lingkup, nama: teks): Id
+    kembalikan nilai_atau(peta.cari<teks, Id>(l.atas, nama), id_kosong())
+selesai
+
+fungsi cari_berkas(l: *Lingkup, nama: teks): Id
+    var id = lingkup_cari_atas(l, nama)
+    jika id_kosong_p(id) maka
+        kembalikan nilai_atau(peta.cari<teks, Id>(l.pilih, nama), id_kosong())
+    selesai
+    kembalikan id
+selesai
+
+ekspor fungsi lingkup_cari(l: *Lingkup, b: *Bernama, nama: teks): HasilCari
+    var f = dft.panjang<Bingkai>(l.bingkai)
+    var i = dft.panjang<Id>(l.lokal) - 1
+    var lewat_pagar = salah
+    var terhalang = salah
+    selama i >= 0 lakukan
+        selama f > 0 lakukan
+            var bk = dft.ambil<Bingkai>(l.bingkai, f - 1)
+            jika i >= bk.awal maka
+                hentikan
+            selesai
+            lewat_pagar = lewat_pagar atau bk.pagar
+            f = f - 1
+        selesai
+        var id = dft.ambil<Id>(l.lokal, i)
+        var s = bernama_simbol(b, id)
+        jika hash.sama_teks(s.nama, nama) maka
+            var k = bulat(s.macam)
+            jika lewat_pagar dan (k == bulat(
+                    MacamSimbol.Var,
+                ) atau k == bulat(
+                    MacamSimbol.Parameter,
+                ) atau k == bulat(MacamSimbol.ParamTipe)) maka
+                terhalang = benar
+            lainnya
+                kembalikan HasilCari(simbol: id, terhalang: salah)
+            selesai
+        selesai
+        i = i - 1
+    selesai
+    var id = cari_berkas(l, nama)
+    jika id_kosong_p(id) maka
+        id = nilai_atau(peta.cari<teks, Id>(l.bawaan, nama), id_kosong())
+    selesai
+    kembalikan HasilCari(simbol: id, terhalang: terhalang dan id_kosong_p(id))
+selesai
+
+fungsi lapor(dg: *DaftarDiagnostik, p: Pesan, s: Simbol): Id
+    var isi = pesan_isi(p, s.nama, "")
+    var id = diagnostik_tambah(dg, Tingkat.Galat, pesan_kode(p), s.rentang, lihat(isi))
+    lepas(isi)
+    kembalikan id
+selesai
+
+# Simbol bernama sama di lingkup sekarang.
+fungsi cari_sekarang(l: *Lingkup, b: *Bernama, nama: teks): Id
+    var n = dft.panjang<Bingkai>(l.bingkai)
+    jika n == 0 maka
+        kembalikan cari_berkas(l, nama)
+    selesai
+    var bk = dft.ambil<Bingkai>(l.bingkai, n - 1)
+    var dasar = bk.awal
+    var i = dft.panjang<Id>(l.lokal) - 1
+    selama i >= dasar lakukan
+        var id = dft.ambil<Id>(l.lokal, i)
+        var s = bernama_simbol(b, id)
+        jika hash.sama_teks(s.nama, nama) maka
+            kembalikan id
+        selesai
+        i = i - 1
+    selesai
+    kembalikan id_kosong()
+selesai
+
+# Mendeklarasikan `s` di lingkup sekarang; `modul` dan `atas` diisi di sini.
+# Ganda (N0002) atau bentrok dengan modul impor (N0003): dilaporkan, hasil kosong.
+ekspor fungsi lingkup_deklarasi(l: *Lingkup, b: *Bernama, dg: *DaftarDiagnostik, s: Simbol): Id
+    var baru = s
+    baru.modul = l.modul
+    baru.atas = dft.panjang<Bingkai>(l.bingkai) == 0
+    var modul_impor = bulat(MacamSimbol.Modul)
+    var lama = cari_sekarang(l, b, baru.nama)
+    var bentrok_modul = salah
+    jika bulat(baru.macam) != modul_impor maka
+        var atas = lingkup_cari_atas(l, baru.nama)
+        jika tidak id_kosong_p(atas) maka
+            var sa = bernama_simbol(b, atas)
+            bentrok_modul = bulat(sa.macam) == modul_impor
+        selesai
+    selesai
+    jika bentrok_modul maka
+        var d = lapor(dg, Pesan.NamaBentrokModul, baru)
+        kembalikan id_kosong()
+    selesai
+    jika tidak id_kosong_p(lama) maka
+        var d = lapor(dg, Pesan.NamaGanda, baru)
+        var sl = bernama_simbol(b, lama)
+        var pertama = sl.rentang
+        jika rentang_ada_berkas(pertama) maka
+            diagnostik_tambah_label(dg, d, pertama, "deklarasi pertama")
+        selesai
+        kembalikan id_kosong()
+    selesai
+    var id = bernama_tambah_simbol(b, baru)
+    jika baru.atas maka
+        dft.tambah<Id>(&b.atas, id)
+        peta.taruh<teks, Id>(&l.atas, baru.nama, id)
+    lainnya
+        dft.tambah<Id>(&l.lokal, id)
+    selesai
+    kembalikan id
+selesai
