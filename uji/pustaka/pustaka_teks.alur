@@ -1,0 +1,113 @@
+# Uji `teks` dan `teks.pembangun`.
+impor teks sebagai tk
+impor teks.pembangun sebagai pb
+impor daftar sebagai df
+impor opsi ambil nilai_atau
+impor inti ambil bulat_min
+
+fungsi sama(a: teks, b: teks): boolan
+    kembalikan tk.banding(a, b) == 0
+selesai
+
+uji "teks: klasifikasi"
+    pastikan(
+        tk.adalah_spasi(byte(32)) dan tk.adalah_digit(byte(55)) dan tk.adalah_huruf(byte(122)),
+        "benar",
+    )
+    pastikan(tk.adalah_heks(byte(70)) dan tk.adalah_heks(byte(103)) == salah, "heks")
+    pastikan(tk.adalah_alfanumerik(byte(95)) == salah, "alfanumerik")
+selesai
+
+uji "teks: kueri"
+    var s = "abcabc"
+    pastikan(
+        tk.mulai_dengan(
+            s,
+            "ab",
+        ) dan tk.akhir_dengan(s, "bc") dan tk.mulai_dengan("a", "ab") == salah,
+        "awal akhir",
+    )
+    pastikan(nilai_atau(tk.cari(s, "bc"), -1) == 1, "cari")
+    pastikan(nilai_atau(tk.cari_terakhir(s, "bc"), -1) == 4, "cari_terakhir")
+    pastikan(nilai_atau(tk.cari(s, "x"), -1) == -1 dan tk.memuat(s, "ca"), "memuat")
+    pastikan(tk.banding("a", "ab") == -1 dan tk.banding("b", "ab") == 1, "banding")
+    pastikan(sama(tk.pangkas("  a b \t"), "a b") dan sama(tk.pangkas("   "), ""), "pangkas")
+selesai
+
+uji "teks: bagi, gabung, ulang, huruf"
+    var d = tk.bagi("a,,bc,", ",")
+    pastikan(df.panjang(d) == 4, "jumlah potongan")
+    var g = tk.gabung(df.lihat(d), "-")
+    pastikan(sama(tk.lihat(g), "a--bc-"), "gabung")
+    var u = tk.ulang("ab", 3)
+    var k = tk.ulang("ab", 0)
+    var besar = tk.huruf_besar("aZ1")
+    var kecil = tk.huruf_kecil("aZ1")
+    pastikan(sama(tk.lihat(u), "ababab") dan sama(tk.lihat(k), ""), "ulang")
+    pastikan(sama(tk.lihat(besar), "AZ1") dan sama(tk.lihat(kecil), "az1"), "huruf")
+    tk.lepas(g)
+    tk.lepas(u)
+    tk.lepas(k)
+    tk.lepas(besar)
+    tk.lepas(kecil)
+    df.lepas(d)
+selesai
+
+uji "pembangun: bulat dan basis"
+    var p = pb.baru()
+    pb.tambah_bulat(&p, 0)
+    pb.tambah(&p, " ")
+    pb.tambah_bulat(&p, bulat_min)
+    pb.tambah(&p, " ")
+    pb.tambah_bulat_basis(&p, -255, 16)
+    pb.tambah(&p, " ")
+    pb.tambah_taktanda_basis(&p, bit_tak taktanda64(0), 16)
+    pastikan(sama(pb.hasil(p), "0 -9223372036854775808 -ff ffffffffffffffff"), "angka")
+    var salinan = pb.ke_teks(p)
+    pastikan(sama(tk.lihat(salinan), pb.hasil(p)), "ke_teks")
+    tk.lepas(salinan)
+    pb.lepas(p)
+selesai
+
+uji "utf8: titik kode pulang pergi dan bentuk tak sah"
+    var p = pb.baru()
+    pastikan(pb.tambah_titik_kode(&p, taktanda32(65)), "1 byte")
+    pastikan(pb.tambah_titik_kode(&p, taktanda32(233)), "2 byte")
+    pastikan(pb.tambah_titik_kode(&p, taktanda32(8364)), "3 byte")
+    pastikan(pb.tambah_titik_kode(&p, taktanda32(128512)), "4 byte")
+    pastikan(pb.tambah_titik_kode(&p, taktanda32(55296)) == salah, "surrogate")
+    pastikan(pb.tambah_titik_kode(&p, taktanda32(1114112)) == salah, "di luar Unicode")
+    var s = pb.hasil(p)
+    pastikan(panjang(s) == 10 dan tk.sah_utf8(s), "sah")
+    pastikan(sama(s, "Aé€😀"), "byte UTF-8")
+    pastikan(tk.sah_utf8(s[0:2]) == salah, "terpotong")
+    var buruk = pb.baru()
+    pb.tambah_byte(&buruk, byte(192))
+    pb.tambah_byte(&buruk, byte(128))
+    pastikan(tk.sah_utf8(pb.hasil(buruk)) == salah, "terlalu panjang")
+    pb.lepas(buruk)
+    pb.lepas(p)
+selesai
+
+fungsi kode_di(s: teks, i: bulat): bulat
+    jika tk.titik_kode(s, i) galat e maka
+        kembalikan -1
+    lainnya k
+        kembalikan bulat(k)
+    selesai
+selesai
+
+fungsi panjang_di(s: teks, i: bulat): bulat
+    jika tk.panjang_titik_kode(s, i) galat e maka
+        kembalikan -1
+    lainnya n
+        kembalikan n
+    selesai
+selesai
+
+uji "utf8: dekode"
+    var s = "Aé€😀"
+    pastikan(kode_di(s, 0) == 65 dan kode_di(s, 1) == 233, "1 dan 2 byte")
+    pastikan(kode_di(s, 3) == 8364 dan kode_di(s, 6) == 128512, "3 dan 4 byte")
+    pastikan(panjang_di(s, 6) == 4 dan panjang_di(s, 2) == -1 dan kode_di(s, 99) == -1, "panjang")
+selesai

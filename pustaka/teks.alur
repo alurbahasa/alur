@@ -1,0 +1,337 @@
+# teks (lapisan 2b): kueri, klasifikasi ASCII, UTF-8, dan bentuk baru.
+# `teks` = tampilan baca-saja atas byte; operasi per byte kecuali yang bernama `titik_kode`/`utf8`.
+impor inti ambil bulat_maks
+impor opsi ambil Opsi
+impor daftar sebagai dft ambil Daftar
+
+ekspor jenis GalatTeks
+    Utf8TakSah(bulat)
+selesai
+
+# Teks milik pemanggil; pinjam dengan `lihat`, bebaskan dengan `lepas`.
+ekspor rekaman TeksMilik
+    data: *byte
+    panjang: cacah
+selesai
+
+ekspor fungsi lihat(t: TeksMilik): teks
+    kembalikan teks_dari(t.data, bulat(t.panjang))
+selesai
+
+ekspor fungsi lepas(t: TeksMilik)
+    bebaskan(t.data, bulat(t.panjang))
+selesai
+
+# Klasifikasi ASCII.
+fungsi di_antara(c: byte, awal: bulat, akhir: bulat): boolan
+    var x = bulat(c)
+    kembalikan x >= awal dan x <= akhir
+selesai
+
+ekspor fungsi adalah_spasi(c: byte): boolan
+    kembalikan bulat(c) == 32 atau di_antara(c, 9, 13)
+selesai
+
+ekspor fungsi adalah_digit(c: byte): boolan
+    kembalikan di_antara(c, 48, 57)
+selesai
+
+ekspor fungsi adalah_huruf(c: byte): boolan
+    kembalikan di_antara(c, 65, 90) atau di_antara(c, 97, 122)
+selesai
+
+ekspor fungsi adalah_alfanumerik(c: byte): boolan
+    kembalikan adalah_digit(c) atau adalah_huruf(c)
+selesai
+
+ekspor fungsi adalah_heks(c: byte): boolan
+    kembalikan adalah_digit(c) atau di_antara(c, 65, 70) atau di_antara(c, 97, 102)
+selesai
+
+# -1, 0, 1 menurut urutan byte; awalan lebih kecil.
+ekspor fungsi banding(a: teks, b: teks): bulat
+    var na = panjang(a)
+    var nb = panjang(b)
+    var i = 0
+    selama i < na dan i < nb lakukan
+        var x = bulat(a[i])
+        var y = bulat(b[i])
+        jika x < y maka
+            kembalikan -1
+        selesai
+        jika x > y maka
+            kembalikan 1
+        selesai
+        i = i + 1
+    selesai
+    jika na < nb maka
+        kembalikan -1
+    selesai
+    jika na > nb maka
+        kembalikan 1
+    selesai
+    kembalikan 0
+selesai
+
+# `sub` berada di offset `i` pada `s`.
+fungsi cocok_di(s: teks, sub: teks, i: bulat): boolan
+    jika i < 0 atau panjang(sub) > panjang(s) - i maka
+        kembalikan salah
+    selesai
+    kembalikan banding(s[i:i + panjang(sub)], sub) == 0
+selesai
+
+# Offset pertama `sub` sejak `mulai`, atau -1. Pencocokan naif O(n*m).
+fungsi posisi(s: teks, sub: teks, mulai: bulat): bulat
+    var i = mulai
+    selama i <= panjang(s) - panjang(sub) lakukan
+        jika cocok_di(s, sub, i) maka
+            kembalikan i
+        selesai
+        i = i + 1
+    selesai
+    kembalikan -1
+selesai
+
+ekspor fungsi mulai_dengan(s: teks, awalan: teks): boolan
+    kembalikan cocok_di(s, awalan, 0)
+selesai
+
+ekspor fungsi akhir_dengan(s: teks, akhiran: teks): boolan
+    kembalikan cocok_di(s, akhiran, panjang(s) - panjang(akhiran))
+selesai
+
+ekspor fungsi cari(s: teks, sub: teks): Opsi<bulat>
+    var i = posisi(s, sub, 0)
+    jika i < 0 maka
+        kembalikan Opsi.Tidak
+    selesai
+    kembalikan Opsi.Ada(i)
+selesai
+
+ekspor fungsi cari_terakhir(s: teks, sub: teks): Opsi<bulat>
+    var i = panjang(s) - panjang(sub)
+    selama i >= 0 lakukan
+        jika cocok_di(s, sub, i) maka
+            kembalikan Opsi.Ada(i)
+        selesai
+        i = i - 1
+    selesai
+    kembalikan Opsi.Tidak
+selesai
+
+ekspor fungsi memuat(s: teks, sub: teks): boolan
+    kembalikan posisi(s, sub, 0) >= 0
+selesai
+
+# Pangkas spasi ASCII; hasil = tampilan atas `s`.
+ekspor fungsi pangkas_kiri(s: teks): teks
+    var i = 0
+    selama i < panjang(s) dan adalah_spasi(s[i]) lakukan
+        i = i + 1
+    selesai
+    kembalikan s[i:panjang(s)]
+selesai
+
+ekspor fungsi pangkas_kanan(s: teks): teks
+    var n = panjang(s)
+    selama n > 0 dan adalah_spasi(s[n - 1]) lakukan
+        n = n - 1
+    selesai
+    kembalikan s[0:n]
+selesai
+
+ekspor fungsi pangkas(s: teks): teks
+    kembalikan pangkas_kiri(pangkas_kanan(s))
+selesai
+
+# Potongan = tampilan atas `s`; daftar milik pemanggil. `pemisah` kosong = panik.
+ekspor fungsi bagi(s: teks, pemisah: teks): Daftar<teks>
+    pastikan(panjang(pemisah) > 0, "teks: pemisah kosong")
+    var potongan = dft.baru<teks>()
+    var awal = 0
+    selama benar lakukan
+        var i = posisi(s, pemisah, awal)
+        jika i < 0 maka
+            hentikan
+        selesai
+        dft.tambah(&potongan, s[awal:i])
+        awal = i + panjang(pemisah)
+    selesai
+    dft.tambah(&potongan, s[awal:panjang(s)])
+    kembalikan potongan
+selesai
+
+# Panjang urutan UTF-8 sah (RFC 3629) di offset `i`; 0 bila tak sah atau di luar batas.
+fungsi panjang_urutan(s: teks, i: bulat): bulat
+    jika i < 0 atau i >= panjang(s) maka
+        kembalikan 0
+    selesai
+    var b0 = bulat(s[i])
+    jika b0 < 128 maka
+        kembalikan 1
+    selesai
+    jika b0 < 194 atau b0 > 244 maka
+        kembalikan 0
+    selesai
+    var n = 2
+    jika b0 >= 224 maka
+        n = 3
+    selesai
+    jika b0 >= 240 maka
+        n = 4
+    selesai
+    jika n > panjang(s) - i maka
+        kembalikan 0
+    selesai
+    var j = 1
+    selama j < n lakukan
+        jika di_antara(s[i + j], 128, 191) == salah maka
+            kembalikan 0
+        selesai
+        j = j + 1
+    selesai
+    # Tolak bentuk terlalu panjang, surrogate, dan di atas U+10FFFF lewat byte kedua.
+    var b1 = bulat(s[i + 1])
+    jika (b0 == 224 dan b1 < 160) atau (b0 == 237 dan b1 > 159) maka
+        kembalikan 0
+    selesai
+    jika (b0 == 240 dan b1 < 144) atau (b0 == 244 dan b1 > 143) maka
+        kembalikan 0
+    selesai
+    kembalikan n
+selesai
+
+ekspor fungsi sah_utf8(s: teks): boolan
+    var i = 0
+    selama i < panjang(s) lakukan
+        var n = panjang_urutan(s, i)
+        jika n == 0 maka
+            kembalikan salah
+        selesai
+        i = i + n
+    selesai
+    kembalikan benar
+selesai
+
+ekspor fungsi panjang_titik_kode(s: teks, i: bulat): bulat!GalatTeks
+    var n = panjang_urutan(s, i)
+    jika n == 0 maka
+        kembalikan GalatTeks.Utf8TakSah(i)
+    selesai
+    kembalikan n
+selesai
+
+ekspor fungsi titik_kode(s: teks, i: bulat): taktanda32!GalatTeks
+    var n = panjang_urutan(s, i)
+    jika n == 0 maka
+        kembalikan GalatTeks.Utf8TakSah(i)
+    selesai
+    var k = bulat(s[i])
+    jika n == 2 maka
+        k = k - 192
+    selesai
+    jika n == 3 maka
+        k = k - 224
+    selesai
+    jika n == 4 maka
+        k = k - 240
+    selesai
+    var j = 1
+    selama j < n lakukan
+        k = k * 64 + (bulat(s[i + j]) - 128)
+        j = j + 1
+    selesai
+    kembalikan taktanda32(k)
+selesai
+
+# Penyangga `n` byte; `n` = 0 tidak dialokasikan.
+fungsi ruang(n: bulat): *byte
+    jika n == 0 maka
+        kembalikan penunjuk_dari_bulat(0)
+    selesai
+    kembalikan alokasi<byte>(n)
+selesai
+
+# Menyalin `s` ke `tujuan` mulai `pos`; hasil = posisi sesudahnya.
+fungsi tulis_di(tujuan: []byte, pos: bulat, s: teks): bulat
+    var i = 0
+    selama i < panjang(s) lakukan
+        tujuan[pos + i] = s[i]
+        i = i + 1
+    selesai
+    kembalikan pos + i
+selesai
+
+ekspor fungsi salin_teks(s: teks): TeksMilik
+    var n = panjang(s)
+    var p = ruang(n)
+    tulis_di(irisan(p, n), 0, s)
+    kembalikan TeksMilik(data: p, panjang: cacah(n))
+selesai
+
+# Panjang total melimpah = panik (CWE-190).
+ekspor fungsi gabung(bagian: []teks, pemisah: teks): TeksMilik
+    var total = 0
+    var i = 0
+    selama i < panjang(bagian) lakukan
+        var tambahan = panjang(bagian[i])
+        jika i > 0 maka
+            pastikan(tambahan <= bulat_maks - panjang(pemisah), "teks: gabung melimpah")
+            tambahan = tambahan + panjang(pemisah)
+        selesai
+        pastikan(total <= bulat_maks - tambahan, "teks: gabung melimpah")
+        total = total + tambahan
+        i = i + 1
+    selesai
+    var p = ruang(total)
+    var tujuan = irisan(p, total)
+    var pos = 0
+    i = 0
+    selama i < panjang(bagian) lakukan
+        jika i > 0 maka
+            pos = tulis_di(tujuan, pos, pemisah)
+        selesai
+        pos = tulis_di(tujuan, pos, bagian[i])
+        i = i + 1
+    selesai
+    kembalikan TeksMilik(data: p, panjang: cacah(total))
+selesai
+
+# `n` salinan `s`; `n` negatif atau limpah = panik.
+ekspor fungsi ulang(s: teks, n: bulat): TeksMilik
+    pastikan(n >= 0, "teks: jumlah negatif")
+    var m = panjang(s)
+    pastikan(m == 0 atau n <= bulat_maks / m, "teks: ulang melimpah")
+    var total = m * n
+    var p = ruang(total)
+    var tujuan = irisan(p, total)
+    var pos = 0
+    selama pos < total lakukan
+        pos = tulis_di(tujuan, pos, s)
+    selesai
+    kembalikan TeksMilik(data: p, panjang: cacah(total))
+selesai
+
+# Salinan dengan byte pada rentang `awal..akhir` digeser `geser`.
+fungsi geser_rentang(s: teks, awal: bulat, akhir: bulat, geser: bulat): TeksMilik
+    var t = salin_teks(s)
+    var isi = irisan(t.data, panjang(s))
+    var i = 0
+    selama i < panjang(s) lakukan
+        jika di_antara(isi[i], awal, akhir) maka
+            isi[i] = byte(bulat(isi[i]) + geser)
+        selesai
+        i = i + 1
+    selesai
+    kembalikan t
+selesai
+
+# ASCII saja; byte lain tetap.
+ekspor fungsi huruf_besar(s: teks): TeksMilik
+    kembalikan geser_rentang(s, 97, 122, -32)
+selesai
+
+ekspor fungsi huruf_kecil(s: teks): TeksMilik
+    kembalikan geser_rentang(s, 65, 90, 32)
+selesai

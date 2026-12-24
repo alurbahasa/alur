@@ -1,0 +1,117 @@
+# teks.pembangun (lapisan 2c): penyusun teks bertahap di atas `Daftar<byte>`.
+# Pemilik tunggal format bulat dan digit basis.
+impor daftar sebagai dft ambil Daftar
+impor teks sebagai tk ambil TeksMilik
+
+tetap huruf_digit = "0123456789abcdefghijklmnopqrstuvwxyz"
+
+ekspor rekaman Pembangun
+    isi: Daftar<byte>
+selesai
+
+ekspor fungsi baru(): Pembangun
+    kembalikan Pembangun(isi: dft.baru<byte>())
+selesai
+
+ekspor fungsi lepas(p: Pembangun)
+    dft.lepas(p.isi)
+selesai
+
+ekspor fungsi tambah_byte(p: *Pembangun, x: byte)
+    dft.tambah(&p.isi, x)
+selesai
+
+ekspor fungsi tambah(p: *Pembangun, t: teks)
+    dft.sediakan(&p.isi, panjang(t))
+    var i = 0
+    selama i < panjang(t) lakukan
+        dft.tambah(&p.isi, t[i])
+        i = i + 1
+    selesai
+selesai
+
+# Basis 2..36, huruf kecil; di luar itu = panik.
+ekspor fungsi tambah_taktanda_basis(p: *Pembangun, x: taktanda64, basis: bulat)
+    pastikan(basis >= 2 dan basis <= 36, "pembangun: basis di luar 2..36")
+    var b = taktanda64(basis)
+    var awal = dft.panjang(p.isi)
+    var sisa = x
+    # Digit ditulis dari yang terendah, lalu dibalik.
+    selama benar lakukan
+        var hasil_bagi = sisa / b
+        tambah_byte(p, huruf_digit[bulat(sisa - hasil_bagi * b)])
+        sisa = hasil_bagi
+        jika sisa == taktanda64(0) maka
+            hentikan
+        selesai
+    selesai
+    var s = dft.lihat(p.isi)
+    var i = awal
+    var j = dft.panjang(p.isi) - 1
+    selama i < j lakukan
+        var simpan = s[i]
+        s[i] = s[j]
+        s[j] = simpan
+        i = i + 1
+        j = j - 1
+    selesai
+selesai
+
+ekspor fungsi tambah_bulat_basis(p: *Pembangun, x: bulat, basis: bulat)
+    var besaran = taktanda64(x)
+    jika x < 0 maka
+        tambah_byte(p, byte(45))
+        # Komplemen dua: aman untuk `bulat_min` (CWE-190).
+        besaran = bit_tak besaran + taktanda64(1)
+    selesai
+    tambah_taktanda_basis(p, besaran, basis)
+selesai
+
+ekspor fungsi tambah_bulat(p: *Pembangun, x: bulat)
+    tambah_bulat_basis(p, x, 10)
+selesai
+
+# Menulis `k` sebagai UTF-8; `salah` (tanpa mengubah `p`) bila bukan skalar Unicode.
+ekspor fungsi tambah_titik_kode(p: *Pembangun, k: taktanda32): boolan
+    var c = bulat(k)
+    jika c > 1114111 atau (c >= 55296 dan c <= 57343) maka
+        kembalikan salah
+    selesai
+    jika c < 128 maka
+        tambah_byte(p, byte(c))
+        kembalikan benar
+    selesai
+    # `lanjutan` = banyak byte sesudah byte awal; `bobot` = 64 pangkat `lanjutan`.
+    var lanjutan = 1
+    var bobot = 64
+    var tanda = 192
+    jika c >= 2048 maka
+        lanjutan = 2
+        bobot = 4096
+        tanda = 224
+    selesai
+    jika c >= 65536 maka
+        lanjutan = 3
+        bobot = 262144
+        tanda = 240
+    selesai
+    tambah_byte(p, byte(tanda + c / bobot))
+    var i = 0
+    selama i < lanjutan lakukan
+        c = c - c / bobot * bobot
+        bobot = bobot / 64
+        tambah_byte(p, byte(128 + c / bobot))
+        i = i + 1
+    selesai
+    kembalikan benar
+selesai
+
+# Tampilan atas isi; berlaku sampai mutasi berikutnya atau `lepas`.
+ekspor fungsi hasil(p: Pembangun): teks
+    kembalikan teks_dari(p.isi.data, bulat(p.isi.panjang))
+selesai
+
+# Salinan milik pemanggil.
+ekspor fungsi ke_teks(p: Pembangun): TeksMilik
+    kembalikan tk.salin_teks(hasil(p))
+selesai
