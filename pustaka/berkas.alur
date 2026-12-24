@@ -1,0 +1,128 @@
+# berkas (lapisan 4): berkas dan folder. `tutup` wajib dipanggil pemanggil.
+impor os ambil Pegangan, InfoBerkas, os_buka, os_tutup, os_baca, os_tulis, os_posisi, os_info, os_hapus, os_ganti_nama, os_ganti_timpa, os_buat_folder, os_jadikan_eksekusi, os_baca_folder
+impor galat_os ambil GalatOS
+impor daftar sebagai dft ambil Daftar
+impor teks sebagai tk ambil TeksMilik
+impor urut sebagai ur
+
+ekspor jenis Berkas = bulat
+
+# `Tulis` memotong atau membuat; `Tambah` membuat bila belum ada; `TulisBaru` gagal bila berkas ada.
+ekspor jenis ModeBuka
+    Baca
+    Tulis
+    Tambah
+    TulisBaru
+selesai
+
+ekspor jenis Asal
+    Awal
+    Sekarang
+    Akhir
+selesai
+
+fungsi nomor_mode(m: ModeBuka): bulat
+    cocokkan m
+        kasus ModeBuka.Baca maka
+            kembalikan 0
+        kasus ModeBuka.Tulis maka
+            kembalikan 1
+        kasus ModeBuka.Tambah maka
+            kembalikan 2
+        kasus ModeBuka.TulisBaru maka
+            kembalikan 3
+    selesai
+selesai
+
+fungsi nomor_asal(a: Asal): bulat
+    cocokkan a
+        kasus Asal.Awal maka
+            kembalikan 0
+        kasus Asal.Sekarang maka
+            kembalikan 1
+        kasus Asal.Akhir maka
+            kembalikan 2
+    selesai
+selesai
+
+ekspor fungsi buka(jalur: teks, mode: ModeBuka): Berkas!GalatOS
+    var h = coba os_buka(jalur, nomor_mode(mode))
+    kembalikan Berkas(bulat(h))
+selesai
+
+ekspor fungsi tutup(b: Berkas): boolan!GalatOS
+    var r = coba os_tutup(Pegangan(bulat(b)))
+    kembalikan r
+selesai
+
+# Byte terbaca; 0 = akhir berkas.
+ekspor fungsi baca(b: Berkas, tujuan: []byte): bulat!GalatOS
+    var n = coba os_baca(Pegangan(bulat(b)), tujuan)
+    kembalikan n
+selesai
+
+# Byte tertulis (boleh kurang dari `sumber`).
+ekspor fungsi tulis(b: Berkas, sumber: []byte): bulat!GalatOS
+    var n = coba os_tulis(Pegangan(bulat(b)), sumber)
+    kembalikan n
+selesai
+
+ekspor fungsi tulis_semua(b: Berkas, sumber: []byte): boolan!GalatOS
+    var n = panjang(sumber)
+    var siap = 0
+    selama siap < n lakukan
+        var k = coba os_tulis(Pegangan(bulat(b)), sumber[siap:n])
+        pastikan(k > 0, "berkas: tulis 0 byte")
+        siap = siap + k
+    selesai
+    kembalikan benar
+selesai
+
+fungsi nama_kurang(a: TeksMilik, b: TeksMilik): boolan
+    kembalikan tk.banding(tk.lihat(a), tk.lihat(b)) < 0
+selesai
+
+# Nama entri terurut menurut byte; pemanggil melepas tiap `TeksMilik` dan daftar.
+ekspor fungsi baca_folder(jalur: teks): Daftar<TeksMilik>!GalatOS
+    var d = coba os_baca_folder(jalur)
+    ur.urut<TeksMilik>(dft.lihat<TeksMilik>(d), nama_kurang)
+    kembalikan d
+selesai
+
+ekspor fungsi posisi(b: Berkas, ofs: bulat, asal: Asal): bulat!GalatOS
+    var p = coba os_posisi(Pegangan(bulat(b)), ofs, nomor_asal(asal))
+    kembalikan p
+selesai
+
+# Tautan simbolik tidak diikuti.
+ekspor fungsi info(jalur: teks): InfoBerkas!GalatOS
+    var i = coba os_info(jalur)
+    kembalikan i
+selesai
+
+ekspor fungsi hapus(jalur: teks): boolan!GalatOS
+    var r = coba os_hapus(jalur)
+    kembalikan r
+selesai
+
+# `baru` sudah ada = `SudahAda`.
+ekspor fungsi ganti_nama(lama: teks, baru: teks): boolan!GalatOS
+    var r = coba os_ganti_nama(lama, baru)
+    kembalikan r
+selesai
+
+# Menimpa `baru` yang sudah ada.
+ekspor fungsi ganti_timpa(lama: teks, baru: teks): boolan!GalatOS
+    var r = coba os_ganti_timpa(lama, baru)
+    kembalikan r
+selesai
+
+ekspor fungsi buat_folder(jalur: teks): boolan!GalatOS
+    var r = coba os_buat_folder(jalur)
+    kembalikan r
+selesai
+
+ekspor fungsi jadikan_eksekusi(jalur: teks): boolan!GalatOS
+    var r = coba os_jadikan_eksekusi(jalur)
+    kembalikan r
+selesai

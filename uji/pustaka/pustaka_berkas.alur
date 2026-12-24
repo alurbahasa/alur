@@ -1,0 +1,69 @@
+# Uji `berkas`: bekerja di folder sementara relatif dan menghapusnya.
+impor berkas sebagai bk ambil ModeBuka, Asal
+impor daftar sebagai dft
+impor teks sebagai tk
+impor galat_os ambil GalatOS, kode
+
+# Membuat folder, menulis, membaca ulang, mendaftar, lalu menghapus semuanya.
+fungsi siklus(): boolan!GalatOS
+    coba bk.buat_folder("uji_berkas_tmp")
+    var mem = alokasi<byte>(8)
+    var buf = irisan(mem, 8)
+    buf[0] = byte(97)
+    buf[1] = byte(98)
+    var f = coba bk.buka("uji_berkas_tmp/b-é", ModeBuka.TulisBaru)
+    coba bk.tulis_semua(f, buf[0:2])
+    coba bk.tutup(f)
+    var g = coba bk.buka("uji_berkas_tmp/b-é", ModeBuka.Tambah)
+    coba bk.tulis_semua(g, buf[0:2])
+    coba bk.tutup(g)
+    var h = coba bk.buka("uji_berkas_tmp/b-é", ModeBuka.Baca)
+    var ujung = coba bk.posisi(h, 0, Asal.Akhir)
+    coba bk.posisi(h, 1, Asal.Awal)
+    var n = coba bk.baca(h, buf[4:8])
+    coba bk.tutup(h)
+    var cocok = ujung == 4 dan n == 3 dan buf[4] == byte(98) dan buf[5] == byte(97)
+    var i = coba bk.info("uji_berkas_tmp/b-é")
+    cocok = cocok dan i.ukuran == 4 dan i.adalah_folder == salah
+    var k = coba bk.buka("uji_berkas_tmp/a", ModeBuka.Tulis)
+    coba bk.tutup(k)
+    var d = coba bk.baca_folder("uji_berkas_tmp")
+    cocok = cocok dan dft.panjang<tk.TeksMilik>(d) == 2
+    var j = 0
+    selama j < dft.panjang<tk.TeksMilik>(d) lakukan
+        var t = dft.ambil<tk.TeksMilik>(d, j)
+        jika j == 0 maka
+            cocok = cocok dan tk.banding(tk.lihat(t), "a") == 0
+        selesai
+        tk.lepas(t)
+        j = j + 1
+    selesai
+    dft.lepas<tk.TeksMilik>(d)
+    coba bk.ganti_timpa("uji_berkas_tmp/a", "uji_berkas_tmp/b-é")
+    coba bk.hapus("uji_berkas_tmp/b-é")
+    coba bk.hapus("uji_berkas_tmp")
+    bebaskan(mem, 8)
+    kembalikan cocok
+selesai
+
+# Kode galat membuka `jalur`; -1 bila berhasil.
+fungsi kode_buka(jalur: teks): bulat
+    jika bk.buka(jalur, ModeBuka.Baca) galat e maka
+        kembalikan kode(e)
+    lainnya _
+        kembalikan -1
+    selesai
+selesai
+
+uji "berkas: siklus"
+    jika siklus() galat e maka
+        pastikan(salah, "berkas: galat OS")
+    lainnya cocok
+        pastikan(cocok, "berkas: isi")
+    selesai
+selesai
+
+uji "berkas: galat"
+    pastikan(kode_buka("uji_tak_ada_tmp") == 2, "tak ada")
+    pastikan(kode_buka("") == 87, "kosong")
+selesai

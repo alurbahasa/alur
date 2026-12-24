@@ -1,5 +1,7 @@
-# os_windows (lapisan 4): kontrak `os_*` untuk Windows. Baru memuat bagian konsol.
+# os_windows (lapisan 4): kontrak `os_*` untuk Windows.
 impor galat_os ambil GalatOS
+impor daftar sebagai dft ambil Daftar
+impor teks sebagai tk ambil TeksMilik
 
 ekspor jenis Pegangan = bulat
 
@@ -79,4 +81,302 @@ ekspor fungsi os_baca(h: Pegangan, tujuan: []byte): bulat!GalatOS
         kembalikan peta_galat(k)
     selesai
     kembalikan bulat(n)
+selesai
+
+# Berkas dan folder. Jalur UTF-8 diubah ke UTF-16; kosong, NUL, atau UTF-8 tak sah = `ParameterSalah`.
+luar "kernel32.dll"
+    fungsi CloseHandle(h: *byte): taktanda32
+    fungsi MultiByteToWideChar(cp: taktanda32, bendera: taktanda32, u: *byte, nu: taktanda32, w: *byte, nw: taktanda32): taktanda32
+    fungsi WideCharToMultiByte(cp: taktanda32, bendera: taktanda32, w: *byte, nw: taktanda32, u: *byte, nu: taktanda32, d: bulat, e: bulat): taktanda32
+    fungsi CreateFileW(nama: *byte, akses: taktanda32, bagi: taktanda32, sa: *byte, buat: taktanda32, atribut: taktanda32, templat: *byte): *byte
+    fungsi SetFilePointerEx(h: *byte, ofs: bulat, baru: *bulat, asal: taktanda32): taktanda32
+    fungsi GetFileAttributesExW(nama: *byte, tingkat: taktanda32, data: *byte): taktanda32
+    fungsi GetFileAttributesW(nama: *byte): taktanda32
+    fungsi DeleteFileW(nama: *byte): taktanda32
+    fungsi RemoveDirectoryW(nama: *byte): taktanda32
+    fungsi CreateDirectoryW(nama: *byte, sa: *byte): taktanda32
+    fungsi MoveFileExW(lama: *byte, baru: *byte, bendera: taktanda32): taktanda32
+    fungsi FindFirstFileW(pola: *byte, data: *byte): *byte
+    fungsi FindNextFileW(h: *byte, data: *byte): taktanda32
+    fungsi FindClose(h: *byte): taktanda32
+selesai
+
+# Teks UTF-16 berakhiran NUL; dilepas dengan `lepas_lebar`.
+rekaman Lebar
+    data: *byte
+    ukuran: bulat
+selesai
+
+fungsi nihil(): *byte
+    kembalikan penunjuk_dari_bulat(0)
+selesai
+
+fungsi galat_terakhir(): GalatOS
+    kembalikan peta_galat(bulat(GetLastError()))
+selesai
+
+fungsi lepas_lebar(w: Lebar)
+    bebaskan(w.data, w.ukuran)
+selesai
+
+fungsi lebar(s: teks, akhiran: teks): Lebar!GalatOS
+    var n = panjang(s)
+    jika n == 0 maka
+        kembalikan GalatOS.ParameterSalah(87)
+    selesai
+    var total = n + panjang(akhiran) + 1
+    var pu = alokasi<byte>(total)
+    var u = irisan(pu, total)
+    var i = 0
+    selama i < total - 1 lakukan
+        jika i < n maka
+            u[i] = s[i]
+        lainnya
+            u[i] = akhiran[i - n]
+        selesai
+        jika u[i] == byte(0) maka
+            bebaskan(pu, total)
+            kembalikan GalatOS.ParameterSalah(87)
+        selesai
+        i = i + 1
+    selesai
+    u[total - 1] = byte(0)
+    # CP_UTF8 = 65001, MB_ERR_INVALID_CHARS = 8.
+    var nw = bulat(MultiByteToWideChar(65001, 8, pu, taktanda32(total), nihil(), 0))
+    jika nw == 0 maka
+        bebaskan(pu, total)
+        kembalikan GalatOS.ParameterSalah(87)
+    selesai
+    var pw = alokasi<byte>(2 * nw)
+    MultiByteToWideChar(65001, 8, pu, taktanda32(total), pw, taktanda32(nw))
+    bebaskan(pu, total)
+    kembalikan Lebar(data: pw, ukuran: 2 * nw)
+selesai
+
+# Mode: 0 baca, 1 tulis (potong atau buat), 2 tambah, 3 tulis baru.
+ekspor fungsi os_buka(jalur: teks, mode: bulat): Pegangan!GalatOS
+    jika mode < 0 atau mode > 3 maka
+        kembalikan GalatOS.ParameterSalah(87)
+    selesai
+    # GENERIC_READ, OPEN_EXISTING.
+    var akses = 2147483648
+    var buat = 3
+    jika mode == 1 maka
+        akses = 1073741824
+        buat = 2
+    selesai
+    jika mode == 2 maka
+        # FILE_APPEND_DATA, OPEN_ALWAYS.
+        akses = 4
+        buat = 4
+    selesai
+    jika mode == 3 maka
+        akses = 1073741824
+        buat = 1
+    selesai
+    var w = coba lebar(jalur, "")
+    var h = CreateFileW(w.data, taktanda32(akses), 7, nihil(), taktanda32(buat), 128, nihil())
+    var k = bulat(GetLastError())
+    lepas_lebar(w)
+    jika bulat_dari_penunjuk(h) == -1 maka
+        kembalikan peta_galat(k)
+    selesai
+    kembalikan Pegangan(bulat_dari_penunjuk(h))
+selesai
+
+ekspor fungsi os_tutup(h: Pegangan): boolan!GalatOS
+    jika CloseHandle(penunjuk_dari_bulat(bulat(h))) == 0 maka
+        kembalikan galat_terakhir()
+    selesai
+    kembalikan benar
+selesai
+
+# Asal: 0 awal, 1 sekarang, 2 akhir.
+ekspor fungsi os_posisi(h: Pegangan, ofs: bulat, asal: bulat): bulat!GalatOS
+    jika asal < 0 atau asal > 2 maka
+        kembalikan GalatOS.ParameterSalah(87)
+    selesai
+    var baru = 0
+    var p = penunjuk_dari_bulat(bulat(h))
+    jika SetFilePointerEx(p, ofs, &baru, taktanda32(asal)) == 0 maka
+        var k = bulat(GetLastError())
+        # ERROR_NEGATIVE_SEEK.
+        jika k == 131 maka
+            kembalikan GalatOS.ParameterSalah(k)
+        selesai
+        kembalikan peta_galat(k)
+    selesai
+    kembalikan baru
+selesai
+
+# `n` byte little-endian mulai `pos`.
+fungsi muat_le(s: []byte, pos: bulat, n: bulat): bulat
+    var v = 0
+    var i = n
+    selama i > 0 lakukan
+        i = i - 1
+        v = v * 256 + bulat(s[pos + i])
+    selesai
+    kembalikan v
+selesai
+
+# `waktu_ubah` dalam ns sejak 1970-01-01 UTC.
+ekspor rekaman InfoBerkas
+    ukuran: bulat
+    adalah_folder: boolan
+    adalah_tautan: boolan
+    waktu_ubah: bulat
+selesai
+
+ekspor fungsi os_info(jalur: teks): InfoBerkas!GalatOS
+    var w = coba lebar(jalur, "")
+    var pd = alokasi<byte>(36)
+    var ok = GetFileAttributesExW(w.data, 0, pd)
+    var k = bulat(GetLastError())
+    lepas_lebar(w)
+    jika ok == 0 maka
+        bebaskan(pd, 36)
+        kembalikan peta_galat(k)
+    selesai
+    # WIN32_FILE_ATTRIBUTE_DATA: atribut 0, waktu tulis 20, ukuran tinggi 28, rendah 32.
+    var d = irisan(pd, 36)
+    var atribut = muat_le(d, 0, 4)
+    var ukuran = muat_le(d, 28, 4) * 4294967296 + muat_le(d, 32, 4)
+    var waktu = muat_le(d, 20, 8)
+    bebaskan(pd, 36)
+    kembalikan InfoBerkas(
+        ukuran: ukuran,
+        adalah_folder: (atribut bit_dan 16) != 0,
+        adalah_tautan: (atribut bit_dan 1024) != 0,
+        waktu_ubah: (waktu - 116444736000000000) * 100,
+    )
+selesai
+
+# Berkas atau folder kosong.
+ekspor fungsi os_hapus(jalur: teks): boolan!GalatOS
+    var w = coba lebar(jalur, "")
+    var a = bulat(GetFileAttributesW(w.data))
+    var ok = 0
+    jika a != 4294967295 maka
+        jika (a bit_dan 16) != 0 maka
+            ok = bulat(RemoveDirectoryW(w.data))
+        lainnya
+            ok = bulat(DeleteFileW(w.data))
+        selesai
+    selesai
+    var k = bulat(GetLastError())
+    lepas_lebar(w)
+    jika ok == 0 maka
+        kembalikan peta_galat(k)
+    selesai
+    kembalikan benar
+selesai
+
+# Windows tanpa bit eksekusi: hanya memastikan berkas ada.
+ekspor fungsi os_jadikan_eksekusi(jalur: teks): boolan!GalatOS
+    var i = coba os_info(jalur)
+    kembalikan i.ukuran >= 0
+selesai
+
+fungsi pindah(lama: teks, baru: teks, bendera: taktanda32): boolan!GalatOS
+    var wl = coba lebar(lama, "")
+    jika lebar(baru, "") galat e maka
+        lepas_lebar(wl)
+        kembalikan e
+    lainnya wb
+        var ok = bulat(MoveFileExW(wl.data, wb.data, bendera))
+        var k = bulat(GetLastError())
+        lepas_lebar(wl)
+        lepas_lebar(wb)
+        jika ok == 0 maka
+            kembalikan peta_galat(k)
+        selesai
+        kembalikan benar
+    selesai
+selesai
+
+ekspor fungsi os_ganti_nama(lama: teks, baru: teks): boolan!GalatOS
+    var r = coba pindah(lama, baru, 0)
+    kembalikan r
+selesai
+
+# MOVEFILE_REPLACE_EXISTING.
+ekspor fungsi os_ganti_timpa(lama: teks, baru: teks): boolan!GalatOS
+    var r = coba pindah(lama, baru, 1)
+    kembalikan r
+selesai
+
+ekspor fungsi os_buat_folder(jalur: teks): boolan!GalatOS
+    var w = coba lebar(jalur, "")
+    var ok = bulat(CreateDirectoryW(w.data, nihil()))
+    var k = bulat(GetLastError())
+    lepas_lebar(w)
+    jika ok == 0 maka
+        kembalikan peta_galat(k)
+    selesai
+    kembalikan benar
+selesai
+
+# UTF-16 berakhiran NUL menjadi UTF-8 berukuran tepat; `maks` = batas byte termasuk NUL.
+fungsi dari_lebar(w: *byte, maks: bulat): TeksMilik
+    var pt = alokasi<byte>(maks)
+    var r = bulat(WideCharToMultiByte(65001, 0, w, taktanda32(4294967295), pt, taktanda32(maks), 0, 0))
+    pastikan(r > 1, "os_windows: nama tak terkonversi")
+    var t = irisan(pt, maks)
+    var n = r - 1
+    var p = alokasi<byte>(n)
+    var s = irisan(p, n)
+    var i = 0
+    selama i < n lakukan
+        s[i] = t[i]
+        i = i + 1
+    selesai
+    bebaskan(pt, maks)
+    kembalikan TeksMilik(data: p, panjang: cacah(n))
+selesai
+
+fungsi adalah_titik(t: TeksMilik): boolan
+    var s = tk.lihat(t)
+    kembalikan tk.banding(s, ".") == 0 atau tk.banding(s, "..") == 0
+selesai
+
+# Nama isi folder tanpa `.` dan `..`; urutan menurut sistem berkas; milik pemanggil.
+ekspor fungsi os_baca_folder(jalur: teks): Daftar<TeksMilik>!GalatOS
+    var w = coba lebar(jalur, "\\*")
+    # WIN32_FIND_DATAW = 592 byte; `cFileName` di offset 44, 260 unit.
+    var pd = alokasi<byte>(592)
+    var h = FindFirstFileW(w.data, pd)
+    var k = bulat(GetLastError())
+    lepas_lebar(w)
+    jika bulat_dari_penunjuk(h) == -1 maka
+        bebaskan(pd, 592)
+        kembalikan peta_galat(k)
+    selesai
+    var hasil = dft.baru<TeksMilik>()
+    var masih = benar
+    selama masih lakukan
+        var nama = dari_lebar(penunjuk_geser<byte>(pd, 44), 781)
+        jika adalah_titik(nama) maka
+            tk.lepas(nama)
+        lainnya
+            dft.tambah<TeksMilik>(&hasil, nama)
+        selesai
+        jika FindNextFileW(h, pd) == 0 maka
+            k = bulat(GetLastError())
+            masih = salah
+        selesai
+    selesai
+    FindClose(h)
+    bebaskan(pd, 592)
+    # ERROR_NO_MORE_FILES = 18.
+    jika k != 18 maka
+        var i = 0
+        selama i < dft.panjang<TeksMilik>(hasil) lakukan
+            tk.lepas(dft.ambil<TeksMilik>(hasil, i))
+            i = i + 1
+        selesai
+        dft.lepas<TeksMilik>(hasil)
+        kembalikan peta_galat(k)
+    selesai
+    kembalikan hasil
 selesai
