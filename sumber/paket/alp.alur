@@ -1,0 +1,285 @@
+# Wadah `.alp` (Desain Paket tahap 3; Format Alp F3, F5, F6, F12, F15). Prasemat, tabel bagian
+# beroffset, bagian berhash. Wadah tidak mengenal isi bagian; isi ditulis dan dibaca pemilik bagian.
+#
+# Tata letak (little-endian):
+#   0   magic 8 byte `89 41 4C 50 0D 0A 1A 0A`
+#   8   `format_alp` u32
+#   12  jumlah bagian u32 (1 .. `batas_bagian`)
+#   16  tabel: per bagian 56 byte = id u32, nol u32, offset u64, panjang u64, SHA-256 isi (32 byte)
+#   ..  isi bagian berurutan sesuai tabel, tanpa celah; berkas berakhir tepat di akhir bagian terakhir.
+# Id bagian naik ketat. Berkas deterministik: isi sama menghasilkan byte sama.
+impor daftar sebagai dft ambil Daftar
+impor memori ambil sama_byte
+impor inti_eka.serial ambil Penulis, baca_byte, baca_u32, baca_u64, pembaca_awal, sisa, tulis_byte, tulis_u32, tulis_u64, tulis_u8
+impor opsi ambil Opsi
+impor sha256 sebagai sh
+impor sandi ambil tambah_base64
+impor teks ambil TeksMilik
+impor teks.pembangun sebagai bgn
+
+ekspor tetap format_alp = 1
+ekspor tetap batas_berkas = 1073741824
+ekspor tetap batas_bagian = 64
+ekspor tetap prasemat_ukuran = 16
+ekspor tetap entri_ukuran = 56
+ekspor tetap bagian_kepala = 1
+ekspor tetap bagian_str = 2
+ekspor tetap bagian_dependensi = 3
+ekspor tetap bagian_antarmuka = 4
+ekspor tetap bagian_ir = 5
+ekspor tetap bagian_generik = 6
+
+tetap magic = [137, 65, 76, 80, 13, 10, 26, 10]
+
+# SHA-256 atas `data` ke `keluar` (32 byte).
+fungsi sha_ke(data: []byte, keluar: []byte)
+    var p = sh.ringkas(data)
+    var sum = irisan(p, 32)
+    untuk i dalam 0 .. 32 lakukan
+        keluar[i] = sum[i]
+    selesai
+    bebaskan(p, 32)
+selesai
+
+# Penulis: mengumpulkan bagian (salinan), lalu menserialkan. Pemilik tunggal = pemanggil; lepas dengan
+# `penulis_alp_lepas`.
+ekspor rekaman BagianMilik
+    id: bulat
+    isi: Daftar<byte>
+selesai
+
+ekspor rekaman PenulisAlp
+    bagian: Daftar<BagianMilik>
+selesai
+
+ekspor fungsi penulis_alp_baru(): PenulisAlp
+    kembalikan PenulisAlp(bagian: dft.baru<BagianMilik>())
+selesai
+
+ekspor fungsi penulis_alp_lepas(p: PenulisAlp)
+    var b = dft.lihat(p.bagian)
+    untuk i dalam 0 .. panjang(b) lakukan
+        dft.lepas(b[i].isi)
+    selesai
+    dft.lepas(p.bagian)
+selesai
+
+# Menambah bagian `id` (salinan `data`). `salah` bila `id` tidak lebih besar dari bagian terakhir atau melebihi
+# `batas_bagian`.
+ekspor fungsi tambah_bagian(p: *PenulisAlp, id: bulat, data: []byte): boolan
+    var n = dft.panjang(p.bagian)
+    jika n >= batas_bagian maka
+        kembalikan salah
+    selesai
+    jika n > 0 maka
+        var terakhir = dft.ambil(p.bagian, n - 1)
+        jika id <= terakhir.id maka
+            kembalikan salah
+        selesai
+    selesai
+    var isi = dft.dengan_kapasitas<byte>(panjang(data))
+    untuk i dalam 0 .. panjang(data) lakukan
+        dft.tambah(&isi, data[i])
+    selesai
+    dft.tambah(&p.bagian, BagianMilik(id: id, isi: isi))
+    kembalikan benar
+selesai
+
+# Menserialkan ke `keluar` (ditambahkan di akhir). `salah` bila tanpa bagian atau melebihi `batas_berkas`;
+# `keluar` tidak berubah.
+ekspor fungsi serial(p: PenulisAlp, keluar: *Penulis): boolan
+    var b = dft.lihat(p.bagian)
+    var jumlah = panjang(b)
+    jika jumlah == 0 maka
+        kembalikan salah
+    selesai
+    var offset = prasemat_ukuran + entri_ukuran * jumlah
+    var total = offset
+    untuk i dalam 0 .. jumlah lakukan
+        total = total + dft.panjang(b[i].isi)
+        jika total > batas_berkas maka
+            kembalikan salah
+        selesai
+    selesai
+    untuk i dalam 0 .. 8 lakukan
+        tulis_u8(keluar, byte(magic[i]))
+    selesai
+    tulis_u32(keluar, taktanda32(format_alp))
+    tulis_u32(keluar, taktanda32(jumlah))
+    var sum = alokasi<byte>(32)
+    untuk i dalam 0 .. jumlah lakukan
+        var isi = dft.lihat(b[i].isi)
+        sha_ke(isi, irisan(sum, 32))
+        tulis_u32(keluar, taktanda32(b[i].id))
+        tulis_u32(keluar, taktanda32(0))
+        tulis_u64(keluar, taktanda64(offset))
+        tulis_u64(keluar, taktanda64(panjang(isi)))
+        tulis_byte(keluar, irisan(sum, 32))
+        offset = offset + panjang(isi)
+    selesai
+    bebaskan(sum, 32)
+    untuk i dalam 0 .. jumlah lakukan
+        tulis_byte(keluar, dft.lihat(b[i].isi))
+    selesai
+    kembalikan benar
+selesai
+
+# Pembaca: tampilan atas penampung milik pemanggil.
+ekspor jenis StatusAlp
+    Berhasil
+    Magic
+    Versi
+    Rusak
+    Hash
+    Batas
+selesai
+
+ekspor rekaman Bagian
+    id: bulat
+    data: []byte
+selesai
+
+# Hasil `baca`; sah hanya bila `Berhasil`; berlaku selama `data` hidup. Lepas dengan `alp_lepas`.
+ekspor rekaman Alp
+    bagian: Daftar<Bagian>
+selesai
+
+ekspor fungsi alp_baru(): Alp
+    kembalikan Alp(bagian: dft.baru<Bagian>())
+selesai
+
+ekspor fungsi alp_lepas(a: Alp)
+    dft.lepas(a.bagian)
+selesai
+
+# Memvalidasi seluruh wadah (F12) sebelum memberi tampilan bagian. `alp` wajib baru (`alp_baru`).
+ekspor fungsi baca(data: []byte, alp: *Alp): StatusAlp
+    var hash = dft.baru<byte>()
+    var s = baca_tabel(data, alp, &hash)
+    cocokkan s
+        kasus StatusAlp.Berhasil maka
+            s = periksa_hash(alp.bagian, hash)
+        kasus StatusAlp.Magic maka
+        kasus StatusAlp.Versi maka
+        kasus StatusAlp.Rusak maka
+        kasus StatusAlp.Hash maka
+        kasus StatusAlp.Batas maka
+    selesai
+    dft.lepas(hash)
+    kembalikan s
+selesai
+
+ekspor fungsi status_nama(s: StatusAlp): teks
+    cocokkan s
+        kasus StatusAlp.Berhasil maka
+            kembalikan "Berhasil"
+        kasus StatusAlp.Magic maka
+            kembalikan "Magic"
+        kasus StatusAlp.Versi maka
+            kembalikan "Versi"
+        kasus StatusAlp.Rusak maka
+            kembalikan "Rusak"
+        kasus StatusAlp.Hash maka
+            kembalikan "Hash"
+        kasus StatusAlp.Batas maka
+            kembalikan "Batas"
+    selesai
+selesai
+
+# Hash tiap bagian cocok dengan hash tabel.
+fungsi periksa_hash(bagian: Daftar<Bagian>, hash: Daftar<byte>): StatusAlp
+    var b = dft.lihat(bagian)
+    var h = dft.lihat(hash)
+    var buf = alokasi<byte>(32)
+    var hasil = StatusAlp.Berhasil
+    untuk i dalam 0 .. panjang(b) lakukan
+        sha_ke(b[i].data, irisan(buf, 32))
+        jika tidak sama_byte(irisan(buf, 32), h[32 * i:32 * i + 32]) maka
+            hasil = StatusAlp.Hash
+            hentikan
+        selesai
+    selesai
+    bebaskan(buf, 32)
+    kembalikan hasil
+selesai
+
+# Memvalidasi prasemat dan tabel; `hash` = hash tabel berurutan (32 byte per bagian), dipegang pemanggil.
+fungsi baca_tabel(data: []byte, alp: *Alp, hash: *Daftar<byte>): StatusAlp
+    var n = panjang(data)
+    jika n > batas_berkas maka
+        kembalikan StatusAlp.Batas
+    selesai
+    var r = pembaca_awal(data)
+    var m = baca_byte(&r, 8)
+    jika r.gagal maka
+        kembalikan StatusAlp.Magic
+    selesai
+    untuk i dalam 0 .. 8 lakukan
+        jika bulat(m[i]) != magic[i] maka
+            kembalikan StatusAlp.Magic
+        selesai
+    selesai
+    var format = bulat(baca_u32(&r))
+    var jumlah = bulat(baca_u32(&r))
+    jika r.gagal maka
+        kembalikan StatusAlp.Rusak
+    selesai
+    jika format != format_alp maka
+        kembalikan StatusAlp.Versi
+    selesai
+    jika jumlah > batas_bagian maka
+        kembalikan StatusAlp.Batas
+    selesai
+    jika jumlah == 0 atau entri_ukuran * jumlah > sisa(&r) maka
+        kembalikan StatusAlp.Rusak
+    selesai
+    var berikut = prasemat_ukuran + entri_ukuran * jumlah
+    var sebelum = 0
+    untuk i dalam 0 .. jumlah lakukan
+        var id = bulat(baca_u32(&r))
+        var nol = baca_u32(&r)
+        var offset = baca_u64(&r)
+        var panjang_bagian = baca_u64(&r)
+        var sum = baca_byte(&r, 32)
+        jika r.gagal atau nol != taktanda32(0) atau (i > 0 dan id <= sebelum) maka
+            kembalikan StatusAlp.Rusak
+        selesai
+        jika offset != taktanda64(berikut) atau panjang_bagian > taktanda64(n - berikut) maka
+            kembalikan StatusAlp.Rusak
+        selesai
+        untuk k dalam 0 .. 32 lakukan
+            dft.tambah(hash, sum[k])
+        selesai
+        var akhir = berikut + bulat(panjang_bagian)
+        dft.tambah(&alp.bagian, Bagian(id: id, data: data[berikut:akhir]))
+        sebelum = id
+        berikut = akhir
+    selesai
+    jika berikut != n maka
+        kembalikan StatusAlp.Rusak
+    selesai
+    kembalikan StatusAlp.Berhasil
+selesai
+
+# Bagian dengan `id`; `Tidak` bila tidak ada.
+ekspor fungsi cari(alp: Alp, id: bulat): Opsi<Bagian>
+    var b = dft.lihat(alp.bagian)
+    untuk i dalam 0 .. panjang(b) lakukan
+        jika b[i].id == id maka
+            kembalikan Opsi.Ada(b[i])
+        selesai
+    selesai
+    kembalikan Opsi.Tidak
+selesai
+
+# Identitas berkas (F5): `a1:` + base64 SHA-256 atas seluruh byte; hasil milik pemanggil.
+ekspor fungsi identitas(data: []byte): TeksMilik
+    var sum = sh.ringkas(data)
+    var p = bgn.baru()
+    bgn.tambah(&p, "a1:")
+    tambah_base64(&p, irisan(sum, 32))
+    var t = bgn.ke_teks(p)
+    bgn.lepas(p)
+    bebaskan(sum, 32)
+    kembalikan t
+selesai

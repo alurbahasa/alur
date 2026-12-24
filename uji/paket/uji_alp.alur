@@ -1,0 +1,68 @@
+# Uji paket `paket`: wadah `.alp`.
+impor inti_eka.serial sebagai sr
+impor paket_eka.alp sebagai alp ambil StatusAlp, bagian_kepala, bagian_str
+impor daftar sebagai dft
+impor teks ambil lepas, lihat
+
+# Wadah dua bagian (id 1 dan 2).
+fungsi contoh(keluar: *sr.Penulis)
+    var isi = sr.penulis_baru()
+    sr.tulis_u32(&isi, taktanda32(2026))
+    var p = alp.penulis_alp_baru()
+    pastikan(alp.tambah_bagian(&p, bagian_kepala, sr.penulis_hasil(isi)), "kepala")
+    pastikan(alp.tambah_bagian(&p, bagian_str, sr.penulis_hasil(isi)), "str")
+    pastikan(alp.tambah_bagian(&p, bagian_str, sr.penulis_hasil(isi)) == salah, "id harus naik")
+    pastikan(alp.serial(p, keluar), "serial")
+    alp.penulis_alp_lepas(p)
+    sr.penulis_lepas(isi)
+selesai
+
+fungsi status(data: []byte): StatusAlp
+    var a = alp.alp_baru()
+    var s = alp.baca(data, &a)
+    alp.alp_lepas(a)
+    kembalikan s
+selesai
+
+uji "alp: tulis lalu baca"
+    var w = sr.penulis_baru()
+    contoh(&w)
+    var data = sr.penulis_hasil(w)
+    pastikan(panjang(data) == 16 + 2 * 56 + 8, "ukuran")
+    pastikan(bulat(status(data)) == bulat(StatusAlp.Berhasil), "sah")
+    var w2 = sr.penulis_baru()
+    contoh(&w2)
+    var x = alp.identitas(data)
+    var y = alp.identitas(sr.penulis_hasil(w2))
+    pastikan(lihat(x) == lihat(y), "deterministik")
+    lepas(x)
+    lepas(y)
+    sr.penulis_lepas(w2)
+    sr.penulis_lepas(w)
+selesai
+
+uji "alp: penolakan"
+    var w = sr.penulis_baru()
+    contoh(&w)
+    var data = sr.penulis_hasil(w)
+    var n = panjang(data)
+    pastikan(bulat(status(data[0:n - 1])) == bulat(StatusAlp.Rusak), "terpotong")
+    data[n - 1] = byte(1)
+    pastikan(bulat(status(data)) == bulat(StatusAlp.Hash), "hash")
+    data[8] = byte(9)
+    pastikan(bulat(status(data)) == bulat(StatusAlp.Versi), "versi")
+    data[0] = byte(0)
+    pastikan(bulat(status(data)) == bulat(StatusAlp.Magic), "magic")
+    sr.penulis_lepas(w)
+selesai
+
+uji "alp: identitas"
+    var w = sr.penulis_baru()
+    sr.tulis_u8(&w, byte(97))
+    sr.tulis_u8(&w, byte(98))
+    sr.tulis_u8(&w, byte(99))
+    var x = alp.identitas(sr.penulis_hasil(w))
+    pastikan(lihat(x) == "a1:ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=", "vektor")
+    lepas(x)
+    sr.penulis_lepas(w)
+selesai

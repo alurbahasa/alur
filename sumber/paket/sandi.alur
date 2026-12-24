@@ -1,0 +1,31 @@
+# Penyandi base64 untuk identitas `h1:` (`paket/kunci`) dan `a1:` (`paket/alp`).
+impor teks.pembangun sebagai bgn
+
+# Menambah base64 baku (RFC 4648 bagian 4, dengan `=`) dari `data`.
+ekspor fungsi tambah_base64(p: *bgn.Pembangun, data: []byte)
+    var abjad = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    var n = panjang(data)
+    var i = 0
+    selama i < n lakukan
+        var v = bulat(data[i]) * 65536
+        jika i + 1 < n maka
+            v = v + bulat(data[i + 1]) * 256
+        selesai
+        jika i + 2 < n maka
+            v = v + bulat(data[i + 2])
+        selesai
+        bgn.tambah_byte(p, abjad[v / 262144])
+        bgn.tambah_byte(p, abjad[(v / 4096) % 64])
+        jika i + 1 < n maka
+            bgn.tambah_byte(p, abjad[(v / 64) % 64])
+        lainnya
+            bgn.tambah(p, "=")
+        selesai
+        jika i + 2 < n maka
+            bgn.tambah_byte(p, abjad[v % 64])
+        lainnya
+            bgn.tambah(p, "=")
+        selesai
+        i = i + 3
+    selesai
+selesai

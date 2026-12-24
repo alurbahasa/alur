@@ -11,6 +11,7 @@ impor sha256 sebagai sh
 impor teks ambil TeksMilik, bagi, banding, cari, huruf_kecil, lepas, lihat, mulai_dengan, salin_teks
 impor teks.pembangun sebagai bgn
 impor urut ambil urut
+impor sandi ambil tambah_base64
 
 ekspor tetap kunci_batas = 256
 
@@ -237,35 +238,6 @@ fungsi tambah_heks(p: *bgn.Pembangun, sum: []byte)
         var x = bulat(sum[i])
         bgn.tambah_byte(p, digit[x / 16])
         bgn.tambah_byte(p, digit[x % 16])
-    selesai
-selesai
-
-# Menambah base64 baku (RFC 4648 bagian 4, dengan `=`) dari `data`.
-fungsi tambah_base64(p: *bgn.Pembangun, data: []byte)
-    var abjad = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-    var n = panjang(data)
-    var i = 0
-    selama i < n lakukan
-        var v = bulat(data[i]) * 65536
-        jika i + 1 < n maka
-            v = v + bulat(data[i + 1]) * 256
-        selesai
-        jika i + 2 < n maka
-            v = v + bulat(data[i + 2])
-        selesai
-        bgn.tambah_byte(p, abjad[v / 262144])
-        bgn.tambah_byte(p, abjad[(v / 4096) % 64])
-        jika i + 1 < n maka
-            bgn.tambah_byte(p, abjad[(v / 64) % 64])
-        lainnya
-            bgn.tambah(p, "=")
-        selesai
-        jika i + 2 < n maka
-            bgn.tambah_byte(p, abjad[v % 64])
-        lainnya
-            bgn.tambah(p, "=")
-        selesai
-        i = i + 3
     selesai
 selesai
 
