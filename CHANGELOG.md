@@ -32,6 +32,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 - Kompilator: tahap Tipe bagian 2 (literal, operator, `var`, larik, indeks, irisan, alamat, deref, medan, sementara `untuk`) beserta uji.
 - Kompilator: tahap Tipe bagian 2 (literal dan rentangnya, operator, `var`, `tetap`) beserta uji.
 - Kompilator: tahap Tipe bagian 4 (hasil `T!G`: `coba`, `tegas`, `jika ... galat`; `T0010`..`T0012`, `T0030`) beserta kasus uji.
+- Kompilator: fungsi generik, argumen tipe eksplisit atau disimpulkan (`T0019`, `T0021`), beserta kasus uji.
 - Kompilator: inferensi argumen tipe pada pembuatan rekaman dan varian generik (`T0019`).
 - Kompilator: instansi rekaman dan jenis generik dari anotasi tipe (`T0020`) beserta kasus uji.
 - Kompilator: tahap Tipe `jika ada` (`?T`, `T0018`) beserta kasus uji.

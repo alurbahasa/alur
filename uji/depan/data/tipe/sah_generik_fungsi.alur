@@ -1,0 +1,21 @@
+fungsi sama<T>(a: T): T
+    kembalikan a
+selesai
+fungsi kedua<A, B>(a: A, b: B): B
+    kembalikan b
+selesai
+fungsi isi<T>(p: *T): T
+    var x: T = sama(sama<T>(kedua(1, sama(p).*)))
+    kembalikan x
+selesai
+rekaman Kotak<T>
+    isi: T
+selesai
+fungsi buka<T>(k: *Kotak<T>): T
+    kembalikan k.isi
+selesai
+fungsi f(k: *Kotak<bulat>): bulat
+    var a: bulat = buka(k)
+    var b: boolan = kedua<bulat, boolan>(a, benar)
+    kembalikan sama(a)
+selesai

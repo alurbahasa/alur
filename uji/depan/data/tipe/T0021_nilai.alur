@@ -1,0 +1,6 @@
+fungsi sama<T>(a: T): T
+    kembalikan a
+selesai
+fungsi f()
+    var x = sama
+selesai

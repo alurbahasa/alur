@@ -1,5 +1,5 @@
 # Panggilan, pembuatan, dan intrinsik (Desain Tipe). `*_langkah` menerima tipe anak; penelusur =
-# `tipe_periksa`. Fungsi generik belum diketik (tipe rusak); bawaan di `tipe_intrinsik`, varian di `tipe_varian`.
+# `tipe_periksa`. Bawaan di `tipe_intrinsik`, varian di `tipe_varian`.
 impor daftar sebagai dft
 impor inti_pohon ambil PohonInti
 impor pesan ambil Pesan
@@ -9,7 +9,7 @@ impor teks ambil lepas, lihat
 impor teks.pembangun sebagai bgn
 impor tipe ambil Bertipe, MacamTipe, Medan, Tipe, tipe_ambil, tipe_bawaan_ke, tipe_rusak, tipe_satu, tipe_tanpa
 impor tipe_akses ambil cari_medan, instansi_simpulan, literal_bulat_p
-impor tipe_generik ambil Ganti, belum_terikat, ikatan_awal, ikatan_ganti, ikatan_konteks, ikatan_lepas, ikatan_pasang, satukan
+impor tipe_generik ambil Ganti, belum_terikat, fungsi_generik_p, ikatan_awal, ikatan_fungsi, ikatan_ganti, ikatan_konteks, ikatan_kurang, ikatan_lepas, ikatan_pasang, satukan
 impor tipe_varian ambil varian_jenis, varian_langkah
 impor tipe_nama ambil tipe_nama
 impor tipe_deklarasi ambil terikat, tipe_dari_simpul, tipe_simbol
@@ -18,6 +18,10 @@ impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, bisa_ke, jadi, lapor_tidak
 impor inti_alur.diagnostik ambil DaftarDiagnostik
 impor inti_alur.sumber ambil daftar_sumber_teks
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
+
+fungsi not_kosong(id: Id): boolan
+    kembalikan tidak id_kosong_p(id)
+selesai
 
 # Simbol tipe pada `T(x)`; kosong = bukan konversi.
 fungsi sasaran_konversi(bn: *Bernama, x: *Konteks, inti: PohonInti, id: Id): Id
@@ -133,6 +137,145 @@ fungsi konversi_langkah(
     kembalikan jadi(b.pertama)
 selesai
 
+# Dasar fungsi generik yang dipanggil (`f`, `f<A>`, `modul.f`); kosong = bukan.
+fungsi dasar_generik(t: *Bertipe, x: *Konteks, inti: PohonInti, id: Id): Id
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var m = bulat(n.macam)
+    var nama_ = m == bulat(JenisSimpul.Nama) atau m == bulat(JenisSimpul.Instansi)
+    jika tidak nama_ dan m != bulat(JenisSimpul.Medan) maka
+        kembalikan id_kosong()
+    selesai
+    var sim = terikat(&x.kerja, inti, id)
+    jika id_kosong_p(sim) maka
+        kembalikan id_kosong()
+    selesai
+    var w = dft.ambil<Id>(t.simbol, indeks(sim))
+    jika fungsi_generik_p(t, w) maka
+        kembalikan w
+    selesai
+    kembalikan id_kosong()
+selesai
+
+# Parameter ke-`i` tanda tangan `dasar`.
+fungsi pola_param(t: *Bertipe, dasar: Id, i: bulat): Id
+    var d = tipe_ambil(t, dasar)
+    var f = tipe_ambil(t, d.a)
+    kembalikan dft.ambil<Id>(t.param, f.param_mulai + i)
+selesai
+
+# Ikatan argumen tipe eksplisit `f<A>`; jumlah salah sudah dilaporkan tahap Nama.
+fungsi ikatan_eksplisit(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    inti: PohonInti,
+    id: Id,
+    dasar: Id,
+    g: *Ganti,
+): boolan
+    var a = ph.pohon_simpul(inti.pohon, id)
+    jika bulat(a.macam) != bulat(JenisSimpul.Instansi) maka
+        kembalikan benar
+    selesai
+    var d = tipe_ambil(t, dasar)
+    var sah = bulat(a.daftar_jumlah) == d.param_jumlah
+    untuk i dalam 0 .. bulat(a.daftar_jumlah) lakukan
+        var w = tipe_dari_simpul(t, bn, &x.kerja, inti, ph.pohon_anak(inti.pohon, a, i))
+        sah = sah dan tidak rusak_p(w)
+        ikatan_pasang(t, g, dasar, i, w)
+    selesai
+    kembalikan sah
+selesai
+
+# Semua argumen sudah diketik: satukan, simpulkan (T0019), lalu cocokkan.
+fungsi generik_selesai(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    b: *Bingkai,
+): Id
+    var n = ph.pohon_simpul(inti.pohon, b.simpul)
+    var jumlah = bulat(n.daftar_jumlah)
+    var d = tipe_ambil(t, b.pertama)
+    var f = tipe_ambil(t, d.a)
+    jika jumlah != f.param_jumlah maka
+        lapor_jumlah(x, dg, inti, b.simpul, f.param_jumlah, jumlah)
+        kembalikan tipe_rusak()
+    selesai
+    var g = ikatan_awal(t)
+    var sah = ikatan_eksplisit(t, bn, x, inti, n.a, b.pertama, &g)
+    untuk i dalam 0 .. jumlah lakukan
+        var aid = ph.pohon_anak(inti.pohon, n, i)
+        var ta = dft.ambil<Id>(x.simpul, indeks(aid))
+        var pola = pola_param(t, b.pertama, i)
+        jika rusak_p(ta) maka
+            sah = salah
+            lainnya jika tidak satukan(t, &g, b.pertama, pola, ta) maka
+                sah = salah
+                var harap = ikatan_ganti(t, &g, b.pertama, pola)
+                lapor_tidak_cocok(t, bn, x, dg, inti, aid, harap, ta)
+        selesai
+    selesai
+    var kurang = ikatan_kurang(t, &g, b.pertama)
+    jika sah dan tidak id_kosong_p(kurang) maka
+        var a = tipe_nama(t, bn, kurang)
+        lapor_tipe(x, dg, inti, b.simpul, Pesan.ArgumenTakTersimpul, lihat(a), "")
+        lepas(a)
+    selesai
+    var hasil = tipe_rusak()
+    jika sah dan id_kosong_p(kurang) maka
+        var w = ikatan_fungsi(t, &g, b.pertama)
+        dft.pasang<Id>(x.simpul, indeks(n.a), w)
+        var y = tipe_ambil(t, w)
+        var tanda = tipe_ambil(t, y.a)
+        hasil = tanda.a
+        untuk i dalam 0 .. jumlah lakukan
+            var aid = ph.pohon_anak(inti.pohon, n, i)
+            var ta = dft.ambil<Id>(x.simpul, indeks(aid))
+            var harap = dft.ambil<Id>(t.param, tanda.param_mulai + i)
+            jika tidak bisa_ke(t, ta, harap) maka
+                lapor_tidak_cocok(t, bn, x, dg, inti, aid, harap, ta)
+            selesai
+        selesai
+    selesai
+    ikatan_lepas(g)
+    kembalikan hasil
+selesai
+
+# Tahap k = argumen ke-`k - 1`. `b.pertama` = dasar.
+fungsi generik_langkah(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    b: *Bingkai,
+): Lanjutan
+    var n = ph.pohon_simpul(inti.pohon, b.simpul)
+    jika b.tahap >= bulat(n.daftar_jumlah) maka
+        kembalikan jadi(generik_selesai(t, bn, x, dg, inti, b))
+    selesai
+    var ctx = id_kosong()
+    var d = tipe_ambil(t, b.pertama)
+    var f = tipe_ambil(t, d.a)
+    jika b.tahap < f.param_jumlah maka
+        var g = ikatan_awal(t)
+        var sah = ikatan_eksplisit(t, bn, x, inti, n.a, b.pertama, &g)
+        untuk i dalam 0 .. b.tahap lakukan
+            var ta = dft.ambil<Id>(x.simpul, indeks(ph.pohon_anak(inti.pohon, n, i)))
+            var cocok = satukan(t, &g, b.pertama, pola_param(t, b.pertama, i), ta)
+        selesai
+        var pola = pola_param(t, b.pertama, b.tahap)
+        jika tidak belum_terikat(t, &g, b.pertama, pola) maka
+            ctx = ikatan_ganti(t, &g, b.pertama, pola)
+        selesai
+        ikatan_lepas(g)
+    selesai
+    kembalikan minta(ph.pohon_anak(inti.pohon, n, b.tahap), ctx)
+selesai
+
 # Tahap 0 = yang dipanggil; tahap k = argumen ke-`k - 1`. `b.pertama` = tipe fungsi.
 ekspor fungsi panggilan_langkah(
     t: *Bertipe,
@@ -157,6 +300,13 @@ ekspor fungsi panggilan_langkah(
     var jt = varian_jenis(t, bn, x, inti, n.a)
     jika tidak id_kosong_p(jt) maka
         kembalikan varian_langkah(t, bn, x, dg, inti, b, anak, jt)
+    selesai
+    jika not_kosong(n.a) maka
+        var dasar = dasar_generik(t, x, inti, n.a)
+        jika not_kosong(dasar) maka
+            b.pertama = dasar
+            kembalikan generik_langkah(t, bn, x, dg, inti, b)
+        selesai
     selesai
     jika b.tahap == 0 maka
         jika id_kosong_p(n.a) maka

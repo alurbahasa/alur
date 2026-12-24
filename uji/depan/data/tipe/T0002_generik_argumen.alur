@@ -1,0 +1,6 @@
+fungsi pilih<T>(a: T, b: T): T
+    kembalikan a
+selesai
+fungsi f(): bulat
+    kembalikan pilih(1, benar)
+selesai

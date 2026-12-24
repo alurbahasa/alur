@@ -249,6 +249,20 @@ fungsi macam_nominal(m: bulat): MacamTipe
     kembalikan MacamTipe.Rusak
 selesai
 
+# Mendaftar tipe parameter `<..>` ke `t.param`; mengembalikan jumlahnya.
+fungsi param_generik(t: *Bertipe, bn: *Bernama, k: *Kerja, inti: PohonInti, id: Id): bulat
+    var daftar_ = ph.pohon_simpul(inti.pohon, id)
+    untuk i dalam 0 .. bulat(daftar_.daftar_jumlah) lakukan
+        var ps = terikat(k, inti, ph.pohon_anak(inti.pohon, daftar_, i))
+        var w = tipe_rusak()
+        jika tidak id_kosong_p(ps) maka
+            w = tipe_simbol(t, bn, ps)
+        selesai
+        dft.tambah<Id>(&t.param, w)
+    selesai
+    kembalikan bulat(daftar_.daftar_jumlah)
+selesai
+
 # Fase 1: tipe nominal kosong, supaya rujukan maju dan rekursif terikat.
 fungsi dekl_nominal(t: *Bertipe, bn: *Bernama, k: *Kerja, inti: PohonInti, id: Id)
     var n = ph.pohon_simpul(inti.pohon, id)
@@ -531,18 +545,25 @@ ekspor fungsi kerja_lepas(k: Kerja)
     peta.lepas<bulat, Id>(k.dekl)
 selesai
 
-# Fase 4: tipe simbol fungsi, agar panggilan maju dan lintas modul bertipe. Generik: tahap 5.
+# Fase 4: tipe simbol fungsi, agar panggilan maju dan lintas modul bertipe. Generik: dasar
+# bersimbol (`param` = parameter tipe, `a` = tanda tangan).
 fungsi dekl_fungsi(t: *Bertipe, bn: *Bernama, k: *Kerja, inti: PohonInti, id: Id)
     var n = ph.pohon_simpul(inti.pohon, id)
     var m = bulat(n.macam)
     var fungsi_ = m == bulat(JenisSimpul.Fungsi) atau m == bulat(JenisSimpul.FungsiLuar)
-    jika tidak fungsi_ atau tidak id_kosong_p(n.c) maka
+    jika tidak fungsi_ maka
         kembalikan
     selesai
     var asal = inti_asal(inti, id)
     var sim = nilai_atau(peta.cari<bulat, Id>(k.dekl, indeks(asal)), id_kosong())
     jika id_kosong_p(sim) maka
         kembalikan
+    selesai
+    var generik_ = m == bulat(JenisSimpul.Fungsi) dan tidak id_kosong_p(n.c)
+    var mulai = dft.panjang<Id>(t.param)
+    var tparam = 0
+    jika generik_ maka
+        tparam = param_generik(t, bn, k, inti, n.c)
     selesai
     var arg = dft.baru<Id>()
     untuk i dalam 0 .. bulat(n.daftar_jumlah) lakukan
@@ -559,7 +580,17 @@ fungsi dekl_fungsi(t: *Bertipe, bn: *Bernama, k: *Kerja, inti: PohonInti, id: Id
         x.a = tipe_dari_simpul(t, bn, k, inti, n.a)
     selesai
     x.b = tipe_tanpa()
-    atur_simbol(t, sim, tipe_intern(t, x, arg))
+    var tanda = tipe_intern(t, x, arg)
+    jika generik_ maka
+        var dasar = tipe_kosongan(MacamTipe.Fungsi)
+        dasar.simbol = sim
+        dasar.generik = benar
+        dasar.a = tanda
+        dasar.param_mulai = mulai
+        dasar.param_jumlah = tparam
+        tanda = tipe_tambah(t, dasar)
+    selesai
+    atur_simbol(t, sim, tanda)
     dft.lepas<Id>(arg)
 selesai
 

@@ -9,6 +9,7 @@ impor pohon sebagai ph ambil JenisSimpul
 impor simbol ambil Bernama
 impor teks ambil lepas, lihat
 impor tipe ambil Bertipe, MacamTipe, Tipe, tipe_ambil, tipe_bawaan_ke, tipe_bentuk, tipe_kosongan, tipe_rusak
+impor tipe_generik ambil fungsi_generik_p
 impor tipe_deklarasi ambil Kerja, kerja_awal, kerja_lepas, terikat
 impor tipe_nama ambil tipe_nama
 impor token ambil JenisToken
@@ -534,7 +535,15 @@ ekspor fungsi ekspresi_langkah(
         jika id_kosong_p(w) maka
             kembalikan jadi(tipe_rusak())
         selesai
+        jika fungsi_generik_p(t, w) maka
+            lapor_tipe(x, dg, inti, b.simpul, Pesan.GenerikNilai, "", "")
+            kembalikan jadi(tipe_rusak())
+        selesai
         kembalikan jadi(w)
+    selesai
+    jika m == bulat(JenisSimpul.Instansi) maka
+        lapor_tipe(x, dg, inti, b.simpul, Pesan.GenerikNilai, "", "")
+        kembalikan jadi(tipe_rusak())
     selesai
     jika m == bulat(JenisSimpul.Uner) maka
         var salin = Bingkai(simpul: b.simpul, ctx: b.ctx, tahap: b.tahap, pertama: b.pertama)

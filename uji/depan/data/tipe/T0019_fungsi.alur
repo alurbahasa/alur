@@ -1,0 +1,5 @@
+fungsi kosongan<T>()
+selesai
+fungsi f()
+    kosongan()
+selesai

@@ -366,6 +366,32 @@ ekspor fungsi ikatan_kurang(t: *Bertipe, g: *Ganti, dasar: Id): Id
     kembalikan id_kosong()
 selesai
 
+# `id` = dasar fungsi generik.
+ekspor fungsi fungsi_generik_p(t: *Bertipe, id: Id): boolan
+    jika id_kosong_p(id) maka
+        kembalikan salah
+    selesai
+    var x = tipe_ambil(t, id)
+    kembalikan x.generik dan bulat(x.macam) == bulat(MacamTipe.Fungsi)
+selesai
+
+# Instansi fungsi menurut ikatan lengkap: simbol dan argumen tipe, `a` = tanda tangan konkret.
+ekspor fungsi ikatan_fungsi(t: *Bertipe, g: *Ganti, dasar: Id): Id
+    var d = tipe_ambil(t, dasar)
+    var tanda = ikatan_ganti(t, g, dasar, d.a)
+    var arg = dft.baru<Id>()
+    untuk i dalam 0 .. d.param_jumlah lakukan
+        var p = dft.ambil<Id>(t.param, d.param_mulai + i)
+        dft.tambah<Id>(&arg, nilai_atau(peta.cari<bulat, Id>(g.isi, indeks(p)), p))
+    selesai
+    var y = d
+    y.generik = salah
+    y.a = tanda
+    var hasil = tipe_intern(t, y, arg)
+    dft.lepas<Id>(arg)
+    kembalikan hasil
+selesai
+
 # Instansi `dasar` menurut ikatan lengkap.
 ekspor fungsi ikatan_instansi(t: *Bertipe, g: *Ganti, dasar: Id): Id
     var d = tipe_ambil(t, dasar)

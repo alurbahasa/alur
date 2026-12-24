@@ -8,7 +8,7 @@ impor simbol ambil Bernama, MacamSimbol, Simbol
 impor teks ambil lepas, lihat
 impor tipe ambil Bertipe, MacamTipe, Medan, Tipe, tipe_ambil, tipe_bawaan_ke, tipe_rusak, tipe_satu
 impor tipe_deklarasi ambil terikat
-impor tipe_generik ambil Ganti, ikatan_awal, ikatan_instansi, ikatan_konteks, ikatan_kurang, ikatan_lepas
+impor tipe_generik ambil Ganti, fungsi_generik_p, ikatan_awal, ikatan_instansi, ikatan_konteks, ikatan_kurang, ikatan_lepas
 impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, bisa_ke, jadi, lapor_operator, lapor_tidak_cocok, lapor_tipe, macam_dari, minta, rusak_p
 impor tipe_nama ambil tipe_nama
 impor token ambil JenisToken
@@ -512,7 +512,12 @@ fungsi langkah_medan(
             var k = bulat(s.macam)
             jika k == bulat(MacamSimbol.Modul) maka
                 var m = terikat(&x.kerja, inti, b.simpul)
-                kembalikan jadi(tipe_simbol_ada(t, m))
+                var w = tipe_simbol_ada(t, m)
+                jika fungsi_generik_p(t, w) maka
+                    lapor_tipe(x, dg, inti, b.simpul, Pesan.GenerikNilai, "", "")
+                    kembalikan jadi(tipe_rusak())
+                selesai
+                kembalikan jadi(w)
             selesai
             jika k == bulat(MacamSimbol.Galat) maka
                 kembalikan jadi(tipe_simbol_ada(t, sim))
