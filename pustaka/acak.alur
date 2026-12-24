@@ -1,0 +1,102 @@
+# acak (lapisan 4): PRNG xoshiro256** (benih lewat splitmix64), bukan untuk kriptografi (CWE-338), dan `acak_aman` dari OS.
+impor os ambil os_acak
+impor galat_os ambil GalatOS
+
+# Keadaan xoshiro256**; jangan semua nol (`acak_baru` menjamin).
+ekspor rekaman Acak
+    s0: taktanda64
+    s1: taktanda64
+    s2: taktanda64
+    s3: taktanda64
+selesai
+
+# 32 bit rendah.
+fungsi rendah(x: taktanda64): taktanda64
+    kembalikan x bit_dan taktanda64(4294967295)
+selesai
+
+# 64 bit tinggi dari `a * b` (hasil 128 bit).
+fungsi kali_hi(a: taktanda64, b: taktanda64): taktanda64
+    var p0 = rendah(a) * rendah(b)
+    var p1 = rendah(a) * (b geser_kanan 32)
+    var p2 = (a geser_kanan 32) * rendah(b)
+    var p3 = (a geser_kanan 32) * (b geser_kanan 32)
+    var tengah = (p0 geser_kanan 32) + rendah(p1) + rendah(p2)
+    kembalikan p3 + (p1 geser_kanan 32) + (p2 geser_kanan 32) + (tengah geser_kanan 32)
+selesai
+
+fungsi gabung(hi: taktanda64, lo: taktanda64): taktanda64
+    kembalikan (hi geser_kiri 32) bit_atau lo
+selesai
+
+# Putar kiri `k` bit (0 < k < 64).
+fungsi putar(x: taktanda64, k: bulat): taktanda64
+    kembalikan (x geser_kiri taktanda64(k)) bit_atau (x geser_kanan taktanda64(64 - k))
+selesai
+
+# Pencampur splitmix64 (Steele, Lea, Flood 2014).
+fungsi campur(z0: taktanda64): taktanda64
+    var z = kali_bungkus(
+        z0 bit_xor (z0 geser_kanan 30),
+        gabung(taktanda64(3210233709), taktanda64(484763065)),
+    )
+    z = kali_bungkus(
+        z bit_xor (z geser_kanan 27),
+        gabung(taktanda64(2496678331), taktanda64(321982955)),
+    )
+    kembalikan z bit_xor (z geser_kanan 31)
+selesai
+
+# Keadaan awal dari `benih`: empat keluaran splitmix64 berurutan.
+ekspor fungsi acak_baru(benih: taktanda64): Acak
+    var gamma = gabung(taktanda64(2654435769), taktanda64(2135587861))
+    var s = tambah_bungkus(benih, gamma)
+    var a = campur(s)
+    s = tambah_bungkus(s, gamma)
+    var b = campur(s)
+    s = tambah_bungkus(s, gamma)
+    var c = campur(s)
+    s = tambah_bungkus(s, gamma)
+    var d = campur(s)
+    kembalikan Acak(s0: a, s1: b, s2: c, s3: d)
+selesai
+
+# 64 bit berikutnya (xoshiro256** Blackman dan Vigna 2018).
+ekspor fungsi berikutnya(a: *Acak): taktanda64
+    var hasil = kali_bungkus(putar(kali_bungkus(a.s1, taktanda64(5)), 7), taktanda64(9))
+    var t = a.s1 geser_kiri 17
+    a.s2 = a.s2 bit_xor a.s0
+    a.s3 = a.s3 bit_xor a.s1
+    a.s1 = a.s1 bit_xor a.s2
+    a.s0 = a.s0 bit_xor a.s3
+    a.s2 = a.s2 bit_xor t
+    a.s3 = putar(a.s3, 45)
+    kembalikan hasil
+selesai
+
+# Seragam di [0, n) tanpa bias modulo (Lemire 2019); panik bila `n` <= 0.
+ekspor fungsi bulat_di(a: *Acak, n: bulat): bulat
+    pastikan(n > 0, "bulat_di: n harus positif")
+    var r = taktanda64(n)
+    var x = berikutnya(a)
+    var lo = kali_bungkus(x, r)
+    jika lo < r maka
+        var batas = (bit_tak r + taktanda64(1)) % r
+        selama lo < batas lakukan
+            x = berikutnya(a)
+            lo = kali_bungkus(x, r)
+        selesai
+    selesai
+    kembalikan bulat(kali_hi(x, r))
+selesai
+
+# Seragam di [0, 1) dengan 53 bit.
+ekspor fungsi angka_di(a: *Acak): angka
+    kembalikan angka(bulat(berikutnya(a) geser_kanan 11)) * 1.1102230246251565e-16
+selesai
+
+# Isi `tujuan` dengan byte dari OS (`getrandom`, `BCryptGenRandom`); aman untuk kunci. `tujuan` kosong = `benar`.
+ekspor fungsi acak_aman(tujuan: []byte): boolan!GalatOS
+    var r = coba os_acak(tujuan)
+    kembalikan r
+selesai

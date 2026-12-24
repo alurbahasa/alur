@@ -1,0 +1,156 @@
+# Uji `acak` (Desain Pustaka OS bagian `acak`): `alur uji --pustaka-standar pustaka <berkas>`. Vektor acuan: model Python xoshiro256** dan splitmix64.
+impor acak sebagai ak ambil Acak
+impor galat_os ambil GalatOS
+
+fungsi gab(hi: bulat, lo: bulat): taktanda64
+    kembalikan (taktanda64(hi) geser_kiri 32) bit_atau taktanda64(lo)
+selesai
+
+# `benar` bila `acak_aman` mengisi `s` tanpa galat.
+fungsi aman(s: []byte): boolan
+    jika ak.acak_aman(s) galat e maka
+        kembalikan salah
+    lainnya ok
+        kembalikan benar
+    selesai
+selesai
+
+# `benar` bila `x` sama dengan nilai 64 bit (hi, lo).
+fungsi sama(x: taktanda64, hi: bulat, lo: bulat): boolan
+    kembalikan x == gab(hi, lo)
+selesai
+
+uji "acak: acak_baru memakai splitmix64 benih 0"
+    var a = ak.acak_baru(taktanda64(0))
+    pastikan(sama(a.s0, 3793791033, 2065550767), "s0")
+    pastikan(sama(a.s1, 1853398634, 2713282036), "s1")
+    pastikan(sama(a.s2, 113532184, 2148091215), "s2")
+    pastikan(sama(a.s3, 4169906344, 1917616620), "s3")
+selesai
+
+uji "acak: berikutnya benih 0"
+    var a = ak.acak_baru(taktanda64(0))
+    pastikan(sama(ak.berikutnya(&a), 2582404918, 3413504692), "1")
+    pastikan(sama(ak.berikutnya(&a), 3211665272, 1230390570), "2")
+    pastikan(sama(ak.berikutnya(&a), 442467485, 1228138208), "3")
+    pastikan(sama(ak.berikutnya(&a), 1789236465, 640494892), "4")
+selesai
+
+uji "acak: berikutnya benih 42"
+    var a = ak.acak_baru(taktanda64(42))
+    pastikan(sama(ak.berikutnya(&a), 360188718, 204392214), "1")
+    pastikan(sama(ak.berikutnya(&a), 1627707782, 1829845630), "2")
+    pastikan(sama(ak.berikutnya(&a), 2920764210, 971282849), "3")
+    pastikan(sama(ak.berikutnya(&a), 3971525959, 62087329), "4")
+selesai
+
+uji "acak: benih 2^64 - 1"
+    var a = ak.acak_baru(gab(4294967295, 4294967295))
+    pastikan(sama(ak.berikutnya(&a), 2404720853, 712944904), "1")
+    pastikan(sama(ak.berikutnya(&a), 3296108568, 3399581741), "2")
+    pastikan(sama(ak.berikutnya(&a), 2178822592, 3529524894), "3")
+    pastikan(sama(ak.berikutnya(&a), 3211103614, 106904623), "4")
+selesai
+
+uji "acak: benih sama = urutan sama"
+    var a = ak.acak_baru(taktanda64(7))
+    var b = ak.acak_baru(taktanda64(7))
+    var c = ak.acak_baru(taktanda64(8))
+    var beda = salah
+    var i = 0
+    selama i < 100 lakukan
+        var x = ak.berikutnya(&a)
+        pastikan(x == ak.berikutnya(&b), "sama")
+        jika x != ak.berikutnya(&c) maka
+            beda = benar
+        selesai
+        i = i + 1
+    selesai
+    pastikan(beda, "benih beda")
+selesai
+
+uji "acak: bulat_di 10 benih 42"
+    var a = ak.acak_baru(taktanda64(42))
+    var h = [0, 3, 6, 9, 9, 7, 7, 8]
+    var i = 0
+    selama i < 8 lakukan
+        pastikan(ak.bulat_di(&a, 10) == h[i], "urutan")
+        i = i + 1
+    selesai
+selesai
+
+uji "acak: bulat_di n besar"
+    var a = ak.acak_baru(taktanda64(5))
+    pastikan(ak.bulat_di(&a, 9223372036854775807) == 2660124057020295092, "1")
+    pastikan(ak.bulat_di(&a, 9223372036854775807) == 5553229355294069357, "2")
+    pastikan(ak.bulat_di(&a, 9223372036854775807) == 5991011151194742230, "3")
+    pastikan(ak.bulat_di(&a, 9223372036854775807) == 7577463673800203745, "4")
+selesai
+
+uji "acak: bulat_di 1 selalu 0"
+    var a = ak.acak_baru(taktanda64(3))
+    var i = 0
+    selama i < 50 lakukan
+        pastikan(ak.bulat_di(&a, 1) == 0, "nol")
+        i = i + 1
+    selesai
+selesai
+
+uji "acak: bulat_di 7 merata"
+    var a = ak.acak_baru(taktanda64(1))
+    var c = [0, 0, 0, 0, 0, 0, 0]
+    var i = 0
+    selama i < 7000 lakukan
+        var v = ak.bulat_di(&a, 7)
+        pastikan(v >= 0 dan v < 7, "rentang")
+        c[v] = c[v] + 1
+        i = i + 1
+    selesai
+    var k = 0
+    selama k < 7 lakukan
+        pastikan(c[k] > 900 dan c[k] < 1100, "bucket")
+        k = k + 1
+    selesai
+selesai
+
+uji "acak: angka_di dalam [0, 1)"
+    var a = ak.acak_baru(taktanda64(1))
+    var i = 0
+    selama i < 2000 lakukan
+        var x = ak.angka_di(&a)
+        pastikan(x >= 0.0 dan x < 1.0, "rentang")
+        i = i + 1
+    selesai
+selesai
+
+uji "acak: angka_di benih 42"
+    var a = ak.acak_baru(taktanda64(42))
+    var x = ak.angka_di(&a)
+    pastikan(x > 0.08386297105988 dan x < 0.08386297105989, "1")
+    x = ak.angka_di(&a)
+    pastikan(x > 0.37898025066266 dan x < 0.37898025066267, "2")
+selesai
+
+uji "acak: acak_aman mengisi dan berbeda"
+    var a = alokasi<byte>(32)
+    var b = alokasi<byte>(32)
+    var i = 0
+    selama i < 32 lakukan
+        a[i] = byte(0)
+        b[i] = byte(0)
+        i = i + 1
+    selesai
+    pastikan(aman(irisan(a, 32)), "a")
+    pastikan(aman(irisan(b, 32)), "b")
+    var beda = salah
+    i = 0
+    selama i < 32 lakukan
+        jika bulat(a[i]) != bulat(b[i]) maka
+            beda = benar
+        selesai
+        i = i + 1
+    selesai
+    pastikan(beda, "berbeda")
+    bebaskan(a, 32)
+    bebaskan(b, 32)
+selesai

@@ -832,3 +832,26 @@ ekspor fungsi os_tunggu(a: Anak): bulat!GalatOS
     selesai
     kembalikan bulat(kode)
 selesai
+
+# Acak aman: `BCRYPT_USE_SYSTEM_PREFERRED_RNG` (2); dipecah per 1 GiB; `NTSTATUS` bukan 0 = `Lainnya`.
+luar "bcrypt.dll"
+    fungsi BCryptGenRandom(alg: *byte, p: *byte, n: taktanda32, bendera: taktanda32): taktanda32
+selesai
+
+ekspor fungsi os_acak(tujuan: []byte): boolan!GalatOS
+    var sisa = panjang(tujuan)
+    var p = data_irisan(tujuan)
+    selama sisa > 0 lakukan
+        var n = sisa
+        jika n > 1073741824 maka
+            n = 1073741824
+        selesai
+        var s = BCryptGenRandom(nihil(), p, taktanda32(n), 2)
+        jika s != 0 maka
+            kembalikan GalatOS.Lainnya(bulat(s))
+        selesai
+        p = penunjuk_geser<byte>(p, n)
+        sisa = sisa - n
+    selesai
+    kembalikan benar
+selesai
