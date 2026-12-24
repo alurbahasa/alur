@@ -1,0 +1,34 @@
+# opsi (lapisan 2a): nilai yang boleh tidak ada.
+ekspor jenis Opsi<T>
+    Ada(T)
+    Tidak
+selesai
+
+ekspor fungsi punya<T>(o: Opsi<T>): boolan
+    cocokkan o
+        kasus Opsi.Ada(_) maka
+            kembalikan benar
+        kasus Opsi.Tidak maka
+            kembalikan salah
+    selesai
+selesai
+
+# Isi `o`, atau `asal` bila `Tidak`.
+ekspor fungsi nilai_atau<T>(o: Opsi<T>, asal: T): T
+    cocokkan o
+        kasus Opsi.Ada(isi) maka
+            kembalikan isi
+        kasus Opsi.Tidak maka
+            kembalikan asal
+    selesai
+selesai
+
+# Isi `o`. Prasyarat: `o` berisi; `Tidak` = panik.
+ekspor fungsi buka<T>(o: Opsi<T>): T
+    cocokkan o
+        kasus Opsi.Ada(isi) maka
+            kembalikan isi
+        kasus Opsi.Tidak maka
+            pastikan(salah, "buka: Opsi.Tidak")
+    selesai
+selesai

@@ -1,0 +1,44 @@
+# Uji `daftar`.
+impor daftar sebagai df
+
+uji "daftar: tambah sampai tumbuh"
+    var d = df.baru<bulat>()
+    untuk i dalam 0..100 lakukan
+        df.tambah(&d, i)
+    selesai
+    pastikan(df.panjang(d) == 100 dan df.ambil(d, 0) == 0 dan df.ambil(d, 99) == 99, "isi")
+    df.pasang(d, 50, -1)
+    pastikan(df.ambil(d, 50) == -1, "pasang")
+    df.lepas(d)
+selesai
+
+uji "daftar: sisip dan hapus_di"
+    var d = df.dengan_kapasitas<bulat>(0)
+    df.sisip(&d, 0, 2)
+    df.sisip(&d, 0, 1)
+    df.sisip(&d, 2, 4)
+    df.sisip(&d, 2, 3)
+    df.sisip(&d, 4, 5)
+    var s = df.lihat(d)
+    pastikan(panjang(s) == 5, "panjang")
+    untuk i dalam 0..5 lakukan
+        pastikan(s[i] == i + 1, "urutan")
+    selesai
+    df.hapus_di(&d, 0)
+    df.hapus_di(&d, 3)
+    df.hapus_di(&d, 1)
+    pastikan(df.panjang(d) == 2 dan df.ambil(d, 0) == 2 dan df.ambil(d, 1) == 4, "hapus")
+    df.lepas(d)
+selesai
+
+uji "daftar: sediakan dan kosongkan"
+    var d = df.baru<bulat>()
+    df.tambah(&d, 7)
+    df.sediakan(&d, 40)
+    pastikan(df.panjang(d) == 1 dan df.ambil(d, 0) == 7, "sediakan menjaga isi")
+    df.kosongkan(&d)
+    pastikan(df.panjang(d) == 0, "kosongkan")
+    df.tambah(&d, 8)
+    pastikan(df.ambil(d, 0) == 8, "pakai ulang")
+    df.lepas(d)
+selesai

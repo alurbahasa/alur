@@ -1,0 +1,107 @@
+# daftar (lapisan 2a): larik yang dapat tumbuh. Pemilik memori: `Daftar<T>`; lepas dengan `lepas`.
+impor inti ambil bulat_maks
+impor memori sebagai mem
+
+tetap kapasitas_awal = 4
+
+ekspor rekaman Daftar<T>
+    data: *T
+    panjang: cacah
+    kapasitas: cacah
+selesai
+
+# Daftar kosong berkapasitas paling sedikit `n`; `n` negatif = panik.
+ekspor fungsi dengan_kapasitas<T>(n: bulat): Daftar<T>
+    pastikan(n >= 0, "daftar: kapasitas negatif")
+    var kap = n
+    jika kap < kapasitas_awal maka
+        kap = kapasitas_awal
+    selesai
+    kembalikan Daftar(data: alokasi<T>(kap), panjang: 0, kapasitas: cacah(kap))
+selesai
+
+ekspor fungsi baru<T>(): Daftar<T>
+    kembalikan dengan_kapasitas<T>(kapasitas_awal)
+selesai
+
+# Menjamin ruang untuk `n` elemen lagi (tumbuh 2x); `n` negatif atau limpah = panik.
+ekspor fungsi sediakan<T>(d: *Daftar<T>, n: bulat)
+    var isi = bulat(d.panjang)
+    pastikan(n >= 0 dan n <= bulat_maks - isi, "daftar: jumlah tidak sah")
+    var lama = bulat(d.kapasitas)
+    jika isi + n <= lama maka
+        kembalikan
+    selesai
+    var kap = lama
+    selama kap < isi + n lakukan
+        pastikan(kap <= bulat_maks / 2, "daftar: kapasitas melimpah")
+        kap = kap * 2
+    selesai
+    var data = alokasi<T>(kap)
+    mem.salin_terpisah<T>(irisan(data, isi), irisan(d.data, isi))
+    bebaskan(d.data, lama)
+    d.data = data
+    d.kapasitas = cacah(kap)
+selesai
+
+ekspor fungsi tambah<T>(d: *Daftar<T>, x: T)
+    sediakan<T>(d, 1)
+    var i = bulat(d.panjang)
+    var s = irisan(d.data, i + 1)
+    s[i] = x
+    d.panjang = cacah(i + 1)
+selesai
+
+# Menaruh `x` di indeks `i` (0 sampai panjang); elemen sesudahnya bergeser.
+ekspor fungsi sisip<T>(d: *Daftar<T>, i: bulat, x: T)
+    var n = bulat(d.panjang)
+    pastikan(i >= 0 dan i <= n, "daftar: sisip di luar batas")
+    sediakan<T>(d, 1)
+    var s = irisan(d.data, n + 1)
+    var j = n
+    selama j > i lakukan
+        s[j] = s[j - 1]
+        j = j - 1
+    selesai
+    s[i] = x
+    d.panjang = cacah(n + 1)
+selesai
+
+ekspor fungsi hapus_di<T>(d: *Daftar<T>, i: bulat)
+    var n = bulat(d.panjang)
+    pastikan(i >= 0 dan i < n, "daftar: hapus di luar batas")
+    var s = irisan(d.data, n)
+    untuk j dalam i..n - 1 lakukan
+        s[j] = s[j + 1]
+    selesai
+    d.panjang = cacah(n - 1)
+selesai
+
+ekspor fungsi panjang<T>(d: Daftar<T>): bulat
+    kembalikan bulat(d.panjang)
+selesai
+
+# Tampilan atas isi; tidak berlaku sesudah daftar tumbuh, bergeser, atau dilepas.
+ekspor fungsi lihat<T>(d: Daftar<T>): []T
+    kembalikan irisan(d.data, bulat(d.panjang))
+selesai
+
+# Indeks di luar isi = panik.
+ekspor fungsi ambil<T>(d: Daftar<T>, i: bulat): T
+    var s = lihat<T>(d)
+    kembalikan s[i]
+selesai
+
+ekspor fungsi pasang<T>(d: Daftar<T>, i: bulat, x: T)
+    var s = lihat<T>(d)
+    s[i] = x
+selesai
+
+# Mengosongkan isi; kapasitas tetap.
+ekspor fungsi kosongkan<T>(d: *Daftar<T>)
+    d.panjang = 0
+selesai
+
+ekspor fungsi lepas<T>(d: Daftar<T>)
+    bebaskan(d.data, bulat(d.kapasitas))
+selesai

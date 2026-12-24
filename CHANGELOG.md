@@ -10,7 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
-- Pustaka standar: modul `inti`, `memori`, `memori.arena`, beserta uji.
+- Pustaka standar: modul `inti`, `memori`, `memori.arena`, `opsi`, `daftar`, beserta uji.
 
 ## [0.0.0] - 2026-10-07
 

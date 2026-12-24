@@ -1,0 +1,10 @@
+# Uji `opsi`.
+impor opsi ambil Opsi, punya, nilai_atau, buka
+
+uji "opsi: Ada dan Tidak"
+    var a: Opsi<bulat> = Opsi.Ada(3)
+    var t: Opsi<bulat> = Opsi.Tidak
+    pastikan(punya(a) dan punya(t) == salah, "punya")
+    pastikan(nilai_atau(a, 9) == 3 dan nilai_atau(t, 9) == 9, "nilai_atau")
+    pastikan(buka(a) == 3, "buka")
+selesai
