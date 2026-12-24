@@ -16,7 +16,8 @@
 ## Uji
 
 - Uji modul pustaka ada di `uji/pustaka/`.
-- Jalankan: `alurc uji --pustaka-standar pustaka uji/pustaka/<berkas>`.
+- Semua uji dan format: `make uji periksa-format` (Windows: `mingw32-make`).
+- Satu berkas: `alurc uji --pustaka-standar pustaka uji/pustaka/<berkas>`.
 - `alurc` membangun untuk sistem tempat ia berjalan; uji Linux dijalankan di Linux x86-64.
 
 ## Versi dan rilis

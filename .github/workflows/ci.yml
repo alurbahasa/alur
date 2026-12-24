@@ -1,0 +1,57 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+    paths: &jalur ['sumber/**', 'pustaka/**', 'uji/**', 'Makefile', '.github/workflows/ci.yml']
+  pull_request:
+    paths: *jalur
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  cepat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: pasang alurc
+        run: |
+          v=$(make -s versi-alurc)
+          d=alurc-$v-linux-x86_64
+          sha=$(make -s sha-alurc-linux)
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/alurc-$v/$d.tar.gz"
+          echo "$sha  $d.tar.gz" | sha256sum -c
+          tar -xzf "$d.tar.gz"
+          echo "$PWD/$d" >> "$GITHUB_PATH"
+      - run: make uji
+      - run: make periksa-format
+
+  windows:
+    needs: cepat
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: pasang alurc
+        run: |
+          v=$(mingw32-make -s versi-alurc)
+          d=alurc-$v-windows-x86_64
+          sha=$(mingw32-make -s sha-alurc-windows)
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/alurc-$v/$d.zip"
+          echo "$sha  $d.zip" | sha256sum -c
+          unzip -q "$d.zip"
+          cygpath -w "$PWD/$d" >> "$GITHUB_PATH"
+      - run: mingw32-make uji
