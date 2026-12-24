@@ -1,0 +1,20 @@
+# Uji `panggilan`.
+impor panggilan sebagai pg
+
+rekaman Geser
+    n: bulat
+selesai
+
+fungsi tambah_geser(k: *Geser, a: bulat): bulat
+    kembalikan a + k.n
+selesai
+
+uji "panggilan: konteks dibaca saat dipanggil"
+    var k = alokasi<Geser>(1)
+    k.n = 10
+    var p = pg.baru(tambah_geser, k)
+    pastikan(pg.panggil(p, 1) == 11, "awal")
+    k.n = 20
+    pastikan(pg.panggil(p, 1) == 21, "sesudah ubah")
+    bebaskan(k, 1)
+selesai

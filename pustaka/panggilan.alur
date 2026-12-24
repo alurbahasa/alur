@@ -1,0 +1,14 @@
+# Paket panggilan (lapisan 2a): fungsi beserta konteks bertipe `*C`, tanpa closure.
+# `Panggilan` tidak memiliki `k`: `C` wajib hidup selama `Panggilan` dipakai.
+ekspor rekaman Panggilan<C, A, R>
+    f: fungsi(*C, A): R
+    k: *C
+selesai
+
+ekspor fungsi baru<C, A, R>(f: fungsi(*C, A): R, k: *C): Panggilan<C, A, R>
+    kembalikan Panggilan(f: f, k: k)
+selesai
+
+ekspor fungsi panggil<C, A, R>(p: Panggilan<C, A, R>, a: A): R
+    kembalikan p.f(p.k, a)
+selesai
