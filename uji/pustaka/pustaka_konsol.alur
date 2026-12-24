@@ -1,0 +1,17 @@
+# Uji `konsol` dan `galat_os`.
+impor konsol
+impor galat_os ambil GalatOS, kode
+
+# Kode galat dari menulis `s`; -1 bila berhasil.
+fungsi kode_tulis(a: konsol.Aliran, s: teks): bulat
+    jika konsol.tulis(a, s) galat e maka
+        kembalikan kode(e)
+    lainnya
+        kembalikan -1
+    selesai
+selesai
+
+uji "konsol: tulis"
+    pastikan(kode_tulis(konsol.keluar(), "") == -1, "kosong")
+    pastikan(kode_tulis(konsol.keluar(), "uji konsol\n") == -1, "keluar")
+selesai

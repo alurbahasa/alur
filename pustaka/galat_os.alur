@@ -1,0 +1,63 @@
+# galat_os (lapisan 2a): galat OS; muatan = kode asli. Pemetaan kode ke varian milik `os_*`.
+ekspor jenis GalatOS
+    TidakAda(bulat)
+    IzinDitolak(bulat)
+    SudahAda(bulat)
+    BukanFolder(bulat)
+    AdalahFolder(bulat)
+    Penuh(bulat)
+    Terputus(bulat)
+    ParameterSalah(bulat)
+    TakDidukung(bulat)
+    Lainnya(bulat)
+selesai
+
+ekspor fungsi kode(g: GalatOS): bulat
+    cocokkan g
+        kasus GalatOS.TidakAda(k) maka
+            kembalikan k
+        kasus GalatOS.IzinDitolak(k) maka
+            kembalikan k
+        kasus GalatOS.SudahAda(k) maka
+            kembalikan k
+        kasus GalatOS.BukanFolder(k) maka
+            kembalikan k
+        kasus GalatOS.AdalahFolder(k) maka
+            kembalikan k
+        kasus GalatOS.Penuh(k) maka
+            kembalikan k
+        kasus GalatOS.Terputus(k) maka
+            kembalikan k
+        kasus GalatOS.ParameterSalah(k) maka
+            kembalikan k
+        kasus GalatOS.TakDidukung(k) maka
+            kembalikan k
+        kasus GalatOS.Lainnya(k) maka
+            kembalikan k
+    selesai
+selesai
+
+ekspor fungsi pesan(g: GalatOS): teks
+    cocokkan g
+        kasus GalatOS.TidakAda(_) maka
+            kembalikan "berkas atau folder tidak ada"
+        kasus GalatOS.IzinDitolak(_) maka
+            kembalikan "izin ditolak"
+        kasus GalatOS.SudahAda(_) maka
+            kembalikan "sudah ada"
+        kasus GalatOS.BukanFolder(_) maka
+            kembalikan "bukan folder"
+        kasus GalatOS.AdalahFolder(_) maka
+            kembalikan "adalah folder"
+        kasus GalatOS.Penuh(_) maka
+            kembalikan "penyimpanan penuh"
+        kasus GalatOS.Terputus(_) maka
+            kembalikan "sambungan terputus"
+        kasus GalatOS.ParameterSalah(_) maka
+            kembalikan "parameter salah"
+        kasus GalatOS.TakDidukung(_) maka
+            kembalikan "tidak didukung"
+        kasus GalatOS.Lainnya(_) maka
+            kembalikan "galat sistem lainnya"
+    selesai
+selesai

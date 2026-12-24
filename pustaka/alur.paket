@@ -4,3 +4,7 @@ edisi_manifes = 1
 nama = "standar"
 versi = "0.0.0"
 stabilitas = "uji"
+dalam = ["os_windows"]
+
+[varian]
+os = { os-windows = "os_windows" }

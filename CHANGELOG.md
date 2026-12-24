@@ -10,7 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
-- Pustaka standar: modul `inti`, `memori`, `memori.arena`, `opsi`, `daftar`, `teks`, `teks.pembangun`, `bilangan`, `biner`, `sha256`, `jalur`, `urut`, `hash`, `peta`, `set`, beserta uji.
+- Pustaka standar: modul `inti`, `memori`, `memori.arena`, `opsi`, `daftar`, `teks`, `teks.pembangun`, `bilangan`, `biner`, `sha256`, `jalur`, `urut`, `hash`, `peta`, `set`, `galat_os`, `konsol`, `os_windows` (bagian konsol), beserta uji.
 
 ## [0.0.0] - 2026-10-07
 

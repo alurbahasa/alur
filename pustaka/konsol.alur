@@ -1,0 +1,148 @@
+# konsol (lapisan 4): byte apa adanya (UTF-8). Baca tanpa penyangga agar masukan berikutnya tidak
+# terbaca berlebih. Batas ukuran wajib (CWE-400): lewat batas = `GalatOS.Penuh(0)`.
+impor os ambil Pegangan, os_konsol, os_tulis, os_baca
+impor galat_os ambil GalatOS
+impor opsi ambil Opsi
+impor teks ambil TeksMilik
+impor teks.pembangun sebagai pb
+
+tetap potongan = 4096
+
+ekspor jenis Aliran = bulat
+
+ekspor fungsi masuk(): Aliran
+    kembalikan Aliran(bulat(os_konsol(0)))
+selesai
+
+ekspor fungsi keluar(): Aliran
+    kembalikan Aliran(bulat(os_konsol(1)))
+selesai
+
+ekspor fungsi galat_keluar(): Aliran
+    kembalikan Aliran(bulat(os_konsol(2)))
+selesai
+
+# Mengulang `os_tulis` sampai seluruh `s` tertulis.
+ekspor fungsi tulis(a: Aliran, s: teks): !GalatOS
+    var n = panjang(s)
+    var h = Pegangan(bulat(a))
+    var mem = alokasi<byte>(potongan)
+    var buf = irisan(mem, potongan)
+    var pos = 0
+    selama pos < n lakukan
+        var m = 0
+        selama m < potongan dan pos + m < n lakukan
+            buf[m] = s[pos + m]
+            m = m + 1
+        selesai
+        jika os_tulis(h, buf[0:m]) galat e maka
+            bebaskan(mem, potongan)
+            kembalikan e
+        lainnya k
+            # 0 byte tanpa galat akan berulang tanpa henti.
+            pastikan(k > 0, "konsol: tulis 0 byte")
+            pos = pos + k
+        selesai
+    selesai
+    bebaskan(mem, potongan)
+selesai
+
+ekspor fungsi tulis_baris(a: Aliran, s: teks): !GalatOS
+    coba tulis(a, s)
+    coba tulis(a, "\n")
+selesai
+
+# Byte berikutnya (0..255), atau -1 pada akhir masukan.
+fungsi baca_byte(h: Pegangan, buf: []byte): bulat!GalatOS
+    var k = coba os_baca(h, buf)
+    jika k == 0 maka
+        kembalikan -1
+    selesai
+    kembalikan bulat(buf[0])
+selesai
+
+# Mengisi `b` sampai `\n` (bila `per_baris`) atau akhir masukan; hasil = ada byte terbaca.
+fungsi isi(h: Pegangan, b: *pb.Pembangun, maks: bulat, per_baris: boolan, buf: []byte): boolan!GalatOS
+    var jumlah = 0
+    var terbaca = salah
+    var cr = salah
+    var terus = benar
+    selama terus lakukan
+        var c = coba baca_byte(h, buf)
+        jika c < 0 maka
+            terus = salah
+        lainnya
+            terbaca = benar
+            jika per_baris dan c == 10 maka
+                terus = salah
+                cr = salah
+            lainnya
+                # `\r` ditahan sampai diketahui bukan bagian dari `\r\n`.
+                jika cr maka
+                    pb.tambah_byte(b, byte(13))
+                    jumlah = jumlah + 1
+                    cr = salah
+                selesai
+                jika per_baris dan c == 13 maka
+                    cr = benar
+                lainnya
+                    pb.tambah_byte(b, byte(c))
+                    jumlah = jumlah + 1
+                selesai
+                jika jumlah > maks maka
+                    kembalikan GalatOS.Penuh(0)
+                selesai
+            selesai
+        selesai
+    selesai
+    jika cr maka
+        pb.tambah_byte(b, byte(13))
+    selesai
+    kembalikan terbaca
+selesai
+
+# Satu baris tanpa `\n` atau `\r\n`; `Tidak` = akhir masukan tanpa byte.
+ekspor fungsi baca_baris_maks(a: Aliran, maks: bulat): Opsi<TeksMilik>!GalatOS
+    var mem = alokasi<byte>(1)
+    var b = pb.baru()
+    jika isi(Pegangan(bulat(a)), &b, maks, benar, irisan(mem, 1)) galat e maka
+        pb.lepas(b)
+        bebaskan(mem, 1)
+        kembalikan e
+    lainnya terbaca
+        var hasil: Opsi<TeksMilik> = Opsi.Tidak
+        jika terbaca maka
+            hasil = Opsi.Ada(pb.ke_teks(b))
+        selesai
+        pb.lepas(b)
+        bebaskan(mem, 1)
+        kembalikan hasil
+    selesai
+selesai
+
+# Batas bawaan 1 MiB.
+ekspor fungsi baca_baris(a: Aliran): Opsi<TeksMilik>!GalatOS
+    var r = coba baca_baris_maks(a, 1048576)
+    kembalikan r
+selesai
+
+ekspor fungsi baca_semua_maks(a: Aliran, maks: bulat): TeksMilik!GalatOS
+    var mem = alokasi<byte>(1)
+    var b = pb.baru()
+    jika isi(Pegangan(bulat(a)), &b, maks, salah, irisan(mem, 1)) galat e maka
+        pb.lepas(b)
+        bebaskan(mem, 1)
+        kembalikan e
+    lainnya _
+        var t = pb.ke_teks(b)
+        pb.lepas(b)
+        bebaskan(mem, 1)
+        kembalikan t
+    selesai
+selesai
+
+# Batas bawaan 16 MiB.
+ekspor fungsi baca_semua(a: Aliran): TeksMilik!GalatOS
+    var r = coba baca_semua_maks(a, 16777216)
+    kembalikan r
+selesai

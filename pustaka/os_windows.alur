@@ -1,0 +1,82 @@
+# os_windows (lapisan 4): kontrak `os_*` untuk Windows. Baru memuat bagian konsol.
+impor galat_os ambil GalatOS
+
+ekspor jenis Pegangan = bulat
+
+luar "kernel32.dll"
+    fungsi GetLastError(): taktanda32
+    fungsi GetStdHandle(n: taktanda32): *byte
+    fungsi WriteFile(h: *byte, p: *byte, n: taktanda32, ditulis: *taktanda32, ov: *byte): taktanda32
+    fungsi ReadFile(h: *byte, p: *byte, n: taktanda32, dibaca: *taktanda32, ov: *byte): taktanda32
+selesai
+
+# Kode Win32 ke varian; kode tak dikenal = `Lainnya`.
+ekspor fungsi peta_galat(k: bulat): GalatOS
+    jika k == 2 atau k == 3 maka
+        kembalikan GalatOS.TidakAda(k)
+    selesai
+    jika k == 5 maka
+        kembalikan GalatOS.IzinDitolak(k)
+    selesai
+    jika k == 80 atau k == 183 maka
+        kembalikan GalatOS.SudahAda(k)
+    selesai
+    jika k == 267 maka
+        kembalikan GalatOS.BukanFolder(k)
+    selesai
+    jika k == 39 atau k == 112 maka
+        kembalikan GalatOS.Penuh(k)
+    selesai
+    jika k == 109 atau k == 232 maka
+        kembalikan GalatOS.Terputus(k)
+    selesai
+    jika k == 87 atau k == 206 maka
+        kembalikan GalatOS.ParameterSalah(k)
+    selesai
+    jika k == 50 atau k == 120 maka
+        kembalikan GalatOS.TakDidukung(k)
+    selesai
+    kembalikan GalatOS.Lainnya(k)
+selesai
+
+# 0 masuk, 1 keluar, 2 galat; nomor lain = pegangan tak sah (-1).
+ekspor fungsi os_konsol(n: bulat): Pegangan
+    jika n < 0 atau n > 2 maka
+        kembalikan Pegangan(-1)
+    selesai
+    # STD_INPUT_HANDLE = -10, keluar = -11, galat = -12 (sebagai DWORD).
+    var id = taktanda32(4294967286 - n)
+    kembalikan Pegangan(bulat_dari_penunjuk(GetStdHandle(id)))
+selesai
+
+# Jumlah byte tertulis (boleh kurang dari `sumber`).
+ekspor fungsi os_tulis(h: Pegangan, sumber: []byte): bulat!GalatOS
+    jika panjang(sumber) == 0 maka
+        kembalikan 0
+    selesai
+    var n = taktanda32(0)
+    var p = penunjuk_dari_bulat(bulat(h))
+    var nihil = penunjuk_dari_bulat(0)
+    jika WriteFile(p, data_irisan(sumber), taktanda32(panjang(sumber)), &n, nihil) == 0 maka
+        kembalikan peta_galat(bulat(GetLastError()))
+    selesai
+    kembalikan bulat(n)
+selesai
+
+# 0 = akhir masukan; pipa putus (109) dianggap akhir masukan.
+ekspor fungsi os_baca(h: Pegangan, tujuan: []byte): bulat!GalatOS
+    jika panjang(tujuan) == 0 maka
+        kembalikan 0
+    selesai
+    var n = taktanda32(0)
+    var p = penunjuk_dari_bulat(bulat(h))
+    var nihil = penunjuk_dari_bulat(0)
+    jika ReadFile(p, data_irisan(tujuan), taktanda32(panjang(tujuan)), &n, nihil) == 0 maka
+        var k = bulat(GetLastError())
+        jika k == 109 maka
+            kembalikan 0
+        selesai
+        kembalikan peta_galat(k)
+    selesai
+    kembalikan bulat(n)
+selesai
