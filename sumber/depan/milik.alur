@@ -1,0 +1,55 @@
+# Urutan telusur pemeriksa kepemilikan (Desain Milik): tumpukan sendiri (CWE-674).
+impor daftar sebagai dft
+impor inti_pohon ambil PohonInti
+impor milik_keadaan ambil keadaan_awal, keadaan_lepas
+impor milik_pindah ambil Butir, Cara, Milik, dorong_butir, pindah_langkah
+impor milik_sifat ambil sifat_milik_awal, sifat_milik_lepas
+impor pohon sebagai ph ambil JenisSimpul
+impor simbol ambil Bernama
+impor tipe ambil Bertipe
+impor tipe_deklarasi ambil kerja_awal, kerja_lepas
+impor inti_alur.diagnostik ambil DaftarDiagnostik
+impor inti_alur.tabel ambil Id
+
+# Modul `mi` wajib sudah bertipe (`tipe_periksa_modul`).
+ekspor fungsi milik_periksa_modul(
+    t: *Bertipe,
+    bn: *Bernama,
+    inti: PohonInti,
+    mi: bulat,
+    dg: *DaftarDiagnostik,
+)
+    var m = Milik(
+        keadaan: keadaan_awal(t.benih),
+        sifat: sifat_milik_awal(t.benih),
+        kerja: kerja_awal(t.benih, bn, mi),
+        antre: dft.baru<Butir>(),
+        modul: mi,
+    )
+    var akar = ph.pohon_simpul(inti.pohon, inti.pohon.akar)
+    untuk i dalam 0 .. bulat(akar.daftar_jumlah) lakukan
+        var id = ph.pohon_anak(inti.pohon, akar, i)
+        var n = ph.pohon_simpul(inti.pohon, id)
+        jika bulat(n.macam) == bulat(JenisSimpul.Ekspor) maka
+            id = n.a
+            n = ph.pohon_simpul(inti.pohon, id)
+        selesai
+        jika bulat(
+            n.macam,
+        ) != bulat(JenisSimpul.Fungsi) dan bulat(n.macam) != bulat(JenisSimpul.Uji) maka
+            lanjut
+        selesai
+        # Badan fungsi dan blok `uji` = anak `b`.
+        dorong_butir(&m, n.b, Cara.Baca)
+        selama dft.panjang<Butir>(m.antre) > 0 lakukan
+            var atas = dft.panjang<Butir>(m.antre) - 1
+            var b = dft.ambil<Butir>(m.antre, atas)
+            dft.hapus_di(&m.antre, atas)
+            pindah_langkah(&m, t, bn, dg, inti, b)
+        selesai
+    selesai
+    dft.lepas<Butir>(m.antre)
+    kerja_lepas(m.kerja)
+    sifat_milik_lepas(m.sifat)
+    keadaan_lepas(m.keadaan)
+selesai

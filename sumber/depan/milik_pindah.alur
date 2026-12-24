@@ -1,0 +1,244 @@
+# Aturan pindah per `JenisSimpul` (Desain Milik 7b.2). Cabang dan perulangan: tahap 7b.3.
+impor daftar sebagai dft
+impor inti_pohon ambil PohonInti
+impor milik_keadaan ambil Keadaan, atur_dipindah, dipindah_p, lapor_milik
+impor milik_sifat ambil SifatMilik, tipe_milik_p
+impor pesan ambil Pesan
+impor pohon sebagai ph ambil JenisSimpul
+impor simbol ambil Bernama, MacamSimbol, bernama_simbol
+impor tipe ambil Bertipe, MacamTipe, tipe_ambil, tipe_simpul
+impor tipe_deklarasi ambil Kerja, terikat
+impor token ambil JenisToken
+impor inti_alur.diagnostik ambil DaftarDiagnostik
+impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p
+
+# Cara nilai simpul dipakai. `Isi` = sasaran penugasan sesudah nilai kanan.
+ekspor jenis Cara
+    Pindah
+    Baca
+    Isi
+selesai
+
+ekspor rekaman Butir
+    simpul: Id
+    cara: Cara
+selesai
+
+ekspor rekaman Milik
+    keadaan: Keadaan
+    sifat: SifatMilik
+    kerja: Kerja
+    antre: dft.Daftar<Butir> # tumpukan telusur
+    modul: bulat
+selesai
+
+# Didorong terbalik: anak pertama diproses lebih dulu.
+ekspor fungsi dorong_butir(m: *Milik, id: Id, cara: Cara)
+    jika tidak id_kosong_p(id) maka
+        dft.tambah<Butir>(&m.antre, Butir(simpul: id, cara: cara))
+    selesai
+selesai
+
+fungsi dorong_daftar(m: *Milik, inti: PohonInti, id: Id, cara: Cara)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var i = bulat(n.daftar_jumlah)
+    selama i > 0 lakukan
+        i = i - 1
+        dorong_butir(m, ph.pohon_anak(inti.pohon, n, i), cara)
+    selesai
+selesai
+
+fungsi milik_p(m: *Milik, t: *Bertipe, id: Id): boolan
+    kembalikan tipe_milik_p(&m.sifat, t, tipe_simpul(t, m.modul, id))
+selesai
+
+# `dasar.medan`, `dasar[i]`, `dasar.*` melewati pinjaman bila salah satu dasarnya penunjuk.
+fungsi lewat_pinjaman(m: *Milik, t: *Bertipe, inti: PohonInti, id: Id): boolan
+    var kini = id
+    selama benar lakukan
+        var n = ph.pohon_simpul(inti.pohon, kini)
+        var j = bulat(n.macam)
+        var medan_ = j == bulat(JenisSimpul.Medan) atau j == bulat(JenisSimpul.Indeks)
+        jika tidak medan_ dan j != bulat(JenisSimpul.Deref) maka
+            kembalikan salah
+        selesai
+        var w = tipe_simpul(t, m.modul, n.a)
+        jika id_kosong_p(w) maka
+            kembalikan salah
+        selesai
+        var x = tipe_ambil(t, w)
+        var mt = bulat(x.macam)
+        jika mt == bulat(
+            MacamTipe.Penunjuk,
+        ) atau mt == bulat(MacamTipe.PenunjukBaca) atau mt == bulat(MacamTipe.Irisan) maka
+            kembalikan benar
+        selesai
+        kini = n.a
+    selesai
+    kembalikan salah
+selesai
+
+# Variabel atau parameter yang disebut `id` (`Nama` atau `modul.nama`).
+fungsi pakai_simbol(
+    m: *Milik,
+    t: *Bertipe,
+    bn: *Bernama,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    sim: Id,
+    cara: Cara,
+)
+    var s = bernama_simbol(bn, sim)
+    var mc = bulat(s.macam)
+    jika mc != bulat(MacamSimbol.Var) dan mc != bulat(MacamSimbol.Parameter) maka
+        kembalikan
+    selesai
+    jika tidak milik_p(m, t, id) maka
+        kembalikan
+    selesai
+    jika bulat(cara) == bulat(Cara.Isi) maka
+        atur_dipindah(&m.keadaan, sim, salah)
+        kembalikan
+    selesai
+    jika s.atas maka
+        jika bulat(cara) == bulat(Cara.Pindah) maka
+            lapor_milik(&m.keadaan, dg, inti, id, Pesan.PindahAtas, s.nama)
+        selesai
+        kembalikan
+    selesai
+    jika dipindah_p(&m.keadaan, sim) maka
+        lapor_milik(&m.keadaan, dg, inti, id, Pesan.PakaiSetelahPindah, s.nama)
+        kembalikan
+    selesai
+    jika bulat(cara) == bulat(Cara.Pindah) maka
+        atur_dipindah(&m.keadaan, sim, benar)
+    selesai
+selesai
+
+# Nilai baru (panggilan, pembuatan) wajib punya pemilik.
+fungsi nilai_baru(
+    m: *Milik,
+    t: *Bertipe,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    cara: Cara,
+)
+    jika bulat(cara) == bulat(Cara.Baca) dan milik_p(m, t, id) maka
+        lapor_milik(&m.keadaan, dg, inti, id, Pesan.TanpaPemilik, "")
+    selesai
+selesai
+
+fungsi bawaan_p(m: *Milik, bn: *Bernama, inti: PohonInti, id: Id): boolan
+    var sim = terikat(&m.kerja, inti, id)
+    jika id_kosong_p(sim) maka
+        kembalikan salah
+    selesai
+    var s = bernama_simbol(bn, sim)
+    kembalikan bulat(s.macam) == bulat(MacamSimbol.BawaanFungsi)
+selesai
+
+# Memproses satu butir dan mendorong anaknya.
+ekspor fungsi pindah_langkah(
+    m: *Milik,
+    t: *Bertipe,
+    bn: *Bernama,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    b: Butir,
+)
+    var n = ph.pohon_simpul(inti.pohon, b.simpul)
+    var j = bulat(n.macam)
+    jika j == bulat(JenisSimpul.Nama) maka
+        var sim = terikat(&m.kerja, inti, b.simpul)
+        jika tidak id_kosong_p(sim) maka
+            pakai_simbol(m, t, bn, dg, inti, b.simpul, sim, b.cara)
+        selesai
+        kembalikan
+    selesai
+    jika j == bulat(
+        JenisSimpul.Medan,
+    ) atau j == bulat(JenisSimpul.Indeks) atau j == bulat(JenisSimpul.Deref) maka
+        var sim = id_kosong()
+        jika j == bulat(JenisSimpul.Medan) maka
+            sim = terikat(&m.kerja, inti, b.simpul)
+        selesai
+        jika tidak id_kosong_p(sim) maka
+            pakai_simbol(m, t, bn, dg, inti, b.simpul, sim, b.cara)
+            kembalikan
+        selesai
+        jika bulat(b.cara) == bulat(Cara.Pindah) dan milik_p(m, t, b.simpul) maka
+            var p = Pesan.PindahSebagian
+            jika lewat_pinjaman(m, t, inti, b.simpul) maka
+                p = Pesan.PindahPinjaman
+            selesai
+            lapor_milik(&m.keadaan, dg, inti, b.simpul, p, "")
+        selesai
+        dorong_butir(m, n.b, Cara.Baca)
+        dorong_butir(m, n.a, Cara.Baca)
+        kembalikan
+    selesai
+    jika j == bulat(JenisSimpul.Panggilan) maka
+        nilai_baru(m, t, dg, inti, b.simpul, b.cara)
+        var cara = Cara.Pindah
+        jika bawaan_p(m, bn, inti, n.a) maka
+            cara = Cara.Baca
+        selesai
+        dorong_daftar(m, inti, b.simpul, cara)
+        dorong_butir(m, n.a, Cara.Baca)
+        kembalikan
+    selesai
+    jika j == bulat(JenisSimpul.Pembuatan) atau j == bulat(JenisSimpul.PembuatanMilik) maka
+        nilai_baru(m, t, dg, inti, b.simpul, b.cara)
+        dorong_daftar(m, inti, b.simpul, Cara.Pindah)
+        dorong_butir(m, n.b, Cara.Pindah)
+        kembalikan
+    selesai
+    jika j == bulat(JenisSimpul.Larik) maka
+        dorong_daftar(m, inti, b.simpul, Cara.Pindah)
+        kembalikan
+    selesai
+    jika j == bulat(JenisSimpul.ArgBernama) maka
+        dorong_butir(m, n.a, b.cara)
+        kembalikan
+    selesai
+    jika j == bulat(JenisSimpul.Coba) maka
+        dorong_butir(m, n.a, Cara.Pindah)
+        kembalikan
+    selesai
+    jika j == bulat(JenisSimpul.Var) atau j == bulat(JenisSimpul.SementaraDekl) maka
+        dorong_butir(m, n.a, Cara.Pindah)
+        kembalikan
+    selesai
+    jika j == bulat(JenisSimpul.Penugasan) maka
+        dorong_butir(m, n.a, Cara.Isi)
+        dorong_butir(m, n.b, Cara.Pindah)
+        kembalikan
+    selesai
+    jika j == bulat(JenisSimpul.Kembalikan) maka
+        dorong_butir(m, n.a, Cara.Pindah)
+        kembalikan
+    selesai
+    jika j == bulat(JenisSimpul.Uner) dan bulat(n.nilai_op) == bulat(JenisToken.KataTegas) maka
+        dorong_butir(m, n.a, Cara.Pindah)
+        kembalikan
+    selesai
+    jika j == bulat(
+        JenisSimpul.Uner,
+    ) atau j == bulat(
+        JenisSimpul.Biner,
+    ) atau j == bulat(JenisSimpul.Alamat) atau j == bulat(JenisSimpul.Irisan) maka
+        dorong_butir(m, n.c, Cara.Baca)
+        dorong_butir(m, n.b, Cara.Baca)
+        dorong_butir(m, n.a, Cara.Baca)
+        kembalikan
+    selesai
+    # Badan dan blok: pernyataan berurutan; hasil panggilan di posisi pernyataan = dibuang.
+    jika j == bulat(
+        JenisSimpul.Badan,
+    ) atau j == bulat(JenisSimpul.Blok) atau j == bulat(JenisSimpul.TidakAman) maka
+        dorong_daftar(m, inti, b.simpul, Cara.Baca)
+        dorong_butir(m, n.a, Cara.Baca)
+    selesai
+selesai

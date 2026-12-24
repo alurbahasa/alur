@@ -106,6 +106,11 @@ ekspor jenis Pesan
     InstansiTerlaluDalam
     ArgumenTakTersimpul
     GenerikNilai
+    PakaiSetelahPindah
+    PindahSebagian
+    PindahPinjaman
+    PindahAtas
+    TanpaPemilik
 selesai
 
 ekspor fungsi pesan_kode(p: Pesan): teks
@@ -300,6 +305,16 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "T0019"
         kasus Pesan.GenerikNilai maka
             kembalikan "T0021"
+        kasus Pesan.PakaiSetelahPindah maka
+            kembalikan "K0001"
+        kasus Pesan.PindahSebagian maka
+            kembalikan "K0004"
+        kasus Pesan.PindahPinjaman maka
+            kembalikan "K0005"
+        kasus Pesan.PindahAtas maka
+            kembalikan "K0005"
+        kasus Pesan.TanpaPemilik maka
+            kembalikan "K0006"
         kasus Pesan.GalatBukanHimpunan maka
             kembalikan "T0002"
         kasus Pesan.CobaDalamTunda maka
@@ -501,6 +516,16 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "kasus mati: {}"
         kasus Pesan.ArgumenTakTersimpul maka
             kembalikan "argumen tipe `{}` tidak dapat disimpulkan; tulis `Nama<tipe>`"
+        kasus Pesan.PakaiSetelahPindah maka
+            kembalikan "`{}` dipakai setelah dipindah"
+        kasus Pesan.PindahSebagian maka
+            kembalikan "nilai milik tidak dapat dipindah sebagian (medan, elemen, atau `.*`)"
+        kasus Pesan.PindahPinjaman maka
+            kembalikan "nilai milik tidak dapat dipindah dari penunjuk pinjaman"
+        kasus Pesan.PindahAtas maka
+            kembalikan "`{}` adalah variabel tingkat atas dan tidak dapat dipindah"
+        kasus Pesan.TanpaPemilik maka
+            kembalikan "nilai milik tanpa pemilik: hasil dibuang atau hanya dibaca sebagian"
         kasus Pesan.GenerikNilai maka
             kembalikan "fungsi generik hanya dapat dipanggil langsung"
         kasus Pesan.InstansiTerlaluDalam maka

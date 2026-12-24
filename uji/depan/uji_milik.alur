@@ -1,4 +1,19 @@
-# Uji Desain Milik tahap 7b.1: sifat milik tipe.
+# Uji Desain Milik: sifat milik tipe dan kode galat (kasus di `data/milik`).
+impor berkas ambil baca_folder
+impor depan_alur.inti_pohon ambil inti_awal, inti_lepas
+impor depan_alur.katalog sebagai kt
+impor depan_alur.modul ambil graf_modul_bangun, graf_modul_lepas
+impor depan_alur.nama ambil bernama_bangun
+impor depan_alur.pohon ambil JenisSimpul
+impor depan_alur.sederhanakan ambil sederhanakan
+impor depan_alur.simbol sebagai sm
+impor depan_alur.tipe_deklarasi ambil tipe_deklarasi_modul
+impor depan_alur.tipe_periksa ambil tipe_periksa_modul
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.sumber sebagai sb
+impor teks ambil TeksMilik, banding, lepas, lihat, salin_teks
+impor teks.pembangun sebagai bgn
+impor depan_alur.milik ambil milik_periksa_modul
 impor daftar sebagai dft
 impor depan_alur.milik_sifat ambil sifat_milik_awal, sifat_milik_lepas, tipe_milik_p
 impor depan_alur.tipe ambil Bertipe, MacamTipe, Medan, bertipe_awal, bertipe_lepas, tipe_bawaan_ke, tipe_kosongan, tipe_pasang, tipe_satu, tipe_tambah
@@ -36,4 +51,90 @@ uji "milik: sifat tipe"
     pastikan(tidak tipe_milik_p(&s, &t, lewat_pinjam), "rekursif lewat penunjuk")
     sifat_milik_lepas(s)
     bertipe_lepas(t)
+selesai
+
+# Sumber berawalan `# standar` = modul tingkat standar.
+# `cetak` salah = semua kode galat berurutan; benar = cetakan tipe modul utama.
+fungsi jalankan(isi: teks): TeksMilik
+    var k = kt.katalog_awal()
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&s, "u.alur", isi)
+    var d = dg.daftar_diagnostik_awal()
+    var g = graf_modul_bangun(&s, h.berkas, "u", k, &d)
+    var b = bernama_bangun(
+        sb.daftar_sumber_nilai(&s),
+        &g,
+        &d,
+        benar,
+        taktanda64(7),
+        taktanda64(11),
+    )
+    var t = bertipe_awal(dft.panjang(b.simbol), taktanda64(13))
+    var md = dft.ambil(g.modul, 0)
+    var inti = inti_awal()
+    sederhanakan(md.pohon, &inti)
+    tipe_deklarasi_modul(&t, &b, inti, 0, &d)
+    tipe_periksa_modul(&t, &b, sb.daftar_sumber_nilai(&s), inti, 0, salah, &d)
+    milik_periksa_modul(&t, &b, inti, 0, &d)
+    var p = bgn.baru()
+    untuk i dalam 0 .. dg.daftar_diagnostik_jumlah(d) lakukan
+        var x = dft.ambil(d.isi, i)
+        bgn.tambah(&p, lihat(x.kode))
+    selesai
+    var hasil = salin_teks(bgn.hasil(p))
+    bgn.lepas(p)
+    inti_lepas(inti)
+    bertipe_lepas(t)
+    sm.bernama_lepas(b)
+    graf_modul_lepas(g)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+    kt.katalog_lepas(k)
+    kembalikan hasil
+selesai
+
+fungsi sama(isi: teks, harapan: teks): boolan
+    var h = jalankan(isi)
+    var cocok = banding(lihat(h), harapan) == 0
+    lepas(h)
+    kembalikan cocok
+selesai
+
+# Nama berkas `<kode>_<ket>.alur`; kode `sah` = tanpa galat.
+fungsi kasus_cocok(nama: teks): boolan
+    var j = bgn.baru()
+    bgn.tambah(&j, "uji/depan/data/milik/")
+    bgn.tambah(&j, nama)
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_muat(&s, bgn.hasil(j))
+    var n = 0
+    selama n < panjang(nama) dan nama[n] != '_' lakukan
+        n = n + 1
+    selesai
+    var harapan = nama[:n]
+    jika harapan == "sah" maka
+        harapan = ""
+    selesai
+    var cocok = sama(sb.sumber_isi(sb.daftar_sumber_ambil(s, h.berkas)), harapan)
+    jika tidak cocok maka
+        tulis(nama)
+    selesai
+    sb.daftar_sumber_lepas(s)
+    bgn.lepas(j)
+    kembalikan cocok
+selesai
+
+uji "milik: kasus kode galat"
+    jika baca_folder("uji/depan/data/milik") galat e maka
+        pastikan(salah, "folder tidak terbaca")
+    lainnya daftar
+        var jumlah = dft.panjang(daftar)
+        untuk i dalam 0 .. jumlah lakukan
+            var nama = dft.ambil(daftar, i)
+            pastikan(kasus_cocok(lihat(nama)), "kode galat beda")
+            lepas(nama)
+        selesai
+        dft.lepas(daftar)
+        pastikan(jumlah > 8, "kasus hilang")
+    selesai
 selesai

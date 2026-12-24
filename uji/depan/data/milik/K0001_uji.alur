@@ -1,0 +1,10 @@
+fungsi ambil_(p: ^bulat)
+selesai
+fungsi buat(): ^bulat
+    kembalikan buat()
+selesai
+uji "pindah"
+    var p = buat()
+    ambil_(p)
+    ambil_(p)
+selesai

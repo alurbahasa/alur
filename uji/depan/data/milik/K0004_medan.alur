@@ -1,0 +1,8 @@
+rekaman K
+    isi: ^bulat
+selesai
+fungsi ambil_(p: ^bulat)
+selesai
+fungsi f(x: K)
+    ambil_(x.isi)
+selesai

@@ -1,0 +1,6 @@
+fungsi buat(): ^bulat
+    kembalikan buat()
+selesai
+fungsi f()
+    var a = buat().*
+selesai

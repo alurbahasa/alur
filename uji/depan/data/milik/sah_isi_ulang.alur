@@ -1,0 +1,7 @@
+fungsi ambil_(p: ^bulat)
+selesai
+fungsi f(p: ^bulat, q: ^bulat)
+    ambil_(p)
+    p = q
+    ambil_(p)
+selesai

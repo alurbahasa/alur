@@ -1,0 +1,6 @@
+fungsi ambil_(p: ^bulat)
+selesai
+fungsi f(p: ^bulat)
+    var q = p
+    ambil_(q)
+selesai

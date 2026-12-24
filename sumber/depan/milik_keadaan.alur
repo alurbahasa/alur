@@ -1,0 +1,58 @@
+# Keadaan variabel milik dan pelaporan galat `K` (Desain Milik).
+impor hash
+impor opsi ambil nilai_atau
+impor peta
+impor inti_pohon ambil PohonInti, inti_asal
+impor pesan ambil Pesan, pesan_isi, pesan_kode
+impor pohon sebagai ph
+impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah
+impor inti_alur.tabel ambil Id, indeks
+impor teks ambil lepas, lihat
+
+# `dipindah` berindeks simbol; tak tercatat = terisi. `sudah` = simpul sumber yang sudah dilapori.
+ekspor rekaman Keadaan
+    dipindah: peta.Peta<bulat, boolan>
+    sudah: peta.Peta<bulat, boolan>
+selesai
+
+ekspor fungsi keadaan_awal(benih: taktanda64): Keadaan
+    kembalikan Keadaan(
+        dipindah: peta.baru<bulat,
+        boolan>(hash.hash_bulat, hash.sama_bulat, benih),
+        sudah: peta.baru<bulat,
+        boolan>(hash.hash_bulat, hash.sama_bulat, benih),
+    )
+selesai
+
+ekspor fungsi keadaan_lepas(k: Keadaan)
+    peta.lepas<bulat, boolan>(k.dipindah)
+    peta.lepas<bulat, boolan>(k.sudah)
+selesai
+
+ekspor fungsi dipindah_p(k: *Keadaan, sim: Id): boolan
+    kembalikan nilai_atau(peta.cari<bulat, boolan>(k.dipindah, indeks(sim)), salah)
+selesai
+
+ekspor fungsi atur_dipindah(k: *Keadaan, sim: Id, nilai: boolan)
+    peta.taruh<bulat, boolan>(&k.dipindah, indeks(sim), nilai)
+selesai
+
+# Satu galat per simpul sumber.
+ekspor fungsi lapor_milik(
+    k: *Keadaan,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    p: Pesan,
+    a: teks,
+)
+    var kunci = indeks(inti_asal(inti, id))
+    jika peta.memuat<bulat, boolan>(k.sudah, kunci) maka
+        kembalikan
+    selesai
+    peta.taruh<bulat, boolan>(&k.sudah, kunci, benar)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var isi = pesan_isi(p, a, "")
+    var d = diagnostik_tambah(dg, Tingkat.Galat, pesan_kode(p), n.rentang, lihat(isi))
+    lepas(isi)
+selesai

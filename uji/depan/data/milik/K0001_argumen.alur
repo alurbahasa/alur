@@ -1,0 +1,6 @@
+fungsi ambil_(p: ^bulat)
+selesai
+fungsi f(p: ^bulat)
+    ambil_(p)
+    ambil_(p)
+selesai
