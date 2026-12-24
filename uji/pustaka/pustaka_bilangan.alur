@@ -1,0 +1,62 @@
+# Uji `bilangan`.
+impor bilangan sebagai bl
+impor teks sebagai tk
+impor opsi ambil punya, nilai_atau
+impor inti ambil bulat_min, bulat_maks
+
+# Hasil urai, atau `gagal` bila galat.
+fungsi urai(s: teks, basis: bulat, gagal: bulat): bulat
+    jika bl.bulat_dari_teks_basis(s, basis) galat e maka
+        kembalikan gagal
+    lainnya v
+        kembalikan v
+    selesai
+selesai
+
+uji "bilangan: min, maks, jepit, abs"
+    pastikan(bl.min(2, -3) == -3 dan bl.maks(2, -3) == 2, "min maks")
+    pastikan(bl.jepit(9, 0, 5) == 5 dan bl.jepit(-9, 0, 5) == 0 dan bl.jepit(3, 0, 5) == 3, "jepit")
+    pastikan(bl.abs(-7) == 7 dan bl.abs(bulat_maks) == bulat_maks, "abs")
+selesai
+
+uji "bilangan: penyempitan"
+    pastikan(punya(bl.ke_bulat8(127)) dan punya(bl.ke_bulat8(128)) == salah, "bulat8")
+    pastikan(punya(bl.ke_bulat16(-32768)) dan punya(bl.ke_bulat16(-32769)) == salah, "bulat16")
+    pastikan(punya(bl.ke_bulat32(2147483648)) == salah, "bulat32")
+    pastikan(punya(bl.ke_taktanda8(255)) dan punya(bl.ke_taktanda8(-1)) == salah, "taktanda8")
+    pastikan(
+        punya(bl.ke_taktanda16(65536)) == salah dan punya(bl.ke_taktanda32(4294967296)) == salah,
+        "lebih lebar",
+    )
+    pastikan(punya(bl.ke_taktanda64(-1)) == salah, "taktanda64")
+    pastikan(nilai_atau(bl.dari_taktanda64(taktanda64(5)), -1) == 5, "dari_taktanda64")
+    pastikan(nilai_atau(bl.dari_taktanda64(bit_tak taktanda64(0)), -1) == -1, "terlalu besar")
+selesai
+
+uji "bilangan: urai teks"
+    pastikan(
+        urai("123", 10, -1) == 123 dan urai("+7", 10, -1) == 7 dan urai("-fF", 16, -1) == -255,
+        "sah",
+    )
+    pastikan(urai("-9223372036854775808", 10, 0) == bulat_min, "min")
+    pastikan(urai("9223372036854775807", 10, 0) == bulat_maks, "maks")
+    pastikan(
+        urai("9223372036854775808", 10, -1) == -1 dan urai("-9223372036854775809", 10, -1) == -1,
+        "limpah",
+    )
+    pastikan(
+        urai("", 10, -1) == -1 dan urai("-", 10, -1) == -1 dan urai("12a", 10, -1) == -1,
+        "tak sah",
+    )
+selesai
+
+uji "bilangan: ke teks"
+    var a = bl.bulat_ke_teks(-42)
+    var b = bl.bulat_ke_teks_basis(255, 2)
+    pastikan(
+        tk.banding(tk.lihat(a), "-42") == 0 dan tk.banding(tk.lihat(b), "11111111") == 0,
+        "teks",
+    )
+    tk.lepas(a)
+    tk.lepas(b)
+selesai

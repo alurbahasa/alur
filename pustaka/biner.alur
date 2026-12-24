@@ -1,0 +1,90 @@
+# biner (lapisan 2a): baca dan tulis bilangan tak bertanda di atas `[]byte`, LE dan BE.
+# Rentang di luar `b` = panik indeks.
+
+fungsi gabung_le(s: []byte): taktanda64
+    var v = taktanda64(0)
+    var i = panjang(s)
+    selama i > 0 lakukan
+        i = i - 1
+        v = (v geser_kiri 8) bit_atau taktanda64(s[i])
+    selesai
+    kembalikan v
+selesai
+
+fungsi gabung_be(s: []byte): taktanda64
+    var v = taktanda64(0)
+    var i = 0
+    selama i < panjang(s) lakukan
+        v = (v geser_kiri 8) bit_atau taktanda64(s[i])
+        i = i + 1
+    selesai
+    kembalikan v
+selesai
+
+fungsi pecah_le(s: []byte, x: taktanda64)
+    var v = x
+    var i = 0
+    selama i < panjang(s) lakukan
+        s[i] = byte(v bit_dan taktanda64(255))
+        v = v geser_kanan 8
+        i = i + 1
+    selesai
+selesai
+
+fungsi pecah_be(s: []byte, x: taktanda64)
+    var v = x
+    var i = panjang(s)
+    selama i > 0 lakukan
+        i = i - 1
+        s[i] = byte(v bit_dan taktanda64(255))
+        v = v geser_kanan 8
+    selesai
+selesai
+
+ekspor fungsi baca_u16_le(b: []byte, ofs: bulat): taktanda16
+    kembalikan taktanda16(gabung_le(b[ofs:ofs + 2]))
+selesai
+
+ekspor fungsi baca_u32_le(b: []byte, ofs: bulat): taktanda32
+    kembalikan taktanda32(gabung_le(b[ofs:ofs + 4]))
+selesai
+
+ekspor fungsi baca_u64_le(b: []byte, ofs: bulat): taktanda64
+    kembalikan gabung_le(b[ofs:ofs + 8])
+selesai
+
+ekspor fungsi baca_u16_be(b: []byte, ofs: bulat): taktanda16
+    kembalikan taktanda16(gabung_be(b[ofs:ofs + 2]))
+selesai
+
+ekspor fungsi baca_u32_be(b: []byte, ofs: bulat): taktanda32
+    kembalikan taktanda32(gabung_be(b[ofs:ofs + 4]))
+selesai
+
+ekspor fungsi baca_u64_be(b: []byte, ofs: bulat): taktanda64
+    kembalikan gabung_be(b[ofs:ofs + 8])
+selesai
+
+ekspor fungsi tulis_u16_le(b: []byte, ofs: bulat, x: taktanda16)
+    pecah_le(b[ofs:ofs + 2], taktanda64(x))
+selesai
+
+ekspor fungsi tulis_u32_le(b: []byte, ofs: bulat, x: taktanda32)
+    pecah_le(b[ofs:ofs + 4], taktanda64(x))
+selesai
+
+ekspor fungsi tulis_u64_le(b: []byte, ofs: bulat, x: taktanda64)
+    pecah_le(b[ofs:ofs + 8], x)
+selesai
+
+ekspor fungsi tulis_u16_be(b: []byte, ofs: bulat, x: taktanda16)
+    pecah_be(b[ofs:ofs + 2], taktanda64(x))
+selesai
+
+ekspor fungsi tulis_u32_be(b: []byte, ofs: bulat, x: taktanda32)
+    pecah_be(b[ofs:ofs + 4], taktanda64(x))
+selesai
+
+ekspor fungsi tulis_u64_be(b: []byte, ofs: bulat, x: taktanda64)
+    pecah_be(b[ofs:ofs + 8], x)
+selesai

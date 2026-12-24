@@ -1,0 +1,161 @@
+# sha256 (lapisan 2b): FIPS 180-4. Kata 32 bit disimpan dalam `taktanda64` dan ditopengi.
+impor biner
+
+tetap topeng = taktanda64(4294967295)
+# Delapan digit heks per kata: 8 nilai awal, lalu 64 konstanta putaran.
+tetap awal_heks = "6a09e667bb67ae853c6ef372a54ff53a510e527f9b05688c1f83d9ab5be0cd19"
+tetap putaran_heks = "428a2f9871374491b5c0fbcfe9b5dba53956c25b59f111f1923f82a4ab1c5ed5d807aa9812835b01243185be550c7dc372be5d7480deb1fe9bdc06a7c19bf174e49b69c1efbe47860fc19dc6240ca1cc2de92c6f4a7484aa5cb0a9dc76f988da983e5152a831c66db00327c8bf597fc7c6e00bf3d5a7914706ca63511429296727b70a852e1b21384d2c6dfc53380d13650a7354766a0abb81c2c92e92722c85a2bfe8a1a81a664bc24b8b70c76c51a3d192e819d6990624f40e3585106aa07019a4c1161e376c082748774c34b0bcb5391c0cb34ed8aa4a5b9cca4f682e6ff3748f82ee78a5636f84c878148cc7020890befffaa4506cebbef9a3f7c67178f2"
+
+ekspor rekaman Sha256
+    nilai: *taktanda64
+    putaran: *taktanda64
+    jadwal: *taktanda64
+    blok: *byte
+    terisi: bulat
+    total: bulat
+selesai
+
+fungsi urai_heks(sumber: teks, tujuan: []taktanda64)
+    var i = 0
+    selama i < panjang(tujuan) lakukan
+        var v = 0
+        var j = 0
+        selama j < 8 lakukan
+            var c = bulat(sumber[i * 8 + j])
+            var d = c - 48
+            jika c >= 97 maka
+                d = c - 87
+            selesai
+            v = v * 16 + d
+            j = j + 1
+        selesai
+        tujuan[i] = taktanda64(v)
+        i = i + 1
+    selesai
+selesai
+
+ekspor fungsi baru(): Sha256
+    var s = Sha256(
+        nilai: alokasi<taktanda64>(8),
+        putaran: alokasi<taktanda64>(64),
+        jadwal: alokasi<taktanda64>(64),
+        blok: alokasi<byte>(64),
+        terisi: 0,
+        total: 0,
+    )
+    urai_heks(awal_heks, irisan(s.nilai, 8))
+    urai_heks(putaran_heks, irisan(s.putaran, 64))
+    kembalikan s
+selesai
+
+ekspor fungsi lepas(s: Sha256)
+    bebaskan(s.nilai, 8)
+    bebaskan(s.putaran, 64)
+    bebaskan(s.jadwal, 64)
+    bebaskan(s.blok, 64)
+selesai
+
+# Putar kanan 32 bit.
+fungsi putar(x: taktanda64, n: taktanda64): taktanda64
+    kembalikan ((x geser_kanan n) bit_atau (x geser_kiri (taktanda64(32) - n))) bit_dan topeng
+selesai
+
+fungsi mampatkan(s: *Sha256)
+    var w = irisan(s.jadwal, 64)
+    var k = irisan(s.putaran, 64)
+    var h = irisan(s.nilai, 8)
+    var blok = irisan(s.blok, 64)
+    var t = 0
+    selama t < 16 lakukan
+        w[t] = taktanda64(biner.baca_u32_be(blok, t * 4))
+        t = t + 1
+    selesai
+    selama t < 64 lakukan
+        var x = w[t - 15]
+        var y = w[t - 2]
+        var s0 = (putar(x, 7) bit_xor putar(x, 18)) bit_xor (x geser_kanan 3)
+        var s1 = (putar(y, 17) bit_xor putar(y, 19)) bit_xor (y geser_kanan 10)
+        w[t] = (w[t - 16] + s0 + w[t - 7] + s1) bit_dan topeng
+        t = t + 1
+    selesai
+    var a = h[0]
+    var b = h[1]
+    var c = h[2]
+    var d = h[3]
+    var e = h[4]
+    var f = h[5]
+    var g = h[6]
+    var j = h[7]
+    t = 0
+    selama t < 64 lakukan
+        var besar1 = (putar(e, 6) bit_xor putar(e, 11)) bit_xor putar(e, 25)
+        var pilih = (e bit_dan f) bit_xor ((bit_tak e) bit_dan g)
+        var t1 = (j + besar1 + pilih + k[t] + w[t]) bit_dan topeng
+        var besar0 = (putar(a, 2) bit_xor putar(a, 13)) bit_xor putar(a, 22)
+        var mayoritas = ((a bit_dan b) bit_xor (a bit_dan c)) bit_xor (b bit_dan c)
+        j = g
+        g = f
+        f = e
+        e = (d + t1) bit_dan topeng
+        d = c
+        c = b
+        b = a
+        a = (t1 + besar0 + mayoritas) bit_dan topeng
+        t = t + 1
+    selesai
+    h[0] = (h[0] + a) bit_dan topeng
+    h[1] = (h[1] + b) bit_dan topeng
+    h[2] = (h[2] + c) bit_dan topeng
+    h[3] = (h[3] + d) bit_dan topeng
+    h[4] = (h[4] + e) bit_dan topeng
+    h[5] = (h[5] + f) bit_dan topeng
+    h[6] = (h[6] + g) bit_dan topeng
+    h[7] = (h[7] + j) bit_dan topeng
+selesai
+
+fungsi tambah_satu(s: *Sha256, x: byte)
+    var blok = irisan(s.blok, 64)
+    blok[s.terisi] = x
+    s.terisi = s.terisi + 1
+    jika s.terisi == 64 maka
+        mampatkan(s)
+        s.terisi = 0
+    selesai
+selesai
+
+ekspor fungsi tambah(s: *Sha256, data: []byte)
+    var i = 0
+    selama i < panjang(data) lakukan
+        tambah_satu(s, data[i])
+        i = i + 1
+    selesai
+    s.total = s.total + panjang(data)
+selesai
+
+# Menutup hitungan; `s` hanya boleh dilepas sesudahnya. 32 byte milik pemanggil.
+ekspor fungsi akhiri(s: *Sha256): *byte
+    var bit = taktanda64(s.total) * taktanda64(8)
+    tambah_satu(s, byte(128))
+    selama s.terisi != 56 lakukan
+        tambah_satu(s, byte(0))
+    selesai
+    biner.tulis_u64_be(irisan(s.blok, 64), 56, bit)
+    mampatkan(s)
+    var p = alokasi<byte>(32)
+    var keluar = irisan(p, 32)
+    var h = irisan(s.nilai, 8)
+    var i = 0
+    selama i < 8 lakukan
+        biner.tulis_u32_be(keluar, i * 4, taktanda32(h[i]))
+        i = i + 1
+    selesai
+    kembalikan p
+selesai
+
+ekspor fungsi ringkas(data: []byte): *byte
+    var s = baru()
+    tambah(&s, data)
+    var p = akhiri(&s)
+    lepas(s)
+    kembalikan p
+selesai

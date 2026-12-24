@@ -1,0 +1,95 @@
+# Uji `sha256`: vektor FIPS 180-4.
+impor sha256
+impor teks sebagai tk
+
+# Ringkasan `p` sama dengan `heks` (64 digit kecil); `p` dibebaskan.
+fungsi cocok(p: *byte, heks: teks): boolan
+    var r = irisan(p, 32)
+    var digit = "0123456789abcdef"
+    var benar_semua = panjang(heks) == 64
+    var i = 0
+    selama benar_semua dan i < 32 lakukan
+        var x = bulat(r[i])
+        benar_semua = heks[i * 2] == digit[x / 16] dan heks[i * 2 + 1] == digit[x % 16]
+        i = i + 1
+    selesai
+    bebaskan(p, 32)
+    kembalikan benar_semua
+selesai
+
+# Meringkas `s` dalam potongan `langkah` byte.
+fungsi bertahap(s: teks, langkah: bulat): *byte
+    var n = panjang(s)
+    var mem = alokasi<byte>(n)
+    var data = irisan(mem, n)
+    var i = 0
+    selama i < n lakukan
+        data[i] = s[i]
+        i = i + 1
+    selesai
+    var h = sha256.baru()
+    i = 0
+    selama i < n lakukan
+        var akhir = i + langkah
+        jika akhir > n maka
+            akhir = n
+        selesai
+        sha256.tambah(&h, data[i:akhir])
+        i = akhir
+    selesai
+    var p = sha256.akhiri(&h)
+    sha256.lepas(h)
+    bebaskan(mem, n)
+    kembalikan p
+selesai
+
+uji "sha256: kosong"
+    var mem = alokasi<byte>(1)
+    pastikan(
+        cocok(
+            sha256.ringkas(irisan(mem, 0)),
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ),
+        "kosong",
+    )
+    bebaskan(mem, 1)
+selesai
+
+uji "sha256: abc dan 448 bit, berbagai potongan"
+    pastikan(
+        cocok(
+            bertahap("abc", 3),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+        ),
+        "abc",
+    )
+    var s = "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"
+    var h = "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
+    pastikan(cocok(bertahap(s, 56), h), "utuh")
+    pastikan(cocok(bertahap(s, 1), h) dan cocok(bertahap(s, 13), h), "potongan")
+selesai
+
+uji "sha256: sejuta a"
+    var mem = alokasi<byte>(1000)
+    var data = irisan(mem, 1000)
+    var i = 0
+    selama i < 1000 lakukan
+        data[i] = byte(97)
+        i = i + 1
+    selesai
+    var h = sha256.baru()
+    i = 0
+    selama i < 1000 lakukan
+        sha256.tambah(&h, data)
+        i = i + 1
+    selesai
+    pastikan(
+        cocok(
+            sha256.akhiri(&h),
+            "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0",
+        ),
+        "sejuta",
+    )
+    sha256.lepas(h)
+    bebaskan(mem, 1000)
+selesai

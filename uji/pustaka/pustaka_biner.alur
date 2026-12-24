@@ -1,0 +1,31 @@
+# Uji `biner`: pulang-pergi tiap lebar dan urutan byte.
+impor biner
+
+uji "biner: urutan byte"
+    var mem = alokasi<byte>(12)
+    var b = irisan(mem, 12)
+    biner.tulis_u32_le(b, 1, taktanda32(0x01020304))
+    pastikan(b[1] == byte(4) dan b[4] == byte(1), "le")
+    biner.tulis_u32_be(b, 1, taktanda32(0x01020304))
+    pastikan(b[1] == byte(1) dan b[4] == byte(4), "be")
+    bebaskan(mem, 12)
+selesai
+
+uji "biner: pulang-pergi"
+    var mem = alokasi<byte>(12)
+    var b = irisan(mem, 12)
+    biner.tulis_u16_le(b, 0, taktanda16(0xfedc))
+    pastikan(biner.baca_u16_le(b, 0) == taktanda16(0xfedc), "u16 le")
+    biner.tulis_u16_be(b, 10, taktanda16(0xfedc))
+    pastikan(biner.baca_u16_be(b, 10) == taktanda16(0xfedc), "u16 be")
+    biner.tulis_u32_le(b, 3, taktanda32(0xfedcba98))
+    pastikan(biner.baca_u32_le(b, 3) == taktanda32(0xfedcba98), "u32 le")
+    biner.tulis_u32_be(b, 3, taktanda32(0xfedcba98))
+    pastikan(biner.baca_u32_be(b, 3) == taktanda32(0xfedcba98), "u32 be")
+    var besar = bit_tak taktanda64(0x0123456789abcdef)
+    biner.tulis_u64_le(b, 4, besar)
+    pastikan(biner.baca_u64_le(b, 4) == besar, "u64 le")
+    biner.tulis_u64_be(b, 4, besar)
+    pastikan(biner.baca_u64_be(b, 4) == besar, "u64 be")
+    bebaskan(mem, 12)
+selesai

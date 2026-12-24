@@ -1,0 +1,175 @@
+# bilangan (lapisan 2d): operasi `bulat`, penyempitan, dan konversi teks.
+impor inti ambil bulat_maks, bulat_min, bulat32_maks, bulat32_min, bulat16_maks, bulat16_min, bulat8_maks, bulat8_min, taktanda8_maks, taktanda16_maks, taktanda32_maks
+impor opsi ambil Opsi
+impor teks sebagai tk ambil TeksMilik
+impor teks.pembangun sebagai pb
+
+ekspor jenis GalatBilangan
+    Kosong
+    DigitTakSah(bulat)
+    LimpahAtas
+    LimpahBawah
+selesai
+
+ekspor fungsi min(a: bulat, b: bulat): bulat
+    jika a < b maka
+        kembalikan a
+    selesai
+    kembalikan b
+selesai
+
+ekspor fungsi maks(a: bulat, b: bulat): bulat
+    jika a > b maka
+        kembalikan a
+    selesai
+    kembalikan b
+selesai
+
+# `bawah > atas` = panik.
+ekspor fungsi jepit(x: bulat, bawah: bulat, atas: bulat): bulat
+    pastikan(bawah <= atas, "bilangan: batas jepit terbalik")
+    kembalikan min(maks(x, bawah), atas)
+selesai
+
+# `bulat_min` tidak punya lawan positif = panik.
+ekspor fungsi abs(x: bulat): bulat
+    pastikan(x != bulat_min, "bilangan: abs melimpah")
+    jika x < 0 maka
+        kembalikan 0 - x
+    selesai
+    kembalikan x
+selesai
+
+fungsi muat(x: bulat, bawah: bulat, atas: bulat): boolan
+    kembalikan x >= bawah dan x <= atas
+selesai
+
+# Penyempitan: di luar rentang = `Tidak`.
+ekspor fungsi ke_bulat32(x: bulat): Opsi<bulat32>
+    jika muat(x, bulat(bulat32_min), bulat(bulat32_maks)) maka
+        kembalikan Opsi.Ada(bulat32(x))
+    selesai
+    kembalikan Opsi.Tidak
+selesai
+
+ekspor fungsi ke_bulat16(x: bulat): Opsi<bulat16>
+    jika muat(x, bulat(bulat16_min), bulat(bulat16_maks)) maka
+        kembalikan Opsi.Ada(bulat16(x))
+    selesai
+    kembalikan Opsi.Tidak
+selesai
+
+ekspor fungsi ke_bulat8(x: bulat): Opsi<bulat8>
+    jika muat(x, bulat(bulat8_min), bulat(bulat8_maks)) maka
+        kembalikan Opsi.Ada(bulat8(x))
+    selesai
+    kembalikan Opsi.Tidak
+selesai
+
+ekspor fungsi ke_taktanda8(x: bulat): Opsi<taktanda8>
+    jika muat(x, 0, bulat(taktanda8_maks)) maka
+        kembalikan Opsi.Ada(taktanda8(x))
+    selesai
+    kembalikan Opsi.Tidak
+selesai
+
+ekspor fungsi ke_taktanda16(x: bulat): Opsi<taktanda16>
+    jika muat(x, 0, bulat(taktanda16_maks)) maka
+        kembalikan Opsi.Ada(taktanda16(x))
+    selesai
+    kembalikan Opsi.Tidak
+selesai
+
+ekspor fungsi ke_taktanda32(x: bulat): Opsi<taktanda32>
+    jika muat(x, 0, bulat(taktanda32_maks)) maka
+        kembalikan Opsi.Ada(taktanda32(x))
+    selesai
+    kembalikan Opsi.Tidak
+selesai
+
+ekspor fungsi ke_taktanda64(x: bulat): Opsi<taktanda64>
+    jika x < 0 maka
+        kembalikan Opsi.Tidak
+    selesai
+    kembalikan Opsi.Ada(taktanda64(x))
+selesai
+
+ekspor fungsi dari_taktanda64(x: taktanda64): Opsi<bulat>
+    jika x > taktanda64(bulat_maks) maka
+        kembalikan Opsi.Tidak
+    selesai
+    kembalikan Opsi.Ada(bulat(x))
+selesai
+
+# Nilai digit 0..35, atau 36 bila bukan digit.
+fungsi nilai_digit(c: byte): bulat
+    var x = bulat(c)
+    jika muat(x, 48, 57) maka
+        kembalikan x - 48
+    selesai
+    jika muat(x, 65, 90) maka
+        kembalikan x - 55
+    selesai
+    jika muat(x, 97, 122) maka
+        kembalikan x - 87
+    selesai
+    kembalikan 36
+selesai
+
+# Satu tanda `+`/`-` opsional lalu minimal satu digit. `basis` di luar 2..36 = panik.
+ekspor fungsi bulat_dari_teks_basis(s: teks, basis: bulat): bulat!GalatBilangan
+    pastikan(muat(basis, 2, 36), "bilangan: basis di luar 2..36")
+    var n = panjang(s)
+    var negatif = salah
+    var i = 0
+    jika n > 0 maka
+        negatif = s[0] == byte(45)
+        jika negatif atau s[0] == byte(43) maka
+            i = 1
+        selesai
+    selesai
+    jika i >= n maka
+        kembalikan GalatBilangan.Kosong
+    selesai
+    # Dikumpulkan sebagai bilangan negatif agar `bulat_min` sah.
+    var kumpul = 0
+    selama i < n lakukan
+        var d = nilai_digit(s[i])
+        jika d >= basis maka
+            kembalikan GalatBilangan.DigitTakSah(i)
+        selesai
+        jika kumpul < (bulat_min + d) / basis maka
+            jika negatif maka
+                kembalikan GalatBilangan.LimpahBawah
+            selesai
+            kembalikan GalatBilangan.LimpahAtas
+        selesai
+        kumpul = kumpul * basis - d
+        i = i + 1
+    selesai
+    jika negatif maka
+        kembalikan kumpul
+    selesai
+    jika kumpul == bulat_min maka
+        kembalikan GalatBilangan.LimpahAtas
+    selesai
+    kembalikan 0 - kumpul
+selesai
+
+ekspor fungsi bulat_dari_teks(s: teks): bulat!GalatBilangan
+    var x = coba bulat_dari_teks_basis(s, 10)
+    kembalikan x
+selesai
+
+# Huruf kecil; milik pemanggil. `basis` di luar 2..36 = panik.
+ekspor fungsi bulat_ke_teks_basis(x: bulat, basis: bulat): TeksMilik
+    var b = pb.baru()
+    pb.tambah_bulat_basis(&b, x, basis)
+    var t = pb.ke_teks(b)
+    pb.lepas(b)
+    kembalikan t
+selesai
+
+ekspor fungsi bulat_ke_teks(x: bulat): TeksMilik
+    kembalikan bulat_ke_teks_basis(x, 10)
+selesai
