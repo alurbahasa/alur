@@ -1,0 +1,69 @@
+# Nilai `Target` bawaan (Desain Lapisan Target bagian 2). Nama target mesin pembangun berasal dari varian `host`,
+# bukan percabangan atas OS.
+impor host ambil host_nama
+impor inti_eka.target ambil Abi, FormatBiner, Isa, Os, Target
+impor opsi ambil Opsi, buka
+
+fungsi windows_x86_64(): Target
+    kembalikan Target(
+        nama: "windows-x86_64",
+        isa: Isa.X86_64,
+        abi: Abi.WindowsX64,
+        format_biner: FormatBiner.Pe32Plus,
+        os: Os.Windows,
+        modul_os: "os_windows",
+        ukuran_penunjuk: taktanda32(8),
+        selaras_penunjuk: taktanda32(8),
+        ukuran_halaman: taktanda32(4096),
+    )
+selesai
+
+fungsi linux_x86_64(): Target
+    kembalikan Target(
+        nama: "linux-x86_64",
+        isa: Isa.X86_64,
+        abi: Abi.SysvAmd64,
+        format_biner: FormatBiner.Elf,
+        os: Os.Linux,
+        modul_os: "os_linux",
+        ukuran_penunjuk: taktanda32(8),
+        selaras_penunjuk: taktanda32(8),
+        ukuran_halaman: taktanda32(4096),
+    )
+selesai
+
+ekspor fungsi target_jumlah(): taktanda32
+    kembalikan taktanda32(2)
+selesai
+
+# Target ke-`indeks`; di luar rentang = `Opsi.Tidak`.
+ekspor fungsi target_ke(indeks: taktanda32): Opsi<Target>
+    jika indeks == taktanda32(0) maka
+        kembalikan Opsi.Ada(windows_x86_64())
+    selesai
+    jika indeks == taktanda32(1) maka
+        kembalikan Opsi.Ada(linux_x86_64())
+    selesai
+    kembalikan Opsi.Tidak
+selesai
+
+# Target bernama `nama` (cocok persis); tidak ada = `Opsi.Tidak`.
+ekspor fungsi target_cari(nama: teks): Opsi<Target>
+    untuk i dalam 0 .. bulat(target_jumlah()) lakukan
+        var t = target_ke(taktanda32(i))
+        cocokkan t
+            kasus Opsi.Ada(x) maka
+                jika x.nama == nama maka
+                    kembalikan Opsi.Ada(x)
+                selesai
+            kasus Opsi.Tidak maka
+                kembalikan Opsi.Tidak
+        selesai
+    selesai
+    kembalikan Opsi.Tidak
+selesai
+
+# Target mesin pembangun.
+ekspor fungsi target_host(): Target
+    kembalikan buka(target_cari(host_nama()))
+selesai

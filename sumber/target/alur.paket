@@ -1,0 +1,13 @@
+edisi_manifes = 1
+
+[paket]
+nama = "target_eka"
+versi = "0.0.0"
+stabilitas = "uji"
+dalam = ["host_linux", "host_windows"]
+
+[varian]
+host = { os-windows = "host_windows", os-linux = "host_linux" }
+
+[dependensi]
+inti_eka = { jalur = "../inti" }

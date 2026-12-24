@@ -1,0 +1,4 @@
+# Varian `host` untuk Linux: nama target mesin pembangun.
+ekspor fungsi host_nama(): teks
+    kembalikan "linux-x86_64"
+selesai

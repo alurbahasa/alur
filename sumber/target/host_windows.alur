@@ -1,0 +1,4 @@
+# Varian `host` untuk Windows: nama target mesin pembangun.
+ekspor fungsi host_nama(): teks
+    kembalikan "windows-x86_64"
+selesai

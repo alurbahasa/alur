@@ -1,0 +1,10 @@
+edisi_manifes = 1
+
+[paket]
+nama = "uji_target"
+versi = "0.0.0"
+stabilitas = "uji"
+
+[dependensi]
+inti_eka = { jalur = "../../sumber/inti" }
+target_eka = { jalur = "../../sumber/target" }

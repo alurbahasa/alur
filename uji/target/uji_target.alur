@@ -1,0 +1,38 @@
+# Uji paket `target`.
+impor inti_eka.target sebagai tg
+impor opsi ambil Opsi
+impor target_eka.target ambil target_cari, target_host, target_jumlah, target_ke
+
+uji "target: bawaan sah"
+    untuk i dalam 0 .. bulat(target_jumlah()) lakukan
+        var t = target_ke(taktanda32(i))
+        cocokkan t
+            kasus Opsi.Ada(x) maka
+                pastikan(tg.target_sah(x), "sah")
+            kasus Opsi.Tidak maka
+                pastikan(salah, "harus ada")
+        selesai
+    selesai
+selesai
+
+uji "target: cari"
+    var a = target_cari("linux-x86_64")
+    cocokkan a
+        kasus Opsi.Ada(x) maka
+            pastikan(x.modul_os == "os_linux", "modul os")
+        kasus Opsi.Tidak maka
+            pastikan(salah, "harus ada")
+    selesai
+    var b = target_cari("tidak-ada")
+    cocokkan b
+        kasus Opsi.Ada(x) maka
+            pastikan(salah, "harus kosong")
+        kasus Opsi.Tidak maka
+            pastikan(benar, "kosong")
+    selesai
+selesai
+
+uji "target: host"
+    var t = target_host()
+    pastikan(tg.target_sah(t), "sah")
+selesai
