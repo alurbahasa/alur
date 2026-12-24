@@ -4,7 +4,8 @@ impor inti_pohon ambil PohonInti
 impor pohon sebagai ph ambil JenisSimpul
 impor pesan ambil Pesan
 impor simbol ambil Bernama, MacamSimbol, Simbol
-impor tipe ambil Bertipe, MacamTipe, Tipe, tipe_ambil, tipe_bawaan_ke, tipe_memuat_milik, tipe_rusak, tipe_satu, tipe_tanpa, tipe_intern
+impor milik_sifat ambil tipe_memuat_milik
+impor tipe ambil Bertipe, MacamTipe, Tipe, tipe_ambil, tipe_bawaan_ke, tipe_rusak, tipe_satu, tipe_tanpa, tipe_intern
 impor tipe_akses ambil bisa_ditugasi
 impor tipe_nama ambil tipe_nama
 impor teks ambil lepas, lihat

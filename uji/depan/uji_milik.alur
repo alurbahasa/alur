@@ -1,0 +1,39 @@
+# Uji Desain Milik tahap 7b.1: sifat milik tipe.
+impor daftar sebagai dft
+impor depan_alur.milik_sifat ambil sifat_milik_awal, sifat_milik_lepas, tipe_milik_p
+impor depan_alur.tipe ambil Bertipe, MacamTipe, Medan, bertipe_awal, bertipe_lepas, tipe_bawaan_ke, tipe_kosongan, tipe_pasang, tipe_satu, tipe_tambah
+impor inti_alur.posisi ambil Rentang, rentang_tanpa
+impor inti_alur.tabel ambil Id
+
+# Rekaman nominal bermedan tunggal; `bungkus` = bentuk medan atas rekaman itu sendiri.
+fungsi rekaman_diri(t: *Bertipe, bungkus: MacamTipe): Id
+    var r = tipe_kosongan(MacamTipe.Rekaman)
+    var id = tipe_tambah(t, r)
+    var isi = tipe_satu(t, bungkus, id, taktanda64(0))
+    r.medan_mulai = dft.panjang<Medan>(t.medan)
+    r.medan_jumlah = 1
+    dft.tambah<Medan>(&t.medan, Medan(nama: rentang_tanpa(), tipe: isi, tag: taktanda32(0)))
+    tipe_pasang(t, id, r)
+    kembalikan id
+selesai
+
+uji "milik: sifat tipe"
+    var t = bertipe_awal(0, taktanda64(13))
+    var s = sifat_milik_awal(taktanda64(17))
+    var b = tipe_bawaan_ke(&t, 0)
+    var p = tipe_satu(&t, MacamTipe.Pemilik, b, taktanda64(0))
+    var larik = tipe_satu(&t, MacamTipe.Larik, p, taktanda64(3))
+    var hasil = tipe_satu(&t, MacamTipe.Hasil, larik, taktanda64(0))
+    var pinjam = tipe_satu(&t, MacamTipe.Penunjuk, p, taktanda64(0))
+    var lewat_milik = rekaman_diri(&t, MacamTipe.PemilikKosong)
+    var lewat_pinjam = rekaman_diri(&t, MacamTipe.Penunjuk)
+    pastikan(tidak tipe_milik_p(&s, &t, b), "salin")
+    pastikan(tipe_milik_p(&s, &t, p), "pemilik")
+    pastikan(tipe_milik_p(&s, &t, hasil), "bersarang")
+    pastikan(tipe_milik_p(&s, &t, hasil), "memo")
+    pastikan(tidak tipe_milik_p(&s, &t, pinjam), "pinjaman")
+    pastikan(tipe_milik_p(&s, &t, lewat_milik), "rekursif lewat pemilik")
+    pastikan(tidak tipe_milik_p(&s, &t, lewat_pinjam), "rekursif lewat penunjuk")
+    sifat_milik_lepas(s)
+    bertipe_lepas(t)
+selesai
