@@ -164,3 +164,21 @@ uji "sederhana: coba membawa semua tunda fungsi"
     )
     periksa("fungsi f()\n    x = coba g()\nselesai\n", "BADAN(PENUGASAN(x,COBA(g())))")
 selesai
+
+uji "sederhana: untuk rentang dan irisan menjadi selama"
+    periksa(
+        "fungsi f()\n    untuk i dalam a .. b lakukan\n        c()\n    selesai\nselesai\n",
+        "BADAN(BLOK(RENTANG_DEKL(a,b),SELAMA(BINER(#0,#1),BLOK(VAR(#0),SEMENTARA_NAIK(),BADAN(c())))))",
+    )
+    periksa(
+        "fungsi f()\n    untuk x dalam a lakukan\n    selesai\nselesai\n",
+        "BADAN(BLOK(IRISAN_DEKL(a),SELAMA(BINER(#0,#1),BLOK(VAR(IRISAN_ELEMEN()),SEMENTARA_NAIK(),BADAN()))))",
+    )
+selesai
+
+uji "sederhana: lanjut dalam untuk menjalankan tunda badan saja"
+    periksa(
+        "fungsi f()\n    tunda a()\n    untuk i dalam b .. c lakukan\n        tunda d()\n        lanjut\n    selesai\nselesai\n",
+        "BADAN(BLOK(RENTANG_DEKL(b,c),SELAMA(BINER(#0,#1),BLOK(VAR(#0),SEMENTARA_NAIK(),BADAN(BLOK(d(),LANJUT()))))),BLOK(a()))",
+    )
+selesai

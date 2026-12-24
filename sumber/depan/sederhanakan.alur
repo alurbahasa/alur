@@ -1,5 +1,6 @@
 # Tahap 6 Sederhanakan (Desain Sederhanakan): `Pohon` satu modul menjadi `PohonInti`. Tanpa galat.
-# `Kelompok` berisi dibuang; `tunda` disalin terbalik di tiap titik keluar (kontrak `alurc`, `inti.h`).
+# `Kelompok` berisi dibuang; `tunda` disalin terbalik di tiap titik keluar; `untuk` menjadi `Selama`
+# (kontrak `alurc`, `inti.h`).
 # Penelusuran memakai tumpukan sendiri: tiap langkah menaruh satu id di `hasil` atau menjadwalkan langkah.
 impor daftar sebagai dft
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p
@@ -18,6 +19,7 @@ jenis Aksi
     TutupDekl
     TutupKembali
     TutupCoba
+    TutupUntuk
     Daun
     SalinTunda
     AkhirBadan
@@ -266,6 +268,92 @@ fungsi buka_lompat(pohon: ph.Pohon, k: *Kerja, id: Id)
     jadwal(k, Aksi.SalinTunda, id, dasar, 0, 0)
 selesai
 
+# `untuk`: `m` = nomor sementara; irisan (b kosong) memakai tiga nomor, rentang dua.
+fungsi buka_untuk(pohon: ph.Pohon, keluar: *PohonInti, k: *Kerja, id: Id)
+    var n = ph.pohon_simpul(pohon, id)
+    var nomor = bulat(keluar.sementara_jumlah)
+    var jumlah = 2
+    jika id_kosong_p(n.b) maka
+        jumlah = 3
+    selesai
+    keluar.sementara_jumlah = keluar.sementara_jumlah + taktanda32(jumlah)
+    jadwal(k, Aksi.TutupUntuk, id, dft.panjang(k.hasil), nomor, 0)
+    jadwal_salin(k, n.c)
+    jadwal_salin(k, n.b)
+    jadwal_salin(k, n.a)
+selesai
+
+# Menambah simpul sintetis tanpa daftar ke `hasil`.
+fungsi dorong(
+    keluar: *PohonInti,
+    k: *Kerja,
+    n: ph.Simpul,
+    asal: Id,
+)
+    tutup_simpul(keluar, k, n, asal, dft.panjang(k.hasil), 0)
+selesai
+
+fungsi dorong_sementara(
+    keluar: *PohonInti,
+    k: *Kerja,
+    macam: JenisSimpul,
+    s: ph.Simpul,
+    asal: Id,
+    nomor: bulat,
+)
+    var n = ph.simpul_baru(macam, s.rentang)
+    n.nilai_bulat = taktanda64(nomor)
+    dorong(keluar, k, n, asal)
+selesai
+
+# `hasil[l.n..]` = a, b, badan. Hasil: BLOK(DEKL, SELAMA(#i < #i+1, BLOK(VAR, NAIK, badan))).
+fungsi tutup_untuk(pohon: ph.Pohon, keluar: *PohonInti, k: *Kerja, l: Langkah)
+    var s = ph.pohon_simpul(pohon, l.sumber)
+    var badan = ambil_hasil(k)
+    var akhir = ambil_hasil(k)
+    var awal = ambil_hasil(k)
+    var irisan = id_kosong_p(s.b)
+    var macam_dekl = JenisSimpul.RentangDekl
+    jika irisan maka
+        macam_dekl = JenisSimpul.IrisanDekl
+    selesai
+    var dekl = ph.simpul_baru(macam_dekl, s.rentang)
+    dekl.nilai_bulat = taktanda64(l.m)
+    dekl.a = awal
+    dekl.b = akhir
+    dorong(keluar, k, dekl, l.sumber)
+
+    dorong_sementara(keluar, k, JenisSimpul.Sementara, s, l.sumber, l.m)
+    dorong_sementara(keluar, k, JenisSimpul.Sementara, s, l.sumber, l.m + 1)
+    var kondisi = ph.simpul_baru(JenisSimpul.Biner, s.rentang)
+    kondisi.nilai_op = JenisToken.Kecil
+    kondisi.b = ambil_hasil(k)
+    kondisi.a = ambil_hasil(k)
+    dorong(keluar, k, kondisi, l.sumber)
+
+    var isi = dft.panjang(k.hasil)
+    var macam_nilai = JenisSimpul.Sementara
+    jika irisan maka
+        macam_nilai = JenisSimpul.IrisanElemen
+    selesai
+    dorong_sementara(keluar, k, macam_nilai, s, l.sumber, l.m)
+    var peubah = ph.simpul_baru(JenisSimpul.Var, s.rentang)
+    peubah.nama = s.nama
+    peubah.a = ambil_hasil(k)
+    dorong(keluar, k, peubah, l.sumber)
+    dorong_sementara(keluar, k, JenisSimpul.SementaraNaik, s, l.sumber, l.m)
+    jika tidak id_kosong_p(badan) maka
+        dft.tambah(&k.hasil, badan)
+    selesai
+    tutup_simpul(keluar, k, ph.simpul_baru(JenisSimpul.Blok, s.rentang), l.sumber, isi, 0)
+
+    var selama_ = ph.simpul_baru(JenisSimpul.Selama, s.rentang)
+    selama_.b = ambil_hasil(k)
+    selama_.a = ambil_hasil(k)
+    dorong(keluar, k, selama_, l.sumber)
+    tutup_simpul(keluar, k, ph.simpul_baru(JenisSimpul.Blok, s.rentang), l.sumber, l.n, 0)
+selesai
+
 # Memilih cara menyalin satu simpul sumber.
 fungsi salin_simpul(pohon: ph.Pohon, keluar: *PohonInti, k: *Kerja, id: Id)
     jika id_kosong_p(id) maka
@@ -316,6 +404,10 @@ fungsi salin_simpul(pohon: ph.Pohon, keluar: *PohonInti, k: *Kerja, id: Id)
             k.dasar_ulang = dft.panjang(k.ditunda)
         selesai
     selesai
+    jika m == bulat(JenisSimpul.Untuk) maka
+        buka_untuk(pohon, keluar, k, id)
+        kembalikan
+    selesai
     buka_umum(pohon, k, id)
 selesai
 
@@ -348,6 +440,10 @@ fungsi tutup(pohon: ph.Pohon, keluar: *PohonInti, k: *Kerja, l: Langkah)
         baru.b = ambil_hasil(k)
         baru.a = ambil_hasil(k)
         tutup_simpul(keluar, k, baru, l.sumber, dft.panjang(k.hasil), 0)
+        kembalikan
+    selesai
+    jika aksi == bulat(Aksi.TutupUntuk) maka
+        tutup_untuk(pohon, keluar, k, l)
         kembalikan
     selesai
     # `TutupDekl` dan `TutupKembali`: `l.m` = nomor sementara.
