@@ -1,6 +1,7 @@
 # Satu pintu galat internal: cetak versi, tahap, pesan, ajakan lapor; kode keluar 70.
 impor konsol ambil galat_keluar, tulis
 impor proses ambil keluar
+impor teks ambil TeksMilik, lihat
 impor teks.pembangun sebagai bgn
 
 # Kode keluar galat internal (`EX_SOFTWARE`).
@@ -8,17 +9,36 @@ ekspor fungsi kode_keluar(): bulat
     kembalikan 70
 selesai
 
-# Hanya untuk kegagalan yang tak dapat dipulihkan: pelanggaran kontrak dan bug kompilator.
-ekspor fungsi galat_internal(tahap: teks, pesan: teks)
+# Teks galat internal; `posisi` kosong = tanpa baris posisi. Pemanggil `lepas`.
+ekspor fungsi galat_internal_teks(tahap: teks, pesan: teks, posisi: teks): TeksMilik
     var b = bgn.baru()
     bgn.tambah(&b, "alur 0.0.0: galat internal pada tahap ")
     bgn.tambah(&b, tahap)
     bgn.tambah(&b, ": ")
     bgn.tambah(&b, pesan)
-    bgn.tambah(&b, "\nHarap laporkan galat ini.\n")
-    jika tulis(galat_keluar(), bgn.hasil(b)) galat e maka
+    bgn.tambah(&b, "\n")
+    jika panjang(posisi) > 0 maka
+        bgn.tambah(&b, "  posisi: ")
+        bgn.tambah(&b, posisi)
+        bgn.tambah(&b, "\n")
+    selesai
+    bgn.tambah(&b, "Harap laporkan galat ini.\n")
+    var t = bgn.ke_teks(b)
+    bgn.lepas(b)
+    kembalikan t
+selesai
+
+# Hanya untuk kegagalan yang tak dapat dipulihkan: pelanggaran kontrak dan bug kompilator.
+ekspor fungsi galat_internal_di(tahap: teks, pesan: teks, posisi: teks)
+    var t = galat_internal_teks(tahap, pesan, posisi)
+    jika tulis(galat_keluar(), lihat(t)) galat e maka
         keluar(kode_keluar())
     lainnya
         keluar(kode_keluar())
     selesai
+selesai
+
+# Galat internal tanpa posisi sumber.
+ekspor fungsi galat_internal(tahap: teks, pesan: teks)
+    galat_internal_di(tahap, pesan, "")
 selesai

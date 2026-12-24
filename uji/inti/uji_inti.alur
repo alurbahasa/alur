@@ -1,11 +1,13 @@
 # Uji paket `inti`.
 impor inti_eka.diagnostik sebagai dg ambil Tingkat
-impor inti_eka.posisi ambil rentang_buat
+impor inti_eka.fatal ambil galat_internal_teks
+impor inti_eka.posisi ambil rentang_buat, rentang_tanpa
 impor inti_eka.sumber sebagai sb
 impor inti_eka.tabel ambil id_dari_indeks, indeks
 impor inti_eka.target sebagai tg ambil Abi, FormatBiner, Isa, Os, Target
 impor inti_eka.cetak ambil indentasi
 impor inti_eka.serial sebagai sr
+impor teks ambil lepas, lihat
 impor teks.pembangun sebagai bgn
 
 uji "inti: id"
@@ -99,4 +101,36 @@ uji "inti: serial menolak uleb tidak kanonik"
     var r = sr.pembaca_awal(sr.penulis_hasil(p))
     pastikan(sr.baca_uleb(&r) == taktanda64(0) dan r.gagal dan r.pos == 0, "kanonik")
     sr.penulis_lepas(p)
+selesai
+
+uji "inti: diagnostik json"
+    var sumber = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&sumber, "a.alur", "x")
+    var d = dg.daftar_diagnostik_awal()
+    var r = rentang_buat(h.berkas, taktanda32(0), taktanda32(1))
+    var id = dg.diagnostik_tambah(&d, Tingkat.Galat, "L0001", r, "a \"b\"\t\\")
+    dg.diagnostik_tambah_label(&d, id, rentang_tanpa(), "l")
+    dg.diagnostik_tambah_catatan(&d, id, "c")
+    var b = bgn.baru()
+    dg.daftar_diagnostik_cetak_json(d, sumber, &b)
+    pastikan(
+        bgn.hasil(
+            b,
+        ) == "{\"tingkat\":\"galat\",\"kode\":\"L0001\",\"pesan\":\"a \\\"b\\\"\\t\\\\\",\"berkas\":\"a.alur\",\"mulai\":{\"baris\":1,\"kolom\":1},\"akhir\":{\"baris\":1,\"kolom\":2},\"label\":[{\"teks\":\"l\",\"berkas\":null,\"mulai\":null,\"akhir\":null}],\"catatan\":[\"c\"],\"saran\":[],\"data\":null}\n",
+        "json",
+    )
+    bgn.lepas(b)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(sumber)
+selesai
+
+uji "inti: teks galat internal"
+    var t = galat_internal_teks("tipe", "rusak", "a.alur:1:1")
+    pastikan(
+        lihat(
+            t,
+        ) == "alur 0.0.0: galat internal pada tahap tipe: rusak\n  posisi: a.alur:1:1\nHarap laporkan galat ini.\n",
+        "posisi",
+    )
+    lepas(t)
 selesai

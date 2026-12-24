@@ -1,9 +1,37 @@
-# Pencetak teks: penyangga = `teks.pembangun`; modul ini hanya menambah indentasi.
-impor teks.pembangun ambil Pembangun, tambah
+# Pencetak teks: penyangga = `teks.pembangun`; modul ini menambah indentasi dan teks JSON.
+impor teks.pembangun ambil Pembangun, tambah, tambah_bulat_basis, tambah_byte
 
 # Menulis `tingkat` * 2 spasi; `tingkat <= 0` tidak menulis apa pun.
 ekspor fungsi indentasi(p: *Pembangun, tingkat: bulat)
     untuk i dalam 0 .. tingkat lakukan
         tambah(p, "  ")
     selesai
+selesai
+
+# Teks JSON bertanda kutip (RFC 8259): `"`, `\`, dan byte kendali di-escape.
+ekspor fungsi json_teks(p: *Pembangun, s: teks)
+    tambah(p, "\"")
+    untuk i dalam 0 .. panjang(s) lakukan
+        var c = bulat(s[i])
+        jika c == 34 maka
+            tambah(p, "\\\"")
+            lainnya jika c == 92 maka
+                tambah(p, "\\\\")
+                lainnya jika c == 10 maka
+                    tambah(p, "\\n")
+                    lainnya jika c == 13 maka
+                        tambah(p, "\\r")
+                        lainnya jika c == 9 maka
+                            tambah(p, "\\t")
+                            lainnya jika c < 32 maka
+                                tambah(p, "\\u00")
+                                jika c < 16 maka
+                                    tambah(p, "0")
+                                selesai
+                                tambah_bulat_basis(p, c, 16)
+                            lainnya
+                                tambah_byte(p, s[i])
+        selesai
+    selesai
+    tambah(p, "\"")
 selesai

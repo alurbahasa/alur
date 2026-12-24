@@ -2,10 +2,11 @@
 # `DaftarDiagnostik`; semua teks dan daftar di dalamnya milik daftar sampai `daftar_diagnostik_lepas`.
 # Kode = "<huruf tahap><4 angka>": L leksikal, S sintaksis, M modul, N nama, R sederhanakan, T tipe, I turun, P pass,
 # K kodegen, F format, D driver dan lingkungan, X internal.
+impor cetak ambil json_teks
 impor daftar sebagai dft ambil Daftar
 impor fatal ambil galat_internal
 impor posisi ambil Rentang, rentang_ada_berkas, rentang_tanpa
-impor sumber ambil DaftarSumber, daftar_sumber_ambil, sumber_jalur, sumber_posisi
+impor sumber ambil DaftarSumber, Sumber, daftar_sumber_ambil, sumber_jalur, sumber_posisi
 impor tabel ambil Id, id_dari_indeks, indeks
 impor teks ambil TeksMilik, banding, lepas, lihat, salin_teks
 impor teks.pembangun sebagai bgn ambil Pembangun
@@ -224,7 +225,8 @@ ekspor fungsi daftar_diagnostik_urutan(d: DaftarDiagnostik, sumber: DaftarSumber
     kembalikan hasil
 selesai
 
-fungsi tambah_lokasi(p: *Pembangun, sumber: DaftarSumber, r: Rentang)
+# Menulis `jalur:baris:kolom`; `r` wajib berberkas.
+ekspor fungsi tambah_lokasi(p: *Pembangun, sumber: DaftarSumber, r: Rentang)
     var s = daftar_sumber_ambil(sumber, r.berkas)
     var pos = sumber_posisi(s, r.mulai)
     bgn.tambah(p, sumber_jalur(s))
@@ -252,14 +254,18 @@ ekspor fungsi nama_keyakinan(k: Keyakinan): teks
     selesai
 selesai
 
-fungsi cetak_satu(p: *Pembangun, sumber: DaftarSumber, x: Diagnostik)
-    var t = x.tingkat
+fungsi nama_tingkat(t: Tingkat): teks
     cocokkan t
         kasus Tingkat.Galat maka
-            bgn.tambah(p, "galat[")
+            kembalikan "galat"
         kasus Tingkat.Peringatan maka
-            bgn.tambah(p, "peringatan[")
+            kembalikan "peringatan"
     selesai
+selesai
+
+fungsi cetak_satu(p: *Pembangun, sumber: DaftarSumber, x: Diagnostik)
+    bgn.tambah(p, nama_tingkat(x.tingkat))
+    bgn.tambah(p, "[")
     bgn.tambah(p, lihat(x.kode))
     bgn.tambah(p, "]: ")
     bgn.tambah(p, lihat(x.pesan))
@@ -306,6 +312,90 @@ ekspor fungsi daftar_diagnostik_cetak(d: DaftarDiagnostik, sumber: DaftarSumber,
     var urutan = daftar_diagnostik_urutan(d, sumber)
     untuk i dalam 0 .. dft.panjang(urutan) lakukan
         cetak_satu(p, sumber, dft.ambil(d.isi, indeks(dft.ambil(urutan, i))))
+    selesai
+    dft.lepas(urutan)
+selesai
+
+fungsi json_ofset(p: *Pembangun, s: Sumber, ofset: taktanda32)
+    var pos = sumber_posisi(s, ofset)
+    bgn.tambah(p, "{\"baris\":")
+    bgn.tambah_bulat(p, bulat(pos.baris))
+    bgn.tambah(p, ",\"kolom\":")
+    bgn.tambah_bulat(p, bulat(pos.kolom))
+    bgn.tambah(p, "}")
+selesai
+
+# Medan `berkas`, `mulai`, `akhir` tanpa kurung; ketiganya `null` bila rentang tanpa berkas.
+fungsi json_rentang(p: *Pembangun, sumber: DaftarSumber, r: Rentang)
+    jika tidak rentang_ada_berkas(r) maka
+        bgn.tambah(p, "\"berkas\":null,\"mulai\":null,\"akhir\":null")
+        kembalikan
+    selesai
+    var s = daftar_sumber_ambil(sumber, r.berkas)
+    bgn.tambah(p, "\"berkas\":")
+    json_teks(p, sumber_jalur(s))
+    bgn.tambah(p, ",\"mulai\":")
+    json_ofset(p, s, r.mulai)
+    bgn.tambah(p, ",\"akhir\":")
+    json_ofset(p, s, r.akhir)
+selesai
+
+fungsi json_satu(p: *Pembangun, sumber: DaftarSumber, x: Diagnostik)
+    bgn.tambah(p, "{\"tingkat\":")
+    json_teks(p, nama_tingkat(x.tingkat))
+    bgn.tambah(p, ",\"kode\":")
+    json_teks(p, lihat(x.kode))
+    bgn.tambah(p, ",\"pesan\":")
+    json_teks(p, lihat(x.pesan))
+    bgn.tambah(p, ",")
+    json_rentang(p, sumber, x.rentang)
+    bgn.tambah(p, ",\"label\":[")
+    untuk i dalam 0 .. dft.panjang(x.label) lakukan
+        var l = dft.ambil(x.label, i)
+        jika i > 0 maka
+            bgn.tambah(p, ",")
+        selesai
+        bgn.tambah(p, "{\"teks\":")
+        json_teks(p, lihat(l.isi))
+        bgn.tambah(p, ",")
+        json_rentang(p, sumber, l.rentang)
+        bgn.tambah(p, "}")
+    selesai
+    bgn.tambah(p, "],\"catatan\":[")
+    untuk i dalam 0 .. dft.panjang(x.catatan) lakukan
+        jika i > 0 maka
+            bgn.tambah(p, ",")
+        selesai
+        json_teks(p, lihat(dft.ambil(x.catatan, i)))
+    selesai
+    bgn.tambah(p, "],\"saran\":[")
+    untuk i dalam 0 .. dft.panjang(x.saran) lakukan
+        var s = dft.ambil(x.saran, i)
+        jika i > 0 maka
+            bgn.tambah(p, ",")
+        selesai
+        bgn.tambah(p, "{\"pengganti\":")
+        json_teks(p, lihat(s.pengganti))
+        bgn.tambah(p, ",\"keyakinan\":")
+        json_teks(p, nama_keyakinan(s.keyakinan))
+        bgn.tambah(p, ",")
+        json_rentang(p, sumber, s.rentang)
+        bgn.tambah(p, "}")
+    selesai
+    bgn.tambah(p, "],\"data\":")
+    jika dft.panjang(x.data) > 0 maka
+        json_teks(p, lihat(dft.ambil(x.data, 0)))
+    lainnya
+        bgn.tambah(p, "null")
+    selesai
+    bgn.tambah(p, "}\n")
+selesai
+
+# Satu objek JSON per baris, urutan `daftar_diagnostik_urutan`.
+ekspor fungsi daftar_diagnostik_cetak_json(d: DaftarDiagnostik, sumber: DaftarSumber, p: *Pembangun)
+    var urutan = daftar_diagnostik_urutan(d, sumber)
+    untuk i dalam 0 .. dft.panjang(urutan) lakukan
+        json_satu(p, sumber, dft.ambil(d.isi, indeks(dft.ambil(urutan, i))))
     selesai
     dft.lepas(urutan)
 selesai
