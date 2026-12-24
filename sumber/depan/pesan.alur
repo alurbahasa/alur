@@ -1,0 +1,106 @@
+# Tabel pesan diagnostik tahap `depan`, terpisah dari logika tahap (Desain Penanganan Galat). `{}` = tempat argumen.
+
+ekspor jenis Pesan
+    KarakterAsing
+    KendaliAsing
+    TeksTakTutup
+    EscapeHeks
+    EscapeKarakterRentang
+    BulatLimpah
+    AngkaLuar
+    AwalanTanpaDigit
+    PemisahSalah
+    LiteralLengket
+    KarakterTakTutup
+    KarakterKosong
+    KarakterLebih
+    Bidi
+selesai
+
+ekspor fungsi pesan_kode(p: Pesan): teks
+    cocokkan p
+        kasus Pesan.KarakterAsing maka
+            kembalikan "L0001"
+        kasus Pesan.KendaliAsing maka
+            kembalikan "L0001"
+        kasus Pesan.TeksTakTutup maka
+            kembalikan "L0002"
+        kasus Pesan.EscapeHeks maka
+            kembalikan "L0003"
+        kasus Pesan.EscapeKarakterRentang maka
+            kembalikan "L0003"
+        kasus Pesan.BulatLimpah maka
+            kembalikan "L0004"
+        kasus Pesan.AngkaLuar maka
+            kembalikan "L0005"
+        kasus Pesan.AwalanTanpaDigit maka
+            kembalikan "L0006"
+        kasus Pesan.PemisahSalah maka
+            kembalikan "L0006"
+        kasus Pesan.LiteralLengket maka
+            kembalikan "L0006"
+        kasus Pesan.KarakterTakTutup maka
+            kembalikan "L0007"
+        kasus Pesan.KarakterKosong maka
+            kembalikan "L0007"
+        kasus Pesan.KarakterLebih maka
+            kembalikan "L0007"
+        kasus Pesan.Bidi maka
+            kembalikan "L0008"
+    selesai
+selesai
+
+ekspor fungsi pesan_teks(p: Pesan): teks
+    cocokkan p
+        kasus Pesan.KarakterAsing maka
+            kembalikan "karakter `{}` tidak dikenal"
+        kasus Pesan.KendaliAsing maka
+            kembalikan "karakter kendali `\\x{}` tidak dikenal"
+        kasus Pesan.TeksTakTutup maka
+            kembalikan "teks tidak ditutup"
+        kasus Pesan.EscapeHeks maka
+            kembalikan "escape `\\x` butuh dua digit heks"
+        kasus Pesan.EscapeKarakterRentang maka
+            kembalikan "escape `\\x` pada karakter hanya `00` sampai `7F`"
+        kasus Pesan.BulatLimpah maka
+            kembalikan "literal bulat melebihi 64 bit"
+        kasus Pesan.AngkaLuar maka
+            kembalikan "literal angka di luar jangkauan"
+        kasus Pesan.AwalanTanpaDigit maka
+            kembalikan "awalan literal tanpa digit"
+        kasus Pesan.PemisahSalah maka
+            kembalikan "pemisah digit `_` hanya boleh di antara dua digit"
+        kasus Pesan.LiteralLengket maka
+            kembalikan "literal diikuti huruf, angka, atau `_`"
+        kasus Pesan.KarakterTakTutup maka
+            kembalikan "literal karakter tidak ditutup"
+        kasus Pesan.KarakterKosong maka
+            kembalikan "literal karakter kosong"
+        kasus Pesan.KarakterLebih maka
+            kembalikan "literal karakter berisi lebih dari satu karakter"
+        kasus Pesan.Bidi maka
+            kembalikan "karakter arah teks (bidi) dilarang"
+    selesai
+selesai
+
+# Catatan tambahan; `""` = tanpa catatan.
+ekspor fungsi pesan_catatan(p: Pesan): teks
+    cocokkan p
+        kasus Pesan.EscapeHeks maka
+            kembalikan "contoh: `\\x41`"
+        kasus Pesan.Bidi maka
+            kembalikan "karakter ini dapat menyamarkan kode (CVE-2021-42574)"
+        kasus _ maka
+            kembalikan ""
+    selesai
+selesai
+
+# Label pada awal rentang; `""` = tanpa label.
+ekspor fungsi pesan_label(p: Pesan): teks
+    cocokkan p
+        kasus Pesan.TeksTakTutup maka
+            kembalikan "teks dimulai di sini"
+        kasus _ maka
+            kembalikan ""
+    selesai
+selesai

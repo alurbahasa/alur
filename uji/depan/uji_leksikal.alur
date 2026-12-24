@@ -1,0 +1,123 @@
+# Uji paket `depan`: leksikal. Satu uji per kode diagnostik, golden token, dan fuzz deterministik.
+impor daftar sebagai dft
+impor depan_eka.cetak_token ambil leksikal_cetak
+impor depan_eka.leksikal ambil hasil_leksikal_lepas, leksikal
+impor depan_eka.token ambil JenisToken
+impor inti_eka.diagnostik sebagai dg
+impor inti_eka.sumber sebagai sb
+impor teks ambil memuat
+impor teks.pembangun sebagai bgn
+
+# `benar` bila cetakan token dan diagnostik `isi` memuat `cari`.
+fungsi temu(isi: teks, cari: teks): boolan
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&s, "a.alur", isi)
+    var d = dg.daftar_diagnostik_awal()
+    var r = leksikal(s, h.berkas, &d)
+    var b = bgn.baru()
+    leksikal_cetak(r, s, &b)
+    dg.daftar_diagnostik_cetak(d, s, &b)
+    var hasil = memuat(bgn.hasil(b), cari)
+    bgn.lepas(b)
+    hasil_leksikal_lepas(r)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+    kembalikan hasil
+selesai
+
+uji "leksikal: golden"
+    pastikan(
+        temu(
+            "var x = 1 # c\n",
+            "1:1+3 var\n1:5+1 PENGENAL x\n1:7+1 =\n1:9+1 BULAT 1\n1:14+1 NL\n2:1+0 EOF\nkomentar 1:11+3\n",
+        ),
+        "golden",
+    )
+selesai
+
+uji "leksikal: literal"
+    pastikan(temu("0xFF", "BULAT 255"), "heks")
+    pastikan(temu("1_000", "BULAT 1000"), "pemisah")
+    pastikan(temu("1.5e-3", "ANGKA 0.0015"), "eksponen")
+    pastikan(temu("\"a\\tb\"", "TEKS \"a\\tb\""), "teks")
+    pastikan(temu("'A'", "KARAKTER U+0041"), "karakter")
+selesai
+
+uji "leksikal: akhir baris dalam kurung"
+    pastikan(temu("f(a,\nb)", "2:1+1 PENGENAL b"), "ditahan")
+    pastikan(temu("f(a,\nb)", " NL") == salah, "tanpa NL")
+    pastikan(temu("f(a\nvar", " NL"), "pemutus")
+selesai
+
+uji "leksikal: L0001"
+    pastikan(temu(";", "galat[L0001]: karakter `;` tidak dikenal"), "cetak")
+    pastikan(temu("\x01", "karakter kendali `\\x01` tidak dikenal"), "kendali")
+selesai
+
+uji "leksikal: L0002"
+    pastikan(temu("\"a", "galat[L0002]: teks tidak ditutup"), "pesan")
+    pastikan(temu("\"a", "teks dimulai di sini"), "label")
+selesai
+
+uji "leksikal: L0003"
+    pastikan(temu("\"\\x4\"", "galat[L0003]"), "teks")
+    pastikan(temu("'\\x80'", "hanya `00` sampai `7F`"), "karakter")
+selesai
+
+uji "leksikal: L0004"
+    pastikan(temu("18446744073709551616", "galat[L0004]"), "limpah")
+selesai
+
+uji "leksikal: L0005"
+    pastikan(temu("1e999", "galat[L0005]"), "jangkauan")
+selesai
+
+uji "leksikal: L0006"
+    pastikan(temu("0x", "awalan literal tanpa digit"), "awalan")
+    pastikan(temu("1__0", "galat[L0006]"), "pemisah")
+    pastikan(temu("12a", "galat[L0006]"), "lengket")
+selesai
+
+uji "leksikal: L0007"
+    pastikan(temu("''", "literal karakter kosong"), "kosong")
+    pastikan(temu("'ab'", "lebih dari satu karakter"), "lebih")
+    pastikan(temu("'a", "literal karakter tidak ditutup"), "tak tutup")
+selesai
+
+uji "leksikal: L0008"
+    pastikan(temu("# \xe2\x80\xae", "galat[L0008]"), "komentar")
+selesai
+
+# Sumber ASCII acak (LCG tetap): rentang urut tanpa tumpang tindih, berakhir `Eof`, `TakSah` selalu bergalat.
+uji "leksikal: fuzz"
+    var abjad = "abz019_ \n\"'\\#.+-=<>!()[]:,;{}ex"
+    var benih = 12345
+    untuk putaran dalam 0 .. 300 lakukan
+        var b = bgn.baru()
+        untuk i dalam 0 .. 60 lakukan
+            benih = (benih * 1103515245 + 12345) % 2147483648
+            bgn.tambah_byte(&b, abjad[(benih / 65536) % panjang(abjad)])
+        selesai
+        var s = sb.daftar_sumber_awal()
+        var h = sb.daftar_sumber_tambah(&s, "f.alur", bgn.hasil(b))
+        var d = dg.daftar_diagnostik_awal()
+        var r = leksikal(s, h.berkas, &d)
+        var akhir = 0
+        var ada_tak_sah = salah
+        untuk i dalam 0 .. dft.panjang(r.token) lakukan
+            var t = dft.ambil(r.token, i)
+            pastikan(bulat(t.rentang.mulai) >= akhir, "urut")
+            akhir = bulat(t.rentang.akhir)
+            jika bulat(t.macam) == bulat(JenisToken.TakSah) maka
+                ada_tak_sah = benar
+            selesai
+        selesai
+        var penutup = dft.ambil(r.token, dft.panjang(r.token) - 1)
+        pastikan(bulat(penutup.macam) == bulat(JenisToken.Eof), "eof")
+        pastikan(tidak ada_tak_sah atau dg.daftar_diagnostik_ada_galat(d), "galat")
+        hasil_leksikal_lepas(r)
+        dg.daftar_diagnostik_lepas(d)
+        sb.daftar_sumber_lepas(s)
+        bgn.lepas(b)
+    selesai
+selesai

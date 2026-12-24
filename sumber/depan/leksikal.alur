@@ -1,0 +1,802 @@
+# Tahap leksikal (Desain Leksikal). Jaminan: tidak berhenti di karakter salah; token berurutan menurut ofset tanpa tumpang
+# tindih; selalu berakhir token `Eof` (rentang kosong di akhir sumber); tiap `TakSah` disertai diagnostik (`L0001`..`L0007`);
+# karakter bidi `L0008` tanpa mengubah token. Komentar tidak menjadi token. Byte di luar sumber terbaca 0.
+impor bilangan.angka ambil angka_dari_teks
+impor daftar sebagai dft ambil Daftar
+impor inti_eka.cetak ambil tambah_heks
+impor inti_eka.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah, diagnostik_tambah_catatan, diagnostik_tambah_label
+impor inti_eka.posisi ambil Rentang, rentang_buat
+impor inti_eka.sumber ambil DaftarSumber, Sumber, daftar_sumber_ambil, sumber_isi
+impor inti_eka.tabel ambil Id
+impor pesan ambil Pesan, pesan_catatan, pesan_kode, pesan_label, pesan_teks
+impor teks ambil TeksMilik, lepas, salin_teks
+impor teks.pembangun sebagai bgn
+impor token ambil JenisToken, Kata, Token, kata_cari, kata_kunci_semua
+# Hasil: `token` urut ofset, berakhir `Eof`; `komentar` urut ofset. Pemilik tunggal = pemanggil (`hasil_leksikal_lepas`).
+ekspor rekaman HasilLeksikal
+    token: Daftar<Token>
+    komentar: Daftar<Rentang>
+selesai
+
+rekaman Pemindai
+    berkas: Id
+    isi: teks
+    n: bulat
+    diag: *DaftarDiagnostik
+    token: Daftar<Token>
+    komentar: Daftar<Rentang>
+    kurung: bulat
+    nl_tahan: boolan
+    nl_mulai: bulat
+    kata: Daftar<Kata>
+selesai
+
+rekaman Heks
+    jumlah: bulat
+    nilai: bulat
+selesai
+
+rekaman Deret
+    nilai: taktanda64
+    ada_digit: boolan
+    pemisah_salah: boolan
+    limpah: boolan
+selesai
+
+rekaman Simbol
+    macam: JenisToken
+    panjang: bulat
+    kurung: bulat
+selesai
+
+# ---- Pembantu ----
+
+# Byte pada `i`; di luar sumber = 0.
+fungsi byte_di(k: *Pemindai, i: bulat): bulat
+    jika i < 0 atau i >= k.n maka
+        kembalikan 0
+    selesai
+    kembalikan bulat(k.isi[i])
+selesai
+
+fungsi huruf_pengenal(c: bulat): boolan
+    kembalikan (c >= 'a' dan c <= 'z') atau (c >= 'A' dan c <= 'Z') atau c == '_' atau c >= 128
+selesai
+
+fungsi lanjut_pengenal(c: bulat): boolan
+    kembalikan huruf_pengenal(c) atau (c >= '0' dan c <= '9')
+selesai
+
+# Nilai digit `c` pada `basis` (2, 10, 16); -1 bila bukan digit.
+fungsi digit_basis(c: bulat, basis: bulat): bulat
+    var v = -1
+    jika c >= '0' dan c <= '9' maka
+        v = c - '0'
+    selesai
+    jika basis == 16 dan c >= 'a' dan c <= 'f' maka
+        v = c - 'a' + 10
+    selesai
+    jika basis == 16 dan c >= 'A' dan c <= 'F' maka
+        v = c - 'A' + 10
+    selesai
+    jika v >= basis maka
+        kembalikan -1
+    selesai
+    kembalikan v
+selesai
+
+# Banyak digit heks berturut-turut (0..2) mulai `i`, dan nilainya.
+fungsi dua_heks(k: *Pemindai, i: bulat): Heks
+    var jumlah = 0
+    var hasil = 0
+    selama jumlah < 2 dan i + jumlah < k.n lakukan
+        var v = digit_basis(byte_di(k, i + jumlah), 16)
+        jika v < 0 maka
+            hentikan
+        selesai
+        hasil = hasil * 16 + v
+        jumlah = jumlah + 1
+    selesai
+    kembalikan Heks(jumlah: jumlah, nilai: hasil)
+selesai
+
+# U+202A..U+202E dan U+2066..U+2069 (UTF-8 tiga byte) mulai `i`.
+fungsi bidi_pada(k: *Pemindai, i: bulat): boolan
+    jika i + 2 >= k.n maka
+        kembalikan salah
+    selesai
+    var a = byte_di(k, i)
+    var b = byte_di(k, i + 1)
+    var c = byte_di(k, i + 2)
+    jika a != 226 maka
+        kembalikan salah
+    selesai
+    jika b == 128 dan c >= 170 dan c <= 174 maka
+        kembalikan benar
+    selesai
+    kembalikan b == 129 dan c >= 166 dan c <= 169
+selesai
+
+fungsi rentang_dari(k: *Pemindai, mulai: bulat, akhir: bulat): Rentang
+    kembalikan rentang_buat(k.berkas, taktanda32(mulai), taktanda32(akhir))
+selesai
+
+# Menambah diagnostik `p` dengan pesan `isi`, beserta catatan dan label dari tabel.
+fungsi lapor_isi(k: *Pemindai, p: Pesan, mulai: bulat, akhir: bulat, isi: teks)
+    var id = diagnostik_tambah(
+        k.diag,
+        Tingkat.Galat,
+        pesan_kode(p),
+        rentang_dari(k, mulai, akhir),
+        isi,
+    )
+    var catatan = pesan_catatan(p)
+    jika panjang(catatan) > 0 maka
+        diagnostik_tambah_catatan(k.diag, id, catatan)
+    selesai
+    var label = pesan_label(p)
+    jika panjang(label) > 0 maka
+        diagnostik_tambah_label(k.diag, id, rentang_dari(k, mulai, mulai + 1), label)
+    selesai
+selesai
+
+fungsi lapor(k: *Pemindai, p: Pesan, mulai: bulat, akhir: bulat)
+    lapor_isi(k, p, mulai, akhir, pesan_teks(p))
+selesai
+
+# Seperti `lapor`, dengan `{}` pada pesan diganti `arg`.
+fungsi lapor_arg(k: *Pemindai, p: Pesan, mulai: bulat, akhir: bulat, arg: teks)
+    var pola = pesan_teks(p)
+    var b = bgn.baru()
+    var i = 0
+    selama i < panjang(pola) lakukan
+        jika pola[i] == '{' dan i + 1 < panjang(pola) dan pola[i + 1] == '}' maka
+            bgn.tambah(&b, arg)
+            i = i + 2
+        lainnya
+            bgn.tambah_byte(&b, pola[i])
+            i = i + 1
+        selesai
+    selesai
+    lapor_isi(k, p, mulai, akhir, bgn.hasil(b))
+    bgn.lepas(b)
+selesai
+
+fungsi lapor_bidi(k: *Pemindai, i: bulat)
+    lapor(k, Pesan.Bidi, i, i + 3)
+selesai
+
+# Token dengan teks hasil dekode `t` (milik token). Token lain: `token_dasar`.
+fungsi token_dengan_teks(
+    k: *Pemindai,
+    macam: JenisToken,
+    mulai: bulat,
+    akhir: bulat,
+    t: TeksMilik,
+): Token
+    kembalikan Token(
+        macam: macam,
+        rentang: rentang_dari(k, mulai, akhir),
+        nilai_bulat: taktanda64(0),
+        nilai_angka: 0.0,
+        nilai_karakter: taktanda32(0),
+        nilai_teks: t,
+    )
+selesai
+
+fungsi token_dasar(k: *Pemindai, macam: JenisToken, mulai: bulat, akhir: bulat): Token
+    kembalikan token_dengan_teks(k, macam, mulai, akhir, salin_teks(""))
+selesai
+
+# Menambah token di akhir; akhir baris yang ditahan gugur.
+fungsi taruh(k: *Pemindai, t: Token)
+    dft.tambah(&k.token, t)
+    k.nl_tahan = salah
+selesai
+
+fungsi tambah_token(k: *Pemindai, macam: JenisToken, mulai: bulat, akhir: bulat)
+    taruh(k, token_dasar(k, macam, mulai, akhir))
+selesai
+
+# ---- Komentar dan pengenal ----
+
+fungsi pindai_komentar(k: *Pemindai, mulai: bulat): bulat
+    var i = mulai
+    selama i < k.n dan byte_di(k, i) != 10 lakukan
+        jika bidi_pada(k, i) maka
+            lapor_bidi(k, i)
+            i = i + 3
+        lainnya
+            i = i + 1
+        selesai
+    selesai
+    dft.tambah(&k.komentar, rentang_dari(k, mulai, i))
+    kembalikan i
+selesai
+
+fungsi pindai_pengenal(k: *Pemindai, mulai: bulat): bulat
+    var i = mulai
+    selama i < k.n lakukan
+        var c = byte_di(k, i)
+        jika c == 226 dan bidi_pada(k, i) maka
+            lapor_bidi(k, i)
+            i = i + 3
+            lanjut
+        selesai
+        jika tidak lanjut_pengenal(c) maka
+            hentikan
+        selesai
+        i = i + 1
+    selesai
+    var kata = kata_cari(k.kata, k.isi[mulai:i])
+    jika k.kurung > 0 dan kata.pemutus maka
+        jika k.nl_tahan maka
+            tambah_token(k, JenisToken.Nl, k.nl_mulai, k.nl_mulai + 1)
+        selesai
+        k.kurung = 0
+    selesai
+    tambah_token(k, kata.macam, mulai, i)
+    kembalikan i
+selesai
+
+# ---- Bilangan ----
+
+# Memindai digit basis dengan pemisah `_` hanya di antara dua digit.
+fungsi pindai_deret(k: *Pemindai, mulai: bulat, basis: bulat, hitung: boolan, d: *Deret): bulat
+    var i = mulai
+    var ada_di_deret = salah
+    var terakhir_pemisah = salah
+    selama i < k.n lakukan
+        var c = byte_di(k, i)
+        var v = digit_basis(c, basis)
+        jika v >= 0 maka
+            jika hitung dan tidak d.limpah maka
+                var kali = taktanda64(0)
+                var jumlah = taktanda64(0)
+                jika kali_limpah(d.nilai, taktanda64(basis), &kali) maka
+                    d.limpah = benar
+                lainnya
+                    jika tambah_limpah(kali, taktanda64(v), &jumlah) maka
+                        d.limpah = benar
+                    lainnya
+                        d.nilai = jumlah
+                    selesai
+                selesai
+            selesai
+            ada_di_deret = benar
+            d.ada_digit = benar
+            terakhir_pemisah = salah
+            i = i + 1
+        lainnya
+            jika c == '_' maka
+                jika tidak ada_di_deret atau terakhir_pemisah maka
+                    d.pemisah_salah = benar
+                selesai
+                terakhir_pemisah = benar
+                i = i + 1
+            lainnya
+                hentikan
+            selesai
+        selesai
+    selesai
+    jika terakhir_pemisah maka
+        d.pemisah_salah = benar
+    selesai
+    kembalikan i
+selesai
+
+fungsi pindai_bilangan(k: *Pemindai, mulai: bulat): bulat
+    var i = mulai
+    var basis = 10
+    var pecahan = salah
+    jika byte_di(k, i) == '0' dan i + 1 < k.n maka
+        var b = byte_di(k, i + 1)
+        jika b == 'x' atau b == 'X' maka
+            basis = 16
+            i = i + 2
+        selesai
+        jika b == 'b' atau b == 'B' maka
+            basis = 2
+            i = i + 2
+        selesai
+    selesai
+    var d = Deret(nilai: taktanda64(0), ada_digit: salah, pemisah_salah: salah, limpah: salah)
+    i = pindai_deret(k, i, basis, benar, &d)
+    jika basis == 10 dan i < k.n dan byte_di(
+        k,
+        i,
+    ) == '.' dan tidak (i + 1 < k.n dan byte_di(k, i + 1) == '.') maka
+        pecahan = benar
+        i = pindai_deret(k, i + 1, 10, salah, &d)
+    selesai
+    jika basis == 10 dan i < k.n dan (byte_di(k, i) == 'e' atau byte_di(k, i) == 'E') maka
+        var j = i + 1
+        jika j < k.n dan (byte_di(k, j) == '+' atau byte_di(k, j) == '-') maka
+            j = j + 1
+        selesai
+        jika j < k.n dan byte_di(k, j) >= '0' dan byte_di(k, j) <= '9' maka
+            var e = Deret(
+                nilai: taktanda64(0),
+                ada_digit: salah,
+                pemisah_salah: salah,
+                limpah: salah,
+            )
+            i = pindai_deret(k, j, 10, salah, &e)
+            d.pemisah_salah = d.pemisah_salah atau e.pemisah_salah
+            pecahan = benar
+        selesai
+    selesai
+    var lengket = i < k.n dan lanjut_pengenal(byte_di(k, i))
+    selama i < k.n dan lanjut_pengenal(byte_di(k, i)) lakukan
+        i = i + 1
+    selesai
+
+    var p = Pesan.AwalanTanpaDigit
+    var salah_bentuk = basis != 10 dan tidak d.ada_digit
+    jika tidak salah_bentuk dan d.pemisah_salah maka
+        p = Pesan.PemisahSalah
+        salah_bentuk = benar
+    selesai
+    jika tidak salah_bentuk dan lengket maka
+        p = Pesan.LiteralLengket
+        salah_bentuk = benar
+    selesai
+    jika tidak salah_bentuk dan tidak pecahan dan d.limpah maka
+        p = Pesan.BulatLimpah
+        salah_bentuk = benar
+    selesai
+    jika salah_bentuk maka
+        lapor(k, p, mulai, i)
+        tambah_token(k, JenisToken.TakSah, mulai, i)
+        kembalikan i
+    selesai
+
+    jika tidak pecahan maka
+        var t = token_dasar(k, JenisToken.Bulat, mulai, i)
+        t.nilai_bulat = d.nilai
+        taruh(k, t)
+        kembalikan i
+    selesai
+
+    var salinan = bgn.baru()
+    untuk j dalam mulai .. i lakukan
+        jika byte_di(k, j) != '_' maka
+            bgn.tambah_byte(&salinan, k.isi[j])
+        selesai
+    selesai
+    var nilai = 0.0
+    var luar_jangkauan = salah
+    jika angka_dari_teks(bgn.hasil(salinan)) galat e maka
+        luar_jangkauan = benar
+    lainnya v
+        nilai = v
+    selesai
+    bgn.lepas(salinan)
+    jika luar_jangkauan maka
+        lapor(k, Pesan.AngkaLuar, mulai, i)
+        tambah_token(k, JenisToken.TakSah, mulai, i)
+        kembalikan i
+    selesai
+    var t = token_dasar(k, JenisToken.Angka, mulai, i)
+    t.nilai_angka = nilai
+    taruh(k, t)
+    kembalikan i
+selesai
+
+# ---- Teks dan karakter ----
+
+# Nilai byte escape satu huruf sesudah `\`: n, t, `"`, `\`, 0 (dan `'` bila `karakter`); -1 bila bukan.
+fungsi escape_sederhana(e: bulat, karakter: boolan): bulat
+    jika e == 'n' maka
+        kembalikan 10
+    selesai
+    jika e == 't' maka
+        kembalikan 9
+    selesai
+    jika e == 34 atau e == 92 maka
+        kembalikan e
+    selesai
+    jika e == '0' maka
+        kembalikan 0
+    selesai
+    jika karakter dan e == 39 maka
+        kembalikan 39
+    selesai
+    kembalikan -1
+selesai
+
+fungsi pindai_teks(k: *Pemindai, mulai: bulat): bulat
+    var i = mulai + 1
+    var isi = bgn.baru()
+    var tertutup = salah
+    var ada_salah = salah
+    selama i < k.n lakukan
+        var c = byte_di(k, i)
+        jika c == 34 maka
+            tertutup = benar
+            i = i + 1
+            hentikan
+        selesai
+        jika c == 10 maka
+            hentikan
+        selesai
+        jika c == 92 maka
+            jika i + 1 >= k.n atau byte_di(k, i + 1) == 10 maka
+                i = i + 1
+                hentikan
+            selesai
+            var e = byte_di(k, i + 1)
+            var s = escape_sederhana(e, salah)
+            jika s >= 0 maka
+                bgn.tambah_byte(&isi, byte(s))
+                i = i + 2
+            lainnya
+                jika e == 'x' maka
+                    var h = dua_heks(k, i + 2)
+                    jika h.jumlah == 2 maka
+                        bgn.tambah_byte(&isi, byte(h.nilai))
+                        i = i + 4
+                    lainnya
+                        lapor(k, Pesan.EscapeHeks, i, i + 2 + h.jumlah)
+                        ada_salah = benar
+                        i = i + 2 + h.jumlah
+                    selesai
+                lainnya
+                    i = i + 1
+                selesai
+            selesai
+            lanjut
+        selesai
+        jika c == 226 dan bidi_pada(k, i) maka
+            lapor_bidi(k, i)
+            bgn.tambah_byte(&isi, k.isi[i])
+            bgn.tambah_byte(&isi, k.isi[i + 1])
+            bgn.tambah_byte(&isi, k.isi[i + 2])
+            i = i + 3
+            lanjut
+        selesai
+        bgn.tambah_byte(&isi, k.isi[i])
+        i = i + 1
+    selesai
+
+    jika tidak tertutup maka
+        lapor(k, Pesan.TeksTakTutup, mulai, i)
+        tambah_token(k, JenisToken.TakSah, mulai, i)
+    lainnya
+        jika ada_salah maka
+            tambah_token(k, JenisToken.TakSah, mulai, i)
+        lainnya
+            taruh(k, token_dengan_teks(k, JenisToken.Teks, mulai, i, bgn.ke_teks(isi)))
+        selesai
+    selesai
+    bgn.lepas(isi)
+    kembalikan i
+selesai
+
+fungsi karakter_tak_tertutup(k: *Pemindai, mulai: bulat, akhir: bulat): bulat
+    lapor(k, Pesan.KarakterTakTutup, mulai, akhir)
+    tambah_token(k, JenisToken.TakSah, mulai, akhir)
+    kembalikan akhir
+selesai
+
+# Titik kode UTF-8 `panjang` byte mulai `i` (panjang 1..4, tanpa validasi; sumber sudah sah).
+fungsi titik_kode_di(k: *Pemindai, i: bulat, panjang: bulat): bulat
+    var c = byte_di(k, i)
+    jika panjang == 1 maka
+        kembalikan c
+    selesai
+    var b1 = byte_di(k, i + 1) bit_dan 63
+    jika panjang == 2 maka
+        kembalikan ((c bit_dan 31) geser_kiri 6) bit_atau b1
+    selesai
+    var b2 = byte_di(k, i + 2) bit_dan 63
+    jika panjang == 3 maka
+        kembalikan ((c bit_dan 15) geser_kiri 12) bit_atau (b1 geser_kiri 6) bit_atau b2
+    selesai
+    var b3 = byte_di(k, i + 3) bit_dan 63
+    kembalikan ((c bit_dan 7) geser_kiri 18) bit_atau (b1 geser_kiri 12) bit_atau (b2 geser_kiri 6) bit_atau b3
+selesai
+
+fungsi pindai_karakter(k: *Pemindai, mulai: bulat): bulat
+    var i = mulai + 1
+    var titik = 0
+    jika i >= k.n atau byte_di(k, i) == 10 maka
+        kembalikan karakter_tak_tertutup(k, mulai, i)
+    selesai
+    jika byte_di(k, i) == 39 maka
+        i = i + 1
+        lapor(k, Pesan.KarakterKosong, mulai, i)
+        tambah_token(k, JenisToken.TakSah, mulai, i)
+        kembalikan i
+    selesai
+
+    var escape_salah = salah
+    var lanjut_biasa = benar
+    jika byte_di(k, i) == 92 maka
+        jika i + 1 >= k.n atau byte_di(k, i + 1) == 10 maka
+            kembalikan karakter_tak_tertutup(k, mulai, i + 1)
+        selesai
+        var e = byte_di(k, i + 1)
+        var s = escape_sederhana(e, benar)
+        jika s >= 0 maka
+            titik = s
+            i = i + 2
+            lanjut_biasa = salah
+        lainnya
+            jika e == 'x' maka
+                var h = dua_heks(k, i + 2)
+                jika h.jumlah == 2 dan h.nilai <= 127 maka
+                    titik = h.nilai
+                lainnya
+                    var p = Pesan.EscapeHeks
+                    jika h.jumlah == 2 maka
+                        p = Pesan.EscapeKarakterRentang
+                    selesai
+                    lapor(k, p, i, i + 2 + h.jumlah)
+                    escape_salah = benar
+                selesai
+                i = i + 2 + h.jumlah
+                lanjut_biasa = salah
+            lainnya
+                i = i + 1
+            selesai
+        selesai
+    selesai
+    jika lanjut_biasa maka
+        var c = byte_di(k, i)
+        var panjang = 4
+        jika c < 128 maka
+            panjang = 1
+        selesai
+        jika c >= 128 dan c < 224 maka
+            panjang = 2
+        selesai
+        jika c >= 224 dan c < 240 maka
+            panjang = 3
+        selesai
+        jika i + panjang > k.n maka
+            panjang = k.n - i
+        selesai
+        titik = titik_kode_di(k, i, panjang)
+        jika bidi_pada(k, i) maka
+            lapor_bidi(k, i)
+        selesai
+        i = i + panjang
+    selesai
+
+    jika i < k.n dan byte_di(k, i) == 39 maka
+        i = i + 1
+        jika escape_salah maka
+            tambah_token(k, JenisToken.TakSah, mulai, i)
+        lainnya
+            var t = token_dasar(k, JenisToken.Karakter, mulai, i)
+            t.nilai_karakter = taktanda32(titik)
+            taruh(k, t)
+        selesai
+        kembalikan i
+    selesai
+
+    selama i < k.n dan byte_di(k, i) != 10 dan byte_di(k, i) != 39 lakukan
+        i = i + 1
+    selesai
+    jika i < k.n dan byte_di(k, i) == 39 maka
+        i = i + 1
+        lapor(k, Pesan.KarakterLebih, mulai, i)
+    lainnya
+        lapor(k, Pesan.KarakterTakTutup, mulai, i)
+    selesai
+    tambah_token(k, JenisToken.TakSah, mulai, i)
+    kembalikan i
+selesai
+
+# ---- Simbol dan karakter salah ----
+
+fungsi berikut(k: *Pemindai, i: bulat, c: bulat): boolan
+    kembalikan i + 1 < k.n dan byte_di(k, i + 1) == c
+selesai
+
+fungsi simbol(macam: JenisToken, panjang: bulat, kurung: bulat): Simbol
+    kembalikan Simbol(macam: macam, panjang: panjang, kurung: kurung)
+selesai
+
+# Simbol pada `i`; `panjang` 0 = bukan simbol. `kurung` = +1 (buka), -1 (tutup), 0.
+fungsi simbol_di(k: *Pemindai, i: bulat): Simbol
+    var c = byte_di(k, i)
+    jika c == '+' maka
+        kembalikan simbol(JenisToken.Plus, 1, 0)
+    selesai
+    jika c == '-' maka
+        kembalikan simbol(JenisToken.Min, 1, 0)
+    selesai
+    jika c == '*' maka
+        kembalikan simbol(JenisToken.Bintang, 1, 0)
+    selesai
+    jika c == '/' maka
+        kembalikan simbol(JenisToken.Miring, 1, 0)
+    selesai
+    jika c == '%' maka
+        kembalikan simbol(JenisToken.Persen, 1, 0)
+    selesai
+    jika c == '(' maka
+        kembalikan simbol(JenisToken.KurungBuka, 1, 1)
+    selesai
+    jika c == ')' maka
+        kembalikan simbol(JenisToken.KurungTutup, 1, -1)
+    selesai
+    jika c == ',' maka
+        kembalikan simbol(JenisToken.Koma, 1, 0)
+    selesai
+    jika c == ':' maka
+        kembalikan simbol(JenisToken.TitikDua, 1, 0)
+    selesai
+    jika c == '.' maka
+        jika berikut(k, i, '.') maka
+            kembalikan simbol(JenisToken.TitikTitik, 2, 0)
+        selesai
+        kembalikan simbol(JenisToken.Titik, 1, 0)
+    selesai
+    jika c == '[' maka
+        kembalikan simbol(JenisToken.SikuBuka, 1, 1)
+    selesai
+    jika c == ']' maka
+        kembalikan simbol(JenisToken.SikuTutup, 1, -1)
+    selesai
+    jika c == '&' maka
+        kembalikan simbol(JenisToken.Alamat, 1, 0)
+    selesai
+    jika c == '?' maka
+        kembalikan simbol(JenisToken.Tanya, 1, 0)
+    selesai
+    jika c == '^' maka
+        kembalikan simbol(JenisToken.Topi, 1, 0)
+    selesai
+    jika c == '=' maka
+        jika berikut(k, i, '=') maka
+            kembalikan simbol(JenisToken.Sama, 2, 0)
+        selesai
+        kembalikan simbol(JenisToken.Tugas, 1, 0)
+    selesai
+    jika c == '!' maka
+        jika berikut(k, i, '=') maka
+            kembalikan simbol(JenisToken.Beda, 2, 0)
+        selesai
+        kembalikan simbol(JenisToken.Seru, 1, 0)
+    selesai
+    jika c == '<' maka
+        jika berikut(k, i, '=') maka
+            kembalikan simbol(JenisToken.KecilSama, 2, 0)
+        selesai
+        kembalikan simbol(JenisToken.Kecil, 1, 0)
+    selesai
+    jika c == '>' maka
+        jika berikut(k, i, '=') maka
+            kembalikan simbol(JenisToken.BesarSama, 2, 0)
+        selesai
+        kembalikan simbol(JenisToken.Besar, 1, 0)
+    selesai
+    kembalikan simbol(JenisToken.Eof, 0, 0)
+selesai
+
+# Mengembalikan `i` bila bukan simbol.
+fungsi pindai_simbol(k: *Pemindai, i: bulat): bulat
+    var s = simbol_di(k, i)
+    jika s.panjang == 0 maka
+        kembalikan i
+    selesai
+    jika s.kurung > 0 maka
+        k.kurung = k.kurung + 1
+    selesai
+    jika s.kurung < 0 dan k.kurung > 0 maka
+        k.kurung = k.kurung - 1
+    selesai
+    tambah_token(k, s.macam, i, i + s.panjang)
+    kembalikan i + s.panjang
+selesai
+
+fungsi pindai_salah(k: *Pemindai, i: bulat): bulat
+    var c = byte_di(k, i)
+    var arg = bgn.baru()
+    var p = Pesan.KendaliAsing
+    jika c >= 32 dan c < 127 maka
+        p = Pesan.KarakterAsing
+        bgn.tambah_byte(&arg, byte(c))
+    lainnya
+        tambah_heks(&arg, c, 2)
+    selesai
+    lapor_arg(k, p, i, i + 1, bgn.hasil(arg))
+    bgn.lepas(arg)
+    tambah_token(k, JenisToken.TakSah, i, i + 1)
+    kembalikan i + 1
+selesai
+
+# ---- Tahap ----
+
+# Memindai berkas `berkas`; hasil milik pemanggil (`hasil_leksikal_lepas`).
+ekspor fungsi leksikal(
+    sumber: DaftarSumber,
+    berkas: Id,
+    diag: *DaftarDiagnostik,
+): HasilLeksikal
+    var isi = sumber_isi(daftar_sumber_ambil(sumber, berkas))
+    var k = Pemindai(
+        berkas: berkas,
+        isi: isi,
+        n: panjang(isi),
+        diag: diag,
+        token: dft.baru<Token>(),
+        komentar: dft.baru<Rentang>(),
+        kurung: 0,
+        nl_tahan: salah,
+        nl_mulai: 0,
+        kata: kata_kunci_semua(),
+    )
+    var i = 0
+    selama i < k.n lakukan
+        var c = byte_di(&k, i)
+        jika c == ' ' atau c == 9 atau c == 13 maka
+            i = i + 1
+            lanjut
+        selesai
+        jika c == 10 maka
+            jika k.kurung > 0 maka
+                jika tidak k.nl_tahan maka
+                    k.nl_tahan = benar
+                    k.nl_mulai = i
+                selesai
+            lainnya
+                tambah_token(&k, JenisToken.Nl, i, i + 1)
+            selesai
+            i = i + 1
+            lanjut
+        selesai
+        jika c == '#' maka
+            i = pindai_komentar(&k, i)
+            lanjut
+        selesai
+        jika c == 34 maka
+            i = pindai_teks(&k, i)
+            lanjut
+        selesai
+        jika c == 39 maka
+            i = pindai_karakter(&k, i)
+            lanjut
+        selesai
+        jika c >= '0' dan c <= '9' maka
+            i = pindai_bilangan(&k, i)
+            lanjut
+        selesai
+        jika huruf_pengenal(c) maka
+            i = pindai_pengenal(&k, i)
+            lanjut
+        selesai
+        var sesudah = pindai_simbol(&k, i)
+        jika sesudah != i maka
+            i = sesudah
+        lainnya
+            i = pindai_salah(&k, i)
+        selesai
+    selesai
+    jika k.kurung > 0 dan k.nl_tahan maka
+        var nl = k.nl_mulai
+        tambah_token(&k, JenisToken.Nl, nl, nl + 1)
+    selesai
+    var akhir = k.n
+    tambah_token(&k, JenisToken.Eof, akhir, akhir)
+    dft.lepas(k.kata)
+    kembalikan HasilLeksikal(token: k.token, komentar: k.komentar)
+selesai
+
+ekspor fungsi hasil_leksikal_lepas(h: HasilLeksikal)
+    untuk i dalam 0 .. dft.panjang(h.token) lakukan
+        var t = dft.ambil(h.token, i)
+        lepas(t.nilai_teks)
+    selesai
+    dft.lepas(h.token)
+    dft.lepas(h.komentar)
+selesai
+
+# Lexem token dalam sumber (tanpa NUL).
+ekspor fungsi token_lexem(t: Token, s: Sumber): teks
+    var isi = sumber_isi(s)
+    kembalikan isi[bulat(t.rentang.mulai):bulat(t.rentang.akhir)]
+selesai

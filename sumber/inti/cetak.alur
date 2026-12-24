@@ -1,4 +1,5 @@
 # Pencetak teks: penyangga = `teks.pembangun`; modul ini menambah indentasi dan teks JSON.
+impor daftar sebagai dft
 impor teks.pembangun ambil Pembangun, tambah, tambah_bulat_basis, tambah_byte
 
 # Menulis `tingkat` * 2 spasi; `tingkat <= 0` tidak menulis apa pun.
@@ -32,6 +33,57 @@ ekspor fungsi json_teks(p: *Pembangun, s: teks)
                             lainnya
                                 tambah_byte(p, s[i])
         selesai
+    selesai
+    tambah(p, "\"")
+selesai
+
+# `x` (>= 0) heksadesimal huruf besar, paling sedikit `lebar` digit.
+ekspor fungsi tambah_heks(p: *Pembangun, x: bulat, lebar: bulat)
+    var digit = "0123456789ABCDEF"
+    var d = dft.baru<byte>()
+    var v = x
+    selama v > 0 lakukan
+        dft.tambah(&d, digit[v % 16])
+        v = v / 16
+    selesai
+    untuk i dalam dft.panjang(d) .. lebar lakukan
+        tambah_byte(p, byte(48))
+    selesai
+    var j = dft.panjang(d)
+    selama j > 0 lakukan
+        j = j - 1
+        tambah_byte(p, dft.ambil(d, j))
+    selesai
+    dft.lepas(d)
+selesai
+
+# Teks bertanda kutip dengan escape deterministik (dasar pencetak token dan pohon).
+ekspor fungsi teks_lolos(p: *Pembangun, isi: teks)
+    tambah(p, "\"")
+    untuk i dalam 0 .. panjang(isi) lakukan
+        var c = bulat(isi[i])
+        jika c == 34 maka
+            tambah(p, "\\\"")
+            lanjut
+        selesai
+        jika c == 92 maka
+            tambah(p, "\\\\")
+            lanjut
+        selesai
+        jika c == 10 maka
+            tambah(p, "\\n")
+            lanjut
+        selesai
+        jika c == 9 maka
+            tambah(p, "\\t")
+            lanjut
+        selesai
+        jika c < 32 atau c >= 127 maka
+            tambah(p, "\\x")
+            tambah_heks(p, c, 2)
+            lanjut
+        selesai
+        tambah_byte(p, isi[i])
     selesai
     tambah(p, "\"")
 selesai

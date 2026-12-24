@@ -1,0 +1,245 @@
+# Jenis token, `Token`, dan tabel kata kunci serta simbol (Desain Leksikal). Teks tiap kata kunci dan simbol hanya ada
+# di `nama_jenis`.
+impor daftar sebagai dft ambil Daftar
+impor inti_eka.posisi ambil Rentang
+impor teks ambil TeksMilik
+
+# Urutan = urutan `nama_jenis`.
+ekspor jenis JenisToken
+    Eof
+    Nl
+    Pengenal
+    Bulat
+    Angka
+    Teks
+    Karakter
+    TakSah
+    KataVar
+    KataJika
+    KataMaka
+    KataLainnya
+    KataSelama
+    KataLakukan
+    KataFungsi
+    KataRekaman
+    KataGalat
+    KataKembalikan
+    KataSelesai
+    KataBenar
+    KataSalah
+    KataKosong
+    KataDan
+    KataAtau
+    KataTidak
+    KataTidakAman
+    KataTunda
+    KataCoba
+    KataTegas
+    KataPastikan
+    KataImpor
+    KataEkspor
+    KataLuar
+    KataHentikan
+    KataLanjut
+    KataUntuk
+    KataDalam
+    KataJenis
+    KataCocokkan
+    KataKasus
+    KataTetap
+    KataAda
+    KataBitDan
+    KataBitAtau
+    KataBitXor
+    KataBitTak
+    KataGeserKiri
+    KataGeserKanan
+    KataSebaris
+    KataJanganSebaris
+    KataUji
+    Plus
+    Min
+    Bintang
+    Miring
+    Persen
+    Tugas
+    Sama
+    Beda
+    Kecil
+    Besar
+    KecilSama
+    BesarSama
+    KurungBuka
+    KurungTutup
+    Koma
+    TitikDua
+    Titik
+    TitikTitik
+    SikuBuka
+    SikuTutup
+    Alamat
+    Tanya
+    Topi
+    Seru
+selesai
+
+# Nama cetak tiap jenis: lexem untuk kata kunci dan simbol, huruf besar untuk kelas.
+tetap nama_jenis = [
+    "EOF",
+    "NL",
+    "PENGENAL",
+    "BULAT",
+    "ANGKA",
+    "TEKS",
+    "KARAKTER",
+    "TAK_SAH",
+    "var",
+    "jika",
+    "maka",
+    "lainnya",
+    "selama",
+    "lakukan",
+    "fungsi",
+    "rekaman",
+    "galat",
+    "kembalikan",
+    "selesai",
+    "benar",
+    "salah",
+    "kosong",
+    "dan",
+    "atau",
+    "tidak",
+    "tidak_aman",
+    "tunda",
+    "coba",
+    "tegas",
+    "pastikan",
+    "impor",
+    "ekspor",
+    "luar",
+    "hentikan",
+    "lanjut",
+    "untuk",
+    "dalam",
+    "jenis",
+    "cocokkan",
+    "kasus",
+    "tetap",
+    "ada",
+    "bit_dan",
+    "bit_atau",
+    "bit_xor",
+    "bit_tak",
+    "geser_kiri",
+    "geser_kanan",
+    "sebaris",
+    "jangan_sebaris",
+    "uji",
+    "+",
+    "-",
+    "*",
+    "/",
+    "%",
+    "=",
+    "==",
+    "!=",
+    "<",
+    ">",
+    "<=",
+    ">=",
+    "(",
+    ")",
+    ",",
+    ":",
+    ".",
+    "..",
+    "[",
+    "]",
+    "&",
+    "?",
+    "^",
+    "!",
+]
+
+ekspor fungsi jenis_nama(j: JenisToken): teks
+    kembalikan nama_jenis[bulat(j)]
+selesai
+
+# `pemutus` = kata yang tidak pernah muncul di dalam `(...)` atau `[...]`: memulai pernyataan atau deklarasi, atau
+# menutup kepala pernyataan.
+ekspor rekaman Kata
+    macam: JenisToken
+    pemutus: boolan
+selesai
+
+# Semua kata kunci; daftar milik pemanggil.
+ekspor fungsi kata_kunci_semua(): Daftar<Kata>
+    var d = dft.baru<Kata>()
+    dft.tambah(&d, Kata(macam: JenisToken.KataVar, pemutus: benar))
+    dft.tambah(&d, Kata(macam: JenisToken.KataJika, pemutus: benar))
+    dft.tambah(&d, Kata(macam: JenisToken.KataMaka, pemutus: benar))
+    dft.tambah(&d, Kata(macam: JenisToken.KataLainnya, pemutus: benar))
+    dft.tambah(&d, Kata(macam: JenisToken.KataSelama, pemutus: benar))
+    dft.tambah(&d, Kata(macam: JenisToken.KataLakukan, pemutus: benar))
+    dft.tambah(&d, Kata(macam: JenisToken.KataFungsi, pemutus: salah))
+    dft.tambah(&d, Kata(macam: JenisToken.KataRekaman, pemutus: benar))
+    dft.tambah(&d, Kata(macam: JenisToken.KataGalat, pemutus: salah))
+    dft.tambah(&d, Kata(macam: JenisToken.KataKembalikan, pemutus: benar))
+    dft.tambah(&d, Kata(macam: JenisToken.KataSelesai, pemutus: benar))
+    dft.tambah(&d, Kata(macam: JenisToken.KataBenar, pemutus: salah))
+    dft.tambah(&d, Kata(macam: JenisToken.KataSalah, pemutus: salah))
+    dft.tambah(&d, Kata(macam: JenisToken.KataKosong, pemutus: salah))
+    dft.tambah(&d, Kata(macam: JenisToken.KataDan, pemutus: salah))
+    dft.tambah(&d, Kata(macam: JenisToken.KataAtau, pemutus: salah))
+    dft.tambah(&d, Kata(macam: JenisToken.KataTidak, pemutus: salah))
+    dft.tambah(&d, Kata(macam: JenisToken.KataTidakAman, pemutus: salah))
+    dft.tambah(&d, Kata(macam: JenisToken.KataTunda, pemutus: benar))
+    dft.tambah(&d, Kata(macam: JenisToken.KataCoba, pemutus: salah))
+    dft.tambah(&d, Kata(macam: JenisToken.KataTegas, pemutus: salah))
+    dft.tambah(&d, Kata(macam: JenisToken.KataPastikan, pemutus: salah))
+    dft.tambah(&d, Kata(macam: JenisToken.KataImpor, pemutus: benar))
+    dft.tambah(&d, Kata(macam: JenisToken.KataEkspor, pemutus: benar))
+    dft.tambah(&d, Kata(macam: JenisToken.KataLuar, pemutus: benar))
+    dft.tambah(&d, Kata(macam: JenisToken.KataHentikan, pemutus: benar))
+    dft.tambah(&d, Kata(macam: JenisToken.KataLanjut, pemutus: benar))
+    dft.tambah(&d, Kata(macam: JenisToken.KataUntuk, pemutus: benar))
+    dft.tambah(&d, Kata(macam: JenisToken.KataDalam, pemutus: salah))
+    dft.tambah(&d, Kata(macam: JenisToken.KataJenis, pemutus: benar))
+    dft.tambah(&d, Kata(macam: JenisToken.KataCocokkan, pemutus: benar))
+    dft.tambah(&d, Kata(macam: JenisToken.KataKasus, pemutus: benar))
+    dft.tambah(&d, Kata(macam: JenisToken.KataTetap, pemutus: benar))
+    dft.tambah(&d, Kata(macam: JenisToken.KataAda, pemutus: salah))
+    dft.tambah(&d, Kata(macam: JenisToken.KataBitDan, pemutus: salah))
+    dft.tambah(&d, Kata(macam: JenisToken.KataBitAtau, pemutus: salah))
+    dft.tambah(&d, Kata(macam: JenisToken.KataBitXor, pemutus: salah))
+    dft.tambah(&d, Kata(macam: JenisToken.KataBitTak, pemutus: salah))
+    dft.tambah(&d, Kata(macam: JenisToken.KataGeserKiri, pemutus: salah))
+    dft.tambah(&d, Kata(macam: JenisToken.KataGeserKanan, pemutus: salah))
+    dft.tambah(&d, Kata(macam: JenisToken.KataSebaris, pemutus: salah))
+    dft.tambah(&d, Kata(macam: JenisToken.KataJanganSebaris, pemutus: salah))
+    dft.tambah(&d, Kata(macam: JenisToken.KataUji, pemutus: benar))
+    kembalikan d
+selesai
+
+# Entri kata kunci berteks `t`; `Pengenal` bila bukan kata kunci.
+ekspor fungsi kata_cari(d: Daftar<Kata>, t: teks): Kata
+    untuk i dalam 0 .. dft.panjang(d) lakukan
+        var k = dft.ambil(d, i)
+        jika nama_jenis[bulat(k.macam)] == t maka
+            kembalikan k
+        selesai
+    selesai
+    kembalikan Kata(macam: JenisToken.Pengenal, pemutus: salah)
+selesai
+
+# Token: `macam`, `rentang`; `nilai_bulat` (Bulat), `nilai_angka` (Angka), `nilai_karakter` (Karakter, titik kode),
+# `nilai_teks` (Teks, sudah didekode; milik token, dilepas `hasil_leksikal_lepas`). Pengenal = isi sumber pada `rentang`.
+ekspor rekaman Token
+    macam: JenisToken
+    rentang: Rentang
+    nilai_bulat: taktanda64
+    nilai_angka: angka
+    nilai_karakter: taktanda32
+    nilai_teks: TeksMilik
+selesai

@@ -1,0 +1,61 @@
+# Pencetak token (Desain Leksikal).
+impor bilangan.angka ambil angka_ke_teks
+impor daftar sebagai dft
+impor inti_eka.cetak ambil tambah_heks, teks_lolos
+impor inti_eka.sumber ambil DaftarSumber, daftar_sumber_ambil, sumber_posisi
+impor leksikal ambil HasilLeksikal, token_lexem
+impor teks ambil lepas, lihat
+impor teks.pembangun sebagai bgn ambil Pembangun
+impor token ambil JenisToken, jenis_nama
+# Tiap token satu baris: `baris:kolom+panjang JENIS [nilai]`, lalu tiap komentar `komentar baris:kolom+panjang`.
+# ANGKA dicetak `angka_ke_teks` (terpendek yang kembali ke bit sama).
+ekspor fungsi leksikal_cetak(h: HasilLeksikal, sumber: DaftarSumber, p: *Pembangun)
+    untuk i dalam 0 .. dft.panjang(h.token) lakukan
+        var t = dft.ambil(h.token, i)
+        var s = daftar_sumber_ambil(sumber, t.rentang.berkas)
+        var pos = sumber_posisi(s, t.rentang.mulai)
+        bgn.tambah_bulat(p, bulat(pos.baris))
+        bgn.tambah(p, ":")
+        bgn.tambah_bulat(p, bulat(pos.kolom))
+        bgn.tambah(p, "+")
+        bgn.tambah_bulat(p, bulat(t.rentang.akhir) - bulat(t.rentang.mulai))
+        bgn.tambah(p, " ")
+        bgn.tambah(p, jenis_nama(t.macam))
+        var m = bulat(t.macam)
+        jika m == bulat(JenisToken.Pengenal) maka
+            bgn.tambah(p, " ")
+            bgn.tambah(p, token_lexem(t, s))
+        selesai
+        jika m == bulat(JenisToken.Bulat) maka
+            bgn.tambah(p, " ")
+            bgn.tambah_taktanda_basis(p, t.nilai_bulat, 10)
+        selesai
+        jika m == bulat(JenisToken.Angka) maka
+            bgn.tambah(p, " ")
+            var teks_angka = angka_ke_teks(t.nilai_angka)
+            bgn.tambah(p, lihat(teks_angka))
+            lepas(teks_angka)
+        selesai
+        jika m == bulat(JenisToken.Teks) maka
+            bgn.tambah(p, " ")
+            teks_lolos(p, lihat(t.nilai_teks))
+        selesai
+        jika m == bulat(JenisToken.Karakter) maka
+            bgn.tambah(p, " U+")
+            tambah_heks(p, bulat(t.nilai_karakter), 4)
+        selesai
+        bgn.tambah(p, "\n")
+    selesai
+    untuk i dalam 0 .. dft.panjang(h.komentar) lakukan
+        var r = dft.ambil(h.komentar, i)
+        var s = daftar_sumber_ambil(sumber, r.berkas)
+        var pos = sumber_posisi(s, r.mulai)
+        bgn.tambah(p, "komentar ")
+        bgn.tambah_bulat(p, bulat(pos.baris))
+        bgn.tambah(p, ":")
+        bgn.tambah_bulat(p, bulat(pos.kolom))
+        bgn.tambah(p, "+")
+        bgn.tambah_bulat(p, bulat(r.akhir) - bulat(r.mulai))
+        bgn.tambah(p, "\n")
+    selesai
+selesai
