@@ -1,0 +1,777 @@
+# Hash isi paket dan berkas `alur.kunci` (Desain Paket tahap 2: K1, K3, K7).
+# Hash `h1:` = "h1:" + base64 baku SHA-256 atas ringkasan. Ringkasan = satu baris `<sha256 isi, heks>  <nama relatif>\n`
+# per berkas biasa, urut menurut byte nama relatif; pemisah `/`. Dikecualikan di akar paket: `.git`, `bangun`, `alur.kunci`.
+# `berkas.info` tidak membedakan berkas biasa dari perangkat; semua entri bukan folder dan bukan tautan dianggap
+# berkas biasa. Hasil milik pemanggil; lepas `TeksMilik` dengan `lepas`.
+impor berkas ambil ModeBuka, baca, baca_folder, buka, info, tulis_semua, tutup
+impor daftar sebagai dft ambil Daftar
+impor galat_os ambil GalatOS
+impor opsi ambil Opsi, nilai_atau, punya
+impor sha256 sebagai sh
+impor teks ambil TeksMilik, bagi, banding, cari, huruf_kecil, lepas, lihat, mulai_dengan, salin_teks
+impor teks.pembangun sebagai bgn
+impor urut ambil urut
+
+ekspor tetap kunci_batas = 256
+
+tetap berkas_batas = 20000
+tetap kedalaman_batas = 64
+tetap kunci_byte_batas = 1048576
+tetap blok = 65536
+
+# Salinan `s[a .. b]`.
+ekspor fungsi potong(s: teks, a: bulat, b: bulat): TeksMilik
+    var p = bgn.baru()
+    untuk i dalam a .. b lakukan
+        bgn.tambah_byte(&p, s[i])
+    selesai
+    var t = bgn.ke_teks(p)
+    bgn.lepas(p)
+    kembalikan t
+selesai
+
+fungsi gabung_jalur(a: teks, b: teks): TeksMilik
+    var p = bgn.baru()
+    bgn.tambah(&p, a)
+    bgn.tambah(&p, "/")
+    bgn.tambah(&p, b)
+    var t = bgn.ke_teks(p)
+    bgn.lepas(p)
+    kembalikan t
+selesai
+
+fungsi sebab_dari(rel: teks, nama: teks): TeksMilik
+    var p = bgn.baru()
+    bgn.tambah(&p, rel)
+    jika panjang(rel) > 0 maka
+        bgn.tambah(&p, "/")
+    selesai
+    bgn.tambah(&p, nama)
+    var t = bgn.ke_teks(p)
+    bgn.lepas(p)
+    kembalikan t
+selesai
+
+fungsi karakter_terlarang(c: bulat): boolan
+    jika c < 32 atau c == 127 maka
+        kembalikan benar
+    selesai
+    # `\` `:` `<` `>` `"` `|` `?` `*`
+    kembalikan c == 92 atau c == 58 atau c == 60 atau c == 62 atau c == 34 atau c == 124 atau c == 63 atau c == 42
+selesai
+
+# `dasar` = ruas sebelum `.` pertama (huruf kecil, maksimal 7); `terpotong` = ruas dasar lebih panjang dari 7.
+fungsi nama_perangkat(dasar: teks, terpotong: boolan): boolan
+    jika terpotong maka
+        kembalikan salah
+    selesai
+    jika dasar == "con" atau dasar == "prn" atau dasar == "aux" atau dasar == "nul" maka
+        kembalikan benar
+    selesai
+    jika panjang(dasar) == 4 dan (mulai_dengan(dasar, "com") atau mulai_dengan(dasar, "lpt")) maka
+        var c = bulat(dasar[3])
+        kembalikan c >= 49 dan c <= 57
+    selesai
+    kembalikan salah
+selesai
+
+# true bila satu ruas nama berkas ditolak: kosong, `\`, `:`, `<>"|?*`, karakter kendali, berakhir `.` atau spasi,
+# atau nama perangkat Windows (CON, PRN, AUX, NUL, COM1-9, LPT1-9; dengan atau tanpa ekstensi).
+ekspor fungsi nama_terlarang(nama: teks): boolan
+    var n = panjang(nama)
+    jika n == 0 maka
+        kembalikan benar
+    selesai
+    var terakhir = bulat(nama[n - 1])
+    jika terakhir == 46 atau terakhir == 32 maka
+        kembalikan benar
+    selesai
+    untuk i dalam 0 .. n lakukan
+        jika karakter_terlarang(bulat(nama[i])) maka
+            kembalikan benar
+        selesai
+    selesai
+    var p = 0
+    var d = bgn.baru()
+    selama p < n dan bulat(nama[p]) != 46 dan p < 7 lakukan
+        bgn.tambah_byte(&d, nama[p])
+        p = p + 1
+    selesai
+    var terpotong = p < n dan bulat(nama[p]) != 46
+    var mentah = bgn.ke_teks(d)
+    bgn.lepas(d)
+    var dasar = huruf_kecil(lihat(mentah))
+    lepas(mentah)
+    var hasil = nama_perangkat(lihat(dasar), terpotong)
+    lepas(dasar)
+    kembalikan hasil
+selesai
+
+ekspor jenis StatusHash
+    Ok
+    Gagal
+    Terlarang
+selesai
+
+# `hash` hanya terisi bila `status` Ok; `sebab` = nama relatif yang bermasalah bila bukan Ok.
+ekspor rekaman HasilHash
+    status: StatusHash
+    hash: TeksMilik
+    sebab: TeksMilik
+selesai
+
+fungsi hash_ok(s: StatusHash): boolan
+    cocokkan s
+        kasus StatusHash.Ok maka
+            kembalikan benar
+        kasus _ maka
+            kembalikan salah
+    selesai
+selesai
+
+fungsi hash_terlarang(s: StatusHash): boolan
+    cocokkan s
+        kasus StatusHash.Terlarang maka
+            kembalikan benar
+        kasus _ maka
+            kembalikan salah
+    selesai
+selesai
+
+fungsi hasil_hash(status: StatusHash, sebab: teks): HasilHash
+    kembalikan HasilHash(status: status, hash: salin_teks(""), sebab: salin_teks(sebab))
+selesai
+
+fungsi ganti_hasil(h: HasilHash, status: StatusHash, sebab: teks): HasilHash
+    lepas(h.hash)
+    lepas(h.sebab)
+    kembalikan hasil_hash(status, sebab)
+selesai
+
+fungsi nama_kurang(a: TeksMilik, b: TeksMilik): boolan
+    kembalikan banding(lihat(a), lihat(b)) < 0
+selesai
+
+fungsi nama_lepas(d: Daftar<TeksMilik>)
+    untuk i dalam 0 .. dft.panjang(d) lakukan
+        lepas(dft.ambil(d, i))
+    selesai
+    dft.lepas(d)
+selesai
+
+# Satu entri folder `n` di `folder` (relatif `rel`): berkas ditambah ke `d`, folder dimasuki.
+fungsi proses(folder: teks, rel: teks, n: teks, kedalaman: bulat, d: *Daftar<TeksMilik>): HasilHash
+    var penuh = gabung_jalur(folder, n)
+    var rel_milik = sebab_dari(rel, n)
+    var hasil = hasil_hash(StatusHash.Ok, "")
+    jika info(lihat(penuh)) galat e maka
+        hasil = ganti_hasil(hasil, StatusHash.Gagal, lihat(rel_milik))
+    lainnya i
+        jika i.adalah_tautan maka
+            hasil = ganti_hasil(hasil, StatusHash.Terlarang, lihat(rel_milik))
+        lainnya
+            jika i.adalah_folder maka
+                lepas(hasil.hash)
+                lepas(hasil.sebab)
+                hasil = kumpul(lihat(penuh), lihat(rel_milik), kedalaman + 1, d)
+            lainnya
+                jika bulat(d.panjang) >= berkas_batas maka
+                    hasil = ganti_hasil(hasil, StatusHash.Terlarang, lihat(rel_milik))
+                lainnya
+                    dft.tambah(d, salin_teks(lihat(rel_milik)))
+                selesai
+            selesai
+        selesai
+    selesai
+    lepas(rel_milik)
+    lepas(penuh)
+    kembalikan hasil
+selesai
+
+# Mengumpulkan jalur relatif semua berkas biasa di bawah `folder`.
+fungsi kumpul(folder: teks, rel: teks, kedalaman: bulat, d: *Daftar<TeksMilik>): HasilHash
+    jika kedalaman > kedalaman_batas maka
+        kembalikan hasil_hash(StatusHash.Terlarang, rel)
+    selesai
+    jika baca_folder(folder) galat e maka
+        kembalikan hasil_hash(StatusHash.Gagal, rel)
+    lainnya nama
+        var hasil = hasil_hash(StatusHash.Ok, "")
+        var i = 0
+        selama i < dft.panjang(nama) dan hash_ok(hasil.status) lakukan
+            var tn = dft.ambil(nama, i)
+            var n = lihat(tn)
+            var lewati = kedalaman == 0 dan (n == ".git" atau n == "bangun" atau n == "alur.kunci")
+            jika lewati == salah maka
+                jika nama_terlarang(n) maka
+                    var rn = sebab_dari(rel, n)
+                    hasil = ganti_hasil(hasil, StatusHash.Terlarang, lihat(rn))
+                    lepas(rn)
+                lainnya
+                    lepas(hasil.hash)
+                    lepas(hasil.sebab)
+                    hasil = proses(folder, rel, n, kedalaman, d)
+                selesai
+            selesai
+            i = i + 1
+        selesai
+        nama_lepas(nama)
+        kembalikan hasil
+    selesai
+selesai
+
+# Salinan byte `t` (panjang + 1 dialokasikan); lepas dengan `bebaskan(p, panjang(t) + 1)`.
+fungsi salin_byte(t: teks): *byte
+    var p = alokasi<byte>(panjang(t) + 1)
+    var d = irisan(p, panjang(t) + 1)
+    untuk i dalam 0 .. panjang(t) lakukan
+        d[i] = t[i]
+    selesai
+    kembalikan p
+selesai
+
+# Menambah 64 digit heks kecil dari 32 byte `sum`.
+fungsi tambah_heks(p: *bgn.Pembangun, sum: []byte)
+    var digit = "0123456789abcdef"
+    untuk i dalam 0 .. 32 lakukan
+        var x = bulat(sum[i])
+        bgn.tambah_byte(p, digit[x / 16])
+        bgn.tambah_byte(p, digit[x % 16])
+    selesai
+selesai
+
+# Menambah base64 baku (RFC 4648 bagian 4, dengan `=`) dari `data`.
+fungsi tambah_base64(p: *bgn.Pembangun, data: []byte)
+    var abjad = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    var n = panjang(data)
+    var i = 0
+    selama i < n lakukan
+        var v = bulat(data[i]) * 65536
+        jika i + 1 < n maka
+            v = v + bulat(data[i + 1]) * 256
+        selesai
+        jika i + 2 < n maka
+            v = v + bulat(data[i + 2])
+        selesai
+        bgn.tambah_byte(p, abjad[v / 262144])
+        bgn.tambah_byte(p, abjad[(v / 4096) % 64])
+        jika i + 1 < n maka
+            bgn.tambah_byte(p, abjad[(v / 64) % 64])
+        lainnya
+            bgn.tambah(p, "=")
+        selesai
+        jika i + 2 < n maka
+            bgn.tambah_byte(p, abjad[v % 64])
+        lainnya
+            bgn.tambah(p, "=")
+        selesai
+        i = i + 3
+    selesai
+selesai
+
+# Menambah baris ringkasan `rel` ke `ringkas`; `salah` bila berkas tidak terbaca.
+fungsi ringkas_berkas(penuh: teks, rel: teks, buf: *byte, ringkas: *bgn.Pembangun): boolan
+    var ok = benar
+    jika buka(penuh, ModeBuka.Baca) galat e maka
+        ok = salah
+    lainnya b
+        var isi = sh.baru()
+        var habis = salah
+        selama habis == salah lakukan
+            jika baca(b, irisan(buf, blok)) galat e2 maka
+                ok = salah
+                habis = benar
+            lainnya n
+                jika n == 0 maka
+                    habis = benar
+                lainnya
+                    sh.tambah(&isi, irisan(buf, n))
+                selesai
+            selesai
+        selesai
+        tutup(b)
+        var sum = sh.akhiri(&isi)
+        jika ok maka
+            tambah_heks(ringkas, irisan(sum, 32))
+            bgn.tambah(ringkas, "  ")
+            bgn.tambah(ringkas, rel)
+            bgn.tambah(ringkas, "\n")
+        selesai
+        bebaskan(sum, 32)
+        sh.lepas(isi)
+    selesai
+    kembalikan ok
+selesai
+
+# `h1:` + base64 SHA-256 atas `ringkasan`.
+fungsi hash_ringkasan(ringkasan: teks): TeksMilik
+    var n = panjang(ringkasan)
+    var data = salin_byte(ringkasan)
+    var sum = sh.ringkas(irisan(data, n))
+    var p = bgn.baru()
+    bgn.tambah(&p, "h1:")
+    tambah_base64(&p, irisan(sum, 32))
+    var t = bgn.ke_teks(p)
+    bgn.lepas(p)
+    bebaskan(sum, 32)
+    bebaskan(data, n + 1)
+    kembalikan t
+selesai
+
+# Menghitung hash pohon `folder`.
+ekspor fungsi hash_pohon(folder: teks): HasilHash
+    var d = dft.baru<TeksMilik>()
+    var hasil = kumpul(folder, "", 0, &d)
+    jika hash_ok(hasil.status) == salah maka
+        nama_lepas(d)
+        kembalikan hasil
+    selesai
+    urut(dft.lihat(d), nama_kurang)
+    var buf = alokasi<byte>(blok)
+    var ringkas = bgn.baru()
+    var i = 0
+    selama i < dft.panjang(d) dan hash_ok(hasil.status) lakukan
+        var tr = dft.ambil(d, i)
+        var rel = lihat(tr)
+        var penuh = gabung_jalur(folder, rel)
+        jika ringkas_berkas(lihat(penuh), rel, buf, &ringkas) == salah maka
+            hasil = ganti_hasil(hasil, StatusHash.Gagal, rel)
+        selesai
+        lepas(penuh)
+        i = i + 1
+    selesai
+    nama_lepas(d)
+    jika hash_ok(hasil.status) maka
+        var t = bgn.ke_teks(ringkas)
+        var h = hash_ringkasan(lihat(t))
+        lepas(t)
+        lepas(hasil.hash)
+        var akhir = HasilHash(status: StatusHash.Ok, hash: h, sebab: hasil.sebab)
+        hasil = akhir
+    selesai
+    bgn.lepas(ringkas)
+    bebaskan(buf, blok)
+    kembalikan hasil
+selesai
+
+ekspor rekaman EntriKunci
+    jalur: TeksMilik
+    hash: TeksMilik
+selesai
+
+ekspor rekaman Kunci
+    entri: Daftar<EntriKunci>
+selesai
+
+ekspor jenis StatusKunci
+    Ok
+    TidakAda
+    Rusak
+selesai
+
+# `kunci` sah selalu (lepas dengan `kunci_lepas`); kosong bila bukan Ok. `sebab` terisi bila Rusak.
+ekspor rekaman HasilKunci
+    status: StatusKunci
+    kunci: Kunci
+    sebab: TeksMilik
+selesai
+
+ekspor fungsi kunci_awal(): Kunci
+    kembalikan Kunci(entri: dft.baru<EntriKunci>())
+selesai
+
+ekspor fungsi kunci_lepas(k: Kunci)
+    untuk i dalam 0 .. dft.panjang(k.entri) lakukan
+        var e = dft.ambil(k.entri, i)
+        lepas(e.jalur)
+        lepas(e.hash)
+    selesai
+    dft.lepas(k.entri)
+selesai
+
+# Menambah entri (salinan); false bila melebihi `kunci_batas`.
+ekspor fungsi kunci_tambah(k: *Kunci, jalur: teks, hash: teks): boolan
+    jika dft.panjang(k.entri) >= kunci_batas maka
+        kembalikan salah
+    selesai
+    dft.tambah(&k.entri, EntriKunci(jalur: salin_teks(jalur), hash: salin_teks(hash)))
+    kembalikan benar
+selesai
+
+# Banding teks tanpa membedakan huruf ASCII besar-kecil.
+fungsi sama_huruf(a: teks, b: teks): boolan
+    var x = huruf_kecil(a)
+    var y = huruf_kecil(b)
+    var sama = lihat(x) == lihat(y)
+    lepas(x)
+    lepas(y)
+    kembalikan sama
+selesai
+
+# Indeks entri dengan `jalur` (huruf ASCII besar-kecil tidak dibedakan); -1 bila tidak ada.
+ekspor fungsi kunci_cari(k: Kunci, jalur: teks): bulat
+    untuk i dalam 0 .. dft.panjang(k.entri) lakukan
+        var e = dft.ambil(k.entri, i)
+        jika sama_huruf(lihat(e.jalur), jalur) maka
+            kembalikan i
+        selesai
+    selesai
+    kembalikan -1
+selesai
+
+fungsi hash_sah(h: teks): boolan
+    jika panjang(h) != 47 atau mulai_dengan(h, "h1:") == salah maka
+        kembalikan salah
+    selesai
+    untuk i dalam 3 .. 46 lakukan
+        var c = bulat(h[i])
+        var sah = (c >= 65 dan c <= 90) atau (c >= 97 dan c <= 122) atau (c >= 48 dan c <= 57) atau c == 43 atau c == 47
+        jika sah == salah maka
+            kembalikan salah
+        selesai
+    selesai
+    kembalikan bulat(h[46]) == 61
+selesai
+
+fungsi jalur_sah(j: teks): boolan
+    var n = panjang(j)
+    jika n == 0 maka
+        kembalikan salah
+    selesai
+    jika bulat(j[0]) == 47 maka
+        kembalikan salah
+    selesai
+    untuk i dalam 0 .. n lakukan
+        var c = bulat(j[i])
+        jika c == 92 atau c == 58 maka
+            kembalikan salah
+        selesai
+    selesai
+    var mulai = 0
+    selama mulai < n lakukan
+        var akhir = mulai
+        selama akhir < n dan bulat(j[akhir]) != 47 lakukan
+            akhir = akhir + 1
+        selesai
+        var len = akhir - mulai
+        jika len == 0 maka
+            kembalikan salah
+        selesai
+        jika len == 1 dan bulat(j[mulai]) == 46 maka
+            kembalikan salah
+        selesai
+        jika len == 2 dan bulat(j[mulai]) == 46 dan bulat(j[mulai + 1]) == 46 maka
+            kembalikan salah
+        selesai
+        mulai = akhir
+        jika mulai < n maka
+            mulai = mulai + 1
+        selesai
+    selesai
+    kembalikan benar
+selesai
+
+# Bentuk `"..."` tanpa tanda kutip dalam.
+fungsi bentuk_teks(s: teks): boolan
+    var n = panjang(s)
+    jika n < 2 atau bulat(s[0]) != 34 atau bulat(s[n - 1]) != 34 maka
+        kembalikan salah
+    selesai
+    untuk i dalam 1 .. n - 1 lakukan
+        jika bulat(s[i]) == 34 maka
+            kembalikan salah
+        selesai
+    selesai
+    kembalikan benar
+selesai
+
+fungsi hasil_kunci(status: StatusKunci, k: Kunci, sebab: teks): HasilKunci
+    kembalikan HasilKunci(status: status, kunci: k, sebab: salin_teks(sebab))
+selesai
+
+fungsi sebab_baris(pesan: teks, baris: bulat): TeksMilik
+    var p = bgn.baru()
+    bgn.tambah(&p, "baris ")
+    bgn.tambah_bulat(&p, baris)
+    bgn.tambah(&p, ": ")
+    bgn.tambah(&p, pesan)
+    var t = bgn.ke_teks(p)
+    bgn.lepas(p)
+    kembalikan t
+selesai
+
+# Mengurai isi `alur.kunci` (LF atau CRLF).
+ekspor fungsi kunci_urai(isi: teks): HasilKunci
+    var k = kunci_awal()
+    var potongan = bagi(isi, "\n")
+    var total = dft.panjang(potongan)
+    jika total == 0 maka
+        total = 1
+    lainnya
+        jika panjang(dft.ambil(potongan, total - 1)) > 0 maka
+            total = total + 1
+        selesai
+    selesai
+    var versi_ada = salah
+    var dalam_paket = salah
+    var ada_jalur = salah
+    var ada_hash = salah
+    var jalur = salin_teks("")
+    var hash = salin_teks("")
+    var gagal = salah
+    var pesan = ""
+    var baris_gagal = 0
+    var baris = 0
+    var i = 0
+    selama i < total dan gagal == salah lakukan
+        baris = i + 1
+        var akhir = i == total - 1
+        var p = ""
+        jika i < dft.panjang(potongan) maka
+            p = dft.ambil(potongan, i)
+        selesai
+        var tanpa_cr = salin_teks("")
+        jika panjang(p) > 0 dan bulat(p[panjang(p) - 1]) == 13 maka
+            lepas(tanpa_cr)
+            tanpa_cr = potong(p, 0, panjang(p) - 1)
+            p = lihat(tanpa_cr)
+        selesai
+        var tutup = akhir
+        jika akhir == salah dan p == "[[paket]]" maka
+            tutup = benar
+        selesai
+        jika akhir == salah dan tutup == salah dan panjang(p) > 0 dan bulat(p[0]) != 35 maka
+            var pos = cari(p, " = ")
+            jika punya(pos) == salah maka
+                gagal = benar
+                pesan = "bentuk `kunci = nilai` atau `[[paket]]` diharapkan"
+                baris_gagal = baris
+            lainnya
+                var a = nilai_atau(pos, 0)
+                var kunci = potong(p, 0, a)
+                var nilai = potong(p, a + 3, panjang(p))
+                var kn = lihat(kunci)
+                var nl = lihat(nilai)
+                jika dalam_paket == salah dan kn == "versi" maka
+                    jika versi_ada atau nl != "1" maka
+                        gagal = benar
+                        pesan = "`versi = 1` satu kali diharapkan"
+                        baris_gagal = baris
+                    selesai
+                    versi_ada = benar
+                lainnya
+                    jika dalam_paket dan kn == "jalur" dan ada_jalur == salah maka
+                        jika bentuk_teks(nl) maka
+                            lepas(jalur)
+                            jalur = potong(nl, 1, panjang(nl) - 1)
+                            ada_jalur = benar
+                        selesai
+                        jika ada_jalur == salah atau jalur_sah(lihat(jalur)) == salah maka
+                            gagal = benar
+                            pesan = "`jalur` tidak sah"
+                            baris_gagal = baris
+                        selesai
+                    lainnya
+                        jika dalam_paket dan kn == "hash" dan ada_hash == salah maka
+                            jika bentuk_teks(nl) maka
+                                lepas(hash)
+                                hash = potong(nl, 1, panjang(nl) - 1)
+                                ada_hash = benar
+                            selesai
+                            jika ada_hash == salah atau hash_sah(lihat(hash)) == salah maka
+                                gagal = benar
+                                pesan = "`hash` tidak sah (`h1:` + base64 SHA-256)"
+                                baris_gagal = baris
+                            selesai
+                        lainnya
+                            gagal = benar
+                            pesan = "kunci tidak dikenal atau ganda"
+                            baris_gagal = baris
+                        selesai
+                    selesai
+                selesai
+                lepas(kunci)
+                lepas(nilai)
+            selesai
+        selesai
+        jika gagal == salah dan tutup maka
+            jika dalam_paket maka
+                jika ada_jalur == salah atau ada_hash == salah maka
+                    gagal = benar
+                    pesan = "`[[paket]]` wajib punya `jalur` dan `hash`"
+                    baris_gagal = baris
+                lainnya
+                    jika kunci_cari(k, lihat(jalur)) >= 0 maka
+                        gagal = benar
+                        pesan = "`jalur` ganda"
+                        baris_gagal = baris
+                    lainnya
+                        jika kunci_tambah(&k, lihat(jalur), lihat(hash)) == salah maka
+                            gagal = benar
+                            pesan = "terlalu banyak paket (maksimal 256)"
+                            baris_gagal = baris
+                        selesai
+                    selesai
+                selesai
+                lepas(jalur)
+                lepas(hash)
+                jalur = salin_teks("")
+                hash = salin_teks("")
+                ada_jalur = salah
+                ada_hash = salah
+            lainnya
+                jika versi_ada == salah dan akhir == salah maka
+                    gagal = benar
+                    pesan = "`versi = 1` wajib sebelum `[[paket]]`"
+                    baris_gagal = baris
+                selesai
+            selesai
+            dalam_paket = akhir == salah
+        selesai
+        lepas(tanpa_cr)
+        i = i + 1
+    selesai
+    jika gagal == salah dan versi_ada == salah maka
+        gagal = benar
+        pesan = "`versi = 1` tidak ada"
+        baris_gagal = baris
+    selesai
+    lepas(jalur)
+    lepas(hash)
+    dft.lepas(potongan)
+    jika gagal maka
+        kunci_lepas(k)
+        kembalikan HasilKunci(
+            status: StatusKunci.Rusak,
+            kunci: kunci_awal(),
+            sebab: sebab_baris(pesan, baris_gagal),
+        )
+    selesai
+    kembalikan hasil_kunci(StatusKunci.Ok, k, "")
+selesai
+
+# Membaca `berkas`: TidakAda bila tidak ada; Rusak bila bukan berkas biasa, melebihi 1 MiB, memuat NUL, atau salah bentuk.
+ekspor fungsi kunci_baca(berkas: teks): HasilKunci
+    jika info(berkas) galat e maka
+        cocokkan e
+            kasus GalatOS.TidakAda(_) maka
+                kembalikan hasil_kunci(StatusKunci.TidakAda, kunci_awal(), "")
+            kasus _ maka
+                kembalikan hasil_kunci(
+                    StatusKunci.Rusak,
+                    kunci_awal(),
+                    "tidak dapat dibaca atau melebihi 1 MiB",
+                )
+        selesai
+    lainnya i
+        jika i.adalah_folder atau i.adalah_tautan atau i.ukuran < 0 atau i.ukuran > kunci_byte_batas maka
+            kembalikan hasil_kunci(
+                StatusKunci.Rusak,
+                kunci_awal(),
+                "tidak dapat dibaca atau melebihi 1 MiB",
+            )
+        selesai
+        jika buka(berkas, ModeBuka.Baca) galat e2 maka
+            kembalikan hasil_kunci(
+                StatusKunci.Rusak,
+                kunci_awal(),
+                "tidak dapat dibaca atau melebihi 1 MiB",
+            )
+        lainnya b
+            var buf = alokasi<byte>(blok)
+            var p = bgn.baru()
+            var ada_nol = salah
+            var gagal = salah
+            var habis = salah
+            selama habis == salah lakukan
+                jika baca(b, irisan(buf, blok)) galat e3 maka
+                    gagal = benar
+                    habis = benar
+                lainnya n
+                    jika n == 0 maka
+                        habis = benar
+                    lainnya
+                        var sb = irisan(buf, blok)
+                        untuk j dalam 0 .. n lakukan
+                            jika bulat(sb[j]) == 0 maka
+                                ada_nol = benar
+                            selesai
+                            bgn.tambah_byte(&p, sb[j])
+                        selesai
+                    selesai
+                selesai
+            selesai
+            tutup(b)
+            bebaskan(buf, blok)
+            var isi = bgn.ke_teks(p)
+            bgn.lepas(p)
+            var hasil = hasil_kunci(
+                StatusKunci.Rusak,
+                kunci_awal(),
+                "tidak dapat dibaca atau melebihi 1 MiB",
+            )
+            jika gagal == salah maka
+                lepas(hasil.sebab)
+                jika ada_nol maka
+                    hasil = hasil_kunci(StatusKunci.Rusak, kunci_awal(), "mengandung byte NUL")
+                lainnya
+                    kunci_lepas(hasil.kunci)
+                    hasil = kunci_urai(lihat(isi))
+                selesai
+            selesai
+            lepas(isi)
+            kembalikan hasil
+        selesai
+    selesai
+selesai
+
+fungsi entri_kurang(a: EntriKunci, b: EntriKunci): boolan
+    kembalikan banding(lihat(a.jalur), lihat(b.jalur)) < 0
+selesai
+
+# Isi `alur.kunci` (LF, urut menurut `jalur`); hasil milik pemanggil.
+ekspor fungsi kunci_teks(k: Kunci): TeksMilik
+    var s = dft.baru<EntriKunci>()
+    untuk i dalam 0 .. dft.panjang(k.entri) lakukan
+        dft.tambah(&s, dft.ambil(k.entri, i))
+    selesai
+    urut(dft.lihat(s), entri_kurang)
+    var p = bgn.baru()
+    bgn.tambah(&p, "versi = 1\n")
+    untuk i dalam 0 .. dft.panjang(s) lakukan
+        var e = dft.ambil(s, i)
+        bgn.tambah(&p, "\n[[paket]]\njalur = \"")
+        bgn.tambah(&p, lihat(e.jalur))
+        bgn.tambah(&p, "\"\nhash = \"")
+        bgn.tambah(&p, lihat(e.hash))
+        bgn.tambah(&p, "\"\n")
+    selesai
+    var t = bgn.ke_teks(p)
+    bgn.lepas(p)
+    dft.lepas(s)
+    kembalikan t
+selesai
+
+# Menulis `berkas`. false bila gagal.
+ekspor fungsi kunci_tulis(berkas: teks, k: Kunci): boolan
+    var t = kunci_teks(k)
+    var ok = salah
+    jika buka(berkas, ModeBuka.Tulis) galat e maka
+        ok = salah
+    lainnya b
+        var tt = lihat(t)
+        var data = salin_byte(tt)
+        jika tulis_semua(b, irisan(data, panjang(tt))) galat e2 maka
+            ok = salah
+        lainnya hasil
+            ok = benar
+        selesai
+        bebaskan(data, panjang(tt) + 1)
+        jika tutup(b) galat e3 maka
+            ok = salah
+        lainnya z7
+        selesai
+    selesai
+    lepas(t)
+    kembalikan ok
+selesai

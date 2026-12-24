@@ -1,0 +1,47 @@
+# Uji paket `paket`: hash pohon dan `alur.kunci`. Nilai hash acuan dihitung dengan .NET SHA-256.
+impor paket_eka.kunci sebagai kc ambil StatusHash, StatusKunci
+impor teks ambil lepas, lihat
+
+uji "kunci: nama terlarang"
+    pastikan(kc.nama_terlarang("CON"), "perangkat")
+    pastikan(kc.nama_terlarang("lpt1.txt"), "perangkat berekstensi")
+    pastikan(kc.nama_terlarang("a:b"), "titik dua")
+    pastikan(kc.nama_terlarang("a."), "titik akhir")
+    pastikan(kc.nama_terlarang("a.txt") == salah, "biasa")
+selesai
+
+uji "kunci: hash pohon"
+    var h = kc.hash_pohon("uji/paket/data/pohon")
+    pastikan(bulat(h.status) == bulat(StatusHash.Ok), "status")
+    pastikan(lihat(h.hash) == "h1:dTlPVpuoHhYHRVutY03lyYS0YgTMKg6KSaAXITyvYZc=", "nilai")
+    lepas(h.hash)
+    lepas(h.sebab)
+selesai
+
+uji "kunci: tulis lalu urai"
+    var k = kc.kunci_awal()
+    pastikan(
+        kc.kunci_tambah(&k, "vendor/b", "h1:dTlPVpuoHhYHRVutY03lyYS0YgTMKg6KSaAXITyvYZc="),
+        "b",
+    )
+    pastikan(
+        kc.kunci_tambah(&k, "vendor/a", "h1:dTlPVpuoHhYHRVutY03lyYS0YgTMKg6KSaAXITyvYZc="),
+        "a",
+    )
+    var t = kc.kunci_teks(k)
+    var r = kc.kunci_urai(lihat(t))
+    pastikan(bulat(r.status) == bulat(StatusKunci.Ok), "status")
+    pastikan(kc.kunci_cari(r.kunci, "vendor/a") == 0, "urut")
+    pastikan(kc.kunci_cari(r.kunci, "VENDOR/B") == 1, "tak peka huruf")
+    lepas(r.sebab)
+    kc.kunci_lepas(r.kunci)
+    lepas(t)
+    kc.kunci_lepas(k)
+selesai
+
+uji "kunci: rusak"
+    var r = kc.kunci_urai("versi = 1\n[[paket]]\njalur = \"../x\"\n")
+    pastikan(bulat(r.status) == bulat(StatusKunci.Rusak), "jalur keluar akar")
+    lepas(r.sebab)
+    kc.kunci_lepas(r.kunci)
+selesai

@@ -9,6 +9,7 @@ Istilah baku untuk nama berkas, folder, tipe, fungsi, dan variabel. Tambahkan is
 | `pustaka` | Kode untuk dipakai ulang, bukan program; folder `pustaka/` berisi pustaka standar | library |
 | `paket` | Unit distribusi: folder dengan manifes, punya nama dan versi; pustaka atau aplikasi | package |
 | `alur.paket` | Manifes paket | manifest |
+| `alur.kunci` | Berkas hash paket tervendor | lock file |
 | `modul` | Unit bahasa: satu berkas `.alur`, yang diimpor | module |
 | `uji` | Pengujian | test |
 | `sumber` | Kode program | source |
