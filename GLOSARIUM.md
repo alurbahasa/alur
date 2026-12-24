@@ -10,6 +10,7 @@ Istilah baku untuk nama berkas, folder, tipe, fungsi, dan variabel. Tambahkan is
 | `paket` | Unit distribusi: folder dengan manifes, punya nama dan versi; pustaka atau aplikasi | package |
 | `alur.paket` | Manifes paket | manifest |
 | `alur.kunci` | Berkas hash paket tervendor | lock file |
+| `leksikal`, `Token` | Tahap pemecah sumber menjadi satuan kata; satu satuan | lexer, token |
 | `modul` | Unit bahasa: satu berkas `.alur`, yang diimpor | module |
 | `uji` | Pengujian | test |
 | `sumber` | Kode program | source |
