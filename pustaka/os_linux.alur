@@ -383,17 +383,24 @@ ekspor fungsi os_baca_folder(jalur: teks): Daftar<TeksMilik>!GalatOS
     kembalikan hasil
 selesai
 
-# Seluruh isi berkas semu (`/proc`) sebagai byte; kosong bila gagal. Hidup selama proses.
-fungsi baca_proc(jalur: teks): []byte
+# Isi berkas semu (`/proc`): `n` byte terisi dari `kap`. Dilepas dengan `bebaskan(data, kap)`.
+rekaman IsiProc
+    data: *byte
+    kap: bulat
+    n: bulat
+selesai
+
+# `n` = 0 bila gagal.
+fungsi baca_proc(jalur: teks): IsiProc
     var kap = 4096
     var u = irisan(alokasi<byte>(kap), kap)
     var n = 0
     jika teks_c(jalur) galat _ maka
-        kembalikan u[0:0]
+        kembalikan IsiProc(data: data_irisan(u), kap: kap, n: 0)
     lainnya j
         jika buka_c(j.data, 524288) galat _ maka
             lepas_c(j)
-            kembalikan u[0:0]
+            kembalikan IsiProc(data: data_irisan(u), kap: kap, n: 0)
         lainnya h
             lepas_c(j)
             var r = 1
@@ -417,7 +424,12 @@ fungsi baca_proc(jalur: teks): []byte
             panggilan_sistem(3, h)
         selesai
     selesai
-    kembalikan u[0:n]
+    kembalikan IsiProc(data: data_irisan(u), kap: kap, n: n)
+selesai
+
+fungsi isi_proc(f: IsiProc): []byte
+    var u = irisan(f.data, f.kap)
+    kembalikan u[0:f.n]
 selesai
 
 # Tampilan teks atas `s`, tanpa salinan.
@@ -438,7 +450,7 @@ selesai
 
 # Hidup selama proses.
 ekspor fungsi os_argumen(): []teks
-    var b = baca_proc("/proc/self/cmdline")
+    var b = isi_proc(baca_proc("/proc/self/cmdline"))
     var jumlah = hitung_nul(b)
     var semua = irisan(alokasi<teks>(jumlah), jumlah)
     var pos = 0
@@ -452,20 +464,9 @@ ekspor fungsi os_argumen(): []teks
     kembalikan semua
 selesai
 
-# Peka huruf. Nilai hidup selama proses.
-ekspor fungsi os_lingkungan(nama: teks): Opsi<teks>
+# Awal nilai `nama` di blok lingkungan `b`; -1 bila tak ada.
+fungsi cari_nilai(b: []byte, nama: teks): bulat
     var n = panjang(nama)
-    var i = 0
-    selama i < n lakukan
-        jika nama[i] == byte(61) maka
-            kembalikan Opsi.Tidak
-        selesai
-        i = i + 1
-    selesai
-    jika n == 0 maka
-        kembalikan Opsi.Tidak
-    selesai
-    var b = baca_proc("/proc/self/environ")
     var pos = 0
     selama pos < panjang(b) lakukan
         var akhir = ujung(b, pos)
@@ -473,17 +474,41 @@ ekspor fungsi os_lingkungan(nama: teks): Opsi<teks>
         jika cocok maka
             cocok = b[pos + n] == byte(61)
         selesai
-        i = 0
+        var i = 0
         selama cocok dan i < n lakukan
             cocok = b[pos + i] == nama[i]
             i = i + 1
         selesai
         jika cocok maka
-            kembalikan Opsi.Ada(sebagai_teks(b[pos + n + 1:akhir]))
+            kembalikan pos + n + 1
         selesai
         pos = akhir + 1
     selesai
-    kembalikan Opsi.Tidak
+    kembalikan -1
+selesai
+
+# Peka huruf. Salinan nilai hidup selama proses.
+ekspor fungsi os_lingkungan(nama: teks): Opsi<teks>
+    var i = 0
+    selama i < panjang(nama) lakukan
+        jika nama[i] == byte(61) maka
+            kembalikan Opsi.Tidak
+        selesai
+        i = i + 1
+    selesai
+    jika panjang(nama) == 0 maka
+        kembalikan Opsi.Tidak
+    selesai
+    var f = baca_proc("/proc/self/environ")
+    var b = isi_proc(f)
+    var awal = cari_nilai(b, nama)
+    jika awal < 0 maka
+        bebaskan(f.data, f.kap)
+        kembalikan Opsi.Tidak
+    selesai
+    var nilai = tk.lihat(salin_milik(b[awal:ujung(b, awal)]))
+    bebaskan(f.data, f.kap)
+    kembalikan Opsi.Ada(nilai)
 selesai
 
 # `readlinkat` (267) atas `/proc/self/exe`; teks kosong bila gagal atau terpotong.
@@ -609,7 +634,8 @@ ekspor fungsi os_mulai(program: teks, argumen: []teks, tangkap: boolan): Anak!Ga
     var argv = irisan(alokasi<byte>(n_argv), n_argv)
     isi_tabel(blok, ukuran, argv)
 
-    var lingk = baca_proc("/proc/self/environ")
+    var f = baca_proc("/proc/self/environ")
+    var lingk = isi_proc(f)
     var n_envp = (hitung_nul(lingk) + 1) * 8
     var envp = irisan(alokasi<byte>(n_envp), n_envp)
     isi_tabel(lingk, panjang(lingk), envp)
@@ -626,11 +652,9 @@ ekspor fungsi os_mulai(program: teks, argumen: []teks, tangkap: boolan): Anak!Ga
     var jalur_cari = "."
     jika garis == salah maka
         jalur_cari = "/bin:/usr/bin"
-        cocokkan os_lingkungan("PATH")
-            kasus Opsi.Ada(v) maka
-                jalur_cari = v
-            kasus Opsi.Tidak maka
-                jalur_cari = "/bin:/usr/bin"
+        var awal_path = cari_nilai(lingk, "PATH")
+        jika awal_path >= 0 maka
+            jalur_cari = sebagai_teks(lingk[awal_path:ujung(lingk, awal_path)])
         selesai
     selesai
     var n_calon = (panjang(jalur_cari) + 1) * (panjang(program) + 3)
@@ -743,6 +767,7 @@ ekspor fungsi os_mulai(program: teks, argumen: []teks, tangkap: boolan): Anak!Ga
     selesai
 
     bebaskan(data_irisan(pesan), 4)
+    bebaskan(f.data, f.kap)
     bebaskan(data_irisan(calon), n_calon)
     bebaskan(data_irisan(envp), n_envp)
     bebaskan(data_irisan(argv), n_argv)
