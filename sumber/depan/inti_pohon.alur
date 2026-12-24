@@ -1,0 +1,40 @@
+# Pohon inti, keluaran tahap 6 (Desain Sederhanakan): `Pohon` yang sama ditambah jenis inti.
+# `asal` dan `dari_tunda` sejajar dengan `pohon.simpul` (indeks = id simpul).
+impor daftar sebagai dft
+impor inti_alur.tabel ambil Id, id_dari_indeks, indeks
+impor pohon sebagai ph
+
+# Pemilik tunggal = pemanggil (`inti_lepas`). `asal` = simpul `Pohon` sumber penyebab.
+ekspor rekaman PohonInti
+    pohon: ph.Pohon
+    asal: dft.Daftar<Id>
+    dari_tunda: dft.Daftar<boolan>
+    sementara_jumlah: taktanda32
+selesai
+
+ekspor fungsi inti_awal(): PohonInti
+    kembalikan PohonInti(
+        pohon: ph.pohon_awal(),
+        asal: dft.baru<Id>(),
+        dari_tunda: dft.baru<boolan>(),
+        sementara_jumlah: taktanda32(0),
+    )
+selesai
+
+ekspor fungsi inti_tambah(p: *PohonInti, n: ph.Simpul, asal: Id, dari_tunda: boolan): Id
+    var id = id_dari_indeks(dft.panjang(p.pohon.simpul))
+    dft.tambah(&p.pohon.simpul, n)
+    dft.tambah(&p.asal, asal)
+    dft.tambah(&p.dari_tunda, dari_tunda)
+    kembalikan id
+selesai
+
+ekspor fungsi inti_asal(p: PohonInti, id: Id): Id
+    kembalikan dft.ambil(p.asal, indeks(id))
+selesai
+
+ekspor fungsi inti_lepas(p: PohonInti)
+    ph.pohon_lepas(p.pohon)
+    dft.lepas(p.asal)
+    dft.lepas(p.dari_tunda)
+selesai

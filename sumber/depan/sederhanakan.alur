@@ -1,0 +1,114 @@
+# Tahap 6 Sederhanakan (Desain Sederhanakan): `Pohon` satu modul menjadi `PohonInti`. Tanpa galat.
+# Tahap 1: simpul disalin apa adanya, `Kelompok` berisi dibuang. Penelusuran memakai tumpukan sendiri.
+impor daftar sebagai dft
+impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p
+impor inti_pohon ambil PohonInti, inti_tambah
+impor pohon sebagai ph ambil JenisSimpul
+impor teks ambil lihat, salin_teks
+
+# `susun` = anak sudah diproses; hasilnya berada di ujung tumpukan `hasil`.
+rekaman Langkah
+    sumber: Id
+    susun: boolan
+selesai
+
+# Menembus `( )`; kelompok kosong dari pemulihan galat dipertahankan.
+fungsi tanpa_kelompok(pohon: ph.Pohon, awal: Id): Id
+    var id = awal
+    selama tidak id_kosong_p(id) lakukan
+        var n = ph.pohon_simpul(pohon, id)
+        jika bulat(n.macam) != bulat(JenisSimpul.Kelompok) atau id_kosong_p(n.a) maka
+            hentikan
+        selesai
+        id = n.a
+    selesai
+    kembalikan id
+selesai
+
+rekaman Kerja
+    langkah: dft.Daftar<Langkah>
+    hasil: dft.Daftar<Id>
+selesai
+
+fungsi jadwalkan(k: *Kerja, id: Id)
+    dft.tambah(&k.langkah, Langkah(sumber: id, susun: salah))
+selesai
+
+fungsi ambil_langkah(k: *Kerja): Langkah
+    var i = dft.panjang(k.langkah) - 1
+    var x = dft.ambil(k.langkah, i)
+    dft.hapus_di(&k.langkah, i)
+    kembalikan x
+selesai
+
+fungsi ambil_hasil(k: *Kerja): Id
+    var i = dft.panjang(k.hasil) - 1
+    var x = dft.ambil(k.hasil, i)
+    dft.hapus_di(&k.hasil, i)
+    kembalikan x
+selesai
+
+# Menjadwalkan penyusunan `id`, lalu anaknya terbalik agar urutan proses = `a`, `b`, `c`, daftar.
+fungsi buka(pohon: ph.Pohon, k: *Kerja, id: Id)
+    var n = ph.pohon_simpul(pohon, id)
+    dft.tambah(&k.langkah, Langkah(sumber: id, susun: benar))
+    var i = bulat(n.daftar_jumlah)
+    selama i > 0 lakukan
+        i = i - 1
+        jadwalkan(k, ph.pohon_anak(pohon, n, i))
+    selesai
+    jadwalkan(k, n.c)
+    jadwalkan(k, n.b)
+    jadwalkan(k, n.a)
+selesai
+
+# Menyalin simpul `id`; hasil anaknya (3 slot + daftar) diambil dari ujung `hasil`.
+fungsi susun(pohon: ph.Pohon, keluar: *PohonInti, k: *Kerja, id: Id)
+    var n = ph.pohon_simpul(pohon, id)
+    var baru = ph.simpul_baru(n.macam, n.rentang)
+    baru.nama = n.nama
+    baru.nama2 = n.nama2
+    baru.nilai_bulat = n.nilai_bulat
+    baru.nilai_angka = n.nilai_angka
+    baru.nilai_karakter = n.nilai_karakter
+    baru.nilai_op = n.nilai_op
+    baru.nilai_teks = salin_teks(lihat(n.nilai_teks))
+    var jumlah = bulat(n.daftar_jumlah)
+    var dasar = dft.panjang(k.hasil) - jumlah - 3
+    baru.a = dft.ambil(k.hasil, dasar)
+    baru.b = dft.ambil(k.hasil, dasar + 1)
+    baru.c = dft.ambil(k.hasil, dasar + 2)
+    untuk i dalam 0 .. jumlah lakukan
+        var posisi = ph.pohon_tambah_daftar(&keluar.pohon, dft.ambil(k.hasil, dasar + 3 + i))
+        jika i == 0 maka
+            baru.daftar_mulai = posisi
+        selesai
+    selesai
+    baru.daftar_jumlah = n.daftar_jumlah
+    untuk i dalam 0 .. jumlah + 3 lakukan
+        var buang = ambil_hasil(k)
+    selesai
+    dft.tambah(&k.hasil, inti_tambah(keluar, baru, id, salah))
+selesai
+
+# `keluar` wajib kosong (`inti_awal`); pemanggil melepasnya.
+ekspor fungsi sederhanakan(pohon: ph.Pohon, keluar: *PohonInti)
+    var k = Kerja(langkah: dft.baru<Langkah>(), hasil: dft.baru<Id>())
+    jadwalkan(&k, pohon.akar)
+    selama dft.panjang(k.langkah) > 0 lakukan
+        var l = ambil_langkah(&k)
+        jika l.susun maka
+            susun(pohon, keluar, &k, l.sumber)
+            lanjut
+        selesai
+        var id = tanpa_kelompok(pohon, l.sumber)
+        jika id_kosong_p(id) maka
+            dft.tambah(&k.hasil, id_kosong())
+        lainnya
+            buka(pohon, &k, id)
+        selesai
+    selesai
+    keluar.pohon.akar = ambil_hasil(&k)
+    dft.lepas(k.langkah)
+    dft.lepas(k.hasil)
+selesai

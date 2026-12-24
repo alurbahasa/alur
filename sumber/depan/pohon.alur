@@ -79,6 +79,15 @@ ekspor jenis JenisSimpul
     Indeks
     Irisan
     Deref
+    # Jenis inti: hanya dibuat tahap 6 (Desain Sederhanakan).
+    Blok
+    SementaraDekl
+    Sementara
+    SementaraNaik
+    Coba
+    RentangDekl
+    IrisanDekl
+    IrisanElemen
 selesai
 
 tetap nama_simpul = [
@@ -152,6 +161,14 @@ tetap nama_simpul = [
     "INDEKS",
     "IRISAN",
     "DEREF",
+    "BLOK",
+    "SEMENTARA_DEKL",
+    "SEMENTARA",
+    "SEMENTARA_NAIK",
+    "COBA",
+    "RENTANG_DEKL",
+    "IRISAN_DEKL",
+    "IRISAN_ELEMEN",
 ]
 
 # Bit `nilai_bulat` simpul Fungsi.

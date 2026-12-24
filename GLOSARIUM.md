@@ -97,3 +97,5 @@ Istilah baku untuk nama berkas, folder, tipe, fungsi, dan variabel. Tambahkan is
 | `uner` | Operator dengan satu operan (lawan `biner`) | unary |
 | `katalog` | Daftar folder dan modul yang tersedia bagi satu bangun | catalog |
 | `graf modul` | Modul dan hubungan impor antarmodul | module graph |
+| `sederhanakan` | Tahap yang menurunkan fitur permukaan ke inti kecil | desugaring, lowering |
+| `pohon inti` | Pohon keluaran tahap `sederhanakan` | core tree |

@@ -1,0 +1,64 @@
+# Uji tahap 6 bagian 1: salin pohon, buang kelompok, asal, pencetak, kedalaman.
+impor daftar sebagai dft
+impor depan_alur.cetak_inti ambil inti_cetak
+impor depan_alur.inti_pohon ambil inti_asal, inti_awal, inti_lepas
+impor depan_alur.leksikal ambil leksikal, hasil_leksikal_lepas
+impor depan_alur.pohon sebagai ph ambil JenisSimpul
+impor depan_alur.sederhanakan ambil sederhanakan
+impor depan_alur.sintaksis ambil sintaksis
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.sumber sebagai sb
+impor teks ambil memuat
+impor teks.pembangun sebagai bgn
+
+uji "sederhana: golden, kelompok dibuang, teks dan asal"
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&s, "a.alur", "var a = ((1 + 2))\nvar b = \"x\"\n")
+    var d = dg.daftar_diagnostik_awal()
+    var lek = leksikal(s, h.berkas, &d)
+    var p = ph.pohon_awal()
+    sintaksis(s, h.berkas, lek, &d, &p)
+    var k = inti_awal()
+    sederhanakan(p, &k)
+    var b = bgn.baru()
+    inti_cetak(k, s, &b)
+    pastikan(memuat(bgn.hasil(b), "PROGRAM 1:1"), "akar")
+    pastikan(
+        memuat(bgn.hasil(b), "BINER 1:11+5 +\n      BULAT 1:11+1 1\n      BULAT 1:15+1 2\n"),
+        "biner",
+    )
+    pastikan(tidak memuat(bgn.hasil(b), "KELOMPOK"), "kelompok dibuang")
+    pastikan(memuat(bgn.hasil(b), "\"x\""), "teks disalin")
+    var asal = ph.pohon_simpul(p, inti_asal(k, k.pohon.akar))
+    pastikan(bulat(asal.macam) == bulat(JenisSimpul.Program), "asal akar")
+    bgn.lepas(b)
+    inti_lepas(k)
+    ph.pohon_lepas(p)
+    hasil_leksikal_lepas(lek)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+selesai
+
+uji "sederhana: rantai 100000 operator"
+    var isi = bgn.baru()
+    bgn.tambah(&isi, "var a = 1")
+    untuk i dalam 0 .. 100000 lakukan
+        bgn.tambah(&isi, " + 1")
+    selesai
+    bgn.tambah(&isi, "\n")
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&s, "a.alur", bgn.hasil(isi))
+    var d = dg.daftar_diagnostik_awal()
+    var lek = leksikal(s, h.berkas, &d)
+    var p = ph.pohon_awal()
+    sintaksis(s, h.berkas, lek, &d, &p)
+    var k = inti_awal()
+    sederhanakan(p, &k)
+    pastikan(dft.panjang(k.pohon.simpul) == dft.panjang(p.simpul), "semua simpul tersalin")
+    inti_lepas(k)
+    ph.pohon_lepas(p)
+    hasil_leksikal_lepas(lek)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+    bgn.lepas(isi)
+selesai
