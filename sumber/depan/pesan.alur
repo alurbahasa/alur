@@ -103,6 +103,7 @@ ekspor jenis Pesan
     CobaGalatBeda
     LainnyaTanpaMuatan
     BukanOpsional
+    InstansiTerlaluDalam
 selesai
 
 ekspor fungsi pesan_kode(p: Pesan): teks
@@ -291,6 +292,8 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "T0010"
         kasus Pesan.BukanOpsional maka
             kembalikan "T0018"
+        kasus Pesan.InstansiTerlaluDalam maka
+            kembalikan "T0020"
         kasus Pesan.GalatBukanHimpunan maka
             kembalikan "T0002"
         kasus Pesan.CobaDalamTunda maka
@@ -490,6 +493,8 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "{}"
         kasus Pesan.KasusMati maka
             kembalikan "kasus mati: {}"
+        kasus Pesan.InstansiTerlaluDalam maka
+            kembalikan "kedalaman instansiasi tipe generik melebihi 64"
         kasus Pesan.BukanOpsional maka
             kembalikan "`jika ada` hanya untuk nilai `?T`, ditemukan {}"
         kasus Pesan.BukanHasil maka

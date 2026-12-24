@@ -1,0 +1,5 @@
+rekaman P<T>
+    berikut: *P<*T>
+selesai
+fungsi f(a: P<bulat>)
+selesai

@@ -1,0 +1,9 @@
+rekaman Kotak<T>
+    isi: T
+    berikut: *Kotak<T>
+selesai
+fungsi f(a: Kotak<bulat>, b: *Kotak<bulat>): bulat
+    var x: bulat = a.isi + a.berikut.isi
+    var y: *Kotak<bulat> = b
+    kembalikan x + y.isi
+selesai

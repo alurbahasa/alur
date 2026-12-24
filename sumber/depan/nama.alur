@@ -794,6 +794,9 @@ fungsi jalankan(a: *Analisis, lk: Langkah)
                 var pid = anak(a, s, i)
                 var p = simpul(a, pid)
                 var d = nyatakan(a, p.nama, MacamSimbol.ParamTipe, pid)
+                jika tidak id_kosong_p(d) maka
+                    ikat(a, pid, d) # tahap Tipe mendaftar parameter deklarasi generik
+                selesai
             selesai
         kasus Aksi.Pola maka
             langkah_pola(a, id)

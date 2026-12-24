@@ -48,7 +48,7 @@ ekspor rekaman Tipe
     param_jumlah: bulat
     medan_mulai: bulat
     medan_jumlah: bulat
-    generik: boolan # rekaman berparameter tipe: tahap 5
+    generik: boolan # deklarasi berparameter tipe; `param` = tipe parameternya
     berikut: Id
 selesai
 
@@ -65,6 +65,12 @@ ekspor rekaman Bertipe
     medan: dft.Daftar<Medan>
     simbol: dft.Daftar<Id>
     intern: peta.Peta<bulat, Id>
+    antre: dft.Daftar<Id> # instansi generik yang medannya belum diisi
+    antre_dalam: dft.Daftar<bulat> # sejajar `antre`
+    dalam_kini: bulat
+    tunda_isi: boolan # medan deklarasi modul belum lengkap
+    terlalu_dalam: Id # simbol yang melewati batas instansiasi (T0020)
+    dalam_dilaporkan: boolan
     benih: taktanda64
 selesai
 
@@ -257,6 +263,12 @@ ekspor fungsi bertipe_awal(jumlah_simbol: bulat, benih: taktanda64): Bertipe
         param: dft.baru<Id>(),
         medan: dft.baru<Medan>(),
         simbol: dft.baru<Id>(),
+        antre: dft.baru<Id>(),
+        antre_dalam: dft.baru<bulat>(),
+        dalam_kini: 0,
+        tunda_isi: salah,
+        terlalu_dalam: id_kosong(),
+        dalam_dilaporkan: salah,
         intern: peta.baru<bulat,
         Id>(hash.hash_bulat, hash.sama_bulat, benih),
         benih: benih,
@@ -274,5 +286,7 @@ ekspor fungsi bertipe_lepas(p: Bertipe)
     dft.lepas<Id>(p.param)
     dft.lepas<Medan>(p.medan)
     dft.lepas<Id>(p.simbol)
+    dft.lepas<Id>(p.antre)
+    dft.lepas<bulat>(p.antre_dalam)
     peta.lepas<bulat, Id>(p.intern)
 selesai

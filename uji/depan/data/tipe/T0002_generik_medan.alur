@@ -1,0 +1,7 @@
+rekaman Kotak<T>
+    isi: T
+    berikut: *Kotak<T>
+selesai
+fungsi f(a: Kotak<boolan>)
+    var x: bulat = a.isi
+selesai

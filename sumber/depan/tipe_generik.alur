@@ -1,0 +1,190 @@
+# Substitusi dan memo instansi tipe generik (Desain Tipe tahap 5). Tumpukan sendiri (CWE-674).
+# Instansi = tipe ber-intern bersimbol dengan argumen; `tipe_intern` adalah memonya.
+impor daftar sebagai dft
+impor hash
+impor peta
+impor opsi ambil nilai_atau
+impor pesan ambil Pesan, pesan_isi, pesan_kode
+impor simbol ambil Bernama, Simbol
+impor teks ambil lepas, lihat
+impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah
+impor tipe ambil Bertipe, MacamTipe, Medan, Tipe, tipe_ambil, tipe_intern, tipe_pasang, tipe_rusak
+impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
+
+tetap dalam_maks = 64
+
+rekaman Langkah
+    tipe: Id
+    tutup: boolan
+selesai
+
+# Instansi `sim<arg>`; simbol bukan generik atau argumen rusak = rusak. Medan diisi `instansi_isi`.
+ekspor fungsi instansi(t: *Bertipe, sim: Id, arg: dft.Daftar<Id>): Id
+    var dasar = dft.ambil<Id>(t.simbol, indeks(sim))
+    jika id_kosong_p(dasar) maka
+        kembalikan tipe_rusak()
+    selesai
+    var d = tipe_ambil(t, dasar)
+    jika tidak d.generik atau d.param_jumlah != dft.panjang<Id>(arg) maka
+        kembalikan tipe_rusak()
+    selesai
+    untuk i dalam 0 .. dft.panjang<Id>(arg) lakukan
+        jika indeks(dft.ambil<Id>(arg, i)) == indeks(tipe_rusak()) maka
+            kembalikan tipe_rusak()
+        selesai
+    selesai
+    var x = d
+    x.generik = salah
+    x.medan_mulai = 0
+    x.medan_jumlah = 0
+    var lama = dft.panjang<Tipe>(t.tipe)
+    var id = tipe_intern(t, x, arg)
+    jika indeks(id) == lama maka
+        dft.tambah<Id>(&t.antre, id)
+        dft.tambah<bulat>(&t.antre_dalam, t.dalam_kini + 1)
+    selesai
+    kembalikan id
+selesai
+
+# Dibungkus: `alurc` menolak meneruskan `*Peta` sebagai nilai.
+rekaman Ganti
+    isi: peta.Peta<bulat, Id>
+selesai
+
+fungsi dorong(tumpukan: *dft.Daftar<Langkah>, id: Id)
+    jika tidak id_kosong_p(id) maka
+        dft.tambah<Langkah>(tumpukan, Langkah(tipe: id, tutup: salah))
+    selesai
+selesai
+
+# Anak sudah disubstitusi (`ganti`); membentuk ulang `id`.
+fungsi bentuk_ulang(t: *Bertipe, ganti: *Ganti, id: Id): Id
+    var x = tipe_ambil(t, id)
+    var arg = dft.baru<Id>()
+    var berubah = salah
+    untuk i dalam 0 .. x.param_jumlah lakukan
+        var lama = dft.ambil<Id>(t.param, x.param_mulai + i)
+        var baru = nilai_atau(peta.cari<bulat, Id>(ganti.isi, indeks(lama)), lama)
+        berubah = berubah atau indeks(baru) != indeks(lama)
+        dft.tambah<Id>(&arg, baru)
+    selesai
+    var y = x
+    jika tidak id_kosong_p(x.a) maka
+        y.a = nilai_atau(peta.cari<bulat, Id>(ganti.isi, indeks(x.a)), x.a)
+        berubah = berubah atau indeks(y.a) != indeks(x.a)
+    selesai
+    jika tidak id_kosong_p(x.b) maka
+        y.b = nilai_atau(peta.cari<bulat, Id>(ganti.isi, indeks(x.b)), x.b)
+        berubah = berubah atau indeks(y.b) != indeks(x.b)
+    selesai
+    var hasil = id
+    jika berubah maka
+        jika id_kosong_p(x.simbol) maka
+            hasil = tipe_intern(t, y, arg)
+        lainnya
+            hasil = instansi(t, x.simbol, arg)
+        selesai
+    selesai
+    dft.lepas<Id>(arg)
+    kembalikan hasil
+selesai
+
+# Mengganti tipe parameter di `akar` menurut `ganti` (juga memo hasil antara).
+fungsi substitusi(t: *Bertipe, ganti: *Ganti, akar: Id): Id
+    var tumpukan = dft.baru<Langkah>()
+    dorong(&tumpukan, akar)
+    selama dft.panjang<Langkah>(tumpukan) > 0 lakukan
+        var atas = dft.panjang<Langkah>(tumpukan) - 1
+        var l = dft.ambil<Langkah>(tumpukan, atas)
+        dft.hapus_di(&tumpukan, atas)
+        jika peta.memuat<bulat, Id>(ganti.isi, indeks(l.tipe)) maka
+            lanjut
+        selesai
+        jika l.tutup maka
+            var h = bentuk_ulang(t, ganti, l.tipe)
+            peta.taruh<bulat, Id>(&ganti.isi, indeks(l.tipe), h)
+            lanjut
+        selesai
+        var x = tipe_ambil(t, l.tipe)
+        # Nominal tanpa argumen = daun.
+        jika tidak id_kosong_p(x.simbol) dan x.param_jumlah == 0 maka
+            lanjut
+        selesai
+        dft.tambah<Langkah>(&tumpukan, Langkah(tipe: l.tipe, tutup: benar))
+        dorong(&tumpukan, x.a)
+        dorong(&tumpukan, x.b)
+        untuk i dalam 0 .. x.param_jumlah lakukan
+            dorong(&tumpukan, dft.ambil<Id>(t.param, x.param_mulai + i))
+        selesai
+    selesai
+    dft.lepas<Langkah>(tumpukan)
+    kembalikan nilai_atau(peta.cari<bulat, Id>(ganti.isi, indeks(akar)), akar)
+selesai
+
+fungsi isi_satu(t: *Bertipe, id: Id)
+    var x = tipe_ambil(t, id)
+    var d = tipe_ambil(t, dft.ambil<Id>(t.simbol, indeks(x.simbol)))
+    var ganti = Ganti(isi: peta.baru<bulat, Id>(hash.hash_bulat, hash.sama_bulat, t.benih))
+    untuk i dalam 0 .. d.param_jumlah lakukan
+        var p = dft.ambil<Id>(t.param, d.param_mulai + i)
+        peta.taruh<bulat, Id>(&ganti.isi, indeks(p), dft.ambil<Id>(t.param, x.param_mulai + i))
+    selesai
+    # Tipe medan dibuat dulu supaya medan satu pemilik tetap berurutan.
+    var tipe_medan = dft.baru<Id>()
+    untuk i dalam 0 .. d.medan_jumlah lakukan
+        var md = dft.ambil<Medan>(t.medan, d.medan_mulai + i)
+        dft.tambah<Id>(&tipe_medan, substitusi(t, &ganti, md.tipe))
+    selesai
+    var mulai = dft.panjang<Medan>(t.medan)
+    untuk i dalam 0 .. d.medan_jumlah lakukan
+        var md = dft.ambil<Medan>(t.medan, d.medan_mulai + i)
+        md.tipe = dft.ambil<Id>(tipe_medan, i)
+        dft.tambah<Medan>(&t.medan, md)
+    selesai
+    var y = tipe_ambil(t, id)
+    y.medan_mulai = mulai
+    y.medan_jumlah = d.medan_jumlah
+    tipe_pasang(t, id, y)
+    dft.lepas<Id>(tipe_medan)
+    peta.lepas<bulat, Id>(ganti.isi)
+selesai
+
+# Mengisi medan semua instansi antrean. Terbaru dulu, sehingga rekursi polimorfik berhenti di `dalam_maks`.
+ekspor fungsi instansi_isi(t: *Bertipe)
+    selama dft.panjang<Id>(t.antre) > 0 lakukan
+        var atas = dft.panjang<Id>(t.antre) - 1
+        var id = dft.ambil<Id>(t.antre, atas)
+        var dalam_ = dft.ambil<bulat>(t.antre_dalam, atas)
+        dft.hapus_di(&t.antre, atas)
+        dft.hapus_di(&t.antre_dalam, atas)
+        jika dalam_ > dalam_maks maka
+            var x = tipe_ambil(t, id)
+            jika id_kosong_p(t.terlalu_dalam) maka
+                t.terlalu_dalam = x.simbol
+            selesai
+        selesai
+        jika id_kosong_p(t.terlalu_dalam) maka
+            t.dalam_kini = dalam_
+            isi_satu(t, id)
+            t.dalam_kini = 0
+        selesai
+    selesai
+selesai
+
+# T0020 sekali per kompilasi: rekursi polimorfik.
+ekspor fungsi generik_lapor(t: *Bertipe, bn: *Bernama, dg: *DaftarDiagnostik)
+    jika id_kosong_p(t.terlalu_dalam) atau t.dalam_dilaporkan maka
+        kembalikan
+    selesai
+    t.dalam_dilaporkan = benar
+    var s = dft.ambil<Simbol>(bn.simbol, indeks(t.terlalu_dalam))
+    var isi = pesan_isi(Pesan.InstansiTerlaluDalam, "", "")
+    var d = diagnostik_tambah(
+        dg,
+        Tingkat.Galat,
+        pesan_kode(Pesan.InstansiTerlaluDalam),
+        s.rentang,
+        lihat(isi),
+    )
+    lepas(isi)
+selesai

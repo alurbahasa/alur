@@ -6,6 +6,7 @@ impor simbol ambil Bernama
 impor tipe ambil Bertipe, tipe_rusak
 impor tipe_akses ambil akses_langkah, akses_p, literal_bulat_p
 impor tipe_deklarasi ambil terikat
+impor tipe_generik ambil generik_lapor
 impor tipe_hasil ambil hasil_langkah, hasil_p, jika_galat_selesai, tanda_periksa
 impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, ekspresi_langkah, konteks_awal, konteks_lepas
 impor tipe_panggilan ambil panggilan_langkah, pembuatan_langkah
@@ -311,6 +312,7 @@ ekspor fungsi tipe_periksa_modul(
         dorong(&tumpukan, n.b, nomor)
         dorong(&tumpukan, n.a, nomor)
     selesai
+    generik_lapor(t, bn, dg)
     dft.lepas<Tugas>(tumpukan)
     dft.lepas<TandaFungsi>(tanda)
     dft.lepas<boolan>(akhir)

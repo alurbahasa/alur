@@ -63,6 +63,16 @@ ekspor fungsi cetak_nama_tipe(t: *Bertipe, bn: *Bernama, id: Id, p: *Pembangun)
     jika tidak id_kosong_p(x.simbol) maka
         var s = dft.ambil<Simbol>(bn.simbol, indeks(x.simbol))
         bgn.tambah(p, s.nama)
+        jika x.param_jumlah > 0 dan tidak x.generik maka
+            bgn.tambah(p, "<")
+            untuk i dalam 0 .. x.param_jumlah lakukan
+                jika i > 0 maka
+                    bgn.tambah(p, ", ")
+                selesai
+                cetak_nama_tipe(t, bn, dft.ambil<Id>(t.param, x.param_mulai + i), p)
+            selesai
+            bgn.tambah(p, ">")
+        selesai
         kembalikan
     selesai
     jika m == bulat(MacamTipe.Rusak) maka

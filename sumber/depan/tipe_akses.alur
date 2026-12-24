@@ -485,7 +485,12 @@ fungsi langkah_medan(
             selesai
             jika k == bulat(MacamSimbol.Jenis) maka
                 var jt = tipe_simbol_ada(t, sim)
-                kembalikan jadi(hasil_varian(t, bn, x, dg, inti, b.simpul, jt))
+                var w = hasil_varian(t, bn, x, dg, inti, b.simpul, jt)
+                var d = tipe_ambil(t, jt)
+                jika d.generik maka
+                    kembalikan jadi(tipe_rusak()) # inferensi: tahap 5 bagian 2
+                selesai
+                kembalikan jadi(w)
             selesai
         selesai
     selesai

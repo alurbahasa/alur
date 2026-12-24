@@ -1,0 +1,6 @@
+rekaman K<T>
+    isi: T
+selesai
+rekaman R
+    k: K<R>
+selesai

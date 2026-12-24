@@ -10,6 +10,7 @@ impor pohon sebagai ph ambil JenisSimpul
 impor simbol ambil Bernama, BernamaModul, Ikatan, MacamSimbol, Simbol
 impor teks ambil banding, lepas, lihat
 impor tipe ambil Bertipe, MacamTipe, Medan, Tipe, tipe_ambil, tipe_bawaan_ke, tipe_bentuk, tipe_intern, tipe_kosongan, tipe_pasang, tipe_rusak, tipe_tambah, tipe_tanpa
+impor tipe_generik ambil generik_lapor, instansi, instansi_isi
 impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah
 impor inti_alur.posisi ambil Rentang
 impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
@@ -156,7 +157,7 @@ fungsi tutup_tipe(t: *Bertipe, n: ph.Simpul, h: *Hasil_, dasar: bulat)
     dft.tambah<Id>(&h.isi, baru)
 selesai
 
-# Tipe dari ekspresi tipe `akar`; tumpukan sendiri (CWE-674). Instansi generik = rusak (tahap 5).
+# Tipe dari ekspresi tipe `akar`; tumpukan sendiri (CWE-674).
 ekspor fungsi tipe_dari_simpul(
     t: *Bertipe,
     bn: *Bernama,
@@ -177,17 +178,37 @@ ekspor fungsi tipe_dari_simpul(
         selesai
         var n = ph.pohon_simpul(inti.pohon, l.simpul)
         jika l.tutup maka
+            jika bulat(n.macam) == bulat(JenisSimpul.TipeNama) maka
+                var arg = dft.baru<Id>()
+                untuk i dalam 0 .. bulat(n.daftar_jumlah) lakukan
+                    dft.tambah<Id>(&arg, dft.ambil<Id>(h.isi, l.dasar + 2 + i))
+                selesai
+                selama dft.panjang<Id>(h.isi) > l.dasar lakukan
+                    var ujung = dft.panjang<Id>(h.isi) - 1
+                    dft.hapus_di(&h.isi, ujung)
+                selesai
+                var sim = terikat(k, inti, l.simpul)
+                var w = tipe_rusak()
+                jika tidak id_kosong_p(sim) maka
+                    w = instansi(t, sim, arg)
+                selesai
+                dft.tambah<Id>(&h.isi, w)
+                dft.lepas<Id>(arg)
+                lanjut
+            selesai
             tutup_tipe(t, n, &h, l.dasar)
             lanjut
         selesai
         jika bulat(n.macam) == bulat(JenisSimpul.TipeNama) maka
             var sim = terikat(k, inti, l.simpul)
             var x = tipe_rusak()
-            jika tidak id_kosong_p(sim) dan n.daftar_jumlah == taktanda32(0) maka
-                x = tipe_simbol(t, bn, sim)
+            jika n.daftar_jumlah == taktanda32(0) maka
+                jika tidak id_kosong_p(sim) maka
+                    x = tipe_simbol(t, bn, sim)
+                selesai
+                dft.tambah<Id>(&h.isi, x)
+                lanjut
             selesai
-            dft.tambah<Id>(&h.isi, x)
-            lanjut
         selesai
         dft.tambah<Langkah>(&tumpukan, Langkah(
                 simpul: l.simpul,
@@ -206,6 +227,9 @@ ekspor fungsi tipe_dari_simpul(
     var x = dft.ambil<Id>(h.isi, 0)
     dft.lepas<Langkah>(tumpukan)
     dft.lepas<Id>(h.isi)
+    jika tidak t.tunda_isi maka
+        instansi_isi(t)
+    selesai
     kembalikan x
 selesai
 
@@ -226,7 +250,7 @@ fungsi macam_nominal(m: bulat): MacamTipe
 selesai
 
 # Fase 1: tipe nominal kosong, supaya rujukan maju dan rekursif terikat.
-fungsi dekl_nominal(t: *Bertipe, k: *Kerja, inti: PohonInti, id: Id)
+fungsi dekl_nominal(t: *Bertipe, bn: *Bernama, k: *Kerja, inti: PohonInti, id: Id)
     var n = ph.pohon_simpul(inti.pohon, id)
     var macam = macam_nominal(bulat(n.macam))
     jika bulat(macam) == bulat(MacamTipe.Rusak) maka
@@ -241,10 +265,30 @@ fungsi dekl_nominal(t: *Bertipe, k: *Kerja, inti: PohonInti, id: Id)
     x.simbol = sim
     jika bulat(macam) == bulat(MacamTipe.Rekaman) maka
         x.n = n.nilai_bulat # bendera tata letak: bit 2 = `kemas`
-        x.generik = tidak id_kosong_p(n.c)
     selesai
+    x.generik = (bulat(
+            macam,
+        ) == bulat(
+            MacamTipe.Rekaman,
+        ) atau bulat(macam) == bulat(MacamTipe.Jenis)) dan tidak id_kosong_p(
+        n.c,
+    )
     var tid = tipe_tambah(t, x)
     atur_simbol(t, sim, tid)
+    jika x.generik maka
+        var daftar_ = ph.pohon_simpul(inti.pohon, n.c)
+        x.param_mulai = dft.panjang<Id>(t.param)
+        untuk i dalam 0 .. bulat(daftar_.daftar_jumlah) lakukan
+            var ps = terikat(k, inti, ph.pohon_anak(inti.pohon, daftar_, i))
+            var w = tipe_rusak()
+            jika tidak id_kosong_p(ps) maka
+                w = tipe_simbol(t, bn, ps)
+            selesai
+            dft.tambah<Id>(&t.param, w)
+        selesai
+        x.param_jumlah = bulat(daftar_.daftar_jumlah)
+        tipe_pasang(t, tid, x)
+    selesai
 selesai
 
 # Fase 2: tipe baru hanya atas bulat atau angka bawaan (T0028).
@@ -531,8 +575,9 @@ ekspor fungsi tipe_deklarasi_modul(
     var bm = dft.ambil<BernamaModul>(bn.modul, mi)
     var akar = ph.pohon_simpul(inti.pohon, inti.pohon.akar)
     var jumlah = bulat(akar.daftar_jumlah)
+    t.tunda_isi = benar
     untuk i dalam 0 .. jumlah lakukan
-        dekl_nominal(t, &k, inti, dekl_ke(inti, akar, i))
+        dekl_nominal(t, bn, &k, inti, dekl_ke(inti, akar, i))
     selesai
     untuk i dalam 0 .. jumlah lakukan
         dekl_tipe_baru(t, bn, dg, &k, inti, dekl_ke(inti, akar, i))
@@ -540,6 +585,8 @@ ekspor fungsi tipe_deklarasi_modul(
     untuk i dalam 0 .. jumlah lakukan
         dekl_medan(t, bn, dg, &k, inti, dekl_ke(inti, akar, i))
     selesai
+    t.tunda_isi = salah
+    instansi_isi(t)
     untuk i dalam 0 .. jumlah lakukan
         var id = dekl_ke(inti, akar, i)
         var n = ph.pohon_simpul(inti.pohon, id)
@@ -560,5 +607,6 @@ ekspor fungsi tipe_deklarasi_modul(
         selesai
     selesai
     peta.lepas<bulat, bulat>(warna.isi)
+    generik_lapor(t, bn, dg)
     kerja_lepas(k)
 selesai

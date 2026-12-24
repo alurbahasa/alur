@@ -1,0 +1,15 @@
+jenis Opsi<T>
+    Ada(T)
+    Tiada
+selesai
+fungsi f(a: Opsi<bulat>): bulat
+    cocokkan a
+        kasus Opsi.Ada(v) maka
+            kembalikan v + 1
+        kasus Opsi.Tiada maka
+            kembalikan 0
+    selesai
+selesai
+fungsi g(): Opsi<bulat>
+    kembalikan Opsi.Tiada
+selesai

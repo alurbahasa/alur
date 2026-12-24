@@ -247,6 +247,14 @@ fungsi pola_satu(
     var mid = medan_pola(t, bn, x, inti, pid)
     jika tidak id_kosong_p(mid) maka
         var jt = varian_jenis(t, bn, x, inti, mid)
+        # Pola atas jenis generik mengikuti instansi nilai yang dicocokkan.
+        var dasar = tipe_ambil(t, jt)
+        jika dasar.generik dan tidak rusak_p(ta) maka
+            var v = tipe_ambil(t, ta)
+            jika tidak id_kosong_p(v.simbol) dan indeks(v.simbol) == indeks(dasar.simbol) maka
+                jt = ta
+            selesai
+        selesai
         var i = cari_varian(t, x, inti, mid, jt)
         jika i < 0 maka
             lapor_tiada(t, bn, x, dg, inti, mid, jt)
