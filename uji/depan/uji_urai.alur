@@ -1,0 +1,134 @@
+# Uji pengurai tipe dan ekspresi: bentuk pohon per produksi, presedensi, dan galat.
+impor daftar sebagai dft
+impor depan_alur.leksikal ambil leksikal, hasil_leksikal_lepas, token_lexem
+impor depan_alur.pohon sebagai ph ambil JenisSimpul
+impor depan_alur.sintaksis_ekspresi ambil urai_ekspresi
+impor depan_alur.sintaksis_tipe ambil urai_tipe
+impor depan_alur.token ambil jenis_nama
+impor depan_alur.urai ambil urai_awal, urai_lepas
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.posisi ambil Rentang, rentang_ada_berkas
+impor inti_alur.sumber sebagai sb
+impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p
+impor teks ambil TeksMilik, banding, lepas, lihat, salin_teks
+impor teks.pembangun sebagai bgn ambil Pembangun
+
+# Bentuk ringkas `(JENIS op nama anak...)`; anak kosong dilewati.
+fungsi bentuk(p: ph.Pohon, id: Id, isi: teks, b: *Pembangun)
+    var n = ph.pohon_simpul(p, id)
+    bgn.tambah(b, "(")
+    bgn.tambah(b, ph.simpul_nama(n.macam))
+    jika bulat(
+        n.macam,
+    ) == bulat(JenisSimpul.Biner) atau bulat(n.macam) == bulat(JenisSimpul.Uner) maka
+        bgn.tambah(b, " ")
+        bgn.tambah(b, jenis_nama(n.nilai_op))
+    selesai
+    jika rentang_ada_berkas(n.nama) maka
+        bgn.tambah(b, " ")
+        bgn.tambah(b, isi[bulat(n.nama.mulai):bulat(n.nama.akhir)])
+    selesai
+    jika tidak id_kosong_p(n.a) maka
+        bentuk(p, n.a, isi, b)
+    selesai
+    jika tidak id_kosong_p(n.b) maka
+        bentuk(p, n.b, isi, b)
+    selesai
+    jika tidak id_kosong_p(n.c) maka
+        bentuk(p, n.c, isi, b)
+    selesai
+    untuk i dalam 0 .. bulat(n.daftar_jumlah) lakukan
+        bentuk(p, ph.pohon_anak(p, n, i), isi, b)
+    selesai
+    bgn.tambah(b, ")")
+selesai
+
+# Mengurai `isi` sebagai tipe atau ekspresi; hasil = bentuk, atau kode galat pertama.
+fungsi urai_bentuk(isi: teks, tipe: boolan): TeksMilik
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&s, "a.alur", isi)
+    var d = dg.daftar_diagnostik_awal()
+    var lek = leksikal(s, h.berkas, &d)
+    var p = ph.pohon_awal()
+    var u = urai_awal(sb.daftar_sumber_ambil(s, h.berkas), h.berkas, lek, &d, &p)
+    var akar = id_kosong()
+    jika tipe maka
+        akar = urai_tipe(&u)
+    lainnya
+        akar = urai_ekspresi(&u)
+    selesai
+    var b = bgn.baru()
+    jika dg.daftar_diagnostik_jumlah(d) > 0 maka
+        var x = dft.ambil(d.isi, 0)
+        bgn.tambah(&b, lihat(x.kode))
+    lainnya
+        bentuk(p, akar, isi, &b)
+    selesai
+    var hasil = salin_teks(bgn.hasil(b))
+    bgn.lepas(b)
+    urai_lepas(u)
+    ph.pohon_lepas(p)
+    hasil_leksikal_lepas(lek)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+    kembalikan hasil
+selesai
+
+fungsi cocok(isi: teks, tipe: boolan, harapan: teks): boolan
+    var h = urai_bentuk(isi, tipe)
+    var sama = banding(lihat(h), harapan) == 0
+    lepas(h)
+    kembalikan sama
+selesai
+
+uji "urai: presedensi ekspresi"
+    pastikan(cocok("1 + 2 * 3", salah, "(BINER +(BULAT)(BINER *(BULAT)(BULAT)))"), "perkalian")
+    pastikan(
+        cocok("a - b - c", salah, "(BINER -(BINER -(NAMA a)(NAMA b))(NAMA c))"),
+        "asosiasi kiri",
+    )
+    pastikan(
+        cocok("a atau b dan c", salah, "(BINER atau(NAMA a)(BINER dan(NAMA b)(NAMA c)))"),
+        "logika",
+    )
+    pastikan(
+        cocok("a bit_dan 1 == 0", salah, "(BINER ==(BINER bit_dan(NAMA a)(BULAT))(BULAT))"),
+        "bit",
+    )
+    pastikan(cocok("-a * b", salah, "(BINER *(UNER -(NAMA a))(NAMA b))"), "uner")
+    pastikan(cocok("(a)", salah, "(KELOMPOK(NAMA a))"), "kelompok")
+selesai
+
+uji "urai: primary"
+    pastikan(cocok("f(a, 1,)", salah, "(PANGGILAN(NAMA f)(NAMA a)(BULAT))"), "panggilan")
+    pastikan(cocok("T(x: 1)", salah, "(PEMBUATAN T(ARG_BERNAMA x(BULAT)))"), "pembuatan")
+    pastikan(cocok("a.b[1:]", salah, "(IRISAN(MEDAN b(NAMA a))(BULAT))"), "irisan")
+    pastikan(cocok("[1, 2]", salah, "(LARIK(BULAT)(BULAT))"), "larik")
+    pastikan(cocok("&a.*", salah, "(ALAMAT(DEREF(NAMA a)))"), "alamat")
+    pastikan(
+        cocok("alokasi<bulat>(1)", salah, "(PANGGILAN(INSTANSI alokasi(TIPE_NAMA bulat))(BULAT))"),
+        "instansi",
+    )
+selesai
+
+uji "urai: tipe"
+    pastikan(cocok("*baca T", benar, "(TIPE_PENUNJUK_BACA(TIPE_NAMA T))"), "baca")
+    pastikan(cocok("?^T", benar, "(TIPE_PEMILIK_KOSONG(TIPE_NAMA T))"), "kosong")
+    pastikan(cocok("[4][]byte", benar, "(TIPE_LARIK(TIPE_IRISAN(TIPE_NAMA byte)))"), "larik")
+    pastikan(
+        cocok("fungsi(bulat): teks", benar, "(TIPE_FUNGSI(TIPE_NAMA teks)(TIPE_NAMA bulat))"),
+        "fungsi",
+    )
+    pastikan(cocok("T!G", benar, "(TIPE_HASIL(TIPE_NAMA T)(TIPE_NAMA G))"), "hasil")
+selesai
+
+uji "urai: galat"
+    pastikan(cocok("1 +", salah, "S0001"), "ekspresi hilang")
+    pastikan(cocok("?bulat", benar, "S0001"), "tipe kosong")
+    var b = bgn.baru()
+    untuk i dalam 0 .. 101 lakukan
+        bgn.tambah(&b, "(")
+    selesai
+    pastikan(cocok(bgn.hasil(b), salah, "S0002"), "bersarang")
+    bgn.lepas(b)
+selesai

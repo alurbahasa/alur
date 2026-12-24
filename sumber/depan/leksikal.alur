@@ -8,8 +8,8 @@ impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah, d
 impor inti_alur.posisi ambil Rentang, rentang_buat
 impor inti_alur.sumber ambil DaftarSumber, Sumber, daftar_sumber_ambil, sumber_isi
 impor inti_alur.tabel ambil Id
-impor pesan ambil Pesan, pesan_catatan, pesan_kode, pesan_label, pesan_teks
-impor teks ambil TeksMilik, lepas, salin_teks
+impor pesan ambil Pesan, pesan_catatan, pesan_kode, pesan_label, pesan_teks, pesan_isi
+impor teks ambil TeksMilik, lepas, lihat, salin_teks
 impor teks.pembangun sebagai bgn
 impor token ambil JenisToken, Kata, Token, kata_cari, kata_kunci_semua
 # Hasil: `token` urut ofset, berakhir `Eof`; `komentar` urut ofset. Pemilik tunggal = pemanggil (`hasil_leksikal_lepas`).
@@ -146,20 +146,9 @@ selesai
 
 # Seperti `lapor`, dengan `{}` pada pesan diganti `arg`.
 fungsi lapor_arg(k: *Pemindai, p: Pesan, mulai: bulat, akhir: bulat, arg: teks)
-    var pola = pesan_teks(p)
-    var b = bgn.baru()
-    var i = 0
-    selama i < panjang(pola) lakukan
-        jika pola[i] == '{' dan i + 1 < panjang(pola) dan pola[i + 1] == '}' maka
-            bgn.tambah(&b, arg)
-            i = i + 2
-        lainnya
-            bgn.tambah_byte(&b, pola[i])
-            i = i + 1
-        selesai
-    selesai
-    lapor_isi(k, p, mulai, akhir, bgn.hasil(b))
-    bgn.lepas(b)
+    var isi = pesan_isi(p, arg, "")
+    lapor_isi(k, p, mulai, akhir, lihat(isi))
+    lepas(isi)
 selesai
 
 fungsi lapor_bidi(k: *Pemindai, i: bulat)

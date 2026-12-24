@@ -1,4 +1,6 @@
 # Tabel pesan diagnostik tahap `depan`, terpisah dari logika tahap (Desain Penanganan Galat). `{}` = tempat argumen.
+impor teks ambil TeksMilik, salin_teks
+impor teks.pembangun sebagai bgn
 
 ekspor jenis Pesan
     KarakterAsing
@@ -15,6 +17,8 @@ ekspor jenis Pesan
     KarakterKosong
     KarakterLebih
     Bidi
+    HarapDitemukan
+    SarangDalam
 selesai
 
 ekspor fungsi pesan_kode(p: Pesan): teks
@@ -47,6 +51,10 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "L0007"
         kasus Pesan.Bidi maka
             kembalikan "L0008"
+        kasus Pesan.HarapDitemukan maka
+            kembalikan "S0001"
+        kasus Pesan.SarangDalam maka
+            kembalikan "S0002"
     selesai
 selesai
 
@@ -80,6 +88,10 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "literal karakter berisi lebih dari satu karakter"
         kasus Pesan.Bidi maka
             kembalikan "karakter arah teks (bidi) dilarang"
+        kasus Pesan.HarapDitemukan maka
+            kembalikan "diharapkan {}, ditemukan {}"
+        kasus Pesan.SarangDalam maka
+            kembalikan "bersarang terlalu dalam (batas 100)"
     selesai
 selesai
 
@@ -103,4 +115,29 @@ ekspor fungsi pesan_label(p: Pesan): teks
         kasus _ maka
             kembalikan ""
     selesai
+selesai
+
+# Teks pesan dengan `{}` pertama diganti `a`, berikutnya `b`; milik pemanggil.
+ekspor fungsi pesan_isi(p: Pesan, a: teks, b: teks): TeksMilik
+    var pola = pesan_teks(p)
+    var hasil = bgn.baru()
+    var i = 0
+    var ke = 0
+    selama i < panjang(pola) lakukan
+        jika pola[i] == '{' dan i + 1 < panjang(pola) dan pola[i + 1] == '}' maka
+            jika ke == 0 maka
+                bgn.tambah(&hasil, a)
+            lainnya
+                bgn.tambah(&hasil, b)
+            selesai
+            ke = ke + 1
+            i = i + 2
+        lainnya
+            bgn.tambah_byte(&hasil, pola[i])
+            i = i + 1
+        selesai
+    selesai
+    var keluaran = salin_teks(bgn.hasil(hasil))
+    bgn.lepas(hasil)
+    kembalikan keluaran
 selesai

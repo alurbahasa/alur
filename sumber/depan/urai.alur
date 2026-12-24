@@ -1,0 +1,480 @@
+# Keadaan urai, pemulihan, dan batas kedalaman (Desain Sintaksis). Tiap galat dilaporkan sekali; selalu berhenti.
+impor daftar sebagai dft
+impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah
+impor inti_alur.fatal ambil galat_internal
+impor inti_alur.posisi ambil Rentang, rentang_buat
+impor inti_alur.sumber ambil Sumber, sumber_isi
+impor inti_alur.tabel ambil Id, indeks
+impor leksikal ambil HasilLeksikal, token_lexem
+impor pesan ambil Pesan, pesan_isi, pesan_kode
+impor pohon ambil JenisSimpul, Pohon, Simpul, pohon_pasang, pohon_tambah, pohon_tambah_daftar, simpul_baru
+impor teks ambil banding, lepas, lihat, salin_teks
+impor teks.pembangun sebagai bgn ambil Pembangun
+impor token ambil JenisToken, Token, jenis_nama
+
+# Batas kedalaman bersarang; mencegah tumpukan habis.
+tetap batas_bersarang = 100
+
+# Keadaan penguraian satu berkas. `token`, `s`, `dg`, `pohon` dipinjam; `tumpukan` = anak sementara.
+ekspor rekaman Urai
+    s: Sumber
+    berkas: Id
+    token: dft.Daftar<Token>
+    dg: *DaftarDiagnostik
+    pohon: *Pohon
+    tumpukan: dft.Daftar<Id>
+    pos: bulat
+    jumlah_token: bulat
+    terakhir: taktanda32
+    kedalaman: bulat
+    generik: dft.Daftar<Rentang>
+    panik: boolan
+    boleh_panggil: boolan
+selesai
+
+# Daftar anak: elemen di `Urai.tumpukan` mulai `mulai` sebanyak `n`.
+ekspor rekaman Anak
+    mulai: bulat
+    n: bulat
+selesai
+
+ekspor fungsi tok_di(u: *Urai, k: bulat): Token
+    var i = u.pos + k
+    jika i >= u.jumlah_token maka
+        i = u.jumlah_token - 1
+    selesai
+    kembalikan dft.ambil(u.token, i)
+selesai
+
+ekspor fungsi tok(u: *Urai): Token
+    kembalikan tok_di(u, 0)
+selesai
+
+ekspor fungsi rentang_tok(u: *Urai): Rentang
+    var t = tok(u)
+    kembalikan t.rentang
+selesai
+
+# Jenis token sekarang sebagai `bulat` (enum tidak punya `==`).
+ekspor fungsi macam(u: *Urai): bulat
+    var t = tok(u)
+    kembalikan bulat(t.macam)
+selesai
+
+ekspor fungsi macam_di(u: *Urai, k: bulat): bulat
+    var t = tok_di(u, k)
+    kembalikan bulat(t.macam)
+selesai
+
+ekspor fungsi adalah(u: *Urai, j: JenisToken): boolan
+    kembalikan macam(u) == bulat(j)
+selesai
+
+ekspor fungsi adalah_di(u: *Urai, k: bulat, j: JenisToken): boolan
+    kembalikan macam_di(u, k) == bulat(j)
+selesai
+
+ekspor fungsi maju(u: *Urai)
+    var t = tok(u)
+    jika bulat(t.macam) != bulat(JenisToken.Eof) maka
+        u.pos = u.pos + 1
+    selesai
+    u.terakhir = t.rentang.akhir
+selesai
+
+# Mengonsumsi token sekarang dan mengembalikannya.
+ekspor fungsi ambil_maju(u: *Urai): Token
+    var t = tok(u)
+    maju(u)
+    kembalikan t
+selesai
+
+ekspor fungsi lewati_nl(u: *Urai)
+    selama adalah(u, JenisToken.Nl) lakukan
+        maju(u)
+    selesai
+selesai
+
+ekspor fungsi sama(a: teks, b: teks): boolan
+    kembalikan banding(a, b) == 0
+selesai
+
+# Lexem token `t` sama dengan `kata` (untuk kata kontekstual).
+ekspor fungsi kata_sama(u: *Urai, t: Token, kata: teks): boolan
+    kembalikan sama(token_lexem(t, u.s), kata)
+selesai
+
+# Pembatas pernyataan: akhir baris, akhir berkas, `selesai`, `lainnya`, `kasus`.
+ekspor fungsi pembatas(m: bulat): boolan
+    kembalikan m == bulat(
+        JenisToken.Nl,
+    ) atau m == bulat(
+        JenisToken.Eof,
+    ) atau m == bulat(
+        JenisToken.KataSelesai,
+    ) atau m == bulat(JenisToken.KataLainnya) atau m == bulat(JenisToken.KataKasus)
+selesai
+
+# Dalam daftar berkurung: benar bila masih ada elemen. Sesudah `,` boleh langsung `tutup` (koma akhir).
+ekspor fungsi lanjut_daftar(u: *Urai, tutup: JenisToken): boolan
+    jika u.panik atau tidak adalah(u, JenisToken.Koma) maka
+        kembalikan salah
+    selesai
+    maju(u)
+    kembalikan tidak adalah(u, tutup)
+selesai
+
+# Nama jenis token untuk pesan galat.
+ekspor fungsi tambah_nama(b: *Pembangun, j: JenisToken)
+    cocokkan j
+        kasus JenisToken.Nl maka
+            bgn.tambah(b, "akhir baris")
+        kasus JenisToken.Eof maka
+            bgn.tambah(b, "akhir berkas")
+        kasus JenisToken.Pengenal maka
+            bgn.tambah(b, "pengenal")
+        kasus JenisToken.Bulat maka
+            bgn.tambah(b, "literal bilangan")
+        kasus JenisToken.Angka maka
+            bgn.tambah(b, "literal bilangan")
+        kasus JenisToken.Teks maka
+            bgn.tambah(b, "literal teks")
+        kasus JenisToken.Karakter maka
+            bgn.tambah(b, "literal karakter")
+        kasus JenisToken.TakSah maka
+            bgn.tambah(b, "token tidak sah")
+        kasus _ maka
+            bgn.tambah(b, "`")
+            bgn.tambah(b, jenis_nama(j))
+            bgn.tambah(b, "`")
+    selesai
+selesai
+
+# Satu galat per pernyataan: sesudah `panik`, galat berikutnya diam.
+ekspor fungsi lapor(u: *Urai, p: Pesan, r: Rentang, a: teks, b: teks)
+    jika u.panik maka
+        kembalikan
+    selesai
+    u.panik = benar
+    var isi = pesan_isi(p, a, b)
+    var id = diagnostik_tambah(u.dg, Tingkat.Galat, pesan_kode(p), r, lihat(isi))
+    lepas(isi)
+selesai
+
+# S0001. Token TakSah sudah punya diagnostik leksikal: hanya masuk mode panik.
+ekspor fungsi lapor_harap(u: *Urai, diharapkan: teks)
+    jika u.panik maka
+        kembalikan
+    selesai
+    var t = tok(u)
+    jika bulat(t.macam) == bulat(JenisToken.TakSah) maka
+        u.panik = benar
+        kembalikan
+    selesai
+    var b = bgn.baru()
+    tambah_nama(&b, t.macam)
+    lapor(u, Pesan.HarapDitemukan, t.rentang, diharapkan, bgn.hasil(b))
+    bgn.lepas(b)
+selesai
+
+# Mengonsumsi token jenis `j`; bila bukan, galat dan `Urai.panik` menyala (token sekarang dikembalikan, tak dipakai).
+ekspor fungsi harap(u: *Urai, j: JenisToken): Token
+    jika u.panik maka
+        kembalikan tok(u)
+    selesai
+    jika adalah(u, j) maka
+        kembalikan ambil_maju(u)
+    selesai
+    var b = bgn.baru()
+    tambah_nama(&b, j)
+    lapor_harap(u, bgn.hasil(b))
+    bgn.lepas(b)
+    kembalikan tok(u)
+selesai
+
+ekspor fungsi perlu(u: *Urai, j: JenisToken)
+    var t = harap(u, j)
+selesai
+
+ekspor fungsi masuk(u: *Urai): boolan
+    jika u.kedalaman >= batas_bersarang maka
+        lapor(u, Pesan.SarangDalam, rentang_tok(u), "", "")
+        kembalikan salah
+    selesai
+    u.kedalaman = u.kedalaman + 1
+    kembalikan benar
+selesai
+
+ekspor fungsi keluar_sarang(u: *Urai)
+    u.kedalaman = u.kedalaman - 1
+selesai
+
+# Lewati sampai batas pernyataan; token pembatas tidak dikonsumsi.
+ekspor fungsi sinkron(u: *Urai)
+    selama benar lakukan
+        jika pembatas(macam(u)) maka
+            kembalikan
+        selesai
+        maju(u)
+    selesai
+selesai
+
+ekspor fungsi dari(u: *Urai, awal: Rentang): Rentang
+    var akhir = u.terakhir
+    jika akhir <= awal.mulai maka
+        akhir = awal.mulai
+    selesai
+    kembalikan rentang_buat(u.berkas, awal.mulai, akhir)
+selesai
+
+ekspor fungsi sim(u: *Urai, id: Id): Simpul
+    var pp = u.pohon
+    kembalikan dft.ambil(pp.simpul, indeks(id))
+selesai
+
+ekspor fungsi ubah(u: *Urai, id: Id, n: Simpul)
+    pohon_pasang(u.pohon, id, n)
+selesai
+
+ekspor fungsi baru(u: *Urai, j: JenisSimpul, r: Rentang): Id
+    kembalikan pohon_tambah(u.pohon, simpul_baru(j, r))
+selesai
+
+ekspor fungsi simpul_galat(u: *Urai, awal: Rentang): Id
+    kembalikan baru(u, JenisSimpul.Galat, dari(u, awal))
+selesai
+
+ekspor fungsi anak_baru(u: *Urai): Anak
+    kembalikan Anak(mulai: dft.panjang(u.tumpukan), n: 0)
+selesai
+
+ekspor fungsi potong(u: *Urai, sampai: bulat)
+    selama dft.panjang(u.tumpukan) > sampai lakukan
+        dft.hapus_di(&u.tumpukan, dft.panjang(u.tumpukan) - 1)
+    selesai
+selesai
+
+# Sisa anak sebuah penguraian yang gagal dibuang di sini, sebelum elemen berikutnya.
+ekspor fungsi anak_tambah(u: *Urai, a: *Anak, id: Id)
+    potong(u, a.mulai + a.n)
+    dft.tambah(&u.tumpukan, id)
+    a.n = a.n + 1
+selesai
+
+# Menyalin anak ke daftar pohon (berurutan) dan menautkannya ke simpul.
+ekspor fungsi tetapkan(u: *Urai, id: Id, a: Anak)
+    var pp = u.pohon
+    var mulai = dft.panjang(pp.daftar)
+    untuk i dalam 0 .. a.n lakukan
+        var anak = dft.ambil(u.tumpukan, a.mulai + i)
+        var posisi = pohon_tambah_daftar(u.pohon, anak)
+    selesai
+    var s = sim(u, id)
+    s.daftar_mulai = taktanda32(mulai)
+    s.daftar_jumlah = taktanda32(a.n)
+    ubah(u, id, s)
+    potong(u, a.mulai)
+selesai
+
+ekspor fungsi isi_teks(u: *Urai, id: Id, t: Token)
+    var s = sim(u, id)
+    lepas(s.nilai_teks)
+    s.nilai_teks = salin_teks(lihat(t.nilai_teks))
+    ubah(u, id, s)
+selesai
+
+ekspor fungsi pasang_a(u: *Urai, id: Id, a: Id)
+    var s = sim(u, id)
+    s.a = a
+    ubah(u, id, s)
+selesai
+
+ekspor fungsi pasang_ab(u: *Urai, id: Id, a: Id, b: Id)
+    var s = sim(u, id)
+    s.a = a
+    s.b = b
+    ubah(u, id, s)
+selesai
+
+ekspor fungsi pasang_abc(u: *Urai, id: Id, a: Id, b: Id, c: Id)
+    var s = sim(u, id)
+    s.a = a
+    s.b = b
+    s.c = c
+    ubah(u, id, s)
+selesai
+
+ekspor fungsi pasang_nama(u: *Urai, id: Id, nama: Rentang)
+    var s = sim(u, id)
+    s.nama = nama
+    ubah(u, id, s)
+selesai
+
+ekspor fungsi pasang_nama2(u: *Urai, id: Id, nama: Rentang, nama2: Rentang)
+    var s = sim(u, id)
+    s.nama = nama
+    s.nama2 = nama2
+    ubah(u, id, s)
+selesai
+
+ekspor fungsi pasang_nama_a(u: *Urai, id: Id, nama: Rentang, a: Id)
+    var s = sim(u, id)
+    s.nama = nama
+    s.a = a
+    ubah(u, id, s)
+selesai
+
+# Nama bawaan generik atau nama generik yang dikumpulkan dari berkas.
+ekspor fungsi nama_generik(u: *Urai, t: Token): boolan
+    jika kata_sama(
+        u,
+        t,
+        "alokasi",
+    ) atau kata_sama(u, t, "ukuran") atau kata_sama(u, t, "selaras") maka
+        kembalikan benar
+    selesai
+    jika kata_sama(u, t, "penunjuk_ke") atau kata_sama(u, t, "penunjuk_geser") maka
+        kembalikan benar
+    selesai
+    untuk i dalam 0 .. dft.panjang(u.generik) lakukan
+        var r = dft.ambil(u.generik, i)
+        var isi = sumber_isi(u.s)
+        jika kata_sama(u, t, isi[bulat(r.mulai):bulat(r.akhir)]) maka
+            kembalikan benar
+        selesai
+    selesai
+    kembalikan salah
+selesai
+
+# Mengumpulkan nama `fungsi|rekaman|jenis nama <` di seluruh berkas dan nama terpilih `impor x ambil a, b`
+# (generik impor dipanggil `a<T>(...)`; hanya dipanggil sebelum urai).
+ekspor fungsi kumpul_generik(u: *Urai)
+    var st = 0 # 0 di luar `impor`; 1 sesudah `impor`; 2 menunggu nama terpilih; 3 sesudah nama terpilih
+    var i = 0
+    selama i + 2 < u.jumlah_token lakukan
+        var j = macam_di(u, i)
+        var lanjut_i = benar
+        jika j == bulat(JenisToken.KataImpor) maka
+            st = 1
+            lainnya jika st == 1 dan (j == bulat(
+                    JenisToken.Pengenal,
+                ) atau j == bulat(JenisToken.Titik)) maka
+                var t = tok_di(u, i)
+                jika j == bulat(JenisToken.Pengenal) dan kata_sama(u, t, "ambil") maka
+                    st = 2
+                selesai
+                lainnya jika st == 2 dan j == bulat(JenisToken.Pengenal) maka
+                    var t = tok_di(u, i)
+                    dft.tambah(&u.generik, t.rentang)
+                    st = 3
+                    lainnya jika st == 3 dan j == bulat(JenisToken.Koma) maka
+                        st = 2
+                    lainnya
+                        st = 0
+                        jika (j == bulat(
+                                JenisToken.KataFungsi,
+                            ) atau j == bulat(
+                                JenisToken.KataRekaman,
+                            ) atau j == bulat(JenisToken.KataJenis)) dan macam_di(
+                            u,
+                            i + 1,
+                        ) == bulat(
+                            JenisToken.Pengenal,
+                        ) dan macam_di(u, i + 2) == bulat(JenisToken.Kecil) maka
+                            var t = tok_di(u, i + 1)
+                            dft.tambah(&u.generik, t.rentang)
+                        selesai
+        selesai
+        i = i + 1
+    selesai
+selesai
+
+# Token ke-k (dari posisi sekarang) = `<`. Mengembalikan indeks token sesudah `>` pasangannya, atau 0
+# bila isinya bukan daftar tipe (token di luar tata bahasa tipe, kosong, atau tak berpasangan).
+ekspor fungsi lewati_arg_tipe(u: *Urai, awal_k: bulat): bulat
+    var dalam_k = 0
+    var isi = salah
+    var k = awal_k
+    selama benar lakukan
+        var m = macam_di(u, k)
+        jika m == bulat(JenisToken.Kecil) maka
+            dalam_k = dalam_k + 1
+            jika dalam_k > batas_bersarang maka
+                kembalikan 0
+            selesai
+            lainnya jika m == bulat(JenisToken.Besar) maka
+                jika tidak isi maka
+                    kembalikan 0
+                selesai
+                dalam_k = dalam_k - 1
+                jika dalam_k == 0 maka
+                    kembalikan k + 1
+                selesai
+                lainnya jika m == bulat(
+                    JenisToken.Pengenal,
+                ) atau m == bulat(
+                    JenisToken.Titik,
+                ) atau m == bulat(
+                    JenisToken.Koma,
+                ) atau m == bulat(
+                    JenisToken.Bintang,
+                ) atau m == bulat(
+                    JenisToken.Topi,
+                ) atau m == bulat(
+                    JenisToken.Tanya,
+                ) atau m == bulat(
+                    JenisToken.Seru,
+                ) atau m == bulat(
+                    JenisToken.SikuBuka,
+                ) atau m == bulat(
+                    JenisToken.SikuTutup,
+                ) atau m == bulat(
+                    JenisToken.Bulat,
+                ) atau m == bulat(
+                    JenisToken.KurungBuka,
+                ) atau m == bulat(
+                    JenisToken.KurungTutup,
+                ) atau m == bulat(JenisToken.TitikDua) atau m == bulat(JenisToken.KataFungsi) maka
+                    isi = benar
+                lainnya
+                    kembalikan 0
+        selesai
+        k = k + 1
+    selesai
+    kembalikan 0
+selesai
+
+# Keadaan awal untuk satu berkas; pemanggil wajib `urai_lepas`. Meminjam semua argumen.
+ekspor fungsi urai_awal(
+    s: Sumber,
+    berkas: Id,
+    lek: HasilLeksikal,
+    diag: *DaftarDiagnostik,
+    pohon: *Pohon,
+): Urai
+    var u = Urai(
+        s: s,
+        berkas: berkas,
+        token: lek.token,
+        dg: diag,
+        pohon: pohon,
+        tumpukan: dft.baru<Id>(),
+        pos: 0,
+        jumlah_token: dft.panjang(lek.token),
+        terakhir: taktanda32(0),
+        kedalaman: 0,
+        generik: dft.baru<Rentang>(),
+        panik: salah,
+        boleh_panggil: salah,
+    )
+    jika u.jumlah_token == 0 maka
+        galat_internal("depan", "pengurai menerima hasil leksikal tanpa token")
+    selesai
+    kumpul_generik(&u)
+    kembalikan u
+selesai
+
+ekspor fungsi urai_lepas(u: Urai)
+    dft.lepas(u.tumpukan)
+    dft.lepas(u.generik)
+selesai

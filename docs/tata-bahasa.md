@@ -1,6 +1,6 @@
 # Tata bahasa
 
-Sumber tunggal sintaksis. Parser (`sumber/depan`) mengikuti berkas ini: satu fungsi per produksi.
+Sumber tunggal sintaksis. Parser (`sumber/depan`) mengikuti berkas ini: satu fungsi per produksi; tingkat operator biner digabung dalam `urai_biner`.
 
 Notasi EBNF Wirth: `=` definisi, `.` akhir produksi, `|` pilihan, `( )` kelompok, `[ ]` opsional, `{ }` nol atau lebih, `"..."` terminal.
 

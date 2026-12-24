@@ -1,0 +1,498 @@
+# Produksi ekspresi `docs/tata-bahasa.md`: satu fungsi per produksi.
+impor inti_alur.posisi ambil Rentang, rentang_tanpa
+impor inti_alur.tabel ambil Id, id_kosong
+impor pohon ambil JenisSimpul
+impor sintaksis_tipe ambil urai_arg_tipe
+impor token ambil JenisToken
+impor urai ambil Anak, Urai, adalah, adalah_di, ambil_maju, anak_baru, anak_tambah, baru, dari, harap, isi_teks, keluar_sarang, lanjut_daftar, lapor_harap, lewati_arg_tipe, macam, maju, masuk, nama_generik, pasang_a, pasang_abc, pasang_nama, pasang_nama2, pasang_nama_a, perlu, rentang_tok, sim, simpul_galat, tetapkan, tok, ubah
+
+# Hasil `awal_instansi`.
+rekaman AwalInstansi
+    ya: boolan
+    kual: boolan
+    sesudah: bulat
+selesai
+
+# Penguraian spekulatif di awal ekspresi (`nama<...>` atau `modul.nama<...>`): `ya` bila `<` membuka argumen
+# tipe. Nama tanpa kualifikasi harus generik yang dideklarasikan di berkas ini; sesudah `>` wajib `(` atau `.`.
+fungsi awal_instansi(u: *Urai): AwalInstansi
+    var tidak_ada = AwalInstansi(ya: salah, kual: salah, sesudah: 0)
+    jika tidak adalah(u, JenisToken.Pengenal) maka
+        kembalikan tidak_ada
+    selesai
+    var k = 1
+    var q = salah
+    jika adalah_di(u, 1, JenisToken.Titik) dan adalah_di(u, 2, JenisToken.Pengenal) maka
+        k = 3
+        q = benar
+    selesai
+    jika tidak adalah_di(u, k, JenisToken.Kecil) maka
+        kembalikan tidak_ada
+    selesai
+    jika tidak q dan tidak nama_generik(u, tok(u)) maka
+        kembalikan tidak_ada
+    selesai
+    var s = lewati_arg_tipe(u, k)
+    jika s == 0 maka
+        kembalikan tidak_ada
+    selesai
+    jika tidak adalah_di(
+        u,
+        s,
+        JenisToken.KurungBuka,
+    ) dan tidak adalah_di(u, s, JenisToken.Titik) maka
+        kembalikan tidak_ada
+    selesai
+    kembalikan AwalInstansi(ya: benar, kual: q, sesudah: s)
+selesai
+
+# `nama<tipe, ...>` atau `modul.nama<tipe, ...>` di ekspresi (`awal_instansi` sudah benar).
+fungsi urai_instansi(u: *Urai, kual: boolan, awal: Rentang): Id
+    var tn = harap(u, JenisToken.Pengenal)
+    var nama2 = rentang_tanpa()
+    jika tidak u.panik dan kual maka
+        perlu(u, JenisToken.Titik)
+        var t2 = harap(u, JenisToken.Pengenal)
+        jika tidak u.panik maka
+            nama2 = t2.rentang
+        selesai
+    selesai
+    var a = anak_baru(u)
+    jika tidak u.panik maka
+        urai_arg_tipe(u, &a)
+    selesai
+    jika u.panik maka
+        kembalikan simpul_galat(u, awal)
+    selesai
+    var n = baru(u, JenisSimpul.Instansi, dari(u, awal))
+    pasang_nama2(u, n, tn.rentang, nama2)
+    tetapkan(u, n, a)
+    kembalikan n
+selesai
+
+fungsi urai_nama(u: *Urai): Id
+    var t = harap(u, JenisToken.Pengenal)
+    jika u.panik maka
+        kembalikan simpul_galat(u, rentang_tok(u))
+    selesai
+    var id = baru(u, JenisSimpul.Nama, t.rentang)
+    pasang_nama(u, id, t.rentang)
+    kembalikan id
+selesai
+
+fungsi urai_dasar(u: *Urai): Id
+    var t = tok(u)
+    var r = t.rentang
+    cocokkan t.macam
+        kasus JenisToken.Bulat maka
+            maju(u)
+            var n = baru(u, JenisSimpul.Bulat, r)
+            var s = sim(u, n)
+            s.nilai_bulat = t.nilai_bulat
+            ubah(u, n, s)
+            kembalikan n
+        kasus JenisToken.Angka maka
+            maju(u)
+            var n = baru(u, JenisSimpul.Angka, r)
+            var s = sim(u, n)
+            s.nilai_angka = t.nilai_angka
+            ubah(u, n, s)
+            kembalikan n
+        kasus JenisToken.Teks maka
+            maju(u)
+            var n = baru(u, JenisSimpul.Teks, r)
+            isi_teks(u, n, t)
+            kembalikan n
+        kasus JenisToken.Karakter maka
+            maju(u)
+            var n = baru(u, JenisSimpul.Karakter, r)
+            var s = sim(u, n)
+            s.nilai_karakter = t.nilai_karakter
+            ubah(u, n, s)
+            kembalikan n
+        kasus JenisToken.KataBenar maka
+            maju(u)
+            kembalikan baru(u, JenisSimpul.Benar, r)
+        kasus JenisToken.KataSalah maka
+            maju(u)
+            kembalikan baru(u, JenisSimpul.Salah, r)
+        kasus JenisToken.KataKosong maka
+            maju(u)
+            kembalikan baru(u, JenisSimpul.Kosong, r)
+        kasus JenisToken.Pengenal maka
+            kembalikan urai_nama(u)
+        kasus JenisToken.SikuBuka maka
+            jika tidak masuk(u) maka
+                kembalikan simpul_galat(u, r)
+            selesai
+            maju(u)
+            var a = anak_baru(u)
+            selama benar lakukan
+                anak_tambah(u, &a, urai_ekspresi(u))
+                jika tidak lanjut_daftar(u, JenisToken.SikuTutup) maka
+                    hentikan
+                selesai
+            selesai
+            perlu(u, JenisToken.SikuTutup)
+            keluar_sarang(u)
+            jika u.panik maka
+                kembalikan simpul_galat(u, r)
+            selesai
+            var n = baru(u, JenisSimpul.Larik, dari(u, r))
+            tetapkan(u, n, a)
+            kembalikan n
+        kasus JenisToken.KurungBuka maka
+            jika tidak masuk(u) maka
+                kembalikan simpul_galat(u, r)
+            selesai
+            maju(u)
+            var e = urai_ekspresi(u)
+            perlu(u, JenisToken.KurungTutup)
+            keluar_sarang(u)
+            jika u.panik maka
+                kembalikan simpul_galat(u, r)
+            selesai
+            var n = baru(u, JenisSimpul.Kelompok, dari(u, r))
+            pasang_a(u, n, e)
+            kembalikan n
+        kasus _ maka
+            lapor_harap(u, "ekspresi")
+            kembalikan simpul_galat(u, r)
+    selesai
+    kembalikan simpul_galat(u, r)
+selesai
+
+# Argumen sesudah "(" sampai ")".
+fungsi urai_argumen(u: *Urai, a: *Anak)
+    jika tidak adalah(u, JenisToken.KurungTutup) maka
+        selama benar lakukan
+            anak_tambah(u, a, urai_ekspresi(u))
+            jika tidak lanjut_daftar(u, JenisToken.KurungTutup) maka
+                hentikan
+            selesai
+        selesai
+    selesai
+    perlu(u, JenisToken.KurungTutup)
+selesai
+
+fungsi urai_panggil(u: *Urai, yang_dipanggil: Id, awal: Rentang): Id
+    maju(u)
+    var a = anak_baru(u)
+    urai_argumen(u, &a)
+    jika u.panik maka
+        kembalikan simpul_galat(u, awal)
+    selesai
+    var n = baru(u, JenisSimpul.Panggilan, dari(u, awal))
+    pasang_a(u, n, yang_dipanggil)
+    tetapkan(u, n, a)
+    kembalikan n
+selesai
+
+# Pembuatan rekaman: nama(a: 1) atau modul.nama(a: 1); `^` di depan = PembuatanMilik (`awal` = `^`).
+fungsi urai_pembuatan(
+    u: *Urai,
+    berkualifikasi: boolan,
+    jenis_simpul: JenisSimpul,
+    awal: Rentang,
+): Id
+    var tn = harap(u, JenisToken.Pengenal)
+    jika u.panik maka
+        kembalikan simpul_galat(u, awal)
+    selesai
+    var nama = tn.rentang
+    var nama2 = rentang_tanpa()
+    jika berkualifikasi maka
+        perlu(u, JenisToken.Titik)
+        var t2 = harap(u, JenisToken.Pengenal)
+        jika u.panik maka
+            kembalikan simpul_galat(u, awal)
+        selesai
+        nama2 = t2.rentang
+    selesai
+    var instansi = id_kosong()
+    jika tidak u.panik dan adalah(u, JenisToken.Kecil) maka
+        var ta = anak_baru(u)
+        urai_arg_tipe(u, &ta)
+        jika u.panik maka
+            kembalikan simpul_galat(u, awal)
+        selesai
+        instansi = baru(u, JenisSimpul.Instansi, dari(u, tn.rentang))
+        pasang_nama2(u, instansi, nama, nama2)
+        tetapkan(u, instansi, ta)
+    selesai
+    perlu(u, JenisToken.KurungBuka)
+    jika u.panik maka
+        kembalikan simpul_galat(u, awal)
+    selesai
+    var a = anak_baru(u)
+    selama benar lakukan
+        var ra = rentang_tok(u)
+        var an = harap(u, JenisToken.Pengenal)
+        perlu(u, JenisToken.TitikDua)
+        var e = urai_ekspresi(u)
+        jika u.panik maka
+            kembalikan simpul_galat(u, awal)
+        selesai
+        var arg = baru(u, JenisSimpul.ArgBernama, dari(u, ra))
+        pasang_nama_a(u, arg, an.rentang, e)
+        anak_tambah(u, &a, arg)
+        jika tidak lanjut_daftar(u, JenisToken.KurungTutup) maka
+            hentikan
+        selesai
+    selesai
+    perlu(u, JenisToken.KurungTutup)
+    jika u.panik maka
+        kembalikan simpul_galat(u, awal)
+    selesai
+    var n = baru(u, jenis_simpul, dari(u, awal))
+    var s = sim(u, n)
+    s.nama = nama
+    s.nama2 = nama2
+    s.a = instansi
+    ubah(u, n, s)
+    tetapkan(u, n, a)
+    kembalikan n
+selesai
+
+# [ekspresi] atau irisan [a:b], [:b], [a:], [:]; dipanggil di "["; mengisi `Urai.boleh_panggil`.
+fungsi urai_indeks(u: *Urai, dasar: Id, awal: Rentang): Id
+    maju(u)
+    var lo = id_kosong()
+    var hi = id_kosong()
+    var irisan = salah
+    jika adalah(u, JenisToken.TitikDua) maka
+        irisan = benar
+    lainnya
+        lo = urai_ekspresi(u)
+        irisan = tidak u.panik dan adalah(u, JenisToken.TitikDua)
+    selesai
+    jika irisan maka
+        maju(u)
+        jika tidak adalah(u, JenisToken.SikuTutup) maka
+            hi = urai_ekspresi(u)
+        selesai
+    selesai
+    perlu(u, JenisToken.SikuTutup)
+    jika u.panik maka
+        kembalikan simpul_galat(u, awal)
+    selesai
+    var n = id_kosong()
+    jika irisan maka
+        n = baru(u, JenisSimpul.Irisan, dari(u, awal))
+    lainnya
+        n = baru(u, JenisSimpul.Indeks, dari(u, awal))
+    selesai
+    pasang_abc(u, n, dasar, lo, hi)
+    u.boleh_panggil = tidak irisan
+    kembalikan n
+selesai
+
+fungsi urai_primary(u: *Urai): Id
+    var awal = rentang_tok(u)
+    jika u.panik maka
+        kembalikan simpul_galat(u, awal)
+    selesai
+    var n = id_kosong()
+    var boleh = salah # "(" tak langsung hanya sesudah medan, elemen, atau panggilan
+    var ai = awal_instansi(u)
+    jika ai.ya maka
+        jika adalah_di(
+            u,
+            ai.sesudah,
+            JenisToken.KurungBuka,
+        ) dan adalah_di(
+            u,
+            ai.sesudah + 1,
+            JenisToken.Pengenal,
+        ) dan adalah_di(u, ai.sesudah + 2, JenisToken.TitikDua) maka
+            n = urai_pembuatan(u, ai.kual, JenisSimpul.Pembuatan, awal)
+        lainnya
+            n = urai_instansi(u, ai.kual, awal)
+            boleh = benar
+        selesai
+        lainnya jika adalah(u, JenisToken.Pengenal) dan adalah_di(u, 1, JenisToken.KurungBuka) maka
+            jika adalah_di(u, 2, JenisToken.Pengenal) dan adalah_di(u, 3, JenisToken.TitikDua) maka
+                n = urai_pembuatan(u, salah, JenisSimpul.Pembuatan, awal)
+            lainnya
+                n = urai_panggil(u, urai_nama(u), awal)
+                boleh = benar
+            selesai
+            lainnya jika adalah(
+                u,
+                JenisToken.Pengenal,
+            ) dan adalah_di(
+                u,
+                1,
+                JenisToken.Titik,
+            ) dan adalah_di(
+                u,
+                2,
+                JenisToken.Pengenal,
+            ) dan adalah_di(
+                u,
+                3,
+                JenisToken.KurungBuka,
+            ) dan adalah_di(u, 4, JenisToken.Pengenal) dan adalah_di(u, 5, JenisToken.TitikDua) maka
+                n = urai_pembuatan(u, benar, JenisSimpul.Pembuatan, awal)
+            lainnya
+                n = urai_dasar(u)
+    selesai
+    selama benar lakukan
+        jika u.panik maka
+            kembalikan simpul_galat(u, awal)
+        selesai
+        var j = macam(u)
+        jika j == bulat(JenisToken.Titik) maka
+            maju(u)
+            jika adalah(u, JenisToken.Bintang) maka
+                maju(u)
+                var d = baru(u, JenisSimpul.Deref, dari(u, awal))
+                pasang_a(u, d, n)
+                n = d
+                boleh = salah
+                lainnya jika adalah(u, JenisToken.Pengenal) maka
+                    var tm = ambil_maju(u)
+                    var m = baru(u, JenisSimpul.Medan, dari(u, awal))
+                    pasang_nama_a(u, m, tm.rentang, n)
+                    n = m
+                    boleh = benar
+                lainnya
+                    lapor_harap(u, "pengenal atau `*`")
+                    kembalikan simpul_galat(u, awal)
+            selesai
+            lainnya jika j == bulat(JenisToken.SikuBuka) maka
+                n = urai_indeks(u, n, awal)
+                boleh = u.boleh_panggil
+                lainnya jika j == bulat(JenisToken.KurungBuka) dan boleh maka
+                    n = urai_panggil(u, n, awal)
+                    boleh = benar
+                lainnya
+                    kembalikan n
+        selesai
+    selesai
+    kembalikan n
+selesai
+
+fungsi urai_uner(u: *Urai): Id
+    var awal = rentang_tok(u)
+    jika u.panik maka
+        kembalikan simpul_galat(u, awal)
+    selesai
+    var t = tok(u)
+    var j = bulat(t.macam)
+    jika j == bulat(
+        JenisToken.Min,
+    ) atau j == bulat(
+        JenisToken.KataTidak,
+    ) atau j == bulat(
+        JenisToken.KataCoba,
+    ) atau j == bulat(JenisToken.KataTegas) atau j == bulat(JenisToken.KataBitTak) maka
+        # Kedalaman dihitung hanya untuk rekursi operator awalan.
+        jika tidak masuk(u) maka
+            kembalikan simpul_galat(u, awal)
+        selesai
+        maju(u)
+        var e = urai_uner(u)
+        keluar_sarang(u)
+        var n = baru(u, JenisSimpul.Uner, dari(u, awal))
+        var s = sim(u, n)
+        s.nilai_op = t.macam
+        s.a = e
+        ubah(u, n, s)
+        kembalikan n
+        lainnya jika j == bulat(JenisToken.Alamat) maka
+            maju(u)
+            var e = urai_primary(u)
+            var n = baru(u, JenisSimpul.Alamat, dari(u, awal))
+            pasang_a(u, n, e)
+            kembalikan n
+            lainnya jika j == bulat(JenisToken.Topi) maka # `^T(medan: nilai)` atau `^modul.T(...)`
+                maju(u)
+                kembalikan urai_pembuatan(
+                    u,
+                    adalah_di(u, 1, JenisToken.Titik),
+                    JenisSimpul.PembuatanMilik,
+                    awal,
+                )
+    selesai
+    kembalikan urai_primary(u)
+selesai
+
+fungsi nivel_biner(j: bulat): bulat
+    jika j == bulat(JenisToken.KataAtau) maka
+        kembalikan 0
+    selesai
+    jika j == bulat(JenisToken.KataDan) maka
+        kembalikan 1
+    selesai
+    jika j == bulat(JenisToken.Sama) atau j == bulat(JenisToken.Beda) maka
+        kembalikan 2
+    selesai
+    jika j == bulat(
+        JenisToken.Kecil,
+    ) atau j == bulat(
+        JenisToken.Besar,
+    ) atau j == bulat(JenisToken.KecilSama) atau j == bulat(JenisToken.BesarSama) maka
+        kembalikan 3
+    selesai
+    jika j == bulat(
+        JenisToken.Plus,
+    ) atau j == bulat(
+        JenisToken.Min,
+    ) atau j == bulat(JenisToken.KataBitAtau) atau j == bulat(JenisToken.KataBitXor) maka
+        kembalikan 4
+    selesai
+    jika j == bulat(
+        JenisToken.Bintang,
+    ) atau j == bulat(
+        JenisToken.Miring,
+    ) atau j == bulat(
+        JenisToken.Persen,
+    ) atau j == bulat(
+        JenisToken.KataBitDan,
+    ) atau j == bulat(JenisToken.KataGeserKiri) atau j == bulat(JenisToken.KataGeserKanan) maka
+        kembalikan 5
+    selesai
+    kembalikan 0 - 1
+selesai
+
+# Presedensi memanjat (satu bingkai per tingkat presedensi yang dipakai): semua operator kiri ke kanan.
+# Operator bit mengikat lebih erat daripada perbandingan. `minimum` = tingkat terendah yang boleh diambil.
+fungsi urai_biner(u: *Urai, minimum: bulat): Id
+    var awal = rentang_tok(u)
+    var kiri = urai_uner(u)
+    selama benar lakukan
+        jika u.panik maka
+            kembalikan simpul_galat(u, awal)
+        selesai
+        var t = tok(u)
+        var nivel = nivel_biner(bulat(t.macam))
+        jika nivel < minimum maka
+            kembalikan kiri
+        selesai
+        maju(u)
+        var kanan = urai_biner(u, nivel + 1)
+        jika u.panik maka
+            kembalikan simpul_galat(u, awal)
+        selesai
+        kiri = simpul_biner(u, t.macam, kiri, kanan, awal)
+    selesai
+    kembalikan kiri
+selesai
+
+fungsi simpul_biner(u: *Urai, op: JenisToken, kiri: Id, kanan: Id, awal: Rentang): Id
+    var n = baru(u, JenisSimpul.Biner, dari(u, awal))
+    var s = sim(u, n)
+    s.nilai_op = op
+    s.a = kiri
+    s.b = kanan
+    ubah(u, n, s)
+    kembalikan n
+selesai
+
+ekspor fungsi urai_ekspresi(u: *Urai): Id
+    jika u.panik maka
+        kembalikan simpul_galat(u, rentang_tok(u))
+    selesai
+    kembalikan urai_biner(u, 0)
+selesai
