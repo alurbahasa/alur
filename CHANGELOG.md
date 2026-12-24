@@ -8,6 +8,10 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
 ## [Unreleased]
 
+### Added
+
+- Pustaka standar: modul `inti`, `memori`, `memori.arena`, beserta uji.
+
 ## [0.0.0] - 2026-10-07
 
 - Bismillah.

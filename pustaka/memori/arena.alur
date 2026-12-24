@@ -1,0 +1,106 @@
+# memori.arena (lapisan 1): alokasi bertumpuk dalam rantai blok, dilepas sekaligus.
+# Elemen tidak dilepas satu-satu, sehingga tidak boleh memuat tipe milik (`^T`).
+impor inti ambil bulat_maks
+
+# Selaras terbesar yang didukung; kepala blok dibulatkan ke kelipatannya.
+tetap selaras_maks = 16
+tetap ukuran_kepala = 32
+
+# Kepala di awal tiap blok; data mulai sesudah `ukuran_kepala` byte.
+rekaman Kepala
+    berikut: *byte
+    kapasitas: bulat
+    terpakai: bulat
+selesai
+
+ekspor rekaman Arena
+    pertama: *byte
+    aktif: *byte
+    ukuran_blok: bulat
+selesai
+
+fungsi kepala(blok: *byte): *Kepala
+    kembalikan penunjuk_ke<Kepala>(blok)
+selesai
+
+fungsi terisi(blok: *byte): boolan
+    kembalikan bulat_dari_penunjuk(blok) != 0
+selesai
+
+fungsi blok_baru(kapasitas: bulat, berikut: *byte): *byte
+    pastikan(kapasitas <= bulat_maks / 2, "arena: ukuran blok melimpah")
+    var blok = alokasi<byte>(ukuran_kepala + kapasitas)
+    var k = kepala(blok)
+    k.berikut = berikut
+    k.kapasitas = kapasitas
+    k.terpakai = 0
+    kembalikan blok
+selesai
+
+ekspor fungsi baru(blok: bulat): Arena
+    pastikan(blok > 0, "arena: ukuran blok harus positif")
+    var b = blok_baru(blok, penunjuk_dari_bulat(0))
+    kembalikan Arena(pertama: b, aktif: b, ukuran_blok: blok)
+selesai
+
+# Pakai blok berikutnya bila muat; bila tidak, sisipkan blok baru sesudah blok aktif.
+fungsi maju(a: *Arena, perlu: bulat)
+    var k = kepala(a.aktif)
+    jika terisi(k.berikut) maka
+        var sambungan = kepala(k.berikut)
+        jika sambungan.kapasitas >= perlu maka
+            sambungan.terpakai = 0
+            a.aktif = k.berikut
+            kembalikan
+        selesai
+    selesai
+    var kapasitas = a.ukuran_blok
+    jika perlu > kapasitas maka
+        kapasitas = perlu
+    selesai
+    var b = blok_baru(kapasitas, k.berikut)
+    k.berikut = b
+    a.aktif = b
+selesai
+
+# Memori nol untuk `n` elemen `T`, milik arena. Panik bila `n` negatif atau ukuran melimpah (CWE-190).
+ekspor fungsi minta<T>(a: *Arena, n: bulat): *T
+    var lebar = ukuran<T>()
+    var sel = selaras<T>()
+    pastikan(n >= 0, "arena: jumlah negatif")
+    pastikan(sel <= selaras_maks, "arena: selaras melebihi 16")
+    pastikan(lebar == 0 atau n <= bulat_maks / lebar, "arena: ukuran melimpah")
+    var perlu = n * lebar
+    var k = kepala(a.aktif)
+    var awal = (k.terpakai + sel - 1) / sel * sel
+    jika awal > k.kapasitas - perlu maka
+        maju(a, perlu)
+        k = kepala(a.aktif)
+        awal = 0
+    selesai
+    k.terpakai = awal + perlu
+    var mulai = penunjuk_geser<byte>(a.aktif, ukuran_kepala + awal)
+    # Blok dapat dipakai ulang, jadi dinolkan di sini.
+    var data = irisan(mulai, perlu)
+    untuk i dalam 0..perlu lakukan
+        data[i] = byte(0)
+    selesai
+    kembalikan penunjuk_ke<T>(mulai)
+selesai
+
+# Pakai ulang semua blok tanpa melepasnya. Penunjuk lama tidak boleh dipakai lagi.
+ekspor fungsi ulang(a: *Arena)
+    var k = kepala(a.pertama)
+    k.terpakai = 0
+    a.aktif = a.pertama
+selesai
+
+ekspor fungsi lepas(a: Arena)
+    var blok = a.pertama
+    selama terisi(blok) lakukan
+        var k = kepala(blok)
+        var berikut = k.berikut
+        bebaskan(blok, ukuran_kepala + k.kapasitas)
+        blok = berikut
+    selesai
+selesai

@@ -1,0 +1,25 @@
+# inti (lapisan 0): batas tipe bilangan dan nilai khusus `angka`.
+# Diimpor eksplisit (`impor inti`).
+
+# Bilangan bertanda.
+ekspor tetap bulat8_min = bulat8(-127 - 1)
+ekspor tetap bulat8_maks = bulat8(127)
+ekspor tetap bulat16_min = bulat16(-32767 - 1)
+ekspor tetap bulat16_maks = bulat16(32767)
+ekspor tetap bulat32_min = bulat32(-2147483647 - 1)
+ekspor tetap bulat32_maks = bulat32(2147483647)
+ekspor tetap bulat_min = -9223372036854775807 - 1
+ekspor tetap bulat_maks = 9223372036854775807
+
+# Bilangan tak bertanda.
+ekspor tetap taktanda8_maks = taktanda8(255)
+ekspor tetap taktanda16_maks = taktanda16(65535)
+ekspor tetap taktanda32_maks = taktanda32(4294967295)
+ekspor tetap taktanda64_maks = bit_tak taktanda64(0)
+
+# IEEE 754 binary64, ditulis sebagai pola bit.
+ekspor tetap angka_min_positif = angka_bit(4503599627370496)
+ekspor tetap angka_maks = angka_bit(9218868437227405311)
+ekspor tetap angka_epsilon = angka_bit(4372995238176751616)
+ekspor tetap angka_tak_hingga = angka_bit(9218868437227405312)
+ekspor tetap angka_nan = angka_bit(9221120237041090560)

@@ -1,0 +1,20 @@
+# Uji `inti`: nilai batas.
+impor inti ambil bulat_maks, bulat_min, bulat32_maks, bulat32_min, bulat16_maks, bulat16_min, bulat8_maks, bulat8_min, taktanda8_maks, taktanda16_maks, taktanda32_maks, taktanda64_maks, angka_nan, angka_tak_hingga, angka_maks, angka_min_positif, angka_epsilon
+
+uji "inti: batas bilangan"
+    pastikan(bulat_maks + bulat_min == -1, "bulat")
+    pastikan(bulat(bulat32_maks) + bulat(bulat32_min) == -1, "bulat32")
+    pastikan(bulat(bulat16_maks) + bulat(bulat16_min) == -1, "bulat16")
+    pastikan(bulat(bulat8_maks) + bulat(bulat8_min) == -1, "bulat8")
+    pastikan(bulat(taktanda8_maks) == 255, "taktanda8")
+    pastikan(bulat(taktanda16_maks) == 65535, "taktanda16")
+    pastikan(bulat(taktanda32_maks) == 4294967295, "taktanda32")
+    pastikan(taktanda64_maks == bit_tak taktanda64(0), "taktanda64")
+selesai
+
+uji "inti: angka khusus"
+    pastikan(angka_nan != angka_nan, "nan")
+    pastikan(angka_tak_hingga > angka_maks, "tak hingga")
+    pastikan(angka_min_positif > 0.0, "min positif")
+    pastikan(1.0 + angka_epsilon > 1.0, "epsilon")
+selesai

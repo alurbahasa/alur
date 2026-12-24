@@ -1,0 +1,77 @@
+# memori (lapisan 1): salin, isi, dan banding. Arena ada di `memori.arena`.
+
+# Banyak elemen bersama dua irisan.
+fungsi terpendek<T>(a: []T, b: []T): bulat
+    jika panjang(a) < panjang(b) maka
+        kembalikan panjang(a)
+    selesai
+    kembalikan panjang(b)
+selesai
+
+# Menyalin elemen bersama dan mengembalikan jumlahnya. Prasyarat: tidak bertumpang.
+ekspor fungsi salin_terpisah<T>(tujuan: []T, sumber: []T): bulat
+    var n = terpendek<T>(tujuan, sumber)
+    untuk i dalam 0..n lakukan
+        tujuan[i] = sumber[i]
+    selesai
+    kembalikan n
+selesai
+
+# Seperti `salin_terpisah`, tetapi aman bila bertumpang (lewat penyangga sementara).
+ekspor fungsi salin<T>(tujuan: []T, sumber: []T): bulat
+    var n = terpendek<T>(tujuan, sumber)
+    jika n == 0 maka
+        kembalikan 0
+    selesai
+    var p = alokasi<T>(n)
+    var penyangga = irisan(p, n)
+    salin_terpisah<T>(penyangga, sumber)
+    salin_terpisah<T>(tujuan, penyangga)
+    bebaskan(p, n)
+    kembalikan n
+selesai
+
+ekspor fungsi isi<T>(tujuan: []T, nilai: T)
+    untuk i dalam 0..panjang(tujuan) lakukan
+        tujuan[i] = nilai
+    selesai
+selesai
+
+# -1, 0, atau 1 menurut urutan leksikografis byte; awalan lebih kecil. Bukan untuk rahasia.
+ekspor fungsi banding_byte(a: []byte, b: []byte): bulat
+    var n = terpendek<byte>(a, b)
+    untuk i dalam 0..n lakukan
+        var x = bulat(a[i])
+        var y = bulat(b[i])
+        jika x < y maka
+            kembalikan -1
+        selesai
+        jika x > y maka
+            kembalikan 1
+        selesai
+    selesai
+    jika panjang(a) < panjang(b) maka
+        kembalikan -1
+    selesai
+    jika panjang(a) > panjang(b) maka
+        kembalikan 1
+    selesai
+    kembalikan 0
+selesai
+
+# Sama panjang dan isi. Berhenti pada selisih pertama (bukan untuk rahasia).
+ekspor fungsi sama_byte(a: []byte, b: []byte): boolan
+    kembalikan panjang(a) == panjang(b) dan banding_byte(a, b) == 0
+selesai
+
+# Waktu hanya bergantung pada panjang; untuk rahasia (CWE-208).
+ekspor fungsi sama_byte_tetap(a: []byte, b: []byte): boolan
+    jika panjang(a) != panjang(b) maka
+        kembalikan salah
+    selesai
+    var beda = 0
+    untuk i dalam 0..panjang(a) lakukan
+        beda = beda bit_atau (bulat(a[i]) bit_xor bulat(b[i]))
+    selesai
+    kembalikan beda == 0
+selesai

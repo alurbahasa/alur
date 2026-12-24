@@ -1,0 +1,82 @@
+# Uji `memori` dan `memori.arena`.
+impor memori
+impor memori.arena sebagai ar
+
+uji "memori: isi dan salin terpotong ke irisan terpendek"
+    var p = alokasi<bulat>(4)
+    var empat = irisan(p, 4)
+    var q = alokasi<bulat>(2)
+    var dua = irisan(q, 2)
+    memori.isi(empat, 7)
+    pastikan(empat[0] == 7 dan empat[3] == 7, "isi")
+    pastikan(memori.salin(dua, empat) == 2 dan dua[1] == 7, "salin")
+    dua[0] = 1
+    pastikan(
+        memori.salin_terpisah(empat, dua) == 2 dan empat[0] == 1 dan empat[2] == 7,
+        "salin_terpisah",
+    )
+    pastikan(memori.salin(dua, irisan(p, 0)) == 0, "salin kosong")
+    bebaskan(p, 4)
+    bebaskan(q, 2)
+selesai
+
+uji "memori: salin bertumpang"
+    var p = alokasi<bulat>(4)
+    var s = irisan(p, 4)
+    untuk i dalam 0..4 lakukan
+        s[i] = i + 1
+    selesai
+    pastikan(memori.salin(s[1:4], s[0:3]) == 3, "jumlah")
+    pastikan(s[0] == 1 dan s[1] == 1 dan s[2] == 2 dan s[3] == 3, "geser kanan")
+    bebaskan(p, 4)
+selesai
+
+uji "memori: banding dan sama byte"
+    var p = alokasi<byte>(3)
+    var a = irisan(p, 3)
+    var q = alokasi<byte>(3)
+    var b = irisan(q, 3)
+    pastikan(memori.sama_byte(a, b) dan memori.sama_byte_tetap(a, b), "sama")
+    pastikan(memori.banding_byte(a, b) == 0, "banding sama")
+    a[2] = byte(250)
+    pastikan(memori.banding_byte(a, b) == 1 dan memori.banding_byte(b, a) == -1, "tanpa tanda")
+    pastikan(memori.sama_byte(a, b) == salah dan memori.sama_byte_tetap(a, b) == salah, "beda isi")
+    pastikan(memori.banding_byte(b[0:2], b) == -1 dan memori.banding_byte(b, b[0:2]) == 1, "awalan")
+    pastikan(
+        memori.sama_byte(b[0:2], b) == salah dan memori.sama_byte_tetap(b[0:2], b) == salah,
+        "beda panjang",
+    )
+    bebaskan(p, 3)
+    bebaskan(q, 3)
+selesai
+
+uji "arena: memori nol, isi bertahan, blok besar"
+    var a = ar.baru(64)
+    var x = irisan(ar.minta<bulat>(&a, 4), 4)
+    pastikan(x[0] == 0 dan x[3] == 0, "nol")
+    x[3] = 9
+    var y = irisan(ar.minta<byte>(&a, 3), 3)
+    y[2] = byte(5)
+    var z = irisan(ar.minta<bulat>(&a, 100), 100)
+    pastikan(z[0] == 0 dan z[99] == 0, "blok besar nol")
+    z[99] = 13
+    pastikan(x[3] == 9 dan y[2] == byte(5) dan z[99] == 13, "bertahan")
+    ar.lepas(a)
+selesai
+
+uji "arena: ulang memakai blok yang ada dan menolkan"
+    var a = ar.baru(64)
+    untuk putaran dalam 0..3 lakukan
+        var x = irisan(ar.minta<bulat>(&a, 6), 6)
+        var y = irisan(ar.minta<bulat>(&a, 6), 6)
+        var z = irisan(ar.minta<bulat>(&a, 40), 40)
+        pastikan(x[0] == 0 dan y[5] == 0 dan z[39] == 0, "nol sesudah ulang")
+        x[0] = 1
+        y[5] = 2
+        z[39] = 3
+        pastikan(x[0] == 1 dan y[5] == 2 dan z[39] == 3, "tidak tumpang")
+        ar.ulang(&a)
+    selesai
+    pastikan(panjang(irisan(ar.minta<byte>(&a, 0), 0)) == 0, "nol elemen")
+    ar.lepas(a)
+selesai

@@ -1,0 +1,6 @@
+edisi_manifes = 1
+
+[paket]
+nama = "standar"
+versi = "0.0.0"
+stabilitas = "uji"
