@@ -5,6 +5,7 @@ impor inti_eka.sumber sebagai sb
 impor inti_eka.tabel ambil id_dari_indeks, indeks
 impor inti_eka.target sebagai tg ambil Abi, FormatBiner, Isa, Os, Target
 impor inti_eka.cetak ambil indentasi
+impor inti_eka.serial sebagai sr
 impor teks.pembangun sebagai bgn
 
 uji "inti: id"
@@ -66,4 +67,36 @@ uji "inti: indentasi"
     indentasi(&b, -1)
     pastikan(bgn.hasil(b) == "    ", "indentasi")
     bgn.lepas(b)
+selesai
+
+uji "inti: serial bolak-balik"
+    var p = sr.penulis_baru()
+    sr.tulis_u16(&p, taktanda16(513))
+    sr.tulis_u32(&p, taktanda32(67305985))
+    sr.tulis_u64(&p, taktanda64(18446744073709551615))
+    sr.tulis_uleb(&p, taktanda64(624485))
+    sr.tulis_sleb(&p, -123456)
+    sr.tulis_teks(&p, "ab")
+    var b = sr.penulis_hasil(p)
+    pastikan(b[0] == byte(1) dan b[1] == byte(2), "little-endian")
+    var r = sr.pembaca_awal(b)
+    pastikan(bulat(sr.baca_u16(&r)) == 513, "u16")
+    pastikan(bulat(sr.baca_u32(&r)) == 67305985, "u32")
+    pastikan(sr.baca_u64(&r) == taktanda64(18446744073709551615), "u64")
+    pastikan(sr.baca_uleb(&r) == taktanda64(624485), "uleb")
+    pastikan(sr.baca_sleb(&r) == -123456, "sleb")
+    var t = sr.baca_teks(&r, 2)
+    pastikan(panjang(t) == 2 dan t[1] == byte(98), "teks")
+    pastikan(tidak r.gagal dan sr.sisa(&r) == 0, "habis")
+    pastikan(bulat(sr.baca_u32(&r)) == 0 dan r.gagal, "di luar batas")
+    sr.penulis_lepas(p)
+selesai
+
+uji "inti: serial menolak uleb tidak kanonik"
+    var p = sr.penulis_baru()
+    sr.tulis_u8(&p, byte(128))
+    sr.tulis_u8(&p, byte(0))
+    var r = sr.pembaca_awal(sr.penulis_hasil(p))
+    pastikan(sr.baca_uleb(&r) == taktanda64(0) dan r.gagal dan r.pos == 0, "kanonik")
+    sr.penulis_lepas(p)
 selesai

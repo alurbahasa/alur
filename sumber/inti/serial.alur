@@ -1,0 +1,257 @@
+# Primitif serial biner: little-endian tetap (lewat `biner`), LEB128 kanonik, teks = panjang + byte.
+# Penampung penulis = `Daftar<byte>` (pertumbuhan dan batas dipegang `Daftar`).
+impor biner sebagai bn
+impor daftar sebagai dft ambil Daftar
+impor teks ambil TeksMilik
+impor teks.pembangun sebagai bgn
+
+# Penulis: penampung byte tumbuh. Pemilik tunggal = pemanggil; lepas dengan `penulis_lepas`.
+ekspor rekaman Penulis
+    isi: Daftar<byte>
+selesai
+
+ekspor fungsi penulis_baru(): Penulis
+    kembalikan Penulis(isi: dft.baru<byte>())
+selesai
+
+ekspor fungsi penulis_lepas(p: Penulis)
+    dft.lepas(p.isi)
+selesai
+
+# Meminjamkan byte tertulis; sah sampai tulis berikutnya atau lepas.
+ekspor fungsi penulis_hasil(p: Penulis): []byte
+    kembalikan dft.lihat(p.isi)
+selesai
+
+ekspor fungsi tulis_u8(p: *Penulis, v: byte)
+    dft.tambah(&p.isi, v)
+selesai
+
+# Menambah `n` byte nol; mengembalikan tampilannya.
+fungsi ruang(p: *Penulis, n: bulat): []byte
+    var awal = dft.panjang(p.isi)
+    untuk i dalam 0 .. n lakukan
+        dft.tambah(&p.isi, byte(0))
+    selesai
+    var s = dft.lihat(p.isi)
+    kembalikan s[awal:awal + n]
+selesai
+
+ekspor fungsi tulis_u16(p: *Penulis, v: taktanda16)
+    bn.tulis_u16_le(ruang(p, 2), 0, v)
+selesai
+
+ekspor fungsi tulis_u32(p: *Penulis, v: taktanda32)
+    bn.tulis_u32_le(ruang(p, 4), 0, v)
+selesai
+
+ekspor fungsi tulis_u64(p: *Penulis, v: taktanda64)
+    bn.tulis_u64_le(ruang(p, 8), 0, v)
+selesai
+
+ekspor fungsi tulis_uleb(p: *Penulis, nilai: taktanda64)
+    var v = nilai
+    selama benar lakukan
+        var b = v bit_dan taktanda64(127)
+        v = v geser_kanan taktanda64(7)
+        jika v != taktanda64(0) maka
+            tulis_u8(p, byte(b bit_atau taktanda64(128)))
+        lainnya
+            tulis_u8(p, byte(b))
+            kembalikan
+        selesai
+    selesai
+selesai
+
+# Geser kanan bertanda bersifat aritmetika.
+ekspor fungsi tulis_sleb(p: *Penulis, nilai: bulat)
+    var v = nilai
+    selama benar lakukan
+        var b = v bit_dan 127
+        v = v geser_kanan 7
+        var tanda = (b bit_dan 64) != 0
+        jika (v == 0 dan tidak tanda) atau (v == -1 dan tanda) maka
+            tulis_u8(p, byte(b))
+            kembalikan
+        selesai
+        tulis_u8(p, byte(b bit_atau 128))
+    selesai
+selesai
+
+ekspor fungsi tulis_byte(p: *Penulis, data: []byte)
+    untuk i dalam 0 .. panjang(data) lakukan
+        tulis_u8(p, data[i])
+    selesai
+selesai
+
+# Panjang (`uleb`) lalu byte teks.
+ekspor fungsi tulis_teks(p: *Penulis, t: teks)
+    tulis_uleb(p, taktanda64(panjang(t)))
+    untuk i dalam 0 .. panjang(t) lakukan
+        tulis_u8(p, t[i])
+    selesai
+selesai
+
+# Pembaca: tampilan atas penampung milik pemanggil. Galat bersifat lengket: sesudah galat pertama `gagal` benar,
+# semua pembacaan mengembalikan 0 atau irisan kosong, dan posisi tidak maju. Batas diperiksa tanpa aritmetika yang
+# dapat meluap (CWE-190, CWE-125).
+ekspor rekaman Pembaca
+    data: []byte
+    pos: bulat
+    gagal: boolan
+selesai
+
+ekspor fungsi pembaca_awal(data: []byte): Pembaca
+    kembalikan Pembaca(data: data, pos: 0, gagal: salah)
+selesai
+
+# Byte tersisa.
+ekspor fungsi sisa(r: *Pembaca): bulat
+    kembalikan panjang(r.data) - r.pos
+selesai
+
+# Menjamin `n` byte tersedia; menandai galat bila tidak.
+fungsi tersedia(r: *Pembaca, n: bulat): boolan
+    jika r.gagal atau n < 0 atau n > panjang(r.data) - r.pos maka
+        r.gagal = benar
+        kembalikan salah
+    selesai
+    kembalikan benar
+selesai
+
+ekspor fungsi baca_u8(r: *Pembaca): byte
+    jika tidak tersedia(r, 1) maka
+        kembalikan byte(0)
+    selesai
+    var v = r.data[r.pos]
+    r.pos = r.pos + 1
+    kembalikan v
+selesai
+
+ekspor fungsi baca_u16(r: *Pembaca): taktanda16
+    var s = baca_byte(r, 2)
+    jika r.gagal maka
+        kembalikan taktanda16(0)
+    selesai
+    kembalikan bn.baca_u16_le(s, 0)
+selesai
+
+ekspor fungsi baca_u32(r: *Pembaca): taktanda32
+    var s = baca_byte(r, 4)
+    jika r.gagal maka
+        kembalikan taktanda32(0)
+    selesai
+    kembalikan bn.baca_u32_le(s, 0)
+selesai
+
+ekspor fungsi baca_u64(r: *Pembaca): taktanda64
+    var s = baca_byte(r, 8)
+    jika r.gagal maka
+        kembalikan taktanda64(0)
+    selesai
+    kembalikan bn.baca_u64_le(s, 0)
+selesai
+
+# LEB128 kanonik: paling banyak 10 byte; bentuk panjang (byte akhir nol) dan luapan 64 bit = galat.
+ekspor fungsi baca_uleb(r: *Pembaca): taktanda64
+    jika r.gagal maka
+        kembalikan taktanda64(0)
+    selesai
+    var awal = r.pos
+    var v = taktanda64(0)
+    untuk i dalam 0 .. 10 lakukan
+        jika tidak tersedia(r, 1) maka
+            hentikan
+        selesai
+        var b = bulat(r.data[r.pos])
+        r.pos = r.pos + 1
+        jika i == 9 dan b > 1 maka
+            hentikan
+        selesai
+        v = v bit_atau (taktanda64(b bit_dan 127) geser_kiri taktanda64(7 * i))
+        jika (b bit_dan 128) == 0 maka
+            jika i > 0 dan b == 0 maka
+                hentikan
+            selesai
+            kembalikan v
+        selesai
+    selesai
+    r.gagal = benar
+    r.pos = awal
+    kembalikan taktanda64(0)
+selesai
+
+ekspor fungsi baca_sleb(r: *Pembaca): bulat
+    jika r.gagal maka
+        kembalikan 0
+    selesai
+    var awal = r.pos
+    var v = taktanda64(0)
+    var sebelum = 0
+    untuk i dalam 0 .. 10 lakukan
+        jika tidak tersedia(r, 1) maka
+            hentikan
+        selesai
+        var b = bulat(r.data[r.pos])
+        r.pos = r.pos + 1
+        jika i == 9 dan b != 0 dan b != 127 maka
+            hentikan
+        selesai
+        v = v bit_atau (taktanda64(b bit_dan 127) geser_kiri taktanda64(7 * i))
+        jika (b bit_dan 128) == 0 maka
+            var tanda = (b bit_dan 64) != 0
+            jika i > 0 dan ((b == 0 dan (sebelum bit_dan 64) == 0) atau (b == 127 dan (sebelum bit_dan 64) != 0)) maka
+                hentikan
+            selesai
+            jika tanda dan 7 * (i + 1) < 64 maka
+                v = v bit_atau (taktanda64(18446744073709551615) geser_kiri taktanda64(7 * (i + 1)))
+            selesai
+            kembalikan bulat(v)
+        selesai
+        sebelum = b
+    selesai
+    r.gagal = benar
+    r.pos = awal
+    kembalikan 0
+selesai
+
+# Meminjam tampilan `n` byte (bukan salinan; sah selama penampung hidup). Irisan kosong bila galat (`r.gagal`).
+ekspor fungsi baca_byte(r: *Pembaca, n: bulat): []byte
+    jika tidak tersedia(r, n) maka
+        kembalikan r.data[0:0]
+    selesai
+    var awal = r.pos
+    r.pos = r.pos + n
+    kembalikan r.data[awal:r.pos]
+selesai
+
+# Meminjam teks mentah dari penampung (panjang `uleb` lalu byte; lebih dari `maks` = galat dan posisi kembali).
+# Irisan kosong bila galat (`r.gagal`).
+ekspor fungsi baca_teks(r: *Pembaca, maks: bulat): []byte
+    var awal = r.pos
+    var panjang_teks = baca_uleb(r)
+    jika r.gagal maka
+        kembalikan r.data[0:0]
+    selesai
+    jika panjang_teks > taktanda64(maks) maka
+        r.gagal = benar
+        r.pos = awal
+        kembalikan r.data[0:0]
+    selesai
+    var p = baca_byte(r, bulat(panjang_teks))
+    jika r.gagal maka
+        r.pos = awal
+    selesai
+    kembalikan p
+selesai
+
+# Salinan milik atas `b` (tanpa pemeriksaan UTF-8); pemanggil melepas hasil.
+ekspor fungsi teks_dari_byte(b: []byte): TeksMilik
+    var p = bgn.baru()
+    untuk i dalam 0 .. panjang(b) lakukan
+        bgn.tambah_byte(&p, b[i])
+    selesai
+    var t = bgn.ke_teks(p)
+    bgn.lepas(p)
+    kembalikan t
+selesai

@@ -89,3 +89,5 @@ Istilah baku untuk nama berkas, folder, tipe, fungsi, dan variabel. Tambahkan is
 | `galat_internal` | Galat akibat cacat kompilator | internal compiler error |
 | `target` | Sasaran biner: ISA, ABI, format, dan sistem operasi | target |
 | `indentasi` | Spasi di awal baris keluaran | indentation |
+| `serial` | Pengubahan data menjadi deretan byte dan sebaliknya | serialization |
+| `penulis`, `pembaca` | Penampung tulis; tampilan baca berbatas | writer, reader |
