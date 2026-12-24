@@ -1,0 +1,159 @@
+# Paket utas (lapisan 4b): utas, kunci saling-kecualian, dan pembagian kerja. `os` dipilih lewat `[varian]`.
+# Kunci: 0 bebas, 1 terkunci, 2 terkunci dengan penunggu (U. Drepper, "Futexes Are Tricky").
+impor os ambil os_jumlah_inti, os_penunggu_buat, os_penunggu_tidur, os_penunggu_bangun, os_penunggu_tutup, os_utas_buat, os_utas_tunggu, Utas
+impor galat_os ambil GalatOS
+
+rekaman Tugas
+    kerja: fungsi(*byte)
+    argumen: *byte
+selesai
+
+# Titik masuk utas (konvensi sistem).
+fungsi masuk(p: *byte)
+    var t = penunjuk_ke<Tugas>(p)
+    var kerja = t.kerja
+    var argumen = t.argumen
+    bebaskan(t, 1)
+    kerja(argumen)
+selesai
+
+# Tiap utas yang berhasil dibuat wajib ditunggu tepat sekali dengan `utas_tunggu`.
+ekspor fungsi utas_buat(kerja: fungsi(*byte), argumen: *byte): Utas!GalatOS
+    var t = alokasi<Tugas>(1)
+    t.kerja = kerja
+    t.argumen = argumen
+    jika os_utas_buat(alamat_sistem(masuk), penunjuk_ke<byte>(t)) galat e maka
+        bebaskan(t, 1)
+        kembalikan e
+    lainnya u
+        kembalikan u
+    selesai
+selesai
+
+ekspor fungsi utas_tunggu(u: Utas): boolan!GalatOS
+    var hasil = coba os_utas_tunggu(u)
+    kembalikan hasil
+selesai
+
+ekspor fungsi utas_jumlah_inti(): bulat
+    kembalikan os_jumlah_inti()
+selesai
+
+# Salinan `Kunci` menunjuk kunci yang sama.
+ekspor rekaman Kunci
+    keadaan: *bulat32
+    penunggu: bulat
+selesai
+
+ekspor fungsi kunci_buat(): Kunci!GalatOS
+    var p = coba os_penunggu_buat()
+    var k = alokasi<bulat32>(1)
+    atomik_simpan(k, 0)
+    kembalikan Kunci(keadaan: k, penunggu: p)
+selesai
+
+# Tidak rekursif: utas pemegang dilarang mengambil lagi.
+ekspor fungsi kunci_ambil(k: Kunci)
+    var c = atomik_banding_tukar(k.keadaan, 0, 1)
+    jika c == 0 maka
+        kembalikan
+    selesai
+    jika c != 2 maka
+        c = atomik_tukar(k.keadaan, 2)
+    selesai
+    selama c != 0 lakukan
+        os_penunggu_tidur(k.penunggu, k.keadaan)
+        c = atomik_tukar(k.keadaan, 2)
+    selesai
+selesai
+
+# Hanya oleh pemegang.
+ekspor fungsi kunci_lepas(k: Kunci)
+    jika atomik_tambah(k.keadaan, -1) != 1 maka
+        atomik_simpan(k.keadaan, 0)
+        os_penunggu_bangun(k.penunggu, k.keadaan)
+    selesai
+selesai
+
+# Hanya bila bebas dan tanpa pemakai lain.
+ekspor fungsi kunci_tutup(k: Kunci)
+    os_penunggu_tutup(k.penunggu)
+    bebaskan(k.keadaan, 1)
+selesai
+
+# Indeks 0 .. jumlah-1 milik `utas_bagi`, diambil atomik oleh semua pekerja.
+ekspor rekaman Antrean
+    berikut: *bulat
+    jumlah: bulat
+    pekerja: *bulat
+selesai
+
+# Nomor pekerja 0, 1, 2, ...; dipanggil sekali per pekerja.
+ekspor fungsi antrean_pekerja(a: Antrean): bulat
+    kembalikan atomik_tambah(a.pekerja, 1)
+selesai
+
+# -1 bila habis.
+ekspor fungsi antrean_ambil(a: Antrean): bulat
+    var j = atomik_tambah(a.berikut, 1)
+    jika j >= a.jumlah maka
+        kembalikan 0 - 1
+    selesai
+    kembalikan j
+selesai
+
+# `Bagi<T>` dan `BagiMentah` bertata letak sama.
+rekaman Bagi<T>
+    data: *T
+    kerja: fungsi(*T, Antrean)
+    antrean: Antrean
+selesai
+
+rekaman BagiMentah
+    data: *byte
+    kerja: fungsi(*byte, Antrean)
+    antrean: Antrean
+selesai
+
+fungsi pekerja_bagi(a: *byte)
+    var b = penunjuk_ke<BagiMentah>(a)
+    var kerja = b.kerja
+    kerja(b.data, b.antrean)
+selesai
+
+# Utas yang gagal dibuat dilewati; antreannya diambil pekerja lain.
+fungsi bagi_bantu(a: *byte, bantu: bulat)
+    jika bantu <= 0 maka
+        pekerja_bagi(a)
+        kembalikan
+    selesai
+    jika utas_buat(pekerja_bagi, a) galat _ maka
+        bagi_bantu(a, bantu - 1)
+    lainnya u
+        bagi_bantu(a, bantu - 1)
+        jika utas_tunggu(u) galat _ maka
+            pastikan(salah, "utas: tunggu gagal")
+        lainnya _
+        selesai
+    selesai
+selesai
+
+# Paling banyak `pekerja` utas termasuk pemanggil; kembali sesudah semua selesai.
+ekspor fungsi utas_bagi<T>(data: *T, jumlah: bulat, pekerja: bulat, kerja: fungsi(*T, Antrean))
+    var berikut = alokasi<bulat>(1)
+    atomik_simpan(berikut, 0)
+    var nomor = alokasi<bulat>(1)
+    atomik_simpan(nomor, 0)
+    var b = alokasi<Bagi<T>>(1)
+    b.data = data
+    b.kerja = kerja
+    b.antrean = Antrean(berikut: berikut, jumlah: jumlah, pekerja: nomor)
+    var bantu = pekerja - 1
+    jika bantu > jumlah - 1 maka
+        bantu = jumlah - 1
+    selesai
+    bagi_bantu(penunjuk_ke<byte>(b), bantu)
+    bebaskan(b, 1)
+    bebaskan(nomor, 1)
+    bebaskan(berikut, 1)
+selesai

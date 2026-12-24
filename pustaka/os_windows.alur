@@ -895,3 +895,78 @@ ekspor fungsi os_tidur(ns: bulat)
         selesai
     selesai
 selesai
+
+# Utas dan penunggu kunci.
+luar "kernel32.dll"
+    fungsi CreateThread(
+        sa: *byte,
+        ukuran: bulat,
+        mulai: *byte,
+        param: *byte,
+        bendera: taktanda32,
+        id: *byte,
+    ): *byte
+    fungsi CreateEventW(sa: *byte, manual: taktanda32, awal: taktanda32, nama: *byte): *byte
+    fungsi SetEvent(h: *byte): taktanda32
+    fungsi GetSystemInfo(si: *byte)
+selesai
+
+ekspor rekaman Utas
+    pegangan: bulat
+selesai
+
+# `alamat` = `alamat_sistem(f)` dengan `f`: `fungsi(*byte)`.
+ekspor fungsi os_utas_buat(alamat: *byte, argumen: *byte): Utas!GalatOS
+    var h = bulat_dari_penunjuk(CreateThread(nihil(), 0, alamat, argumen, 0, nihil()))
+    jika h == 0 maka
+        kembalikan galat_terakhir()
+    selesai
+    kembalikan Utas(pegangan: h)
+selesai
+
+# Menutup pegangan utas, juga bila menunggu gagal.
+ekspor fungsi os_utas_tunggu(u: Utas): boolan!GalatOS
+    var h = penunjuk_dari_bulat(u.pegangan)
+    var r = bulat(WaitForSingleObject(h, 4294967295))
+    var g = bulat(GetLastError())
+    CloseHandle(h)
+    jika r != 0 maka
+        kembalikan peta_galat(g)
+    selesai
+    kembalikan benar
+selesai
+
+# `SYSTEM_INFO.dwNumberOfProcessors` di offset 32; minimal 1.
+ekspor fungsi os_jumlah_inti(): bulat
+    var p = alokasi<byte>(48)
+    var s = irisan(p, 48)
+    nol(s)
+    GetSystemInfo(p)
+    var n = muat_le(s, 32, 4)
+    bebaskan(p, 48)
+    jika n < 1 maka
+        kembalikan 1
+    selesai
+    kembalikan n
+selesai
+
+# Penunggu = peristiwa swa-setel, awal tak bersinyal. `keadaan` hanya dipakai target Linux.
+ekspor fungsi os_penunggu_buat(): bulat!GalatOS
+    var h = bulat_dari_penunjuk(CreateEventW(nihil(), 0, 0, nihil()))
+    jika h == 0 maka
+        kembalikan galat_terakhir()
+    selesai
+    kembalikan h
+selesai
+
+ekspor fungsi os_penunggu_tidur(penunggu: bulat, keadaan: *bulat32)
+    WaitForSingleObject(penunjuk_dari_bulat(penunggu), 4294967295)
+selesai
+
+ekspor fungsi os_penunggu_bangun(penunggu: bulat, keadaan: *bulat32)
+    SetEvent(penunjuk_dari_bulat(penunggu))
+selesai
+
+ekspor fungsi os_penunggu_tutup(penunggu: bulat)
+    CloseHandle(penunjuk_dari_bulat(penunggu))
+selesai

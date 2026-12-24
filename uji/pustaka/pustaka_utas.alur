@@ -1,0 +1,53 @@
+# Uji `utas`.
+impor utas ambil utas_buat, utas_tunggu, utas_jumlah_inti, utas_bagi, Kunci, kunci_buat, kunci_ambil, kunci_lepas, kunci_tutup, Antrean, antrean_ambil
+
+rekaman Hitung
+    kunci: Kunci
+    nilai: bulat
+selesai
+
+fungsi naik(h: *Hitung, a: Antrean)
+    var j = antrean_ambil(a)
+    selama j >= 0 lakukan
+        kunci_ambil(h.kunci)
+        h.nilai = h.nilai + j
+        kunci_lepas(h.kunci)
+        j = antrean_ambil(a)
+    selesai
+selesai
+
+fungsi isi_tujuh(p: *byte)
+    p[0] = byte(7)
+selesai
+
+uji "utas: buat dan tunggu"
+    var p = alokasi<byte>(1)
+    p[0] = byte(0)
+    var jalan = salah
+    jika utas_buat(isi_tujuh, p) galat _ maka
+        jalan = salah
+    lainnya u
+        jika utas_tunggu(u) galat _ maka
+            jalan = salah
+        lainnya ok
+            jalan = ok
+        selesai
+    selesai
+    pastikan(jalan dan p[0] == byte(7), "utas")
+    pastikan(utas_jumlah_inti() >= 1, "inti")
+    bebaskan(p, 1)
+selesai
+
+uji "utas: bagi kerja dengan kunci"
+    var h = alokasi<Hitung>(1)
+    h.nilai = 0
+    jika kunci_buat() galat _ maka
+        pastikan(salah, "kunci")
+    lainnya k
+        h.kunci = k
+        utas_bagi<Hitung>(h, 100000, 8, naik)
+        pastikan(h.nilai == 4999950000, "jumlah")
+        kunci_tutup(k)
+    selesai
+    bebaskan(h, 1)
+selesai
