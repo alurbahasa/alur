@@ -486,6 +486,36 @@ ekspor fungsi kerja_lepas(k: Kerja)
     peta.lepas<bulat, Id>(k.dekl)
 selesai
 
+# Fase 4: tipe simbol fungsi, agar panggilan maju dan lintas modul bertipe. Generik: tahap 5.
+fungsi dekl_fungsi(t: *Bertipe, bn: *Bernama, k: *Kerja, inti: PohonInti, id: Id)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    jika bulat(n.macam) != bulat(JenisSimpul.Fungsi) atau tidak id_kosong_p(n.c) maka
+        kembalikan
+    selesai
+    var asal = inti_asal(inti, id)
+    var sim = nilai_atau(peta.cari<bulat, Id>(k.dekl, indeks(asal)), id_kosong())
+    jika id_kosong_p(sim) maka
+        kembalikan
+    selesai
+    var arg = dft.baru<Id>()
+    untuk i dalam 0 .. bulat(n.daftar_jumlah) lakukan
+        var p = ph.pohon_simpul(inti.pohon, ph.pohon_anak(inti.pohon, n, i))
+        var w = tipe_rusak()
+        jika tidak id_kosong_p(p.a) maka
+            w = tipe_dari_simpul(t, bn, k, inti, p.a)
+        selesai
+        dft.tambah<Id>(&arg, w)
+    selesai
+    var x = tipe_kosongan(MacamTipe.Fungsi)
+    x.a = tipe_tanpa()
+    jika tidak id_kosong_p(n.a) maka
+        x.a = tipe_dari_simpul(t, bn, k, inti, n.a)
+    selesai
+    x.b = tipe_tanpa()
+    atur_simbol(t, sim, tipe_intern(t, x, arg))
+    dft.lepas<Id>(arg)
+selesai
+
 # Modul ke-`mi`; modul impornya wajib sudah dianalisis (urutan graf).
 ekspor fungsi tipe_deklarasi_modul(
     t: *Bertipe,
@@ -506,6 +536,9 @@ ekspor fungsi tipe_deklarasi_modul(
     selesai
     untuk i dalam 0 .. jumlah lakukan
         dekl_medan(t, bn, dg, &k, inti, dekl_ke(inti, akar, i))
+    selesai
+    untuk i dalam 0 .. jumlah lakukan
+        dekl_fungsi(t, bn, &k, inti, dekl_ke(inti, akar, i))
     selesai
     var warna = Warna(isi: peta.baru<bulat, bulat>(hash.hash_bulat, hash.sama_bulat, t.benih))
     untuk i dalam 0 .. bm.atas_jumlah lakukan

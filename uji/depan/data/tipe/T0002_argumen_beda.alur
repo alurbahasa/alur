@@ -1,0 +1,7 @@
+fungsi utama()
+    satu("x")
+selesai
+
+fungsi satu(x: bulat)
+    kembalikan
+selesai

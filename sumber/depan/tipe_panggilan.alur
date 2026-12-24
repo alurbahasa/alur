@@ -1,0 +1,95 @@
+# Panggilan (Desain Tipe): fungsi bernama dan nilai fungsi. `panggilan_langkah` menerima tipe anak.
+# Bawaan, varian, generik, dan `luar` belum diketik (tipe rusak).
+impor daftar sebagai dft
+impor inti_pohon ambil PohonInti
+impor pesan ambil Pesan
+impor pohon sebagai ph ambil JenisSimpul
+impor simbol ambil Bernama, MacamSimbol, Simbol
+impor teks ambil lihat
+impor teks.pembangun sebagai bgn
+impor tipe ambil Bertipe, MacamTipe, tipe_ambil, tipe_rusak
+impor tipe_deklarasi ambil terikat
+impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, bisa_ke, jadi, lapor_tidak_cocok, lapor_tipe, macam_dari, minta
+impor inti_alur.diagnostik ambil DaftarDiagnostik
+impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
+
+# `Jenis.Varian(...)` atau `modul.Jenis.Varian(...)`: tahap 4.
+fungsi varian_p(bn: *Bernama, x: *Konteks, inti: PohonInti, id: Id): boolan
+    var n = ph.pohon_simpul(inti.pohon, id)
+    jika bulat(n.macam) != bulat(JenisSimpul.Medan) atau id_kosong_p(n.a) maka
+        kembalikan salah
+    selesai
+    var sim = terikat(&x.kerja, inti, n.a)
+    jika id_kosong_p(sim) maka
+        kembalikan salah
+    selesai
+    var s = dft.ambil<Simbol>(bn.simbol, indeks(sim))
+    kembalikan bulat(s.macam) == bulat(MacamSimbol.Jenis)
+selesai
+
+fungsi lapor_jumlah(
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    harap: bulat,
+    dapat: bulat,
+)
+    var a = bgn.baru()
+    bgn.tambah_bulat(&a, harap)
+    var b = bgn.baru()
+    bgn.tambah_bulat(&b, dapat)
+    lapor_tipe(x, dg, inti, id, Pesan.JumlahArgumen, bgn.hasil(a), bgn.hasil(b))
+    bgn.lepas(a)
+    bgn.lepas(b)
+selesai
+
+# Tahap 0 = yang dipanggil; tahap k = argumen ke-`k - 1`. `b.pertama` = tipe fungsi.
+ekspor fungsi panggilan_langkah(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    b: *Bingkai,
+    anak: Id,
+): Lanjutan
+    var n = ph.pohon_simpul(inti.pohon, b.simpul)
+    jika b.tahap == 0 maka
+        jika id_kosong_p(n.a) atau varian_p(bn, x, inti, n.a) maka
+            kembalikan jadi(tipe_rusak())
+        selesai
+        kembalikan minta(n.a, id_kosong())
+    selesai
+    var jumlah = bulat(n.daftar_jumlah)
+    jika b.tahap == 1 maka
+        jika macam_dari(t, anak) != bulat(MacamTipe.Fungsi) maka
+            kembalikan jadi(tipe_rusak())
+        selesai
+        b.pertama = anak
+    selesai
+    var f = tipe_ambil(t, b.pertama)
+    jika b.tahap == 1 maka
+        jika f.param_jumlah != jumlah maka
+            lapor_jumlah(x, dg, inti, b.simpul, f.param_jumlah, jumlah)
+        selesai
+    lainnya
+        var i = b.tahap - 2
+        jika i < f.param_jumlah maka
+            var harap = dft.ambil<Id>(t.param, f.param_mulai + i)
+            jika tidak bisa_ke(t, anak, harap) maka
+                var aid = ph.pohon_anak(inti.pohon, n, i)
+                lapor_tidak_cocok(t, bn, x, dg, inti, aid, harap, anak)
+            selesai
+        selesai
+    selesai
+    var k = b.tahap - 1
+    jika k >= jumlah maka
+        kembalikan jadi(f.a)
+    selesai
+    var ctx = id_kosong()
+    jika k < f.param_jumlah maka
+        ctx = dft.ambil<Id>(t.param, f.param_mulai + k)
+    selesai
+    kembalikan minta(ph.pohon_anak(inti.pohon, n, k), ctx)
+selesai

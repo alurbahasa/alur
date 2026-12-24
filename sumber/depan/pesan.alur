@@ -82,6 +82,7 @@ ekspor jenis Pesan
     VarianButuhMuatan
     TanpaTipe
     AlamatKemas
+    JumlahArgumen
 selesai
 
 ekspor fungsi pesan_kode(p: Pesan): teks
@@ -244,6 +245,8 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "T0006"
         kasus Pesan.AlamatKemas maka
             kembalikan "T0027"
+        kasus Pesan.JumlahArgumen maka
+            kembalikan "T0004"
     selesai
 selesai
 
@@ -407,6 +410,8 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "{} tidak bertipe"
         kasus Pesan.AlamatKemas maka
             kembalikan "alamat medan rekaman `kemas` dapat tak selaras; salin nilainya"
+        kasus Pesan.JumlahArgumen maka
+            kembalikan "jumlah argumen salah: diharapkan {}, ditemukan {}"
     selesai
 selesai
 

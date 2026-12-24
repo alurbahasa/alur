@@ -1,0 +1,18 @@
+fungsi utama()
+    var a: bulat = dua(1, "x")
+    var f = satu
+    var b: bulat = f(a)
+    catat(b)
+selesai
+
+fungsi satu(x: bulat): bulat
+    kembalikan satu(x)
+selesai
+
+fungsi dua(x: bulat, s: teks): bulat
+    kembalikan x
+selesai
+
+fungsi catat(x: bulat)
+    kembalikan
+selesai
