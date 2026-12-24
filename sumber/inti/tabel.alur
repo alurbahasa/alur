@@ -1,0 +1,110 @@
+# Id elemen tabel. Tabel itu sendiri = `Daftar<T>` pustaka standar
+# (satu pemilik); modul ini hanya memiliki tipe `Id` dan batasnya.
+impor daftar sebagai dft
+impor fatal ambil galat_internal
+
+# Indeks 32 bit; tidak tercampur dengan `bulat` polos.
+ekspor jenis Id = taktanda32
+
+# Jumlah elemen maksimum per tabel.
+ekspor fungsi batas_jumlah(): bulat
+    kembalikan 16777215
+selesai
+
+ekspor fungsi id_kosong(): Id
+    kembalikan Id(taktanda32(4294967295))
+selesai
+
+ekspor fungsi id_kosong_p(id: Id): boolan
+    kembalikan taktanda32(id) == taktanda32(4294967295)
+selesai
+
+# Id untuk indeks `i` (0 sampai `batas_jumlah() - 1`); di luar batas = galat fatal.
+ekspor fungsi id_dari_indeks(i: bulat): Id
+    jika i < 0 atau i >= batas_jumlah() maka
+        galat_internal("inti", "tabel: indeks di luar batas Id")
+    selesai
+    kembalikan Id(taktanda32(i))
+selesai
+
+ekspor fungsi indeks(id: Id): bulat
+    kembalikan bulat(taktanda32(id))
+selesai
+
+# Tabel sementara berindeks (SH6a; Riset Tengah butir 95).
+# `sementara_buka` memulai putaran baru dalam O(1): semua entri kembali bernilai `awal` tanpa pengisian ulang
+# (cap putaran per entri). Memori dipakai ulang antar putaran dan tumbuh menurut indeks tertinggi. Baca atau tulis
+# sebelum `sementara_buka` = galat fatal. Selisih dari C: `bulat` 64 bit, putaran tak melilit.
+ekspor rekaman TabelSementara
+    nilai: dft.Daftar<bulat>
+    cap: dft.Daftar<bulat>
+    putaran: bulat
+    awal: bulat
+selesai
+
+ekspor fungsi sementara_baru(): TabelSementara
+    kembalikan TabelSementara(nilai: dft.baru<bulat>(), cap: dft.baru<bulat>(), putaran: 0, awal: 0)
+selesai
+
+# Putaran baru; entri tanpa tulis pada putaran ini bernilai `awal`.
+ekspor fungsi sementara_buka(t: *TabelSementara, awal: bulat)
+    t.awal = awal
+    t.putaran = t.putaran + 1
+selesai
+
+ekspor fungsi sementara_baca(t: *TabelSementara, indeks: bulat): bulat
+    jika t.putaran == 0 maka
+        galat_internal("inti", "tabel sementara dibaca sebelum dibuka")
+    selesai
+    jika indeks < 0 atau indeks >= dft.panjang(t.cap) maka
+        kembalikan t.awal
+    selesai
+    jika dft.ambil(t.cap, indeks) != t.putaran maka
+        kembalikan t.awal
+    selesai
+    kembalikan dft.ambil(t.nilai, indeks)
+selesai
+
+# Menumbuhkan tabel bila `indeks` >= kapasitas; entri baru bercap 0 (tak pernah cocok dengan putaran).
+ekspor fungsi sementara_tulis(t: *TabelSementara, indeks: bulat, nilai: bulat)
+    jika t.putaran == 0 maka
+        galat_internal("inti", "tabel sementara ditulis sebelum dibuka")
+    selesai
+    jika indeks < 0 atau indeks >= batas_jumlah() maka
+        galat_internal("inti", "indeks tabel sementara di luar batas")
+    selesai
+    selama indeks >= dft.panjang(t.cap) lakukan
+        dft.tambah(&t.nilai, 0)
+        dft.tambah(&t.cap, 0)
+    selesai
+    dft.pasang(t.nilai, indeks, nilai)
+    dft.pasang(t.cap, indeks, t.putaran)
+selesai
+
+# Penghitung: entri += 1 atau -= 1.
+ekspor fungsi sementara_naik(t: *TabelSementara, indeks: bulat)
+    sementara_tulis(t, indeks, sementara_baca(t, indeks) + 1)
+selesai
+
+ekspor fungsi sementara_turun(t: *TabelSementara, indeks: bulat)
+    sementara_tulis(t, indeks, sementara_baca(t, indeks) - 1)
+selesai
+
+# Entri `Id`: putaran baru dengan awal `id_kosong`.
+ekspor fungsi sementara_buka_id(t: *TabelSementara)
+    sementara_buka(t, indeks(id_kosong()))
+selesai
+
+ekspor fungsi sementara_baca_id(t: *TabelSementara, indeks_entri: bulat): Id
+    kembalikan Id(taktanda32(sementara_baca(t, indeks_entri)))
+selesai
+
+ekspor fungsi sementara_tulis_id(t: *TabelSementara, indeks_entri: bulat, id: Id)
+    sementara_tulis(t, indeks_entri, indeks(id))
+selesai
+
+# Melepas memori; `t` tidak boleh dipakai lagi.
+ekspor fungsi sementara_lepas(t: *TabelSementara)
+    dft.lepas(t.nilai)
+    dft.lepas(t.cap)
+selesai

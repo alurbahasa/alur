@@ -1,0 +1,54 @@
+# Posisi dalam sumber. Dasar = ofset byte; baris dan kolom dihitung dari `Sumber` saat dicetak.
+impor tabel ambil Id, id_kosong, id_kosong_p, indeks
+impor fatal ambil galat_internal
+
+# Baris dan kolom, mulai dari 1; kolom = hitungan titik kode (bukan byte).
+ekspor rekaman Posisi
+    baris: taktanda32
+    kolom: taktanda32
+selesai
+
+# Rentang setengah terbuka [mulai, akhir) dalam byte pada satu berkas; `berkas` kosong = tanpa posisi.
+ekspor rekaman Rentang
+    berkas: Id
+    mulai: taktanda32
+    akhir: taktanda32
+selesai
+
+ekspor fungsi rentang_tanpa(): Rentang
+    kembalikan Rentang(berkas: id_kosong(), mulai: taktanda32(0), akhir: taktanda32(0))
+selesai
+
+# `mulai <= akhir`; selain itu galat fatal (pelanggaran kontrak).
+ekspor fungsi rentang_buat(berkas: Id, mulai: taktanda32, akhir: taktanda32): Rentang
+    jika mulai > akhir maka
+        galat_internal("inti", "rentang: mulai melebihi akhir")
+    selesai
+    kembalikan Rentang(berkas: berkas, mulai: mulai, akhir: akhir)
+selesai
+
+ekspor fungsi rentang_ada_berkas(r: Rentang): boolan
+    kembalikan tidak id_kosong_p(r.berkas)
+selesai
+
+# Rentang terkecil yang memuat `a` dan `b`; berkas wajib sama, selain itu galat fatal.
+ekspor fungsi rentang_gabung(a: Rentang, b: Rentang): Rentang
+    jika tidak rentang_ada_berkas(a) maka
+        kembalikan b
+    selesai
+    jika tidak rentang_ada_berkas(b) maka
+        kembalikan a
+    selesai
+    jika indeks(a.berkas) != indeks(b.berkas) maka
+        galat_internal("inti", "rentang: gabung lintas berkas")
+    selesai
+    var mulai = a.mulai
+    jika b.mulai < mulai maka
+        mulai = b.mulai
+    selesai
+    var akhir = a.akhir
+    jika b.akhir > akhir maka
+        akhir = b.akhir
+    selesai
+    kembalikan Rentang(berkas: a.berkas, mulai: mulai, akhir: akhir)
+selesai

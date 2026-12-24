@@ -1,0 +1,265 @@
+# Tahap 1, Sumber. Jaminan: isi UTF-8 sah (tanpa byte NUL, tanpa urutan terlalu panjang,
+# tanpa surogat), jalur, hash isi. BOM UTF-8 di awal dibuang; ofset dan hash dihitung sesudah BOM.
+impor berkas ambil Berkas, ModeBuka, baca, buka, tutup
+impor daftar sebagai dft ambil Daftar
+impor fatal ambil galat_internal
+impor galat_os ambil GalatOS
+impor posisi ambil Posisi, Rentang
+impor tabel ambil Id, id_dari_indeks, id_kosong, indeks
+impor teks ambil GalatTeks, TeksMilik, lepas, lihat, panjang_titik_kode, salin_teks
+impor teks.pembangun sebagai bgn ambil Pembangun
+
+# Batas ukuran satu sumber (byte); ofset dan rentang memakai 32 bit.
+ekspor fungsi batas_byte(): bulat
+    kembalikan 2147483647
+selesai
+
+# Sumber milik `DaftarSumber`: `jalur` dan `isi` (diakhiri NUL oleh `TeksMilik`), hash FNV-1a 64 bit atas isi
+# (kunci cache, bukan keamanan), `awal_baris` = ofset awal tiap baris (naik, tidak kosong).
+ekspor rekaman Sumber
+    jalur: TeksMilik
+    isi: TeksMilik
+    hash: taktanda64
+    awal_baris: Daftar<taktanda32>
+selesai
+
+# Semua sumber satu bangun. Pemilik tunggal = pemanggil; lepas dengan `daftar_sumber_lepas`.
+# Id berkas (`Rentang.berkas`) = Id di daftar ini.
+ekspor rekaman DaftarSumber
+    berkas: Daftar<Sumber>
+selesai
+
+ekspor jenis StatusSumber
+    Berhasil
+    Utf8Salah
+    TerlaluBesar
+    TidakBisaDibuka
+    GagalBaca
+selesai
+
+# `berkas` sah hanya bila `Berhasil`; `posisi_salah` (ofset byte awal urutan salah) hanya bila `Utf8Salah`.
+ekspor rekaman HasilSumber
+    status: StatusSumber
+    berkas: Id
+    posisi_salah: taktanda32
+selesai
+
+ekspor fungsi status_nama(s: StatusSumber): teks
+    cocokkan s
+        kasus StatusSumber.Berhasil maka
+            kembalikan "Berhasil"
+        kasus StatusSumber.Utf8Salah maka
+            kembalikan "Utf8Salah"
+        kasus StatusSumber.TerlaluBesar maka
+            kembalikan "TerlaluBesar"
+        kasus StatusSumber.TidakBisaDibuka maka
+            kembalikan "TidakBisaDibuka"
+        kasus StatusSumber.GagalBaca maka
+            kembalikan "GagalBaca"
+    selesai
+selesai
+
+fungsi hasil_status(s: StatusSumber): HasilSumber
+    kembalikan HasilSumber(status: s, berkas: id_kosong(), posisi_salah: taktanda32(0))
+selesai
+
+fungsi hitung_hash(isi: teks): taktanda64
+    var h = taktanda64(14695981039346656037)
+    untuk i dalam 0 .. panjang(isi) lakukan
+        h = kali_bungkus(h bit_xor taktanda64(isi[i]), taktanda64(1099511628211))
+    selesai
+    kembalikan h
+selesai
+
+# UTF-8 sah tanpa NUL; galat memuat ofset byte awal urutan salah.
+fungsi cari_salah(s: teks): bulat!GalatTeks
+    var i = 0
+    selama i < panjang(s) lakukan
+        jika s[i] == byte(0) maka
+            kembalikan GalatTeks.Utf8TakSah(i)
+        selesai
+        var n = coba panjang_titik_kode(s, i)
+        i = i + n
+    selesai
+    kembalikan 0
+selesai
+
+ekspor fungsi daftar_sumber_awal(): DaftarSumber
+    kembalikan DaftarSumber(berkas: dft.baru<Sumber>())
+selesai
+
+# Meminjam `jalur` dan `isi`; menyalin keduanya.
+ekspor fungsi daftar_sumber_tambah(d: *DaftarSumber, jalur: teks, isi: teks): HasilSumber
+    var s = isi
+    jika panjang(s) >= 3 dan s[0] == byte(239) dan s[1] == byte(187) dan s[2] == byte(191) maka
+        s = s[3:]
+    selesai
+    jika panjang(s) > batas_byte() maka
+        kembalikan hasil_status(StatusSumber.TerlaluBesar)
+    selesai
+    jika cari_salah(s) galat e maka
+        cocokkan e
+            kasus GalatTeks.Utf8TakSah(k) maka
+                kembalikan HasilSumber(
+                    status: StatusSumber.Utf8Salah,
+                    berkas: id_kosong(),
+                    posisi_salah: taktanda32(k),
+                )
+        selesai
+    lainnya n
+        pastikan(n == 0, "cari_salah: kode sukses")
+    selesai
+    var awal = dft.baru<taktanda32>()
+    dft.tambah(&awal, taktanda32(0))
+    untuk i dalam 0 .. panjang(s) lakukan
+        jika s[i] == byte(10) maka
+            dft.tambah(&awal, taktanda32(i + 1))
+        selesai
+    selesai
+    dft.tambah(
+        &d.berkas,
+        Sumber(
+            jalur: salin_teks(jalur),
+            isi: salin_teks(s),
+            hash: hitung_hash(s),
+            awal_baris: awal,
+        ),
+    )
+    kembalikan HasilSumber(
+        status: StatusSumber.Berhasil,
+        berkas: id_dari_indeks(dft.panjang(d.berkas) - 1),
+        posisi_salah: taktanda32(0),
+    )
+selesai
+
+# Membaca seluruh isi `b` ke `p`, paling banyak `batas_byte() + 4` byte (+ satu blok).
+fungsi baca_semua(b: Berkas, p: *Pembangun): bulat!GalatOS
+    var blok = dft.baru<byte>()
+    untuk i dalam 0 .. 4096 lakukan
+        dft.tambah(&blok, byte(0))
+    selesai
+    var tujuan = dft.lihat(blok)
+    var total = 0
+    selama total < batas_byte() + 4 lakukan
+        jika baca(b, tujuan) galat e maka
+            dft.lepas(blok)
+            kembalikan e
+        lainnya n
+            jika n == 0 maka
+                hentikan
+            selesai
+            untuk i dalam 0 .. n lakukan
+                bgn.tambah_byte(p, tujuan[i])
+            selesai
+            total = total + n
+        selesai
+    selesai
+    dft.lepas(blok)
+    kembalikan total
+selesai
+
+# Hasil penutupan diabaikan (berkas hanya dibaca).
+fungsi tutup_abai(b: Berkas)
+    jika tutup(b) galat e maka
+        kembalikan
+    lainnya ok
+        kembalikan
+    selesai
+selesai
+
+# Membaca berkas `jalur` (meminjam) lalu seperti `daftar_sumber_tambah`.
+ekspor fungsi daftar_sumber_muat(d: *DaftarSumber, jalur: teks): HasilSumber
+    var hasil = hasil_status(StatusSumber.TidakBisaDibuka)
+    jika buka(jalur, ModeBuka.Baca) galat e maka
+        kembalikan hasil
+    lainnya b
+        var p = bgn.baru()
+        jika baca_semua(b, &p) galat e2 maka
+            hasil = hasil_status(StatusSumber.GagalBaca)
+        lainnya n
+            hasil = daftar_sumber_tambah(d, jalur, bgn.hasil(p))
+        selesai
+        tutup_abai(b)
+        bgn.lepas(p)
+    selesai
+    kembalikan hasil
+selesai
+
+# Id tidak sah = galat fatal (batas `Daftar`).
+ekspor fungsi daftar_sumber_ambil(d: DaftarSumber, id: Id): Sumber
+    kembalikan dft.ambil(d.berkas, indeks(id))
+selesai
+
+# Salinan nilai daftar dari penunjuk (Turun belum mendukung `d.*`); berlaku sampai `daftar_sumber_tambah` berikutnya.
+ekspor fungsi daftar_sumber_nilai(d: *DaftarSumber): DaftarSumber
+    kembalikan DaftarSumber(berkas: d.berkas)
+selesai
+
+ekspor fungsi daftar_sumber_jumlah(d: DaftarSumber): taktanda32
+    kembalikan taktanda32(dft.panjang(d.berkas))
+selesai
+
+# Teks rentang r; id berkas sah, `r.akhir` >= `r.mulai`.
+ekspor fungsi daftar_sumber_teks(d: DaftarSumber, r: Rentang): teks
+    var isi = sumber_isi(daftar_sumber_ambil(d, r.berkas))
+    kembalikan isi[bulat(r.mulai):bulat(r.akhir)]
+selesai
+
+ekspor fungsi sumber_jalur(s: Sumber): teks
+    kembalikan lihat(s.jalur)
+selesai
+
+ekspor fungsi sumber_isi(s: Sumber): teks
+    kembalikan lihat(s.isi)
+selesai
+
+ekspor fungsi sumber_panjang(s: Sumber): taktanda32
+    kembalikan taktanda32(panjang(lihat(s.isi)))
+selesai
+
+ekspor fungsi sumber_hash(s: Sumber): taktanda64
+    kembalikan s.hash
+selesai
+
+# Jumlah baris, paling sedikit 1.
+ekspor fungsi sumber_jumlah_baris(s: Sumber): taktanda32
+    kembalikan taktanda32(dft.panjang(s.awal_baris))
+selesai
+
+# Baris dan kolom (mulai dari 1; kolom = hitungan titik kode) untuk `ofset` (<= panjang; selain itu galat fatal).
+ekspor fungsi sumber_posisi(s: Sumber, ofset: taktanda32): Posisi
+    var isi = lihat(s.isi)
+    var o = bulat(ofset)
+    jika o > panjang(isi) maka
+        galat_internal("inti", "posisi: ofset melebihi panjang sumber")
+    selesai
+    # Baris pertama yang awalnya > ofset; baris sebelumnya memuat ofset.
+    var rendah = 0
+    var tinggi = dft.panjang(s.awal_baris)
+    selama rendah < tinggi lakukan
+        var tengah = rendah + (tinggi - rendah) / 2
+        jika bulat(dft.ambil(s.awal_baris, tengah)) <= o maka
+            rendah = tengah + 1
+        lainnya
+            tinggi = tengah
+        selesai
+    selesai
+    var kolom = 1
+    untuk i dalam bulat(dft.ambil(s.awal_baris, rendah - 1)) .. o lakukan
+        jika (bulat(isi[i]) bit_dan 192) != 128 maka
+            kolom = kolom + 1
+        selesai
+    selesai
+    kembalikan Posisi(baris: taktanda32(rendah), kolom: taktanda32(kolom))
+selesai
+
+# Melepas semua sumber dan daftar.
+ekspor fungsi daftar_sumber_lepas(d: DaftarSumber)
+    untuk i dalam 0 .. dft.panjang(d.berkas) lakukan
+        var s = dft.ambil(d.berkas, i)
+        lepas(s.jalur)
+        lepas(s.isi)
+        dft.lepas(s.awal_baris)
+    selesai
+    dft.lepas(d.berkas)
+selesai

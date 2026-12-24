@@ -1,0 +1,361 @@
+# Diagnostik: satu bentuk untuk semua tahap. Pemilik tunggal = pemanggil yang memegang
+# `DaftarDiagnostik`; semua teks dan daftar di dalamnya milik daftar sampai `daftar_diagnostik_lepas`.
+# Kode = "<huruf tahap><4 angka>": L leksikal, S sintaksis, M modul, N nama, R sederhanakan, T tipe, I turun, P pass,
+# K kodegen, F format, D driver dan lingkungan, X internal.
+impor daftar sebagai dft ambil Daftar
+impor fatal ambil galat_internal
+impor posisi ambil Rentang, rentang_ada_berkas, rentang_tanpa
+impor sumber ambil DaftarSumber, daftar_sumber_ambil, sumber_jalur, sumber_posisi
+impor tabel ambil Id, id_dari_indeks, indeks
+impor teks ambil TeksMilik, banding, lepas, lihat, salin_teks
+impor teks.pembangun sebagai bgn ambil Pembangun
+impor urut ambil urut_stabil
+
+tetap tahap_sah = "LSMNRTIPKFDX"
+
+ekspor jenis Tingkat
+    Galat
+    Peringatan
+selesai
+
+ekspor jenis Keyakinan
+    Otomatis
+    Mungkin
+    Manual
+selesai
+
+ekspor rekaman Label
+    rentang: Rentang
+    isi: TeksMilik
+selesai
+
+ekspor rekaman Saran
+    rentang: Rentang
+    pengganti: TeksMilik
+    keyakinan: Keyakinan
+selesai
+
+ekspor rekaman Diagnostik
+    tingkat: Tingkat
+    kode: TeksMilik
+    pesan: TeksMilik
+    rentang: Rentang
+    label: Daftar<Label>
+    catatan: Daftar<TeksMilik>
+    saran: Daftar<Saran>
+    data: Daftar<TeksMilik>
+selesai
+
+ekspor rekaman DaftarDiagnostik
+    isi: Daftar<Diagnostik>
+    jumlah_galat: bulat
+    jumlah_peringatan: bulat
+selesai
+
+# Benar bila `kode` = huruf tahap sah + 4 angka.
+ekspor fungsi kode_sah(kode: teks): boolan
+    jika panjang(kode) != 5 maka
+        kembalikan salah
+    selesai
+    var ketemu = salah
+    untuk i dalam 0 .. panjang(tahap_sah) lakukan
+        jika tahap_sah[i] == kode[0] maka
+            ketemu = benar
+        selesai
+    selesai
+    jika tidak ketemu maka
+        kembalikan salah
+    selesai
+    untuk i dalam 1 .. 5 lakukan
+        jika bulat(kode[i]) < 48 atau bulat(kode[i]) > 57 maka
+            kembalikan salah
+        selesai
+    selesai
+    kembalikan benar
+selesai
+
+ekspor fungsi daftar_diagnostik_awal(): DaftarDiagnostik
+    kembalikan DaftarDiagnostik(isi: dft.baru<Diagnostik>(), jumlah_galat: 0, jumlah_peringatan: 0)
+selesai
+
+# Meminjam `kode` dan `pesan` (disalin). Kode tidak sah = galat fatal. `rentang` boleh `rentang_tanpa()`.
+ekspor fungsi diagnostik_tambah(
+    d: *DaftarDiagnostik,
+    tingkat: Tingkat,
+    kode: teks,
+    rentang: Rentang,
+    pesan: teks,
+): Id
+    jika tidak kode_sah(kode) maka
+        galat_internal("inti", "diagnostik: kode tidak sah")
+    selesai
+    dft.tambah(
+        &d.isi,
+        Diagnostik(
+            tingkat: tingkat,
+            kode: salin_teks(kode),
+            pesan: salin_teks(pesan),
+            rentang: rentang,
+            label: dft.baru<Label>(),
+            catatan: dft.baru<TeksMilik>(),
+            saran: dft.baru<Saran>(),
+            data: dft.baru<TeksMilik>(),
+        ),
+    )
+    cocokkan tingkat
+        kasus Tingkat.Galat maka
+            d.jumlah_galat = d.jumlah_galat + 1
+        kasus Tingkat.Peringatan maka
+            d.jumlah_peringatan = d.jumlah_peringatan + 1
+    selesai
+    kembalikan id_dari_indeks(dft.panjang(d.isi) - 1)
+selesai
+
+# Galat tanpa rentang (pesan sudah jadi; pemformat `printf` diganti `Pembangun`).
+ekspor fungsi diagnostik_galat(d: *DaftarDiagnostik, kode: teks, pesan: teks): Id
+    kembalikan diagnostik_tambah(d, Tingkat.Galat, kode, rentang_tanpa(), pesan)
+selesai
+
+# Label, catatan, saran, dan data meminjam teks (disalin). `diagnostik_atur_data` mengganti data lama.
+ekspor fungsi diagnostik_tambah_label(d: *DaftarDiagnostik, id: Id, rentang: Rentang, isi: teks)
+    var x = dft.ambil(d.isi, indeks(id))
+    dft.tambah(&x.label, Label(rentang: rentang, isi: salin_teks(isi)))
+    dft.pasang(d.isi, indeks(id), x)
+selesai
+
+ekspor fungsi diagnostik_tambah_catatan(d: *DaftarDiagnostik, id: Id, isi: teks)
+    var x = dft.ambil(d.isi, indeks(id))
+    dft.tambah(&x.catatan, salin_teks(isi))
+    dft.pasang(d.isi, indeks(id), x)
+selesai
+
+ekspor fungsi diagnostik_tambah_saran(
+    d: *DaftarDiagnostik,
+    id: Id,
+    rentang: Rentang,
+    pengganti: teks,
+    keyakinan: Keyakinan,
+)
+    var x = dft.ambil(d.isi, indeks(id))
+    dft.tambah(
+        &x.saran,
+        Saran(rentang: rentang, pengganti: salin_teks(pengganti), keyakinan: keyakinan),
+    )
+    dft.pasang(d.isi, indeks(id), x)
+selesai
+
+ekspor fungsi diagnostik_atur_data(d: *DaftarDiagnostik, id: Id, data: teks)
+    var x = dft.ambil(d.isi, indeks(id))
+    jika dft.panjang(x.data) > 0 maka
+        lepas(dft.ambil(x.data, 0))
+        dft.pasang(x.data, 0, salin_teks(data))
+    lainnya
+        dft.tambah(&x.data, salin_teks(data))
+    selesai
+    dft.pasang(d.isi, indeks(id), x)
+selesai
+
+# Id tidak sah = galat fatal (batas `Daftar`).
+ekspor fungsi diagnostik_ambil(d: DaftarDiagnostik, id: Id): Diagnostik
+    kembalikan dft.ambil(d.isi, indeks(id))
+selesai
+
+ekspor fungsi daftar_diagnostik_jumlah(d: DaftarDiagnostik): bulat
+    kembalikan dft.panjang(d.isi)
+selesai
+
+ekspor fungsi daftar_diagnostik_ada_galat(d: DaftarDiagnostik): boolan
+    kembalikan d.jumlah_galat > 0
+selesai
+
+# Kunci urut: tanpa berkas lebih dulu, lalu jalur berkas, ofset mulai, kode; setara menjaga urutan penambahan (urut stabil).
+rekaman KunciUrut
+    berberkas: boolan
+    jalur: teks
+    mulai: taktanda32
+    kode: teks
+    id: taktanda32
+selesai
+
+fungsi kunci_kurang(a: KunciUrut, b: KunciUrut): boolan
+    jika a.berberkas != b.berberkas maka
+        kembalikan tidak a.berberkas
+    selesai
+    jika a.berberkas maka
+        var c = banding(a.jalur, b.jalur)
+        jika c != 0 maka
+            kembalikan c < 0
+        selesai
+        jika a.mulai != b.mulai maka
+            kembalikan a.mulai < b.mulai
+        selesai
+    selesai
+    kembalikan banding(a.kode, b.kode) < 0
+selesai
+
+# Urutan keluaran deterministik; `Daftar<Id>` milik pemanggil (lepas dengan `dft.lepas`).
+ekspor fungsi daftar_diagnostik_urutan(d: DaftarDiagnostik, sumber: DaftarSumber): Daftar<Id>
+    var kunci = dft.baru<KunciUrut>()
+    untuk i dalam 0 .. dft.panjang(d.isi) lakukan
+        var x = dft.ambil(d.isi, i)
+        var berberkas = rentang_ada_berkas(x.rentang)
+        var jalur = ""
+        jika berberkas maka
+            jalur = sumber_jalur(daftar_sumber_ambil(sumber, x.rentang.berkas))
+        selesai
+        dft.tambah(
+            &kunci,
+            KunciUrut(
+                berberkas: berberkas,
+                jalur: jalur,
+                mulai: x.rentang.mulai,
+                kode: lihat(x.kode),
+                id: taktanda32(i),
+            ),
+        )
+    selesai
+    urut_stabil(dft.lihat(kunci), kunci_kurang)
+    var hasil = dft.baru<Id>()
+    untuk i dalam 0 .. dft.panjang(kunci) lakukan
+        var k = dft.ambil(kunci, i)
+        dft.tambah(&hasil, Id(k.id))
+    selesai
+    dft.lepas(kunci)
+    kembalikan hasil
+selesai
+
+fungsi tambah_lokasi(p: *Pembangun, sumber: DaftarSumber, r: Rentang)
+    var s = daftar_sumber_ambil(sumber, r.berkas)
+    var pos = sumber_posisi(s, r.mulai)
+    bgn.tambah(p, sumber_jalur(s))
+    bgn.tambah(p, ":")
+    bgn.tambah_bulat(p, bulat(pos.baris))
+    bgn.tambah(p, ":")
+    bgn.tambah_bulat(p, bulat(pos.kolom))
+selesai
+
+fungsi tambah_panah(p: *Pembangun, sumber: DaftarSumber, r: Rentang)
+    jika rentang_ada_berkas(r) maka
+        bgn.tambah(p, " --> ")
+        tambah_lokasi(p, sumber, r)
+    selesai
+selesai
+
+ekspor fungsi nama_keyakinan(k: Keyakinan): teks
+    cocokkan k
+        kasus Keyakinan.Otomatis maka
+            kembalikan "otomatis"
+        kasus Keyakinan.Mungkin maka
+            kembalikan "mungkin"
+        kasus Keyakinan.Manual maka
+            kembalikan "manual"
+    selesai
+selesai
+
+fungsi cetak_satu(p: *Pembangun, sumber: DaftarSumber, x: Diagnostik)
+    var t = x.tingkat
+    cocokkan t
+        kasus Tingkat.Galat maka
+            bgn.tambah(p, "galat[")
+        kasus Tingkat.Peringatan maka
+            bgn.tambah(p, "peringatan[")
+    selesai
+    bgn.tambah(p, lihat(x.kode))
+    bgn.tambah(p, "]: ")
+    bgn.tambah(p, lihat(x.pesan))
+    bgn.tambah(p, "\n")
+    jika rentang_ada_berkas(x.rentang) maka
+        bgn.tambah(p, "  --> ")
+        tambah_lokasi(p, sumber, x.rentang)
+        bgn.tambah(p, "\n")
+    selesai
+    untuk i dalam 0 .. dft.panjang(x.label) lakukan
+        var l = dft.ambil(x.label, i)
+        bgn.tambah(p, "  label")
+        tambah_panah(p, sumber, l.rentang)
+        bgn.tambah(p, ": ")
+        bgn.tambah(p, lihat(l.isi))
+        bgn.tambah(p, "\n")
+    selesai
+    untuk i dalam 0 .. dft.panjang(x.catatan) lakukan
+        bgn.tambah(p, "  catatan: ")
+        bgn.tambah(p, lihat(dft.ambil(x.catatan, i)))
+        bgn.tambah(p, "\n")
+    selesai
+    untuk i dalam 0 .. dft.panjang(x.saran) lakukan
+        var s = dft.ambil(x.saran, i)
+        bgn.tambah(p, "  saran[")
+        bgn.tambah(p, nama_keyakinan(s.keyakinan))
+        bgn.tambah(p, "]")
+        tambah_panah(p, sumber, s.rentang)
+        bgn.tambah(p, ": `")
+        bgn.tambah(p, lihat(s.pengganti))
+        bgn.tambah(p, "`\n")
+    selesai
+    jika dft.panjang(x.data) > 0 maka
+        bgn.tambah(p, "  data: ")
+        bgn.tambah(p, lihat(dft.ambil(x.data, 0)))
+        bgn.tambah(p, "\n")
+    selesai
+selesai
+
+# Mencetak semua diagnostik dalam urutan `daftar_diagnostik_urutan`. Format, satu blok per diagnostik:
+#   galat[S0001]: pesan / `  --> jalur:baris:kolom` / `  label --> jalur:baris:kolom: teks` / `  catatan: teks` /
+#   `  saran[otomatis] --> jalur:baris:kolom: ` + "`pengganti`" / `  data: teks`
+ekspor fungsi daftar_diagnostik_cetak(d: DaftarDiagnostik, sumber: DaftarSumber, p: *Pembangun)
+    var urutan = daftar_diagnostik_urutan(d, sumber)
+    untuk i dalam 0 .. dft.panjang(urutan) lakukan
+        cetak_satu(p, sumber, dft.ambil(d.isi, indeks(dft.ambil(urutan, i))))
+    selesai
+    dft.lepas(urutan)
+selesai
+
+# Menambahkan semua diagnostik `sumber` ke `tujuan` menurut urutan `sumber` (salinan penuh: label, catatan, saran, data);
+# padanan `inti_daftar_diagnostik_gabung`. `sumber` tidak berubah.
+ekspor fungsi daftar_diagnostik_gabung(tujuan: *DaftarDiagnostik, sumber: DaftarDiagnostik)
+    untuk i dalam 0 .. dft.panjang(sumber.isi) lakukan
+        var x = dft.ambil(sumber.isi, i)
+        var id = diagnostik_tambah(tujuan, x.tingkat, lihat(x.kode), x.rentang, lihat(x.pesan))
+        untuk k dalam 0 .. dft.panjang(x.label) lakukan
+            var l = dft.ambil(x.label, k)
+            diagnostik_tambah_label(tujuan, id, l.rentang, lihat(l.isi))
+        selesai
+        untuk k dalam 0 .. dft.panjang(x.catatan) lakukan
+            diagnostik_tambah_catatan(tujuan, id, lihat(dft.ambil(x.catatan, k)))
+        selesai
+        untuk k dalam 0 .. dft.panjang(x.saran) lakukan
+            var s = dft.ambil(x.saran, k)
+            diagnostik_tambah_saran(tujuan, id, s.rentang, lihat(s.pengganti), s.keyakinan)
+        selesai
+        jika dft.panjang(x.data) > 0 maka
+            diagnostik_atur_data(tujuan, id, lihat(dft.ambil(x.data, 0)))
+        selesai
+    selesai
+selesai
+
+ekspor fungsi daftar_diagnostik_lepas(d: DaftarDiagnostik)
+    untuk i dalam 0 .. dft.panjang(d.isi) lakukan
+        var x = dft.ambil(d.isi, i)
+        lepas(x.kode)
+        lepas(x.pesan)
+        untuk j dalam 0 .. dft.panjang(x.label) lakukan
+            var l = dft.ambil(x.label, j)
+            lepas(l.isi)
+        selesai
+        untuk j dalam 0 .. dft.panjang(x.catatan) lakukan
+            lepas(dft.ambil(x.catatan, j))
+        selesai
+        untuk j dalam 0 .. dft.panjang(x.saran) lakukan
+            var s = dft.ambil(x.saran, j)
+            lepas(s.pengganti)
+        selesai
+        untuk j dalam 0 .. dft.panjang(x.data) lakukan
+            lepas(dft.ambil(x.data, j))
+        selesai
+        dft.lepas(x.label)
+        dft.lepas(x.catatan)
+        dft.lepas(x.saran)
+        dft.lepas(x.data)
+    selesai
+    dft.lepas(d.isi)
+selesai

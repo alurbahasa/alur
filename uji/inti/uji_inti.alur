@@ -1,0 +1,35 @@
+# Uji paket `inti`.
+impor inti_eka.diagnostik sebagai dg ambil Tingkat
+impor inti_eka.posisi ambil rentang_buat
+impor inti_eka.sumber sebagai sb
+impor inti_eka.tabel ambil id_dari_indeks, indeks
+impor teks.pembangun sebagai bgn
+
+uji "inti: id"
+    pastikan(indeks(id_dari_indeks(5)) == 5, "indeks")
+selesai
+
+uji "inti: sumber dan posisi"
+    var d = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&d, "a.alur", "ab\ncd")
+    var s = sb.daftar_sumber_ambil(d, h.berkas)
+    var p = sb.sumber_posisi(s, taktanda32(4))
+    pastikan(bulat(p.baris) == 2 dan bulat(p.kolom) == 2, "posisi")
+    pastikan(bulat(sb.sumber_jumlah_baris(s)) == 2, "baris")
+    sb.daftar_sumber_lepas(d)
+selesai
+
+uji "inti: diagnostik tercetak"
+    var sumber = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&sumber, "a.alur", "x")
+    var d = dg.daftar_diagnostik_awal()
+    var r = rentang_buat(h.berkas, taktanda32(0), taktanda32(1))
+    var id = dg.diagnostik_tambah(&d, Tingkat.Galat, "L0001", r, "salah")
+    pastikan(indeks(id) == 0 dan dg.daftar_diagnostik_ada_galat(d), "tambah")
+    var b = bgn.baru()
+    dg.daftar_diagnostik_cetak(d, sumber, &b)
+    pastikan(bgn.hasil(b) == "galat[L0001]: salah\n  --> a.alur:1:1\n", "cetak")
+    bgn.lepas(b)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(sumber)
+selesai
