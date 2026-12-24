@@ -1,0 +1,29 @@
+# Kontribusi
+
+## Alur kerja
+
+- Satu cabang untuk satu pekerjaan; `main` hanya menerima perubahan yang sudah lulus uji.
+- Pesan commit mengikuti [Conventional Commits](https://www.conventionalcommits.org/id/).
+- Kode ditulis setelah desainnya disetujui.
+
+## Gaya kode
+
+- Kode kompilator dan pustaka 100% `.alur`.
+- Nama berkas, folder, dan kode berbahasa Indonesia sesuai [GLOSARIUM.md](GLOSARIUM.md).
+- Format dengan `alurc format`.
+- Prioritas: struktur, lalu optimasi, lalu fitur.
+
+## Uji
+
+- Uji modul pustaka ada di `uji/pustaka/`.
+- Jalankan: `alurc uji --pustaka-standar pustaka uji/pustaka/<berkas>`.
+- `alurc` membangun untuk sistem tempat ia berjalan; uji Linux dijalankan di Linux x86-64.
+
+## Versi dan rilis
+
+- [Semantic Versioning](https://semver.org/lang/id/): minor mengikuti roadmap; patch untuk perbaikan, keamanan, atau perubahan pemakaian.
+- Catat perubahan yang berdampak ke pengguna di [CHANGELOG.md](CHANGELOG.md).
+
+## Keamanan
+
+- Jangan memasukkan kata sandi, token, atau data pribadi ke repo.
