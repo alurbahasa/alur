@@ -1,0 +1,5 @@
+fungsi f(p: ?*bulat)
+    jika ada q = p maka
+        var r: *boolan = q
+    selesai
+selesai

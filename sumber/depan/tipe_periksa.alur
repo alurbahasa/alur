@@ -10,7 +10,7 @@ impor tipe_hasil ambil hasil_langkah, hasil_p, jika_galat_selesai, tanda_periksa
 impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, ekspresi_langkah, konteks_awal, konteks_lepas
 impor tipe_panggilan ambil panggilan_langkah, pembuatan_langkah
 impor tipe_varian ambil cocokkan_periksa, pola_ekspresi_p
-impor tipe_pernyataan ambil TandaFungsi, fungsi_tanda, irisan_selesai, jalur_hitung, jalur_selesai, kembalikan_awal, kembalikan_selesai, kondisi_selesai, penugasan_selesai, rentang_selesai, sasaran_periksa, sementara_isi, sementara_naik, tanda_luar, tipe_boolan, var_anotasi, var_selesai
+impor tipe_pernyataan ambil TandaFungsi, fungsi_tanda, irisan_selesai, jika_ada_selesai, jalur_hitung, jalur_selesai, kembalikan_awal, kembalikan_selesai, kondisi_selesai, penugasan_selesai, rentang_selesai, sasaran_periksa, sementara_isi, sementara_naik, tanda_luar, tipe_boolan, var_anotasi, var_selesai
 impor inti_alur.diagnostik ambil DaftarDiagnostik
 impor inti_alur.sumber ambil DaftarSumber
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
@@ -196,6 +196,10 @@ fungsi periksa_pernyataan(
     jika m == bulat(JenisSimpul.JikaGalat) maka
         var nilai = periksa_ekspresi(t, bn, x, dg, inti, n.a, id_kosong())
         jika_galat_selesai(t, bn, x, dg, inti, id, nilai)
+    selesai
+    jika m == bulat(JenisSimpul.JikaAda) maka
+        var nilai = periksa_ekspresi(t, bn, x, dg, inti, n.a, id_kosong())
+        jika_ada_selesai(t, bn, x, dg, inti, id, nilai)
     selesai
     # Kondisi diketik di sini; badan tetap ditelusuri pemanggil.
     jika m == bulat(JenisSimpul.Jika) atau m == bulat(JenisSimpul.Selama) maka

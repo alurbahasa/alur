@@ -4,7 +4,7 @@ impor inti_pohon ambil PohonInti
 impor pohon sebagai ph ambil JenisSimpul
 impor pesan ambil Pesan
 impor simbol ambil Bernama, MacamSimbol, Simbol
-impor tipe ambil Bertipe, MacamTipe, Tipe, tipe_ambil, tipe_bawaan_ke, tipe_memuat_milik, tipe_rusak, tipe_satu, tipe_tanpa
+impor tipe ambil Bertipe, MacamTipe, Tipe, tipe_ambil, tipe_bawaan_ke, tipe_memuat_milik, tipe_rusak, tipe_satu, tipe_tanpa, tipe_intern
 impor tipe_akses ambil bisa_ditugasi
 impor tipe_nama ambil tipe_nama
 impor teks ambil lepas, lihat
@@ -159,6 +159,52 @@ ekspor fungsi penugasan_selesai(
 )
     jika tidak bisa_ke(t, nilai, sasaran) maka
         lapor_tidak_cocok(t, bn, x, dg, inti, id, sasaran, nilai)
+    selesai
+selesai
+
+# `?fungsi(...)` menjadi `fungsi(...)` bertanda tangan sama.
+fungsi isi_fungsi(t: *Bertipe, id: Id): Id
+    var u = tipe_ambil(t, id)
+    var arg = dft.baru<Id>()
+    untuk i dalam 0 .. u.param_jumlah lakukan
+        dft.tambah<Id>(&arg, dft.ambil<Id>(t.param, u.param_mulai + i))
+    selesai
+    u.macam = MacamTipe.Fungsi
+    var hasil = tipe_intern(t, u, arg)
+    dft.lepas<Id>(arg)
+    kembalikan hasil
+selesai
+
+# `jika ada f = p`: `p` bertipe `?T`, `f` bertipe `T` di blok `maka`.
+ekspor fungsi jika_ada_selesai(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    nilai: Id,
+)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var isi = tipe_rusak()
+    jika tidak rusak_p(nilai) maka
+        var m = macam_dari(t, nilai)
+        var u = tipe_ambil(t, nilai)
+        jika m == bulat(MacamTipe.FungsiKosong) maka
+            isi = isi_fungsi(t, nilai)
+            lainnya jika m == bulat(MacamTipe.PenunjukKosong) maka
+                isi = tipe_satu(t, MacamTipe.Penunjuk, u.a, taktanda64(0))
+                lainnya jika m == bulat(MacamTipe.PemilikKosong) maka
+                    isi = tipe_satu(t, MacamTipe.Pemilik, u.a, taktanda64(0))
+                lainnya
+                    var a = tipe_nama(t, bn, nilai)
+                    lapor_tipe(x, dg, inti, n.a, Pesan.BukanOpsional, lihat(a), "")
+                    lepas(a)
+        selesai
+    selesai
+    var sim = terikat(&x.kerja, inti, id)
+    jika tidak id_kosong_p(sim) maka
+        dft.pasang<Id>(t.simbol, indeks(sim), isi)
     selesai
 selesai
 

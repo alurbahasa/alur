@@ -1,0 +1,9 @@
+fungsi f(p: ?*bulat, g: ?fungsi(bulat): bulat): bulat
+    jika ada q = p maka
+        var r: *bulat = q
+    selesai
+    jika ada h = g maka
+        kembalikan h(1)
+    selesai
+    kembalikan 0
+selesai

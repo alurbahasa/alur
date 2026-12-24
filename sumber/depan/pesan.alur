@@ -102,6 +102,7 @@ ekspor jenis Pesan
     CobaDiLuarHasil
     CobaGalatBeda
     LainnyaTanpaMuatan
+    BukanOpsional
 selesai
 
 ekspor fungsi pesan_kode(p: Pesan): teks
@@ -288,6 +289,8 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "T0014"
         kasus Pesan.BukanHasil maka
             kembalikan "T0010"
+        kasus Pesan.BukanOpsional maka
+            kembalikan "T0018"
         kasus Pesan.GalatBukanHimpunan maka
             kembalikan "T0002"
         kasus Pesan.CobaDalamTunda maka
@@ -487,6 +490,8 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "{}"
         kasus Pesan.KasusMati maka
             kembalikan "kasus mati: {}"
+        kasus Pesan.BukanOpsional maka
+            kembalikan "`jika ada` hanya untuk nilai `?T`, ditemukan {}"
         kasus Pesan.BukanHasil maka
             kembalikan "{} hanya untuk nilai hasil `T!G`, ditemukan {}"
         kasus Pesan.GalatBukanHimpunan maka
