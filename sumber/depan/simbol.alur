@@ -1,7 +1,10 @@
 # Simbol, ikatan, dan `Bernama`: keluaran tahap 5 Nama (Desain Nama bagian 3).
 impor daftar sebagai dft
+impor hash
+impor opsi ambil nilai_atau
+impor peta
 impor inti_alur.posisi ambil Rentang
-impor inti_alur.tabel ambil Id, id_dari_indeks, indeks
+impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, indeks
 
 # Urutan = urutan `nama_macam`.
 ekspor jenis MacamSimbol
@@ -63,6 +66,7 @@ ekspor rekaman BernamaModul
     ikat_mulai: bulat
     ikat_jumlah: bulat
     siap: boolan
+    anggota: peta.Peta<teks, Id>
 selesai
 
 # `atas` = simbol tingkat atas, per modul berurutan. Pemilik tunggal = pemanggil (`bernama_lepas`).
@@ -86,6 +90,10 @@ ekspor fungsi bernama_lepas(b: Bernama)
     dft.lepas<Simbol>(b.simbol)
     dft.lepas<Id>(b.atas)
     dft.lepas<Ikatan>(b.ikatan)
+    untuk i dalam 0 .. dft.panjang<BernamaModul>(b.modul) lakukan
+        var m = dft.ambil<BernamaModul>(b.modul, i)
+        peta.lepas<teks, Id>(m.anggota)
+    selesai
     dft.lepas<BernamaModul>(b.modul)
 selesai
 
@@ -131,8 +139,8 @@ ekspor fungsi macam_simbol_nama(m: MacamSimbol): teks
     kembalikan nama_macam[bulat(m)]
 selesai
 
-# Satu entri kosong per modul graf, sejajar dengan `GrafModul.modul`.
-ekspor fungsi bernama_siapkan(b: *Bernama, jumlah: bulat)
+# Satu entri kosong per modul graf, sejajar dengan `GrafModul.modul`. `benih` wajib acak (CWE-407).
+ekspor fungsi bernama_siapkan(b: *Bernama, jumlah: bulat, benih: taktanda64)
     untuk i dalam 0 .. jumlah lakukan
         dft.tambah<BernamaModul>(&b.modul, BernamaModul(
                 atas_mulai: 0,
@@ -140,6 +148,27 @@ ekspor fungsi bernama_siapkan(b: *Bernama, jumlah: bulat)
                 ikat_mulai: 0,
                 ikat_jumlah: 0,
                 siap: salah,
+                anggota: peta.baru<teks,
+                Id>(hash.hash_teks, hash.sama_teks, benih),
             ))
     selesai
+selesai
+
+# Mengindeks simbol atas yang diekspor modul ke-`mi`; dipanggil sekali sesudah `atas_*` terisi.
+ekspor fungsi bernama_indeks_anggota(b: *Bernama, mi: bulat)
+    var m = dft.ambil<BernamaModul>(b.modul, mi)
+    untuk i dalam 0 .. m.atas_jumlah lakukan
+        var id = dft.ambil<Id>(b.atas, m.atas_mulai + i)
+        var s = dft.ambil<Simbol>(b.simbol, indeks(id))
+        jika s.diekspor maka
+            peta.taruh<teks, Id>(&m.anggota, s.nama, id)
+        selesai
+    selesai
+    dft.pasang<BernamaModul>(b.modul, mi, m)
+selesai
+
+# Simbol diekspor bernama `nama` di modul ke-`mi`; kosong bila tidak ada.
+ekspor fungsi bernama_anggota(b: *Bernama, mi: bulat, nama: teks): Id
+    var m = dft.ambil<BernamaModul>(b.modul, mi)
+    kembalikan nilai_atau(peta.cari<teks, Id>(m.anggota, nama), id_kosong())
 selesai

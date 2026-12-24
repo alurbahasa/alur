@@ -27,7 +27,7 @@ fungsi jalankan(isi: teks, cari: teks): TeksMilik
     var g = graf_modul_bangun(&s, h.berkas, "u", k, &d)
     var b = sm.bernama_awal()
     var l = lk.lingkup_awal(&b, taktanda64(7))
-    sm.bernama_siapkan(&b, dft.panjang(g.modul))
+    sm.bernama_siapkan(&b, dft.panjang(g.modul), taktanda64(11))
     untuk i dalam 0 .. dft.panjang(g.urutan) lakukan
         var m = dft.ambil(g.urutan, i)
         nama_atas_modul(&l, &b, &d, sb.daftar_sumber_nilai(&s), &g, indeks(m))
@@ -67,6 +67,10 @@ uji "nama atas: angkat, ambil, alias"
     pastikan(cocok(isi, "f", ""), "ambil")
     pastikan(cocok(isi, "pa", ""), "alias")
     pastikan(cocok("impor pustaka_a ambil f\n", "pustaka_a", "tiada"), "ambil tidak mengikat modul")
+selesai
+
+uji "nama atas: indeks anggota tumbuh"
+    pastikan(cocok("impor pustaka_a ambil f, h1, h5, h9\n", "h9", ""), "sembilan ekspor lebih")
 selesai
 
 uji "nama atas: N0002 sampai N0005"

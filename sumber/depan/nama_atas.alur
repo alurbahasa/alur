@@ -1,7 +1,6 @@
 # Angkat deklarasi tingkat atas dan `impor ... ambil` satu modul (Desain Nama bagian 3).
 # Impor modul itu wajib sudah dianalisis (urutan graf). Modul tak siap tidak menimbulkan galat turunan.
 impor daftar sebagai dft
-impor hash
 impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah
 impor inti_alur.posisi ambil Rentang, rentang_ada_berkas
 impor inti_alur.sumber ambil DaftarSumber, daftar_sumber_teks
@@ -11,7 +10,7 @@ impor lingkup ambil Lingkup, lingkup_cari_berkas, lingkup_deklarasi, lingkup_mul
 impor modul ambil GrafModul
 impor pesan ambil Pesan, pesan_isi, pesan_kode
 impor pohon ambil JenisSimpul, Pohon, Simpul, pohon_anak, pohon_simpul
-impor simbol ambil Bernama, BernamaModul, MacamSimbol, Simbol, bernama_simbol
+impor simbol ambil Bernama, BernamaModul, MacamSimbol, Simbol, bernama_anggota, bernama_indeks_anggota
 
 fungsi lapor(dg: *DaftarDiagnostik, p: Pesan, r: Rentang, a: teks, c: teks)
     var isi = pesan_isi(p, a, c)
@@ -88,18 +87,6 @@ fungsi angkat(
     deklarasi(l, b, dg, s, macam, n.nama, id, id_kosong(), diekspor)
 selesai
 
-# Simbol diekspor bernama `nama` di modul `m`; kosong bila tidak ada.
-fungsi cari_anggota(b: *Bernama, m: BernamaModul, nama: teks): Id
-    untuk i dalam 0 .. m.atas_jumlah lakukan
-        var id = dft.ambil<Id>(b.atas, m.atas_mulai + i)
-        var s = bernama_simbol(b, id)
-        jika s.diekspor dan hash.sama_teks(s.nama, nama) maka
-            kembalikan id
-        selesai
-    selesai
-    kembalikan id_kosong()
-selesai
-
 # Nama terpilih satu simpul `impor x ambil a, b` dari modul `target`.
 fungsi pilih(
     l: *Lingkup,
@@ -120,7 +107,7 @@ fungsi pilih(
     untuk j dalam 0 .. bulat(n.daftar_jumlah) lakukan
         var pn = pohon_simpul(p, pohon_anak(p, n, j))
         var nama = daftar_sumber_teks(s, pn.nama)
-        var id = cari_anggota(b, m, nama)
+        var id = bernama_anggota(b, indeks(target), nama)
         jika id_kosong_p(id) maka
             lapor(dg, Pesan.AnggotaTiada, pn.nama, nama, daftar_sumber_teks(s, n.nama))
             lanjut
@@ -185,4 +172,5 @@ ekspor fungsi nama_atas_modul(
     bm.atas_jumlah = dft.panjang<Id>(b.atas) - mulai
     bm.siap = benar
     dft.pasang<BernamaModul>(b.modul, mi, bm)
+    bernama_indeks_anggota(b, mi)
 selesai
