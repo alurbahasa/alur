@@ -1,0 +1,7 @@
+rekaman Pasang<T>
+    a: T
+    b: T
+selesai
+fungsi f()
+    var a = Pasang(a: 1, b: benar)
+selesai

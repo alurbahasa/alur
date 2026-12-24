@@ -47,7 +47,7 @@ ekspor fungsi instansi(t: *Bertipe, sim: Id, arg: dft.Daftar<Id>): Id
 selesai
 
 # Dibungkus: `alurc` menolak meneruskan `*Peta` sebagai nilai.
-rekaman Ganti
+ekspor rekaman Ganti
     isi: peta.Peta<bulat, Id>
 selesai
 
@@ -187,4 +187,197 @@ ekspor fungsi generik_lapor(t: *Bertipe, bn: *Bernama, dg: *DaftarDiagnostik)
         lihat(isi),
     )
     lepas(isi)
+selesai
+
+rekaman Pasangan
+    pola: Id
+    nyata: Id
+selesai
+
+ekspor fungsi ikatan_awal(t: *Bertipe): Ganti
+    kembalikan Ganti(isi: peta.baru<bulat, Id>(hash.hash_bulat, hash.sama_bulat, t.benih))
+selesai
+
+ekspor fungsi ikatan_lepas(g: Ganti)
+    peta.lepas<bulat, Id>(g.isi)
+selesai
+
+# Nomor `id` di parameter tipe deklarasi `dasar`; -1 = bukan.
+fungsi param_ke(t: *Bertipe, dasar: Id, id: Id): bulat
+    var d = tipe_ambil(t, dasar)
+    untuk i dalam 0 .. d.param_jumlah lakukan
+        jika indeks(dft.ambil<Id>(t.param, d.param_mulai + i)) == indeks(id) maka
+            kembalikan i
+        selesai
+    selesai
+    kembalikan -1
+selesai
+
+# Argumen tipe eksplisit ke-`i`; kelebihan diabaikan.
+ekspor fungsi ikatan_pasang(t: *Bertipe, g: *Ganti, dasar: Id, i: bulat, arg: Id)
+    var d = tipe_ambil(t, dasar)
+    jika i < d.param_jumlah dan indeks(arg) != indeks(tipe_rusak()) maka
+        peta.taruh<bulat, Id>(&g.isi, indeks(dft.ambil<Id>(t.param, d.param_mulai + i)), arg)
+    selesai
+selesai
+
+fungsi anak_dorong(t: *Bertipe, tumpukan: *dft.Daftar<Id>, x: Tipe)
+    jika tidak id_kosong_p(x.a) maka
+        dft.tambah<Id>(tumpukan, x.a)
+    selesai
+    jika tidak id_kosong_p(x.b) maka
+        dft.tambah<Id>(tumpukan, x.b)
+    selesai
+    untuk i dalam 0 .. x.param_jumlah lakukan
+        dft.tambah<Id>(tumpukan, dft.ambil<Id>(t.param, x.param_mulai + i))
+    selesai
+selesai
+
+# `pola` memakai parameter `dasar` yang belum terikat.
+ekspor fungsi belum_terikat(t: *Bertipe, g: *Ganti, dasar: Id, pola: Id): boolan
+    var tumpukan = dft.baru<Id>()
+    dft.tambah<Id>(&tumpukan, pola)
+    var hasil = salah
+    selama dft.panjang<Id>(tumpukan) > 0 dan tidak hasil lakukan
+        var atas = dft.panjang<Id>(tumpukan) - 1
+        var id = dft.ambil<Id>(tumpukan, atas)
+        dft.hapus_di(&tumpukan, atas)
+        jika param_ke(t, dasar, id) >= 0 maka
+            hasil = tidak peta.memuat<bulat, Id>(g.isi, indeks(id))
+            lanjut
+        selesai
+        var x = tipe_ambil(t, id)
+        anak_dorong(t, &tumpukan, x)
+    selesai
+    dft.lepas<Id>(tumpukan)
+    kembalikan hasil
+selesai
+
+# Bentuk `ke` menerima `dari` (Desain Tipe: koersi penunjuk, pemilik, fungsi kosong).
+fungsi bentuk_cocok(ke: bulat, dari: bulat): boolan
+    jika ke == dari maka
+        kembalikan benar
+    selesai
+    var penunjuk = dari == bulat(MacamTipe.Penunjuk)
+    jika ke == bulat(MacamTipe.PenunjukBaca) atau ke == bulat(MacamTipe.PenunjukKosong) maka
+        kembalikan penunjuk
+    selesai
+    jika ke == bulat(MacamTipe.PemilikKosong) maka
+        kembalikan dari == bulat(MacamTipe.Pemilik)
+    selesai
+    kembalikan ke == bulat(MacamTipe.FungsiKosong) dan dari == bulat(MacamTipe.Fungsi)
+selesai
+
+# Mengikat parameter `dasar` dari pasangan (`pola`, `nyata`); ikatan pertama menang. Salah = bentuk beda.
+ekspor fungsi satukan(t: *Bertipe, g: *Ganti, dasar: Id, pola: Id, nyata: Id): boolan
+    var tumpukan = dft.baru<Pasangan>()
+    dft.tambah<Pasangan>(&tumpukan, Pasangan(pola: pola, nyata: nyata))
+    var cocok = benar
+    selama dft.panjang<Pasangan>(tumpukan) > 0 lakukan
+        var atas = dft.panjang<Pasangan>(tumpukan) - 1
+        var s = dft.ambil<Pasangan>(tumpukan, atas)
+        dft.hapus_di(&tumpukan, atas)
+        jika id_kosong_p(
+            s.pola,
+        ) atau id_kosong_p(s.nyata) atau indeks(s.nyata) == indeks(tipe_rusak()) maka
+            lanjut
+        selesai
+        jika param_ke(t, dasar, s.pola) >= 0 maka
+            jika tidak peta.memuat<bulat, Id>(g.isi, indeks(s.pola)) maka
+                peta.taruh<bulat, Id>(&g.isi, indeks(s.pola), s.nyata)
+            selesai
+            lanjut
+        selesai
+        var x = tipe_ambil(t, s.pola)
+        var y = tipe_ambil(t, s.nyata)
+        var nominal = tidak id_kosong_p(x.simbol)
+        jika nominal dan x.param_jumlah == 0 maka
+            lanjut
+        selesai
+        var beda = x.param_jumlah != y.param_jumlah
+        jika nominal maka
+            beda = beda atau indeks(x.simbol) != indeks(y.simbol)
+        lainnya
+            beda = beda atau tidak bentuk_cocok(bulat(x.macam), bulat(y.macam))
+        selesai
+        jika beda maka
+            cocok = salah
+            lanjut
+        selesai
+        dft.tambah<Pasangan>(&tumpukan, Pasangan(pola: x.a, nyata: y.a))
+        dft.tambah<Pasangan>(&tumpukan, Pasangan(pola: x.b, nyata: y.b))
+        untuk i dalam 0 .. x.param_jumlah lakukan
+            var p = dft.ambil<Id>(t.param, x.param_mulai + i)
+            var n = dft.ambil<Id>(t.param, y.param_mulai + i)
+            dft.tambah<Pasangan>(&tumpukan, Pasangan(pola: p, nyata: n))
+        selesai
+    selesai
+    dft.lepas<Pasangan>(tumpukan)
+    kembalikan cocok
+selesai
+
+# Konteks hasil berupa instansi `dasar` (boleh di balik pemilik) mengikat parameternya.
+ekspor fungsi ikatan_konteks(t: *Bertipe, g: *Ganti, dasar: Id, ctx: Id)
+    jika id_kosong_p(ctx) maka
+        kembalikan
+    selesai
+    var w = ctx
+    var y = tipe_ambil(t, w)
+    var m = bulat(y.macam)
+    jika m == bulat(MacamTipe.Pemilik) atau m == bulat(MacamTipe.PemilikKosong) maka
+        w = y.a
+        y = tipe_ambil(t, w)
+    selesai
+    var d = tipe_ambil(t, dasar)
+    jika tidak id_kosong_p(y.simbol) dan indeks(y.simbol) == indeks(d.simbol) maka
+        var cocok = satukan(t, g, dasar, dasar, w)
+    selesai
+selesai
+
+# `pola` dengan ikatan `g`. Salinan ikatan: `substitusi` memakai petanya sebagai memo.
+ekspor fungsi ikatan_ganti(t: *Bertipe, g: *Ganti, dasar: Id, pola: Id): Id
+    var salinan = ikatan_awal(t)
+    var d = tipe_ambil(t, dasar)
+    untuk i dalam 0 .. d.param_jumlah lakukan
+        var p = dft.ambil<Id>(t.param, d.param_mulai + i)
+        peta.taruh<bulat, Id>(
+            &salinan.isi,
+            indeks(p),
+            nilai_atau(peta.cari<bulat, Id>(g.isi, indeks(p)), p),
+        )
+    selesai
+    var hasil = substitusi(t, &salinan, pola)
+    ikatan_lepas(salinan)
+    jika tidak t.tunda_isi maka
+        instansi_isi(t)
+    selesai
+    kembalikan hasil
+selesai
+
+# Parameter pertama yang belum terikat; kosong = lengkap.
+ekspor fungsi ikatan_kurang(t: *Bertipe, g: *Ganti, dasar: Id): Id
+    var d = tipe_ambil(t, dasar)
+    untuk i dalam 0 .. d.param_jumlah lakukan
+        var p = dft.ambil<Id>(t.param, d.param_mulai + i)
+        jika tidak peta.memuat<bulat, Id>(g.isi, indeks(p)) maka
+            kembalikan p
+        selesai
+    selesai
+    kembalikan id_kosong()
+selesai
+
+# Instansi `dasar` menurut ikatan lengkap.
+ekspor fungsi ikatan_instansi(t: *Bertipe, g: *Ganti, dasar: Id): Id
+    var d = tipe_ambil(t, dasar)
+    var arg = dft.baru<Id>()
+    untuk i dalam 0 .. d.param_jumlah lakukan
+        var p = dft.ambil<Id>(t.param, d.param_mulai + i)
+        dft.tambah<Id>(&arg, nilai_atau(peta.cari<bulat, Id>(g.isi, indeks(p)), p))
+    selesai
+    var hasil = instansi(t, d.simbol, arg)
+    dft.lepas<Id>(arg)
+    jika tidak t.tunda_isi maka
+        instansi_isi(t)
+    selesai
+    kembalikan hasil
 selesai

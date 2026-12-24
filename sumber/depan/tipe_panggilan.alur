@@ -1,5 +1,5 @@
 # Panggilan, pembuatan, dan intrinsik (Desain Tipe). `*_langkah` menerima tipe anak; penelusur =
-# `tipe_periksa`. Generik belum diketik (tipe rusak); bawaan di `tipe_intrinsik`, varian di `tipe_varian`.
+# `tipe_periksa`. Fungsi generik belum diketik (tipe rusak); bawaan di `tipe_intrinsik`, varian di `tipe_varian`.
 impor daftar sebagai dft
 impor inti_pohon ambil PohonInti
 impor pesan ambil Pesan
@@ -8,10 +8,11 @@ impor simbol ambil Bernama, MacamSimbol, Simbol
 impor teks ambil lepas, lihat
 impor teks.pembangun sebagai bgn
 impor tipe ambil Bertipe, MacamTipe, Medan, Tipe, tipe_ambil, tipe_bawaan_ke, tipe_rusak, tipe_satu, tipe_tanpa
-impor tipe_akses ambil cari_medan, literal_bulat_p
+impor tipe_akses ambil cari_medan, instansi_simpulan, literal_bulat_p
+impor tipe_generik ambil Ganti, belum_terikat, ikatan_awal, ikatan_ganti, ikatan_konteks, ikatan_lepas, ikatan_pasang, satukan
 impor tipe_varian ambil varian_jenis, varian_langkah
 impor tipe_nama ambil tipe_nama
-impor tipe_deklarasi ambil terikat, tipe_simbol
+impor tipe_deklarasi ambil terikat, tipe_dari_simpul, tipe_simbol
 impor tipe_intrinsik ambil bawaan_langkah, lapor_jumlah, nama_bawaan
 impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, bisa_ke, jadi, lapor_tidak_cocok, lapor_tipe, lepas_selang, macam_dari, minta, rusak_p
 impor inti_alur.diagnostik ambil DaftarDiagnostik
@@ -205,7 +206,7 @@ ekspor fungsi panggilan_langkah(
     kembalikan minta(ph.pohon_anak(inti.pohon, n, k), ctx)
 selesai
 
-# Rekaman tak generik yang diikat simpul pembuatan; selain itu rusak.
+# Rekaman yang diikat simpul pembuatan; selain itu rusak.
 fungsi rekaman_dibuat(t: *Bertipe, x: *Konteks, inti: PohonInti, id: Id): Id
     var sim = terikat(&x.kerja, inti, id)
     jika id_kosong_p(sim) maka
@@ -213,10 +214,6 @@ fungsi rekaman_dibuat(t: *Bertipe, x: *Konteks, inti: PohonInti, id: Id): Id
     selesai
     var w = dft.ambil<Id>(t.simbol, indeks(sim))
     jika id_kosong_p(w) atau macam_dari(t, w) != bulat(MacamTipe.Rekaman) maka
-        kembalikan tipe_rusak()
-    selesai
-    var r = tipe_ambil(t, w)
-    jika r.generik maka
         kembalikan tipe_rusak()
     selesai
     kembalikan w
@@ -300,6 +297,92 @@ fungsi periksa_lengkap(
     bgn.lepas(p)
 selesai
 
+# Ikatan `T<A>(..)` atau konteks, lalu nilai argumen ke-`0 .. batas`. `keras` = laporkan bentuk beda.
+fungsi ikatan_pembuatan(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    b: *Bingkai,
+    g: *Ganti,
+    batas: bulat,
+    keras: boolan,
+): boolan
+    var n = ph.pohon_simpul(inti.pohon, b.simpul)
+    var eksplisit = salah
+    jika tidak id_kosong_p(n.a) maka
+        var a = ph.pohon_simpul(inti.pohon, n.a)
+        jika bulat(a.macam) == bulat(JenisSimpul.Instansi) maka
+            eksplisit = benar
+            untuk i dalam 0 .. bulat(a.daftar_jumlah) lakukan
+                var aid = ph.pohon_anak(inti.pohon, a, i)
+                var w = tipe_dari_simpul(t, bn, &x.kerja, inti, aid)
+                ikatan_pasang(t, g, b.pertama, i, w)
+            selesai
+        selesai
+    selesai
+    jika tidak eksplisit maka
+        ikatan_konteks(t, g, b.pertama, b.ctx)
+    selesai
+    var semua = benar
+    untuk i dalam 0 .. batas lakukan
+        var m = medan_argumen(t, x, inti, b.simpul, b.pertama, i)
+        jika m < 0 maka
+            lanjut
+        selesai
+        var md = dft.ambil<Medan>(t.medan, m)
+        var aid = ph.pohon_anak(inti.pohon, n, i)
+        var ta = dft.ambil<Id>(x.simpul, indeks(aid))
+        jika rusak_p(ta) maka
+            semua = salah
+            lanjut
+        selesai
+        jika tidak satukan(t, g, b.pertama, md.tipe, ta) maka
+            semua = salah
+            jika keras dan belum_terikat(t, g, b.pertama, md.tipe) maka
+                var a = ph.pohon_simpul(inti.pohon, aid)
+                lapor_tidak_cocok(t, bn, x, dg, inti, a.a, md.tipe, ta)
+            selesai
+        selesai
+    selesai
+    kembalikan semua
+selesai
+
+# Instansi rekaman generik setelah semua argumen diketik, lalu cocokkan tiap nilai.
+fungsi pembuatan_generik(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    b: *Bingkai,
+): Id
+    var n = ph.pohon_simpul(inti.pohon, b.simpul)
+    var jumlah = bulat(n.daftar_jumlah)
+    var g = ikatan_awal(t)
+    var semua = ikatan_pembuatan(t, bn, x, dg, inti, b, &g, jumlah, benar)
+    var w = instansi_simpulan(t, bn, x, dg, inti, b.simpul, b.pertama, &g, tidak semua)
+    ikatan_lepas(g)
+    jika rusak_p(w) maka
+        kembalikan w
+    selesai
+    untuk i dalam 0 .. jumlah lakukan
+        var m = medan_argumen(t, x, inti, b.simpul, w, i)
+        jika m < 0 maka
+            lanjut
+        selesai
+        var md = dft.ambil<Medan>(t.medan, m)
+        var aid = ph.pohon_anak(inti.pohon, n, i)
+        var ta = dft.ambil<Id>(x.simpul, indeks(aid))
+        jika tidak bisa_ke(t, ta, md.tipe) maka
+            var a = ph.pohon_simpul(inti.pohon, aid)
+            lapor_tidak_cocok(t, bn, x, dg, inti, a.a, md.tipe, ta)
+        selesai
+    selesai
+    kembalikan w
+selesai
+
 # Tahap k = nilai argumen ke-`k - 1`. `b.pertama` = tipe rekaman.
 ekspor fungsi pembuatan_langkah(
     t: *Bertipe,
@@ -327,7 +410,8 @@ ekspor fungsi pembuatan_langkah(
             lapor_medan(t, bn, x, dg, inti, b.simpul, b.pertama, i)
         lainnya
             var md = dft.ambil<Medan>(t.medan, m)
-            jika tidak bisa_ke(t, anak, md.tipe) maka
+            var r = tipe_ambil(t, b.pertama)
+            jika tidak r.generik dan tidak bisa_ke(t, anak, md.tipe) maka
                 lapor_tidak_cocok(t, bn, x, dg, inti, a.a, md.tipe, anak)
             selesai
         selesai
@@ -339,10 +423,27 @@ ekspor fungsi pembuatan_langkah(
         jika m >= 0 maka
             var md = dft.ambil<Medan>(t.medan, m)
             ctx = md.tipe
+            var r = tipe_ambil(t, b.pertama)
+            jika r.generik maka
+                ctx = id_kosong()
+                var g = ikatan_awal(t)
+                var semua = ikatan_pembuatan(t, bn, x, dg, inti, b, &g, b.tahap, salah)
+                jika tidak belum_terikat(t, &g, b.pertama, md.tipe) maka
+                    ctx = ikatan_ganti(t, &g, b.pertama, md.tipe)
+                selesai
+                ikatan_lepas(g)
+            selesai
         selesai
         kembalikan minta(a.a, ctx)
     selesai
     periksa_lengkap(t, x, dg, inti, b.simpul, b.pertama)
+    var r = tipe_ambil(t, b.pertama)
+    jika r.generik maka
+        b.pertama = pembuatan_generik(t, bn, x, dg, inti, b)
+        jika rusak_p(b.pertama) maka
+            kembalikan jadi(b.pertama)
+        selesai
+    selesai
     jika bulat(n.macam) == bulat(JenisSimpul.PembuatanMilik) maka
         kembalikan jadi(tipe_satu(t, MacamTipe.Pemilik, b.pertama, taktanda64(0)))
     selesai

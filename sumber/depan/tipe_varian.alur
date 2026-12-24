@@ -1,5 +1,5 @@
 # Varian `jenis` (Desain Tipe): pembuatan bermuatan dan pola serta kelengkapan `cocokkan`.
-# Jenis generik: tahap 5.
+# Jenis generik: argumen tipe dari konteks hasil, lalu muatan.
 impor daftar sebagai dft
 impor inti_pohon ambil PohonInti
 impor pesan ambil Pesan
@@ -8,7 +8,8 @@ impor simbol ambil Bernama, MacamSimbol, Simbol
 impor teks ambil lepas, lihat
 impor teks.pembangun sebagai bgn
 impor tipe ambil Bertipe, MacamTipe, Medan, Tipe, tipe_ambil, tipe_rusak
-impor tipe_akses ambil cari_medan, literal_bulat_p
+impor tipe_akses ambil cari_medan, instansi_simpulan, literal_bulat_p
+impor tipe_generik ambil belum_terikat, ikatan_awal, ikatan_ganti, ikatan_konteks, ikatan_lepas, satukan
 impor tipe_nama ambil tipe_nama
 impor tipe_deklarasi ambil terikat
 impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, bisa_ke, jadi, lapor_tidak_cocok, lapor_tipe, macam_dari, minta, rusak_p
@@ -77,6 +78,48 @@ fungsi tanpa_muatan_p(t: *Bertipe, id: Id): boolan
     kembalikan macam_dari(t, id) == bulat(MacamTipe.Tanpa)
 selesai
 
+rekaman Simpulan
+    muatan: Id # tipe muatan; rusak = belum diketahui
+    hasil: Id # instansi; rusak = gagal
+selesai
+
+# Jenis generik bermuatan `pola`; `satu` = `anak` adalah satu-satunya muatan.
+fungsi simpulkan_varian(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    b: *Bingkai,
+    anak: Id,
+    jt: Id,
+    pola: Id,
+    satu: boolan,
+): Simpulan
+    var g = ikatan_awal(t)
+    ikatan_konteks(t, &g, jt, b.ctx)
+    var nilai = b.tahap == 1 dan satu
+    var cocok = benar
+    jika nilai maka
+        cocok = satukan(t, &g, jt, pola, anak)
+    selesai
+    var s = Simpulan(muatan: tipe_rusak(), hasil: tipe_rusak())
+    jika tidak belum_terikat(t, &g, jt, pola) maka
+        s.muatan = ikatan_ganti(t, &g, jt, pola)
+    selesai
+    jika nilai maka
+        jika tidak cocok dan rusak_p(s.muatan) maka
+            var n = ph.pohon_simpul(inti.pohon, b.simpul)
+            var aid = ph.pohon_anak(inti.pohon, n, 0)
+            lapor_tidak_cocok(t, bn, x, dg, inti, aid, pola, anak)
+        selesai
+        var diam = rusak_p(anak) atau tidak cocok
+        s.hasil = instansi_simpulan(t, bn, x, dg, inti, b.simpul, jt, &g, diam)
+    selesai
+    ikatan_lepas(g)
+    kembalikan s
+selesai
+
 # `Jenis.Varian(x)`: tahap k = argumen ke-`k - 1`.
 ekspor fungsi varian_langkah(
     t: *Bertipe,
@@ -95,13 +138,26 @@ ekspor fungsi varian_langkah(
     var i = cari_varian(t, x, inti, mid, jt)
     var muatan = tipe_rusak()
     var bermuatan = salah
+    var hasil = jt
+    jika tp.generik maka
+        hasil = tipe_rusak()
+    selesai
     jika i >= 0 maka
         var md = dft.ambil<Medan>(t.medan, i)
         bermuatan = tidak tanpa_muatan_p(t, md.tipe)
         jika bermuatan dan tidak tp.generik maka
             muatan = md.tipe
         selesai
-    selesai
+        jika bermuatan dan tp.generik maka
+            var s = simpulkan_varian(t, bn, x, dg, inti, b, anak, jt, md.tipe, jumlah == 1)
+            muatan = s.muatan
+            hasil = s.hasil
+            jika tidak rusak_p(hasil) maka
+                var c = ph.pohon_simpul(inti.pohon, mid)
+                dft.pasang<Id>(x.simpul, indeks(c.a), hasil)
+                dft.pasang<Id>(x.simpul, indeks(mid), hasil)
+            selesai
+        selesai selesai
     var ctx = id_kosong()
     jika b.tahap == 0 maka
         var c = ph.pohon_simpul(inti.pohon, mid)
@@ -138,10 +194,10 @@ ekspor fungsi varian_langkah(
     jika b.tahap < jumlah maka
         kembalikan minta(ph.pohon_anak(inti.pohon, n, b.tahap), ctx)
     selesai
-    jika i < 0 atau tp.generik maka
+    jika i < 0 maka
         kembalikan jadi(tipe_rusak())
     selesai
-    kembalikan jadi(jt)
+    kembalikan jadi(hasil)
 selesai
 
 fungsi buang_p(x: *Konteks, inti: PohonInti, id: Id): boolan

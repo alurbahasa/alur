@@ -1,0 +1,7 @@
+jenis Opsi<T>
+    Ada(T)
+    Tiada
+selesai
+fungsi f()
+    var a = Opsi.Tiada
+selesai

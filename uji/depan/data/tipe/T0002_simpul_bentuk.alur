@@ -1,0 +1,6 @@
+rekaman K<T>
+    a: *T
+selesai
+fungsi f()
+    var x = K(a: 1)
+selesai

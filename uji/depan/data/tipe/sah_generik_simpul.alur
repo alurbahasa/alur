@@ -1,0 +1,22 @@
+jenis Opsi<T>
+    Ada(T)
+    Tiada
+selesai
+rekaman Pasang<T>
+    a: T
+    b: T
+selesai
+fungsi g(): Opsi<bulat>
+    kembalikan Opsi.Tiada
+selesai
+fungsi f()
+    var a: Opsi<bulat> = Opsi.Tiada
+    var b = Opsi.Ada(1)
+    var c: Opsi<bulat> = b
+    var d = Pasang(a: 1, b: 2)
+    var e: bulat = d.a + d.b
+    var h = Pasang<boolan>(a: benar, b: salah)
+    var i: boolan = h.a
+    var j: Pasang<byte> = Pasang(a: 1, b: 2)
+    var m: Opsi<byte> = Opsi.Ada(3)
+selesai

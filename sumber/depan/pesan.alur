@@ -104,6 +104,7 @@ ekspor jenis Pesan
     LainnyaTanpaMuatan
     BukanOpsional
     InstansiTerlaluDalam
+    ArgumenTakTersimpul
 selesai
 
 ekspor fungsi pesan_kode(p: Pesan): teks
@@ -294,6 +295,8 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "T0018"
         kasus Pesan.InstansiTerlaluDalam maka
             kembalikan "T0020"
+        kasus Pesan.ArgumenTakTersimpul maka
+            kembalikan "T0019"
         kasus Pesan.GalatBukanHimpunan maka
             kembalikan "T0002"
         kasus Pesan.CobaDalamTunda maka
@@ -493,6 +496,8 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "{}"
         kasus Pesan.KasusMati maka
             kembalikan "kasus mati: {}"
+        kasus Pesan.ArgumenTakTersimpul maka
+            kembalikan "argumen tipe `{}` tidak dapat disimpulkan; tulis `Nama<tipe>`"
         kasus Pesan.InstansiTerlaluDalam maka
             kembalikan "kedalaman instansiasi tipe generik melebihi 64"
         kasus Pesan.BukanOpsional maka

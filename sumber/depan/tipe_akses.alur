@@ -8,6 +8,7 @@ impor simbol ambil Bernama, MacamSimbol, Simbol
 impor teks ambil lepas, lihat
 impor tipe ambil Bertipe, MacamTipe, Medan, Tipe, tipe_ambil, tipe_bawaan_ke, tipe_rusak, tipe_satu
 impor tipe_deklarasi ambil terikat
+impor tipe_generik ambil Ganti, ikatan_awal, ikatan_instansi, ikatan_konteks, ikatan_kurang, ikatan_lepas
 impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, bisa_ke, jadi, lapor_operator, lapor_tidak_cocok, lapor_tipe, macam_dari, minta, rusak_p
 impor tipe_nama ambil tipe_nama
 impor token ambil JenisToken
@@ -393,7 +394,31 @@ ekspor fungsi cari_medan(t: *Bertipe, x: *Konteks, w: Tipe, nama: teks): bulat
     kembalikan -1
 selesai
 
-# `Jenis.Varian` tanpa muatan.
+# Instansi dari ikatan `g`; parameter tak terikat = T0019 (kecuali `diam`).
+ekspor fungsi instansi_simpulan(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    dasar: Id,
+    g: *Ganti,
+    diam: boolan,
+): Id
+    var p = ikatan_kurang(t, g, dasar)
+    jika id_kosong_p(p) maka
+        kembalikan ikatan_instansi(t, g, dasar)
+    selesai
+    jika tidak diam maka
+        var a = tipe_nama(t, bn, p)
+        lapor_tipe(x, dg, inti, id, Pesan.ArgumenTakTersimpul, lihat(a), "")
+        lepas(a)
+    selesai
+    kembalikan tipe_rusak()
+selesai
+
+# `Jenis.Varian` tanpa muatan; jenis generik mengikuti konteks `ctx`.
 fungsi hasil_varian(
     t: *Bertipe,
     bn: *Bernama,
@@ -402,6 +427,7 @@ fungsi hasil_varian(
     inti: PohonInti,
     id: Id,
     jt: Id,
+    ctx: Id,
 ): Id
     jika macam_dari(t, jt) != bulat(MacamTipe.Jenis) maka
         kembalikan tipe_rusak()
@@ -417,6 +443,14 @@ fungsi hasil_varian(
     jika macam_dari(t, md.tipe) != bulat(MacamTipe.Tanpa) maka
         lapor_tipe(x, dg, inti, id, Pesan.VarianButuhMuatan, nama, "")
         kembalikan tipe_rusak()
+    selesai
+    var d = tipe_ambil(t, jt)
+    jika d.generik maka
+        var g = ikatan_awal(t)
+        ikatan_konteks(t, &g, jt, ctx)
+        var w = instansi_simpulan(t, bn, x, dg, inti, id, jt, &g, salah)
+        ikatan_lepas(g)
+        kembalikan w
     selesai
     kembalikan jt
 selesai
@@ -485,12 +519,7 @@ fungsi langkah_medan(
             selesai
             jika k == bulat(MacamSimbol.Jenis) maka
                 var jt = tipe_simbol_ada(t, sim)
-                var w = hasil_varian(t, bn, x, dg, inti, b.simpul, jt)
-                var d = tipe_ambil(t, jt)
-                jika d.generik maka
-                    kembalikan jadi(tipe_rusak()) # inferensi: tahap 5 bagian 2
-                selesai
-                kembalikan jadi(w)
+                kembalikan jadi(hasil_varian(t, bn, x, dg, inti, b.simpul, jt, b.ctx))
             selesai
         selesai
     selesai

@@ -1,0 +1,6 @@
+rekaman F<T>
+    x: bulat
+selesai
+fungsi f()
+    var a = F(x: 1)
+selesai
