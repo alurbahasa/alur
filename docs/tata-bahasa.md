@@ -113,8 +113,8 @@ dan        = kesetaraan { "dan" kesetaraan } .
 kesetaraan = perbandingan { ( "==" | "!=" ) perbandingan } .
 perbandingan = aditif { ( "<" | ">" | "<=" | ">=" ) aditif } .
 aditif     = perkalian { ( "+" | "-" | "bit_atau" | "bit_xor" ) perkalian } .
-perkalian  = unary { ( "*" | "/" | "%" | "bit_dan" | "geser_kiri" | "geser_kanan" ) unary } .
-unary      = ( "-" | "tidak" | "bit_tak" | "coba" | "tegas" ) unary
+perkalian  = uner { ( "*" | "/" | "%" | "bit_dan" | "geser_kiri" | "geser_kanan" ) uner } .
+uner      = ( "-" | "tidak" | "bit_tak" | "coba" | "tegas" ) uner
            | "&" primary
            | "^" pembuatan
            | primary .
