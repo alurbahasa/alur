@@ -107,6 +107,8 @@ ekspor jenis Pesan
     ArgumenTakTersimpul
     GenerikNilai
     PakaiSetelahPindah
+    CabangTidakSepakat
+    PindahPerulangan
     PindahSebagian
     PindahPinjaman
     PindahAtas
@@ -307,6 +309,10 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "T0021"
         kasus Pesan.PakaiSetelahPindah maka
             kembalikan "K0001"
+        kasus Pesan.CabangTidakSepakat maka
+            kembalikan "K0002"
+        kasus Pesan.PindahPerulangan maka
+            kembalikan "K0003"
         kasus Pesan.PindahSebagian maka
             kembalikan "K0004"
         kasus Pesan.PindahPinjaman maka
@@ -518,6 +524,10 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "argumen tipe `{}` tidak dapat disimpulkan; tulis `Nama<tipe>`"
         kasus Pesan.PakaiSetelahPindah maka
             kembalikan "`{}` dipakai setelah dipindah"
+        kasus Pesan.CabangTidakSepakat maka
+            kembalikan "`{}` dipindah di satu cabang tetapi tidak di cabang lain"
+        kasus Pesan.PindahPerulangan maka
+            kembalikan "`{}` dipindah di dalam perulangan"
         kasus Pesan.PindahSebagian maka
             kembalikan "nilai milik tidak dapat dipindah sebagian (medan, elemen, atau `.*`)"
         kasus Pesan.PindahPinjaman maka

@@ -1,0 +1,12 @@
+fungsi ambil_(p: ^bulat)
+selesai
+fungsi buat(): ^bulat
+    kembalikan buat()
+selesai
+fungsi f(c: boolan)
+    var q = buat()
+    selama c lakukan
+        ambil_(q)
+        q = buat()
+    selesai
+selesai

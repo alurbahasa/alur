@@ -1,0 +1,9 @@
+fungsi ambil_(p: ^bulat)
+selesai
+fungsi f(p: ^bulat, x: bulat)
+    cocokkan x
+    kasus 1 maka
+        ambil_(p)
+    kasus _ maka
+    selesai
+selesai

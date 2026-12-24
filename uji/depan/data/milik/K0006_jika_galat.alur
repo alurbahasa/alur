@@ -1,0 +1,16 @@
+galat A
+    Satu
+selesai
+rekaman R
+    p: ^bulat
+selesai
+fungsi ambil_(r: R)
+selesai
+fungsi buat(): R!A
+    kembalikan coba buat()
+selesai
+fungsi f()
+    jika buat() galat e maka
+    lainnya
+    selesai
+selesai

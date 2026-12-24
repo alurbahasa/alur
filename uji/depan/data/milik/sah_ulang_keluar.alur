@@ -1,0 +1,9 @@
+fungsi ambil_(p: ^bulat)
+selesai
+fungsi f(p: ^bulat, c: boolan)
+    selama c lakukan
+        ambil_(p)
+        kembalikan
+    selesai
+    ambil_(p)
+selesai

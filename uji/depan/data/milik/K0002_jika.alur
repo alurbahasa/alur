@@ -1,0 +1,7 @@
+fungsi ambil_(p: ^bulat)
+selesai
+fungsi f(p: ^bulat, c: boolan)
+    jika c maka
+        ambil_(p)
+    selesai
+selesai

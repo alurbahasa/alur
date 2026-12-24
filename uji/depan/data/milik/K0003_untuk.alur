@@ -1,0 +1,7 @@
+fungsi ambil_(p: ^bulat)
+selesai
+fungsi f(p: ^bulat, c: boolan)
+    untuk i dalam 0 .. 3 lakukan
+        ambil_(p)
+    selesai
+selesai

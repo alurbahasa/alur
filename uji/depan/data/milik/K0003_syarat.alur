@@ -1,0 +1,7 @@
+fungsi habis(p: ^bulat): boolan
+    kembalikan benar
+selesai
+fungsi f(p: ^bulat)
+    selama habis(p) lakukan
+    selesai
+selesai

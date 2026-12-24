@@ -1,0 +1,13 @@
+jenis J
+    Isi(^bulat)
+    Tiada
+selesai
+fungsi ambil_(p: ^bulat)
+selesai
+fungsi f(j: J)
+    cocokkan j
+    kasus J.Isi(p) maka
+        ambil_(p)
+    kasus J.Tiada maka
+    selesai
+selesai

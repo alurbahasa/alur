@@ -329,9 +329,9 @@ fungsi ambil_tanda(d: dft.Daftar<boolan>, id: Id): boolan
     kembalikan dft.ambil<boolan>(d, indeks(id))
 selesai
 
-# Per simpul inti: benar = pasti keluar dengan `kembalikan`. Satu lintasan tanpa rekursi (CWE-674):
+# Per simpul inti: benar = pasti keluar dengan `kembalikan` (`lompat`: juga `hentikan`, `lanjut`). Satu lintasan tanpa rekursi (CWE-674):
 # anak selalu ditambahkan sebelum induknya.
-ekspor fungsi jalur_hitung(inti: PohonInti): dft.Daftar<boolan>
+ekspor fungsi jalur_hitung(inti: PohonInti, lompat: boolan): dft.Daftar<boolan>
     var akhir = dft.baru<boolan>()
     var henti = dft.baru<boolan>()
     untuk i dalam 0 .. dft.panjang(inti.pohon.simpul) lakukan
@@ -349,6 +349,9 @@ ekspor fungsi jalur_hitung(inti: PohonInti): dft.Daftar<boolan>
             semua = semua dan v
         selesai
         var k = m == bulat(JenisSimpul.Kembalikan)
+        jika lompat maka
+            k = k atau m == bulat(JenisSimpul.Hentikan) atau m == bulat(JenisSimpul.Lanjut)
+        selesai
         jika m == bulat(JenisSimpul.Badan) atau m == bulat(JenisSimpul.Blok) maka
             k = satu
             lainnya jika m == bulat(

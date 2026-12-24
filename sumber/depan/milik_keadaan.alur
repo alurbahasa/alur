@@ -1,40 +1,76 @@
-# Keadaan variabel milik dan pelaporan galat `K` (Desain Milik).
+# Keadaan variabel milik, gabung cabang, dan pelaporan galat `K` (Desain Milik).
+impor daftar sebagai dft
 impor hash
 impor opsi ambil nilai_atau
 impor peta
 impor inti_pohon ambil PohonInti, inti_asal
 impor pesan ambil Pesan, pesan_isi, pesan_kode
 impor pohon sebagai ph
+impor simbol ambil Bernama, bernama_simbol
 impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah
 impor inti_alur.tabel ambil Id, indeks
 impor teks ambil lepas, lihat
 
-# `dipindah` berindeks simbol; tak tercatat = terisi. `sudah` = simpul sumber yang sudah dilapori.
+ekspor tetap TERISI = 0
+ekspor tetap DIPINDAH = 1
+ekspor tetap RUSAK = 2 # cabang tidak sepakat; tidak dilaporkan lagi
+
+# Di `log`: `nilai` = nilai sebelum diubah. Di `acuan`: nilai gabungan cabang.
+ekspor rekaman Catat
+    sim: Id
+    nilai: bulat
+selesai
+
+# `tanda` = panjang log saat masuk; `mulai` = awal entri di `acuan`; `terisi_acuan` = ada cabang hidup.
+ekspor rekaman Bingkai
+    simpul: Id
+    tanda: bulat
+    mulai: bulat
+    terisi_acuan: boolan
+selesai
+
+# `nilai` berindeks simbol; tak tercatat = terisi. `sudah` = simpul sumber yang sudah dilapori.
 ekspor rekaman Keadaan
-    dipindah: peta.Peta<bulat, boolan>
+    nilai: peta.Peta<bulat, bulat>
     sudah: peta.Peta<bulat, boolan>
+    log: dft.Daftar<Catat>
+    acuan: dft.Daftar<Catat>
+    bingkai: dft.Daftar<Bingkai>
+    benih: taktanda64
 selesai
 
 ekspor fungsi keadaan_awal(benih: taktanda64): Keadaan
     kembalikan Keadaan(
-        dipindah: peta.baru<bulat,
-        boolan>(hash.hash_bulat, hash.sama_bulat, benih),
+        nilai: peta.baru<bulat,
+        bulat>(hash.hash_bulat, hash.sama_bulat, benih),
         sudah: peta.baru<bulat,
         boolan>(hash.hash_bulat, hash.sama_bulat, benih),
+        log: dft.baru<Catat>(),
+        acuan: dft.baru<Catat>(),
+        bingkai: dft.baru<Bingkai>(),
+        benih: benih,
     )
 selesai
 
 ekspor fungsi keadaan_lepas(k: Keadaan)
-    peta.lepas<bulat, boolan>(k.dipindah)
+    peta.lepas<bulat, bulat>(k.nilai)
     peta.lepas<bulat, boolan>(k.sudah)
+    dft.lepas<Catat>(k.log)
+    dft.lepas<Catat>(k.acuan)
+    dft.lepas<Bingkai>(k.bingkai)
 selesai
 
-ekspor fungsi dipindah_p(k: *Keadaan, sim: Id): boolan
-    kembalikan nilai_atau(peta.cari<bulat, boolan>(k.dipindah, indeks(sim)), salah)
+ekspor fungsi keadaan_nilai(k: *Keadaan, sim: Id): bulat
+    kembalikan nilai_atau(peta.cari<bulat, bulat>(k.nilai, indeks(sim)), TERISI)
 selesai
 
-ekspor fungsi atur_dipindah(k: *Keadaan, sim: Id, nilai: boolan)
-    peta.taruh<bulat, boolan>(&k.dipindah, indeks(sim), nilai)
+ekspor fungsi keadaan_atur(k: *Keadaan, sim: Id, v: bulat)
+    var lama = keadaan_nilai(k, sim)
+    jika lama == v maka
+        kembalikan
+    selesai
+    dft.tambah<Catat>(&k.log, Catat(sim: sim, nilai: lama))
+    peta.taruh<bulat, bulat>(&k.nilai, indeks(sim), v)
 selesai
 
 # Satu galat per simpul sumber.
@@ -55,4 +91,160 @@ ekspor fungsi lapor_milik(
     var isi = pesan_isi(p, a, "")
     var d = diagnostik_tambah(dg, Tingkat.Galat, pesan_kode(p), n.rentang, lihat(isi))
     lepas(isi)
+selesai
+
+# Variabel yang dideklarasi di dalam konstruksi `id` tidak ikut digabung atau diperiksa.
+fungsi di_dalam(bn: *Bernama, inti: PohonInti, id: Id, sim: Id): boolan
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var s = bernama_simbol(bn, sim)
+    kembalikan s.rentang.mulai >= n.rentang.mulai dan s.rentang.mulai < n.rentang.akhir
+selesai
+
+# Variabel yang berubah sejak `tanda`, tiap simbol sekali; `nilai` = nilai saat `tanda`.
+fungsi ubahan(k: *Keadaan, tanda: bulat): dft.Daftar<Catat>
+    var hasil = dft.baru<Catat>()
+    var telah = peta.baru<bulat, boolan>(hash.hash_bulat, hash.sama_bulat, k.benih)
+    var i = tanda
+    selama i < dft.panjang<Catat>(k.log) lakukan
+        var c = dft.ambil<Catat>(k.log, i)
+        jika tidak peta.memuat<bulat, boolan>(telah, indeks(c.sim)) maka
+            peta.taruh<bulat, boolan>(&telah, indeks(c.sim), benar)
+            dft.tambah<Catat>(&hasil, c)
+        selesai
+        i = i + 1
+    selesai
+    peta.lepas<bulat, boolan>(telah)
+    kembalikan hasil
+selesai
+
+fungsi mundur(k: *Keadaan, tanda: bulat)
+    selama dft.panjang<Catat>(k.log) > tanda lakukan
+        var atas = dft.panjang<Catat>(k.log) - 1
+        var c = dft.ambil<Catat>(k.log, atas)
+        dft.hapus_di(&k.log, atas)
+        peta.taruh<bulat, bulat>(&k.nilai, indeks(c.sim), c.nilai)
+    selesai
+selesai
+
+ekspor fungsi cabang_buka(k: *Keadaan, id: Id)
+    dft.tambah<Bingkai>(
+        &k.bingkai,
+        Bingkai(
+            simpul: id,
+            tanda: dft.panjang<Catat>(k.log),
+            mulai: dft.panjang<Catat>(k.acuan),
+            terisi_acuan: salah,
+        ),
+    )
+selesai
+
+fungsi sepakat(
+    k: *Keadaan,
+    bn: *Bernama,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    sim: Id,
+    a: bulat,
+    b: bulat,
+): bulat
+    jika a == b maka
+        kembalikan a
+    selesai
+    jika a != RUSAK dan b != RUSAK maka
+        var s = bernama_simbol(bn, sim)
+        lapor_milik(k, dg, inti, id, Pesan.CabangTidakSepakat, s.nama)
+    selesai
+    kembalikan RUSAK
+selesai
+
+# Akhir satu cabang: gabungkan ke `acuan` bila cabang hidup, lalu kembali ke keadaan masuk.
+ekspor fungsi cabang_akhir(
+    k: *Keadaan,
+    bn: *Bernama,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    keluar: boolan,
+)
+    var puncak = dft.panjang<Bingkai>(k.bingkai) - 1
+    var f = dft.ambil<Bingkai>(k.bingkai, puncak)
+    jika tidak keluar maka
+        var u = ubahan(k, f.tanda)
+        var telah = peta.baru<bulat, boolan>(hash.hash_bulat, hash.sama_bulat, k.benih)
+        var i = f.mulai
+        selama i < dft.panjang<Catat>(k.acuan) lakukan
+            var c = dft.ambil<Catat>(k.acuan, i)
+            peta.taruh<bulat, boolan>(&telah, indeks(c.sim), benar)
+            var kini = keadaan_nilai(k, c.sim)
+            var v = sepakat(k, bn, dg, inti, f.simpul, c.sim, c.nilai, kini)
+            dft.pasang<Catat>(k.acuan, i, Catat(sim: c.sim, nilai: v))
+            i = i + 1
+        selesai
+        var j = 0
+        selama j < dft.panjang<Catat>(u) lakukan
+            var c = dft.ambil<Catat>(u, j)
+            j = j + 1
+            jika peta.memuat<bulat, boolan>(telah, indeks(c.sim)) maka
+                lanjut
+            selesai
+            jika di_dalam(bn, inti, f.simpul, c.sim) maka
+                lanjut
+            selesai
+            var v = keadaan_nilai(k, c.sim)
+            jika f.terisi_acuan maka
+                v = sepakat(k, bn, dg, inti, f.simpul, c.sim, c.nilai, v)
+            selesai
+            dft.tambah<Catat>(&k.acuan, Catat(sim: c.sim, nilai: v))
+        selesai
+        peta.lepas<bulat, boolan>(telah)
+        dft.lepas<Catat>(u)
+        f.terisi_acuan = benar
+        dft.pasang<Bingkai>(k.bingkai, puncak, f)
+    selesai
+    mundur(k, f.tanda)
+selesai
+
+# Menutup bingkai: keadaan = gabungan cabang hidup; tanpa cabang hidup = keadaan masuk.
+ekspor fungsi cabang_tutup(k: *Keadaan)
+    var puncak = dft.panjang<Bingkai>(k.bingkai) - 1
+    var f = dft.ambil<Bingkai>(k.bingkai, puncak)
+    mundur(k, f.tanda)
+    dft.hapus_di(&k.bingkai, puncak)
+    var i = f.mulai
+    selama i < dft.panjang<Catat>(k.acuan) lakukan
+        var c = dft.ambil<Catat>(k.acuan, i)
+        keadaan_atur(k, c.sim, c.nilai)
+        i = i + 1
+    selesai
+    selama dft.panjang<Catat>(k.acuan) > f.mulai lakukan
+        dft.hapus_di(&k.acuan, dft.panjang<Catat>(k.acuan) - 1)
+    selesai
+selesai
+
+# Variabel luar perulangan tidak boleh berubah keadaan sejak masuk (`K0003` di `id`).
+ekspor fungsi ulang_periksa(
+    k: *Keadaan,
+    bn: *Bernama,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    bingkai: bulat,
+    id: Id,
+)
+    var f = dft.ambil<Bingkai>(k.bingkai, bingkai)
+    var u = ubahan(k, f.tanda)
+    var i = 0
+    selama i < dft.panjang<Catat>(u) lakukan
+        var c = dft.ambil<Catat>(u, i)
+        i = i + 1
+        var kini = keadaan_nilai(k, c.sim)
+        jika kini == c.nilai atau kini == RUSAK atau c.nilai == RUSAK maka
+            lanjut
+        selesai
+        jika di_dalam(bn, inti, f.simpul, c.sim) maka
+            lanjut
+        selesai
+        var s = bernama_simbol(bn, c.sim)
+        lapor_milik(k, dg, inti, id, Pesan.PindahPerulangan, s.nama)
+    selesai
+    dft.lepas<Catat>(u)
 selesai

@@ -263,7 +263,7 @@ ekspor fungsi tipe_periksa_modul(
             periksa_var(t, bn, &x, dg, inti, id)
         selesai
     selesai
-    var akhir = jalur_hitung(inti)
+    var akhir = jalur_hitung(inti, salah)
     var tanda = dft.baru<TandaFungsi>()
     dft.tambah<TandaFungsi>(&tanda, tanda_luar())
     var tumpukan = dft.baru<Tugas>()

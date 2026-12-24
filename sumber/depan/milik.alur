@@ -8,6 +8,7 @@ impor pohon sebagai ph ambil JenisSimpul
 impor simbol ambil Bernama
 impor tipe ambil Bertipe
 impor tipe_deklarasi ambil kerja_awal, kerja_lepas
+impor tipe_pernyataan ambil jalur_hitung
 impor inti_alur.diagnostik ambil DaftarDiagnostik
 impor inti_alur.tabel ambil Id
 
@@ -24,6 +25,8 @@ ekspor fungsi milik_periksa_modul(
         sifat: sifat_milik_awal(t.benih),
         kerja: kerja_awal(t.benih, bn, mi),
         antre: dft.baru<Butir>(),
+        ulang: dft.baru<bulat>(),
+        akhir: jalur_hitung(inti, benar),
         modul: mi,
     )
     var akar = ph.pohon_simpul(inti.pohon, inti.pohon.akar)
@@ -49,6 +52,8 @@ ekspor fungsi milik_periksa_modul(
         selesai
     selesai
     dft.lepas<Butir>(m.antre)
+    dft.lepas<bulat>(m.ulang)
+    dft.lepas<boolan>(m.akhir)
     kerja_lepas(m.kerja)
     sifat_milik_lepas(m.sifat)
     keadaan_lepas(m.keadaan)
