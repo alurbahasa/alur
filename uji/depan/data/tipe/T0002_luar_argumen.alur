@@ -1,0 +1,7 @@
+luar "kernel32.dll"
+    fungsi Sleep(ms: taktanda32)
+selesai
+
+fungsi utama()
+    Sleep("a")
+selesai

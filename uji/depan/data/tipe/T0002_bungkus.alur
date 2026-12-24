@@ -1,0 +1,4 @@
+fungsi utama()
+    var x = 1
+    var a = tambah_bungkus(x, 2.0)
+selesai

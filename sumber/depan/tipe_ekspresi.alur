@@ -317,7 +317,7 @@ fungsi operator_hitung(op: bulat): boolan
 selesai
 
 # `cacah` di luar operasi penjaga rentang menjadi `bulat` (T24b).
-fungsi lepas_selang(t: *Bertipe, id: Id): Id
+ekspor fungsi lepas_selang(t: *Bertipe, id: Id): Id
     var w = tipe_ambil(t, id)
     jika w.selang maka
         kembalikan tipe_bawaan_ke(t, bawaan_bulat)

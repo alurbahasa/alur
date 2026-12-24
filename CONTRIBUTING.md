@@ -10,7 +10,6 @@
 
 - Kode kompilator dan pustaka 100% `.alur`.
 - Nama berkas, folder, dan kode berbahasa Indonesia sesuai [GLOSARIUM.md](GLOSARIUM.md).
-- Format dengan `alurc format`.
 - Prioritas: struktur, lalu optimasi, lalu fitur.
 
 ## Uji

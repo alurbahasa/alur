@@ -86,6 +86,7 @@ ekspor jenis Pesan
     MedanAsing
     MedanGanda
     MedanKurang
+    ButuhTipe
 selesai
 
 ekspor fungsi pesan_kode(p: Pesan): teks
@@ -250,6 +251,8 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "T0027"
         kasus Pesan.JumlahArgumen maka
             kembalikan "T0004"
+        kasus Pesan.ButuhTipe maka
+            kembalikan "T0002"
         kasus Pesan.MedanAsing maka
             kembalikan "T0004"
         kasus Pesan.MedanGanda maka
@@ -423,6 +426,8 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "jumlah argumen salah: diharapkan {}, ditemukan {}"
         kasus Pesan.MedanAsing maka
             kembalikan "rekaman {} tidak punya medan `{}`"
+        kasus Pesan.ButuhTipe maka
+            kembalikan "{}, ditemukan: {}"
         kasus Pesan.MedanGanda maka
             kembalikan "medan `{}` diisi lebih dari sekali"
         kasus Pesan.MedanKurang maka

@@ -1,5 +1,5 @@
-# Panggilan dan pembuatan (Desain Tipe). `*_langkah` menerima tipe anak; penelusur = `tipe_periksa`.
-# Bawaan, varian, generik, dan `luar` belum diketik (tipe rusak).
+# Panggilan, pembuatan, dan intrinsik (Desain Tipe). `*_langkah` menerima tipe anak; penelusur =
+# `tipe_periksa`. Varian, generik, dan bawaan generik atau pustaka standar belum diketik (tipe rusak).
 impor daftar sebagai dft
 impor inti_pohon ambil PohonInti
 impor pesan ambil Pesan
@@ -7,11 +7,11 @@ impor pohon sebagai ph ambil JenisSimpul
 impor simbol ambil Bernama, MacamSimbol, Simbol
 impor teks ambil lepas, lihat
 impor teks.pembangun sebagai bgn
-impor tipe ambil Bertipe, MacamTipe, Medan, Tipe, tipe_ambil, tipe_rusak, tipe_satu
+impor tipe ambil Bertipe, MacamTipe, Medan, Tipe, tipe_ambil, tipe_bawaan_ke, tipe_rusak, tipe_satu, tipe_tanpa
 impor tipe_akses ambil cari_medan
 impor tipe_nama ambil tipe_nama
 impor tipe_deklarasi ambil terikat
-impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, bisa_ke, jadi, lapor_tidak_cocok, lapor_tipe, macam_dari, minta, rusak_p
+impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, bisa_ke, jadi, lapor_tidak_cocok, lapor_tipe, lepas_selang, macam_dari, minta, rusak_p
 impor inti_alur.diagnostik ambil DaftarDiagnostik
 impor inti_alur.sumber ambil daftar_sumber_teks
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
@@ -47,6 +47,250 @@ fungsi lapor_jumlah(
     bgn.lepas(b)
 selesai
 
+# Indeks `depan/bawaan`.
+tetap bawaan_bulat = 0
+tetap bawaan_taktanda64 = 8
+tetap bawaan_angka = 10
+tetap bawaan_boolan = 13
+tetap bawaan_teks = 14
+
+# Nama fungsi bawaan yang dipanggil; "" = bukan bawaan.
+fungsi nama_bawaan(bn: *Bernama, x: *Konteks, inti: PohonInti, id: Id): teks
+    var n = ph.pohon_simpul(inti.pohon, id)
+    jika bulat(n.macam) != bulat(JenisSimpul.Nama) maka
+        kembalikan ""
+    selesai
+    var sim = terikat(&x.kerja, inti, id)
+    jika id_kosong_p(sim) maka
+        kembalikan ""
+    selesai
+    var s = dft.ambil<Simbol>(bn.simbol, indeks(sim))
+    jika bulat(s.macam) != bulat(MacamSimbol.BawaanFungsi) maka
+        kembalikan ""
+    selesai
+    kembalikan s.nama
+selesai
+
+fungsi bungkus_p(nama: teks): boolan
+    kembalikan nama == "tambah_bungkus" atau nama == "kurang_bungkus" atau nama == "kali_bungkus"
+selesai
+
+fungsi limpah_p(nama: teks): boolan
+    kembalikan nama == "tambah_limpah" atau nama == "kurang_limpah" atau nama == "kali_limpah"
+selesai
+
+# Jumlah argumen bawaan yang diketik; -1 = belum.
+fungsi jumlah_bawaan(nama: teks): bulat
+    jika nama == "tulis" atau nama == "panjang" atau nama == "akar_kuadrat" maka
+        kembalikan 1
+    selesai
+    jika nama == "bit_angka" atau nama == "angka_bit" atau nama == "bulatkan_angka32" maka
+        kembalikan 1
+    selesai
+    jika nama == "irisan" atau nama == "teks_dari" atau bungkus_p(nama) maka
+        kembalikan 2
+    selesai
+    jika limpah_p(nama) maka
+        kembalikan 3
+    selesai
+    kembalikan -1
+selesai
+
+# Tipe argumen pertama yang sudah ditelusuri.
+fungsi argumen_awal(x: *Konteks, inti: PohonInti, id: Id): Id
+    var n = ph.pohon_simpul(inti.pohon, id)
+    jika n.daftar_jumlah == taktanda32(0) maka
+        kembalikan tipe_rusak()
+    selesai
+    var w = dft.ambil<Id>(x.simpul, indeks(ph.pohon_anak(inti.pohon, n, 0)))
+    jika id_kosong_p(w) maka
+        kembalikan tipe_rusak()
+    selesai
+    kembalikan w
+selesai
+
+# Tipe bulat operasi membungkus atau limpah; selain itu rusak.
+fungsi dasar_bulat(t: *Bertipe, nama: teks, awal: Id): Id
+    jika macam_dari(t, awal) != bulat(MacamTipe.Bulat) maka
+        kembalikan tipe_rusak()
+    selesai
+    var w = tipe_ambil(t, awal)
+    jika limpah_p(nama) dan w.selang maka
+        kembalikan tipe_rusak()
+    selesai
+    kembalikan awal
+selesai
+
+# Tipe yang diminta argumen ke-`i`; kosong = bebas.
+fungsi konteks_bawaan(t: *Bertipe, nama: teks, i: bulat, awal: Id): Id
+    jika i == 0 maka
+        jika nama == "tulis" maka
+            kembalikan tipe_bawaan_ke(t, bawaan_teks)
+        selesai
+        jika nama == "bit_angka" atau nama == "akar_kuadrat" maka
+            kembalikan tipe_bawaan_ke(t, bawaan_angka)
+        selesai
+        jika nama == "angka_bit" maka
+            kembalikan tipe_bawaan_ke(t, bawaan_taktanda64)
+        selesai
+        kembalikan id_kosong()
+    selesai
+    jika nama == "irisan" atau nama == "teks_dari" maka
+        jika i == 1 maka
+            kembalikan tipe_bawaan_ke(t, bawaan_bulat)
+        selesai
+        kembalikan id_kosong()
+    selesai
+    var dasar = dasar_bulat(t, nama, awal)
+    jika rusak_p(dasar) atau i >= jumlah_bawaan(nama) maka
+        kembalikan id_kosong()
+    selesai
+    jika i == 2 maka
+        kembalikan tipe_satu(t, MacamTipe.Penunjuk, dasar, taktanda64(0))
+    selesai
+    kembalikan dasar
+selesai
+
+fungsi penunjuk_byte(t: *Bertipe, id: Id): boolan
+    var p = tipe_ambil(t, id)
+    var e = tipe_ambil(t, p.a)
+    kembalikan macam_dari(t, p.a) == bulat(MacamTipe.Bulat) dan e.bit == 8 dan tidak e.bertanda
+selesai
+
+# Pesan "butuh" bila argumen pertama tidak sesuai; "" = sesuai.
+fungsi kurang_awal(t: *Bertipe, nama: teks, ta: Id): teks
+    var m = macam_dari(t, ta)
+    jika nama == "panjang" maka
+        jika m != bulat(MacamTipe.Teks) dan m != bulat(MacamTipe.Irisan) maka
+            kembalikan "`panjang` butuh `teks` atau irisan"
+        selesai
+        kembalikan ""
+    selesai
+    jika nama == "irisan" maka
+        jika m != bulat(MacamTipe.Penunjuk) maka
+            kembalikan "`irisan` butuh penunjuk `*T`"
+        selesai
+        kembalikan ""
+    selesai
+    jika nama == "teks_dari" maka
+        jika m != bulat(MacamTipe.Penunjuk) atau tidak penunjuk_byte(t, ta) maka
+            kembalikan "`teks_dari` butuh `*byte`"
+        selesai
+        kembalikan ""
+    selesai
+    jika nama == "bulatkan_angka32" maka
+        jika m != bulat(MacamTipe.Angka) dan m != bulat(MacamTipe.Bulat) maka
+            kembalikan "`bulatkan_angka32` butuh angka atau bilangan bulat"
+        selesai
+        kembalikan ""
+    selesai
+    jika bungkus_p(nama) dan m != bulat(MacamTipe.Bulat) maka
+        kembalikan "operasi membungkus butuh bilangan bulat"
+    selesai
+    jika limpah_p(nama) dan rusak_p(dasar_bulat(t, nama, ta)) maka
+        kembalikan "operasi limpah butuh bilangan bulat"
+    selesai
+    kembalikan ""
+selesai
+
+fungsi periksa_bawaan(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    nama: teks,
+    i: bulat,
+    ta: Id,
+)
+    jika rusak_p(ta) atau i >= jumlah_bawaan(nama) maka
+        kembalikan
+    selesai
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var aid = ph.pohon_anak(inti.pohon, n, i)
+    jika i == 0 atau bungkus_p(nama) maka
+        var kurang = kurang_awal(t, nama, ta)
+        jika kurang != "" maka
+            var a = tipe_nama(t, bn, ta)
+            lapor_tipe(x, dg, inti, aid, Pesan.ButuhTipe, kurang, lihat(a))
+            lepas(a)
+            kembalikan
+        selesai
+    selesai
+    var harap = konteks_bawaan(t, nama, i, argumen_awal(x, inti, id))
+    jika tidak id_kosong_p(harap) dan tidak bisa_ke(t, ta, harap) maka
+        lapor_tidak_cocok(t, bn, x, dg, inti, aid, harap, ta)
+    selesai
+selesai
+
+fungsi hasil_bawaan(t: *Bertipe, nama: teks, awal: Id): Id
+    jika nama == "tulis" maka
+        kembalikan tipe_tanpa()
+    selesai
+    jika nama == "panjang" maka
+        kembalikan tipe_bawaan_ke(t, bawaan_bulat)
+    selesai
+    jika nama == "bit_angka" maka
+        kembalikan tipe_bawaan_ke(t, bawaan_taktanda64)
+    selesai
+    jika nama == "angka_bit" atau nama == "akar_kuadrat" atau nama == "bulatkan_angka32" maka
+        kembalikan tipe_bawaan_ke(t, bawaan_angka)
+    selesai
+    jika limpah_p(nama) maka
+        kembalikan tipe_bawaan_ke(t, bawaan_boolan)
+    selesai
+    jika bungkus_p(nama) maka
+        var dasar = dasar_bulat(t, nama, awal)
+        jika rusak_p(dasar) maka
+            kembalikan dasar
+        selesai
+        kembalikan lepas_selang(t, dasar)
+    selesai
+    jika macam_dari(t, awal) != bulat(MacamTipe.Penunjuk) maka
+        kembalikan tipe_rusak()
+    selesai
+    jika nama == "irisan" maka
+        var p = tipe_ambil(t, awal)
+        kembalikan tipe_satu(t, MacamTipe.Irisan, p.a, taktanda64(0))
+    selesai
+    jika penunjuk_byte(t, awal) maka
+        kembalikan tipe_bawaan_ke(t, bawaan_teks)
+    selesai
+    kembalikan tipe_rusak()
+selesai
+
+# Tahap k = argumen ke-`k - 1`.
+fungsi bawaan_langkah(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    b: *Bingkai,
+    anak: Id,
+    nama: teks,
+): Lanjutan
+    var n = ph.pohon_simpul(inti.pohon, b.simpul)
+    var jumlah = bulat(n.daftar_jumlah)
+    var harus = jumlah_bawaan(nama)
+    jika harus < 0 maka
+        kembalikan jadi(tipe_rusak())
+    selesai
+    jika b.tahap == 0 maka
+        jika jumlah != harus maka
+            lapor_jumlah(x, dg, inti, b.simpul, harus, jumlah)
+        selesai
+    lainnya
+        periksa_bawaan(t, bn, x, dg, inti, b.simpul, nama, b.tahap - 1, anak)
+    selesai
+    jika b.tahap < jumlah maka
+        var ctx = konteks_bawaan(t, nama, b.tahap, argumen_awal(x, inti, b.simpul))
+        kembalikan minta(ph.pohon_anak(inti.pohon, n, b.tahap), ctx)
+    selesai
+    kembalikan jadi(hasil_bawaan(t, nama, argumen_awal(x, inti, b.simpul)))
+selesai
+
 # Tahap 0 = yang dipanggil; tahap k = argumen ke-`k - 1`. `b.pertama` = tipe fungsi.
 ekspor fungsi panggilan_langkah(
     t: *Bertipe,
@@ -58,6 +302,12 @@ ekspor fungsi panggilan_langkah(
     anak: Id,
 ): Lanjutan
     var n = ph.pohon_simpul(inti.pohon, b.simpul)
+    jika tidak id_kosong_p(n.a) maka
+        var nama = nama_bawaan(bn, x, inti, n.a)
+        jika nama != "" maka
+            kembalikan bawaan_langkah(t, bn, x, dg, inti, b, anak, nama)
+        selesai
+    selesai
     jika b.tahap == 0 maka
         jika id_kosong_p(n.a) atau varian_p(bn, x, inti, n.a) maka
             kembalikan jadi(tipe_rusak())

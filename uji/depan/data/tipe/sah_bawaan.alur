@@ -1,0 +1,11 @@
+fungsi utama()
+    tulis("x")
+    var n: bulat = panjang("abc")
+    var a: angka = akar_kuadrat(2.0)
+    var b: taktanda64 = bit_angka(a)
+    var c: angka = angka_bit(b)
+    var d: bulat8 = tambah_bungkus(bulat8(1), 2)
+    var h = 0
+    var l: boolan = kali_limpah(n, 3, &h)
+    var f: angka = bulatkan_angka32(n)
+selesai

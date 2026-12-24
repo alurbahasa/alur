@@ -490,7 +490,9 @@ selesai
 # Fase 4: tipe simbol fungsi, agar panggilan maju dan lintas modul bertipe. Generik: tahap 5.
 fungsi dekl_fungsi(t: *Bertipe, bn: *Bernama, k: *Kerja, inti: PohonInti, id: Id)
     var n = ph.pohon_simpul(inti.pohon, id)
-    jika bulat(n.macam) != bulat(JenisSimpul.Fungsi) atau tidak id_kosong_p(n.c) maka
+    var m = bulat(n.macam)
+    var fungsi_ = m == bulat(JenisSimpul.Fungsi) atau m == bulat(JenisSimpul.FungsiLuar)
+    jika tidak fungsi_ atau tidak id_kosong_p(n.c) maka
         kembalikan
     selesai
     var asal = inti_asal(inti, id)
@@ -539,7 +541,15 @@ ekspor fungsi tipe_deklarasi_modul(
         dekl_medan(t, bn, dg, &k, inti, dekl_ke(inti, akar, i))
     selesai
     untuk i dalam 0 .. jumlah lakukan
-        dekl_fungsi(t, bn, &k, inti, dekl_ke(inti, akar, i))
+        var id = dekl_ke(inti, akar, i)
+        var n = ph.pohon_simpul(inti.pohon, id)
+        jika bulat(n.macam) != bulat(JenisSimpul.Luar) maka
+            dekl_fungsi(t, bn, &k, inti, id)
+        lainnya
+            untuk j dalam 0 .. bulat(n.daftar_jumlah) lakukan
+                dekl_fungsi(t, bn, &k, inti, ph.pohon_anak(inti.pohon, n, j))
+            selesai
+        selesai
     selesai
     var warna = Warna(isi: peta.baru<bulat, bulat>(hash.hash_bulat, hash.sama_bulat, t.benih))
     untuk i dalam 0 .. bm.atas_jumlah lakukan
