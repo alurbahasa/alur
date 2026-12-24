@@ -65,5 +65,7 @@ selesai
 
 uji "berkas: galat"
     pastikan(kode_buka("uji_tak_ada_tmp") == 2, "tak ada")
-    pastikan(kode_buka("") == 87, "kosong")
+    var k = kode_buka("")
+    # Kode asli: 87 (Windows), 22 (Linux).
+    pastikan(k == 87 atau k == 22, "kosong")
 selesai

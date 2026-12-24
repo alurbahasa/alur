@@ -1,0 +1,908 @@
+# os_linux (lapisan 4a): kontrak `os_*` untuk Linux x86-64 lewat `panggilan_sistem`.
+impor galat_os ambil GalatOS
+impor daftar sebagai dft ambil Daftar
+impor teks sebagai tk ambil TeksMilik
+impor opsi ambil Opsi
+impor biner sebagai bn
+
+ekspor jenis Pegangan = bulat
+
+# Errno ke varian; errno tak dikenal = `Lainnya`.
+ekspor fungsi peta_galat(k: bulat): GalatOS
+    jika k == 2 maka
+        kembalikan GalatOS.TidakAda(k)
+    selesai
+    jika k == 1 atau k == 13 maka
+        kembalikan GalatOS.IzinDitolak(k)
+    selesai
+    jika k == 17 maka
+        kembalikan GalatOS.SudahAda(k)
+    selesai
+    jika k == 20 maka
+        kembalikan GalatOS.BukanFolder(k)
+    selesai
+    jika k == 21 maka
+        kembalikan GalatOS.AdalahFolder(k)
+    selesai
+    jika k == 28 atau k == 122 maka
+        kembalikan GalatOS.Penuh(k)
+    selesai
+    jika k == 32 atau k == 104 maka
+        kembalikan GalatOS.Terputus(k)
+    selesai
+    jika k == 22 atau k == 36 maka
+        kembalikan GalatOS.ParameterSalah(k)
+    selesai
+    jika k == 38 atau k == 95 maka
+        kembalikan GalatOS.TakDidukung(k)
+    selesai
+    kembalikan GalatOS.Lainnya(k)
+selesai
+
+# Hasil mentah -4095..-1 = `-errno`; selain itu 0.
+fungsi errno_dari(r: bulat): bulat
+    jika r < 0 dan r > -4096 maka
+        kembalikan -r
+    selesai
+    kembalikan 0
+selesai
+
+fungsi hasil_nol(r: bulat): boolan!GalatOS
+    var e = errno_dari(r)
+    jika e != 0 maka
+        kembalikan peta_galat(e)
+    selesai
+    kembalikan benar
+selesai
+
+fungsi nol(s: []byte)
+    var i = 0
+    selama i < panjang(s) lakukan
+        s[i] = byte(0)
+        i = i + 1
+    selesai
+selesai
+
+fungsi salin(tujuan: []byte, pos: bulat, s: teks): bulat
+    var i = 0
+    selama i < panjang(s) lakukan
+        tujuan[pos + i] = s[i]
+        i = i + 1
+    selesai
+    kembalikan pos + i
+selesai
+
+fungsi memuat_nul(s: teks): boolan
+    var i = 0
+    selama i < panjang(s) lakukan
+        jika s[i] == byte(0) maka
+            kembalikan benar
+        selesai
+        i = i + 1
+    selesai
+    kembalikan salah
+selesai
+
+# Salinan berakhiran NUL; kosong atau memuat NUL = `ParameterSalah`. Dilepas dengan `lepas_c`.
+rekaman TeksC
+    data: *byte
+    ukuran: bulat
+selesai
+
+fungsi teks_c(s: teks): TeksC!GalatOS
+    jika panjang(s) == 0 atau memuat_nul(s) maka
+        kembalikan GalatOS.ParameterSalah(22)
+    selesai
+    var total = panjang(s) + 1
+    var p = alokasi<byte>(total)
+    var u = irisan(p, total)
+    u[salin(u, 0, s)] = byte(0)
+    kembalikan TeksC(data: p, ukuran: total)
+selesai
+
+fungsi lepas_c(t: TeksC)
+    bebaskan(t.data, t.ukuran)
+selesai
+
+# 0 masuk, 1 keluar, 2 galat; nomor lain = pegangan tak sah (-1).
+ekspor fungsi os_konsol(n: bulat): Pegangan
+    jika n < 0 atau n > 2 maka
+        kembalikan Pegangan(-1)
+    selesai
+    kembalikan Pegangan(n)
+selesai
+
+# `read` (0) atau `write` (1); `EINTR` (4) diulang.
+fungsi pindahkan(nomor: bulat, h: bulat, p: *byte, n: bulat): bulat!GalatOS
+    var r = panggilan_sistem(nomor, h, p, n)
+    selama r == -4 lakukan
+        r = panggilan_sistem(nomor, h, p, n)
+    selesai
+    var e = errno_dari(r)
+    jika e != 0 maka
+        kembalikan peta_galat(e)
+    selesai
+    kembalikan r
+selesai
+
+ekspor fungsi os_tulis(h: Pegangan, sumber: []byte): bulat!GalatOS
+    jika panjang(sumber) == 0 maka
+        kembalikan 0
+    selesai
+    var r = coba pindahkan(1, bulat(h), data_irisan(sumber), panjang(sumber))
+    kembalikan r
+selesai
+
+# 0 = akhir masukan.
+ekspor fungsi os_baca(h: Pegangan, tujuan: []byte): bulat!GalatOS
+    jika panjang(tujuan) == 0 maka
+        kembalikan 0
+    selesai
+    var r = coba pindahkan(0, bulat(h), data_irisan(tujuan), panjang(tujuan))
+    kembalikan r
+selesai
+
+# `openat` (257) relatif folder kerja (-100), mode 0666.
+fungsi buka_c(p: *byte, bendera: bulat): bulat!GalatOS
+    var r = panggilan_sistem(257, -100, p, bendera, 438)
+    selama r == -4 lakukan
+        r = panggilan_sistem(257, -100, p, bendera, 438)
+    selesai
+    var e = errno_dari(r)
+    jika e != 0 maka
+        kembalikan peta_galat(e)
+    selesai
+    kembalikan r
+selesai
+
+# Mode: 0 baca, 1 tulis (potong atau buat), 2 tambah, 3 tulis baru. Selalu `O_CLOEXEC`.
+ekspor fungsi os_buka(jalur: teks, mode: bulat): Pegangan!GalatOS
+    jika mode < 0 atau mode > 3 maka
+        kembalikan GalatOS.ParameterSalah(22)
+    selesai
+    var bendera = 524288
+    jika mode == 1 maka
+        bendera = 524288 + 1 + 64 + 512
+    selesai
+    jika mode == 2 maka
+        bendera = 524288 + 1 + 64 + 1024
+    selesai
+    jika mode == 3 maka
+        bendera = 524288 + 1 + 64 + 128
+    selesai
+    var j = coba teks_c(jalur)
+    jika buka_c(j.data, bendera) galat e maka
+        lepas_c(j)
+        kembalikan e
+    lainnya h
+        lepas_c(j)
+        kembalikan Pegangan(h)
+    selesai
+selesai
+
+# `EINTR` tidak diulang: pegangan sudah dilepas kernel.
+ekspor fungsi os_tutup(h: Pegangan): boolan!GalatOS
+    var r = panggilan_sistem(3, bulat(h))
+    jika r == -4 maka
+        kembalikan benar
+    selesai
+    var ok = coba hasil_nol(r)
+    kembalikan ok
+selesai
+
+# Asal: 0 awal, 1 sekarang, 2 akhir.
+ekspor fungsi os_posisi(h: Pegangan, ofs: bulat, asal: bulat): bulat!GalatOS
+    jika asal < 0 atau asal > 2 maka
+        kembalikan GalatOS.ParameterSalah(22)
+    selesai
+    var r = panggilan_sistem(8, bulat(h), ofs, asal)
+    var e = errno_dari(r)
+    jika e != 0 maka
+        kembalikan peta_galat(e)
+    selesai
+    kembalikan r
+selesai
+
+# `waktu_ubah` dalam ns sejak 1970-01-01 UTC.
+ekspor rekaman InfoBerkas
+    ukuran: bulat
+    adalah_folder: boolan
+    adalah_tautan: boolan
+    waktu_ubah: bulat
+selesai
+
+rekaman Stat
+    mode: bulat
+    ukuran: bulat
+    waktu_ubah: bulat
+selesai
+
+# `newfstatat` (262); bendera 256 = tautan tidak diikuti. `struct stat` 144 byte: mode 24, ukuran 48, waktu 88.
+fungsi baca_stat(jalur: teks, bendera: bulat): Stat!GalatOS
+    var j = coba teks_c(jalur)
+    var p = alokasi<byte>(144)
+    var e = errno_dari(panggilan_sistem(262, -100, j.data, p, bendera))
+    lepas_c(j)
+    jika e != 0 maka
+        bebaskan(p, 144)
+        kembalikan peta_galat(e)
+    selesai
+    var s = irisan(p, 144)
+    var st = Stat(
+        mode: bulat(bn.baca_u32_le(s, 24)),
+        ukuran: bulat(bn.baca_u64_le(s, 48)),
+        waktu_ubah: bulat(bn.baca_u64_le(s, 88)) * 1000000000 + bulat(bn.baca_u64_le(s, 96)),
+    )
+    bebaskan(p, 144)
+    kembalikan st
+selesai
+
+ekspor fungsi os_info(jalur: teks): InfoBerkas!GalatOS
+    var st = coba baca_stat(jalur, 256)
+    # `S_IFMT` 61440; folder 16384, tautan 40960.
+    var jenis_berkas = st.mode bit_dan 61440
+    kembalikan InfoBerkas(
+        ukuran: st.ukuran,
+        adalah_folder: jenis_berkas == 16384,
+        adalah_tautan: jenis_berkas == 40960,
+        waktu_ubah: st.waktu_ubah,
+    )
+selesai
+
+# Berkas atau folder kosong: `unlinkat` (263); `EISDIR` diulang dengan `AT_REMOVEDIR` (512).
+ekspor fungsi os_hapus(jalur: teks): boolan!GalatOS
+    var j = coba teks_c(jalur)
+    var r = panggilan_sistem(263, -100, j.data, 0)
+    jika r == -21 maka
+        r = panggilan_sistem(263, -100, j.data, 512)
+    selesai
+    lepas_c(j)
+    var ok = coba hasil_nol(r)
+    kembalikan ok
+selesai
+
+# Tambah bit eksekusi (0111) lewat `fchmodat` (268).
+ekspor fungsi os_jadikan_eksekusi(jalur: teks): boolan!GalatOS
+    var st = coba baca_stat(jalur, 0)
+    var j = coba teks_c(jalur)
+    var r = panggilan_sistem(268, -100, j.data, (st.mode bit_dan 4095) bit_atau 73)
+    lepas_c(j)
+    var ok = coba hasil_nol(r)
+    kembalikan ok
+selesai
+
+# `renameat2` (316); bendera 1 = `RENAME_NOREPLACE`.
+fungsi pindah(lama: teks, baru: teks, bendera: bulat): boolan!GalatOS
+    var jl = coba teks_c(lama)
+    jika teks_c(baru) galat e maka
+        lepas_c(jl)
+        kembalikan e
+    lainnya jb
+        var r = panggilan_sistem(316, -100, jl.data, -100, jb.data, bendera)
+        lepas_c(jl)
+        lepas_c(jb)
+        var ok = coba hasil_nol(r)
+        kembalikan ok
+    selesai
+selesai
+
+ekspor fungsi os_ganti_nama(lama: teks, baru: teks): boolan!GalatOS
+    var r = coba pindah(lama, baru, 1)
+    kembalikan r
+selesai
+
+ekspor fungsi os_ganti_timpa(lama: teks, baru: teks): boolan!GalatOS
+    var r = coba pindah(lama, baru, 0)
+    kembalikan r
+selesai
+
+# `mkdirat` (258), mode 0777.
+ekspor fungsi os_buat_folder(jalur: teks): boolan!GalatOS
+    var j = coba teks_c(jalur)
+    var r = panggilan_sistem(258, -100, j.data, 511)
+    lepas_c(j)
+    var ok = coba hasil_nol(r)
+    kembalikan ok
+selesai
+
+# Salinan milik pemanggil.
+fungsi salin_milik(s: []byte): TeksMilik
+    var n = panjang(s)
+    var p = alokasi<byte>(n)
+    var t = irisan(p, n)
+    var i = 0
+    selama i < n lakukan
+        t[i] = s[i]
+        i = i + 1
+    selesai
+    kembalikan TeksMilik(data: p, panjang: cacah(n))
+selesai
+
+# Posisi NUL pertama mulai `pos`, atau akhir `s`.
+fungsi ujung(s: []byte, pos: bulat): bulat
+    var i = pos
+    selama i < panjang(s) dan s[i] != byte(0) lakukan
+        i = i + 1
+    selesai
+    kembalikan i
+selesai
+
+fungsi adalah_titik(s: []byte): boolan
+    var n = panjang(s)
+    jika n == 1 maka
+        kembalikan s[0] == byte(46)
+    selesai
+    jika n == 2 maka
+        kembalikan s[0] == byte(46) dan s[1] == byte(46)
+    selesai
+    kembalikan salah
+selesai
+
+fungsi lepas_nama(d: Daftar<TeksMilik>)
+    var i = 0
+    selama i < dft.panjang<TeksMilik>(d) lakukan
+        tk.lepas(dft.ambil<TeksMilik>(d, i))
+        i = i + 1
+    selesai
+    dft.lepas<TeksMilik>(d)
+selesai
+
+# Nama isi folder tanpa `.` dan `..` (`getdents64` 217): `d_reclen` di 16, `d_name` di 19.
+ekspor fungsi os_baca_folder(jalur: teks): Daftar<TeksMilik>!GalatOS
+    var j = coba teks_c(jalur)
+    var h = 0
+    jika buka_c(j.data, 524288 + 65536) galat e maka
+        lepas_c(j)
+        kembalikan e
+    lainnya fd
+        h = fd
+    selesai
+    lepas_c(j)
+    var p = alokasi<byte>(4096)
+    var s = irisan(p, 4096)
+    var hasil = dft.baru<TeksMilik>()
+    var n = panggilan_sistem(217, h, p, 4096)
+    selama n > 0 lakukan
+        var pos = 0
+        selama pos < n lakukan
+            var nama = s[pos + 19:ujung(s, pos + 19)]
+            jika adalah_titik(nama) == salah maka
+                dft.tambah<TeksMilik>(&hasil, salin_milik(nama))
+            selesai
+            pos = pos + bulat(bn.baca_u16_le(s, pos + 16))
+        selesai
+        n = panggilan_sistem(217, h, p, 4096)
+    selesai
+    panggilan_sistem(3, h)
+    bebaskan(p, 4096)
+    var g = errno_dari(n)
+    jika g != 0 maka
+        lepas_nama(hasil)
+        kembalikan peta_galat(g)
+    selesai
+    kembalikan hasil
+selesai
+
+# Seluruh isi berkas semu (`/proc`) sebagai byte; kosong bila gagal. Hidup selama proses.
+fungsi baca_proc(jalur: teks): []byte
+    var kap = 4096
+    var u = irisan(alokasi<byte>(kap), kap)
+    var n = 0
+    jika teks_c(jalur) galat _ maka
+        kembalikan u[0:0]
+    lainnya j
+        jika buka_c(j.data, 524288) galat _ maka
+            lepas_c(j)
+            kembalikan u[0:0]
+        lainnya h
+            lepas_c(j)
+            var r = 1
+            selama r > 0 lakukan
+                jika n == kap maka
+                    var baru = irisan(alokasi<byte>(kap * 2), kap * 2)
+                    var i = 0
+                    selama i < n lakukan
+                        baru[i] = u[i]
+                        i = i + 1
+                    selesai
+                    bebaskan(data_irisan(u), kap)
+                    u = baru
+                    kap = kap * 2
+                selesai
+                r = panggilan_sistem(0, h, penunjuk_geser<byte>(data_irisan(u), n), kap - n)
+                jika r > 0 maka
+                    n = n + r
+                selesai
+            selesai
+            panggilan_sistem(3, h)
+        selesai
+    selesai
+    kembalikan u[0:n]
+selesai
+
+# Tampilan teks atas `s`, tanpa salinan.
+fungsi sebagai_teks(s: []byte): teks
+    kembalikan tk.lihat(TeksMilik(data: data_irisan(s), panjang: cacah(panjang(s))))
+selesai
+
+# Jumlah rekaman berakhiran NUL di `s`.
+fungsi hitung_nul(s: []byte): bulat
+    var i = 0
+    var n = 0
+    selama i < panjang(s) lakukan
+        i = ujung(s, i) + 1
+        n = n + 1
+    selesai
+    kembalikan n
+selesai
+
+# Hidup selama proses.
+ekspor fungsi os_argumen(): []teks
+    var b = baca_proc("/proc/self/cmdline")
+    var jumlah = hitung_nul(b)
+    var semua = irisan(alokasi<teks>(jumlah), jumlah)
+    var pos = 0
+    var i = 0
+    selama i < jumlah lakukan
+        var akhir = ujung(b, pos)
+        semua[i] = sebagai_teks(b[pos:akhir])
+        pos = akhir + 1
+        i = i + 1
+    selesai
+    kembalikan semua
+selesai
+
+# Peka huruf. Nilai hidup selama proses.
+ekspor fungsi os_lingkungan(nama: teks): Opsi<teks>
+    var n = panjang(nama)
+    var i = 0
+    selama i < n lakukan
+        jika nama[i] == byte(61) maka
+            kembalikan Opsi.Tidak
+        selesai
+        i = i + 1
+    selesai
+    jika n == 0 maka
+        kembalikan Opsi.Tidak
+    selesai
+    var b = baca_proc("/proc/self/environ")
+    var pos = 0
+    selama pos < panjang(b) lakukan
+        var akhir = ujung(b, pos)
+        var cocok = akhir - pos > n
+        jika cocok maka
+            cocok = b[pos + n] == byte(61)
+        selesai
+        i = 0
+        selama cocok dan i < n lakukan
+            cocok = b[pos + i] == nama[i]
+            i = i + 1
+        selesai
+        jika cocok maka
+            kembalikan Opsi.Ada(sebagai_teks(b[pos + n + 1:akhir]))
+        selesai
+        pos = akhir + 1
+    selesai
+    kembalikan Opsi.Tidak
+selesai
+
+# `readlinkat` (267) atas `/proc/self/exe`; teks kosong bila gagal atau terpotong.
+ekspor fungsi os_jalur_biner(): TeksMilik
+    jika teks_c("/proc/self/exe") galat _ maka
+        kembalikan tk.salin_teks("")
+    lainnya j
+        var p = alokasi<byte>(4096)
+        var r = panggilan_sistem(267, -100, j.data, p, 4096)
+        lepas_c(j)
+        var s = irisan(p, 4096)
+        jika r < 0 atau r >= 4096 maka
+            r = 0
+        selesai
+        var hasil = salin_milik(s[0:r])
+        bebaskan(p, 4096)
+        kembalikan hasil
+    selesai
+selesai
+
+ekspor fungsi os_folder_biner(): TeksMilik
+    var jalur = os_jalur_biner()
+    var s = tk.lihat(jalur)
+    var i = panjang(s)
+    selama i > 0 dan s[i - 1] != byte(47) lakukan
+        i = i - 1
+    selesai
+    jika i > 0 maka
+        i = i - 1
+    selesai
+    var hasil = tk.salin_teks(s[0:i])
+    tk.lepas(jalur)
+    kembalikan hasil
+selesai
+
+# Proses: `fork` (57) dan `execve` (59) tanpa shell.
+ekspor rekaman Anak
+    proses: bulat
+    keluaran: Pegangan
+selesai
+
+ekspor fungsi os_keluar(kode: bulat)
+    panggilan_sistem(231, kode)
+selesai
+
+# Isi `blok`: teks berakhiran NUL berurutan; `tabel` diisi alamat tiap teks dan penunjuk kosong.
+fungsi isi_tabel(blok: []byte, panjang_blok: bulat, tabel: []byte)
+    var dasar = bulat_dari_penunjuk(data_irisan(blok))
+    var pos = 0
+    var i = 0
+    selama pos < panjang_blok lakukan
+        bn.tulis_u64_le(tabel, i * 8, taktanda64(dasar + pos))
+        pos = ujung(blok, pos) + 1
+        i = i + 1
+    selesai
+    bn.tulis_u64_le(tabel, i * 8, taktanda64(0))
+selesai
+
+# Cetak errno ke pipa galat lalu keluar; hanya dipanggil di anak.
+fungsi gagal_anak(pipa: bulat, r: bulat, pesan: []byte)
+    bn.tulis_u32_le(pesan, 0, taktanda32(errno_dari(r)))
+    panggilan_sistem(1, pipa, data_irisan(pesan), 4)
+    panggilan_sistem(231, 127)
+selesai
+
+# Sambungkan `fd` ke `tujuan` tanpa `O_CLOEXEC`: `dup2` (33), atau `fcntl` (72) bila sudah sama.
+fungsi sambung(fd: bulat, tujuan: bulat): bulat
+    jika fd == tujuan maka
+        kembalikan panggilan_sistem(72, fd, 2, 0)
+    selesai
+    kembalikan panggilan_sistem(33, fd, tujuan)
+selesai
+
+# Pipa `O_CLOEXEC` (`pipe2` 293): ujung baca dan tulis.
+rekaman Pipa
+    baca: bulat
+    tulis: bulat
+selesai
+
+fungsi buat_pipa(): Pipa!GalatOS
+    var p = alokasi<byte>(8)
+    var e = errno_dari(panggilan_sistem(293, p, 524288))
+    var s = irisan(p, 8)
+    var hasil = Pipa(baca: -1, tulis: -1)
+    jika e == 0 maka
+        hasil = Pipa(baca: bulat(bn.baca_u32_le(s, 0)), tulis: bulat(bn.baca_u32_le(s, 4)))
+    selesai
+    bebaskan(p, 8)
+    jika e != 0 maka
+        kembalikan peta_galat(e)
+    selesai
+    kembalikan hasil
+selesai
+
+# Cari `program` menurut `PATH` bila tanpa `/`. Seluruh memori disiapkan sebelum `fork`; anak hanya
+# memanggil kernel. Galat `execve` dikirim anak lewat pipa `O_CLOEXEC`.
+ekspor fungsi os_mulai(program: teks, argumen: []teks, tangkap: boolan): Anak!GalatOS
+    jika panjang(program) == 0 atau memuat_nul(program) maka
+        kembalikan GalatOS.ParameterSalah(22)
+    selesai
+    var ukuran = panjang(program) + 1
+    var i = 0
+    selama i < panjang(argumen) lakukan
+        jika memuat_nul(argumen[i]) maka
+            kembalikan GalatOS.ParameterSalah(22)
+        selesai
+        ukuran = ukuran + panjang(argumen[i]) + 1
+        i = i + 1
+    selesai
+
+    var blok = irisan(alokasi<byte>(ukuran), ukuran)
+    var pos = salin(blok, 0, program)
+    blok[pos] = byte(0)
+    pos = pos + 1
+    i = 0
+    selama i < panjang(argumen) lakukan
+        pos = salin(blok, pos, argumen[i])
+        blok[pos] = byte(0)
+        pos = pos + 1
+        i = i + 1
+    selesai
+    var n_argv = (panjang(argumen) + 2) * 8
+    var argv = irisan(alokasi<byte>(n_argv), n_argv)
+    isi_tabel(blok, ukuran, argv)
+
+    var lingk = baca_proc("/proc/self/environ")
+    var n_envp = (hitung_nul(lingk) + 1) * 8
+    var envp = irisan(alokasi<byte>(n_envp), n_envp)
+    isi_tabel(lingk, panjang(lingk), envp)
+
+    # Calon jalur: `folder/program` berakhiran NUL, berurutan.
+    var garis = salah
+    i = 0
+    selama i < panjang(program) lakukan
+        jika program[i] == byte(47) maka
+            garis = benar
+        selesai
+        i = i + 1
+    selesai
+    var jalur_cari = "."
+    jika garis == salah maka
+        jalur_cari = "/bin:/usr/bin"
+        cocokkan os_lingkungan("PATH")
+            kasus Opsi.Ada(v) maka
+                jalur_cari = v
+            kasus Opsi.Tidak maka
+                jalur_cari = "/bin:/usr/bin"
+        selesai
+    selesai
+    var n_calon = (panjang(jalur_cari) + 1) * (panjang(program) + 3)
+    var calon = irisan(alokasi<byte>(n_calon), n_calon)
+    var akhir_calon = 0
+    jika garis maka
+        akhir_calon = salin(calon, 0, program)
+        calon[akhir_calon] = byte(0)
+        akhir_calon = akhir_calon + 1
+    lainnya
+        var awal = 0
+        i = 0
+        selama i <= panjang(jalur_cari) lakukan
+            var batas = i == panjang(jalur_cari)
+            jika batas == salah maka
+                batas = jalur_cari[i] == byte(58)
+            selesai
+            jika batas maka
+                # Entri `PATH` kosong = folder kerja.
+                jika i == awal maka
+                    akhir_calon = salin(calon, akhir_calon, ".")
+                lainnya
+                    akhir_calon = salin(calon, akhir_calon, jalur_cari[awal:i])
+                selesai
+                akhir_calon = salin(calon, akhir_calon, "/")
+                akhir_calon = salin(calon, akhir_calon, program)
+                calon[akhir_calon] = byte(0)
+                akhir_calon = akhir_calon + 1
+                awal = i + 1
+            selesai
+            i = i + 1
+        selesai
+    selesai
+
+    var pesan = irisan(alokasi<byte>(4), 4)
+    var g = 0
+    var pid = 0
+    var baca = -1
+    var tulis = -1
+    var galat_baca = -1
+    var galat_tulis = -1
+    jika buat_pipa() galat _ maka
+        g = 24
+    lainnya pg
+        galat_baca = pg.baca
+        galat_tulis = pg.tulis
+    selesai
+    jika g == 0 dan tangkap maka
+        jika buat_pipa() galat _ maka
+            g = 24
+        lainnya pk
+            baca = pk.baca
+            tulis = pk.tulis
+        selesai
+    selesai
+    jika g == 0 maka
+        pid = panggilan_sistem(57)
+        jika pid == 0 maka
+            jika tangkap maka
+                var r = sambung(tulis, 1)
+                jika r < 0 maka
+                    gagal_anak(galat_tulis, r, pesan)
+                selesai
+            selesai
+            var c = 0
+            var terakhir = -2
+            var tolak = salah
+            selama c < akhir_calon lakukan
+                terakhir = panggilan_sistem(
+                    59,
+                    penunjuk_geser<byte>(data_irisan(calon), c),
+                    data_irisan(argv),
+                    data_irisan(envp),
+                )
+                # `EACCES` diingat; `ENOENT` dan `ENOTDIR` lanjut ke calon berikut.
+                jika terakhir == -13 maka
+                    tolak = benar
+                selesai
+                jika terakhir != -13 dan terakhir != -2 dan terakhir != -20 maka
+                    gagal_anak(galat_tulis, terakhir, pesan)
+                selesai
+                c = ujung(calon, c) + 1
+            selesai
+            jika tolak maka
+                terakhir = -13
+            selesai
+            gagal_anak(galat_tulis, terakhir, pesan)
+        selesai
+        g = errno_dari(pid)
+    selesai
+
+    jika galat_tulis != -1 maka
+        panggilan_sistem(3, galat_tulis)
+    selesai
+    jika tulis != -1 maka
+        panggilan_sistem(3, tulis)
+    selesai
+    jika g == 0 maka
+        var r = panggilan_sistem(0, galat_baca, data_irisan(pesan), 4)
+        selama r == -4 lakukan
+            r = panggilan_sistem(0, galat_baca, data_irisan(pesan), 4)
+        selesai
+        jika r == 4 maka
+            g = bulat(bn.baca_u32_le(pesan, 0))
+            panggilan_sistem(61, pid, 0, 0, 0)
+        selesai
+    selesai
+    jika galat_baca != -1 maka
+        panggilan_sistem(3, galat_baca)
+    selesai
+
+    bebaskan(data_irisan(pesan), 4)
+    bebaskan(data_irisan(calon), n_calon)
+    bebaskan(data_irisan(envp), n_envp)
+    bebaskan(data_irisan(argv), n_argv)
+    bebaskan(data_irisan(blok), ukuran)
+    jika g != 0 maka
+        jika baca != -1 maka
+            panggilan_sistem(3, baca)
+        selesai
+        kembalikan peta_galat(g)
+    selesai
+    kembalikan Anak(proses: pid, keluaran: Pegangan(baca))
+selesai
+
+# `wait4` (61); hasil = kode keluar, atau 128 + sinyal.
+ekspor fungsi os_tunggu(a: Anak): bulat!GalatOS
+    var p = alokasi<byte>(4)
+    var r = panggilan_sistem(61, a.proses, p, 0, 0)
+    selama r == -4 lakukan
+        r = panggilan_sistem(61, a.proses, p, 0, 0)
+    selesai
+    var status = bulat(bn.baca_u32_le(irisan(p, 4), 0))
+    bebaskan(p, 4)
+    var e = errno_dari(r)
+    jika e != 0 maka
+        kembalikan peta_galat(e)
+    selesai
+    var sinyal = status bit_dan 127
+    jika sinyal != 0 maka
+        kembalikan 128 + sinyal
+    selesai
+    kembalikan (status geser_kanan 8) bit_dan 255
+selesai
+
+# `getrandom` (318).
+ekspor fungsi os_acak(tujuan: []byte): boolan!GalatOS
+    var sisa = panjang(tujuan)
+    var p = data_irisan(tujuan)
+    selama sisa > 0 lakukan
+        var r = panggilan_sistem(318, p, sisa, 0)
+        jika r != -4 maka
+            var e = errno_dari(r)
+            jika e != 0 maka
+                kembalikan peta_galat(e)
+            selesai
+            p = penunjuk_geser<byte>(p, r)
+            sisa = sisa - r
+        selesai
+    selesai
+    kembalikan benar
+selesai
+
+# `clock_gettime` (228): 0 jam dinding, 1 monoton.
+fungsi jam(nomor: bulat): bulat
+    var p = alokasi<byte>(16)
+    var r = panggilan_sistem(228, nomor, p)
+    pastikan(r == 0, "os_linux: jam tak terbaca")
+    var s = irisan(p, 16)
+    var ns = bulat(bn.baca_u64_le(s, 0)) * 1000000000 + bulat(bn.baca_u64_le(s, 8))
+    bebaskan(p, 16)
+    kembalikan ns
+selesai
+
+ekspor fungsi os_jam_monoton(): bulat
+    kembalikan jam(1)
+selesai
+
+ekspor fungsi os_jam_dinding(): bulat
+    kembalikan jam(0)
+selesai
+
+# `nanosleep` (35); `EINTR` dilanjutkan dengan sisa waktu.
+ekspor fungsi os_tidur(ns: bulat)
+    jika ns > 0 maka
+        var p = alokasi<byte>(16)
+        var s = irisan(p, 16)
+        bn.tulis_u64_le(s, 0, taktanda64(ns / 1000000000))
+        bn.tulis_u64_le(s, 8, taktanda64(ns % 1000000000))
+        var r = panggilan_sistem(35, p, p)
+        selama r == -4 lakukan
+            r = panggilan_sistem(35, p, p)
+        selesai
+        bebaskan(p, 16)
+    selesai
+selesai
+
+# Utas: blok `mmap` = halaman `tid`, halaman jaga, tumpukan.
+ekspor rekaman Utas
+    dasar: bulat
+    tid: bulat
+selesai
+
+# `alamat` = `alamat_sistem(f)` dengan `f`: `fungsi(*byte)`.
+ekspor fungsi os_utas_buat(alamat: *byte, argumen: *byte): Utas!GalatOS
+    var ukuran = 1048576
+    var dasar = panggilan_sistem(9, 0, ukuran, 3, 34, -1, 0)
+    var e = errno_dari(dasar)
+    jika e != 0 maka
+        kembalikan peta_galat(e)
+    selesai
+    var r = panggilan_sistem(10, dasar + 4096, 4096, 0)
+    jika r == 0 maka
+        # VM, FS, FILES, SIGHAND, THREAD, SYSVSEM, PARENT_SETTID, CHILD_CLEARTID.
+        r = utas_clone(3477248, dasar + ukuran, dasar, alamat, argumen)
+    selesai
+    var g = errno_dari(r)
+    jika g != 0 maka
+        panggilan_sistem(11, dasar, ukuran)
+        kembalikan peta_galat(g)
+    selesai
+    kembalikan Utas(dasar: dasar, tid: r)
+selesai
+
+# `FUTEX_WAIT` sampai kernel mengosongkan `tid` (-11 = sudah kosong), lalu lepas blok.
+ekspor fungsi os_utas_tunggu(u: Utas): boolan!GalatOS
+    var r = panggilan_sistem(202, u.dasar, 0, u.tid, 0)
+    selama r == 0 atau r == -4 lakukan
+        r = panggilan_sistem(202, u.dasar, 0, u.tid, 0)
+    selesai
+    jika r != -11 maka
+        kembalikan peta_galat(errno_dari(r))
+    selesai
+    panggilan_sistem(11, u.dasar, 1048576)
+    kembalikan benar
+selesai
+
+# Inti yang boleh dipakai proses: bit topeng `sched_getaffinity` (204); minimal 1.
+ekspor fungsi os_jumlah_inti(): bulat
+    var p = alokasi<byte>(128)
+    var s = irisan(p, 128)
+    nol(s)
+    var r = panggilan_sistem(204, 0, 128, p)
+    var n = 0
+    var i = 0
+    selama i < r lakukan
+        var b = bulat(s[i])
+        selama b > 0 lakukan
+            n = n + b % 2
+            b = b / 2
+        selesai
+        i = i + 1
+    selesai
+    bebaskan(p, 128)
+    jika n < 1 maka
+        kembalikan 1
+    selesai
+    kembalikan n
+selesai
+
+# Penunggu kunci = `futex` privat pada `keadaan`; `penunggu` tak dipakai.
+ekspor fungsi os_penunggu_buat(): bulat!GalatOS
+    kembalikan 0
+selesai
+
+ekspor fungsi os_penunggu_tidur(penunggu: bulat, keadaan: *bulat32)
+    panggilan_sistem(202, keadaan, 128, 2, 0)
+selesai
+
+ekspor fungsi os_penunggu_bangun(penunggu: bulat, keadaan: *bulat32)
+    panggilan_sistem(202, keadaan, 129, 1, 0)
+selesai
+
+ekspor fungsi os_penunggu_tutup(penunggu: bulat)
+selesai
