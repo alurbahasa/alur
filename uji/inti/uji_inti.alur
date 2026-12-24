@@ -3,6 +3,7 @@ impor inti_eka.diagnostik sebagai dg ambil Tingkat
 impor inti_eka.posisi ambil rentang_buat
 impor inti_eka.sumber sebagai sb
 impor inti_eka.tabel ambil id_dari_indeks, indeks
+impor inti_eka.target sebagai tg ambil Abi, FormatBiner, Isa, Os, Target
 impor teks.pembangun sebagai bgn
 
 uji "inti: id"
@@ -32,4 +33,28 @@ uji "inti: diagnostik tercetak"
     bgn.lepas(b)
     dg.daftar_diagnostik_lepas(d)
     sb.daftar_sumber_lepas(sumber)
+selesai
+
+uji "inti: target"
+    var t = Target(
+        nama: "linux-x86_64",
+        isa: Isa.X86_64,
+        abi: Abi.SysvAmd64,
+        format_biner: FormatBiner.Elf,
+        os: Os.Linux,
+        modul_os: "os_linux",
+        ukuran_penunjuk: taktanda32(8),
+        selaras_penunjuk: taktanda32(8),
+        ukuran_halaman: taktanda32(4096),
+    )
+    pastikan(tg.target_sah(t), "sah")
+    var b = bgn.baru()
+    tg.target_cetak(t, &b)
+    pastikan(
+        bgn.hasil(
+            b,
+        ) == "target: linux-x86_64\n  isa: x86-64\n  abi: sysv-amd64\n  format: elf\n  os: linux\n  modul os: os_linux\n  penunjuk: 8 byte, selaras 8\n  halaman: 4096 byte\n",
+        "cetak",
+    )
+    bgn.lepas(b)
 selesai

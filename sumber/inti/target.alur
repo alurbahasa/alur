@@ -1,0 +1,137 @@
+# Target = empat sumbu independen (ISA, ABI, format biner, OS) plus ukuran dasar.
+# Tahap 1 sampai 9 hanya membaca nilai ini; dilarang bercabang atas ISA, OS, PE, atau ELF.
+# Nilai bawaan (windows-x86_64, linux-x86_64) ada di paket `target`.
+impor fatal ambil galat_internal
+impor teks.pembangun sebagai bgn ambil Pembangun
+
+ekspor jenis Isa
+    X86_64
+selesai
+
+ekspor jenis Abi
+    WindowsX64
+    SysvAmd64
+selesai
+
+ekspor jenis FormatBiner
+    Pe32Plus
+    Elf
+selesai
+
+ekspor jenis Os
+    Windows
+    Linux
+selesai
+
+ekspor rekaman Target
+    nama: teks
+    isa: Isa
+    abi: Abi
+    format_biner: FormatBiner
+    os: Os
+    modul_os: teks
+    ukuran_penunjuk: taktanda32
+    selaras_penunjuk: taktanda32
+    ukuran_halaman: taktanda32
+selesai
+
+# Lebar register vektor dalam byte (0 = tanpa vektor); x86-64 = 16 (SSE2).
+ekspor fungsi target_lebar_vektor(t: Target): bulat
+    cocokkan t.isa
+        kasus Isa.X86_64 maka
+            kembalikan 16
+    selesai
+    galat_internal("inti", "target: ISA tidak dikenal")
+    kembalikan 0
+selesai
+
+# Nama baku tiap sumbu.
+ekspor fungsi isa_nama(x: Isa): teks
+    cocokkan x
+        kasus Isa.X86_64 maka
+            kembalikan "x86-64"
+    selesai
+    galat_internal("inti", "target: ISA tidak dikenal")
+    kembalikan ""
+selesai
+
+ekspor fungsi abi_nama(x: Abi): teks
+    cocokkan x
+        kasus Abi.WindowsX64 maka
+            kembalikan "windows-x64"
+        kasus Abi.SysvAmd64 maka
+            kembalikan "sysv-amd64"
+    selesai
+    galat_internal("inti", "target: ABI tidak dikenal")
+    kembalikan ""
+selesai
+
+ekspor fungsi format_biner_nama(x: FormatBiner): teks
+    cocokkan x
+        kasus FormatBiner.Pe32Plus maka
+            kembalikan "pe32+"
+        kasus FormatBiner.Elf maka
+            kembalikan "elf"
+    selesai
+    galat_internal("inti", "target: format biner tidak dikenal")
+    kembalikan ""
+selesai
+
+ekspor fungsi os_nama(x: Os): teks
+    cocokkan x
+        kasus Os.Windows maka
+            kembalikan "windows"
+        kasus Os.Linux maka
+            kembalikan "linux"
+    selesai
+    galat_internal("inti", "target: OS tidak dikenal")
+    kembalikan ""
+selesai
+
+fungsi pangkat_dua(n: taktanda32): boolan
+    kembalikan n != taktanda32(0) dan (n bit_dan kurang_bungkus(n, taktanda32(1))) == taktanda32(0)
+selesai
+
+# `benar` bila nama terisi, ukuran dan selaras pangkat dua, halaman >= 512, dan ukuran penunjuk >= selaras.
+ekspor fungsi target_sah(t: Target): boolan
+    kembalikan panjang(
+        t.nama,
+    ) > 0 dan panjang(t.modul_os) > 0 dan pangkat_dua(
+        t.ukuran_penunjuk,
+    ) dan pangkat_dua(
+        t.selaras_penunjuk,
+    ) dan t.ukuran_penunjuk >= t.selaras_penunjuk dan pangkat_dua(
+        t.ukuran_halaman,
+    ) dan t.ukuran_halaman >= taktanda32(512)
+selesai
+
+# Mencetak target ke `b`. Format:
+#   target: <nama>
+#     isa: <isa>
+#     abi: <abi>
+#     format: <format>
+#     os: <os>
+#     modul os: <modul>
+#     penunjuk: <ukuran> byte, selaras <selaras>
+#     halaman: <ukuran> byte
+ekspor fungsi target_cetak(t: Target, b: *Pembangun)
+    bgn.tambah(b, "target: ")
+    bgn.tambah(b, t.nama)
+    bgn.tambah(b, "\n  isa: ")
+    bgn.tambah(b, isa_nama(t.isa))
+    bgn.tambah(b, "\n  abi: ")
+    bgn.tambah(b, abi_nama(t.abi))
+    bgn.tambah(b, "\n  format: ")
+    bgn.tambah(b, format_biner_nama(t.format_biner))
+    bgn.tambah(b, "\n  os: ")
+    bgn.tambah(b, os_nama(t.os))
+    bgn.tambah(b, "\n  modul os: ")
+    bgn.tambah(b, t.modul_os)
+    bgn.tambah(b, "\n  penunjuk: ")
+    bgn.tambah_bulat(b, bulat(t.ukuran_penunjuk))
+    bgn.tambah(b, " byte, selaras ")
+    bgn.tambah_bulat(b, bulat(t.selaras_penunjuk))
+    bgn.tambah(b, "\n  halaman: ")
+    bgn.tambah_bulat(b, bulat(t.ukuran_halaman))
+    bgn.tambah(b, " byte\n")
+selesai
