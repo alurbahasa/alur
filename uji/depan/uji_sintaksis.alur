@@ -1,0 +1,177 @@
+# Uji pengurai program: satu uji per kode `S`, semua sumber repo terurai tanpa galat, dan fuzz.
+impor acak ambil acak_baru, bulat_di
+impor berkas ambil baca_folder
+impor daftar sebagai dft
+impor depan_alur.leksikal ambil leksikal, hasil_leksikal_lepas
+impor depan_alur.pohon sebagai ph
+impor depan_alur.sintaksis ambil sintaksis
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.sumber sebagai sb
+impor inti_alur.tabel ambil id_kosong_p
+impor teks ambil TeksMilik, banding, lepas, lihat, memuat, salin_teks
+impor teks.pembangun sebagai bgn
+
+# Mengurai `isi`; hasil = kode galat pertama, atau "" bila tanpa galat. Akar wajib selalu ada.
+fungsi urai_kode(isi: teks): TeksMilik
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&s, "a.alur", isi)
+    var d = dg.daftar_diagnostik_awal()
+    var lek = leksikal(s, h.berkas, &d)
+    var p = ph.pohon_awal()
+    sintaksis(s, h.berkas, lek, &d, &p)
+    pastikan(tidak id_kosong_p(p.akar), "akar ada")
+    var b = bgn.baru()
+    jika dg.daftar_diagnostik_jumlah(d) > 0 maka
+        var x = dft.ambil(d.isi, 0)
+        bgn.tambah(&b, lihat(x.kode))
+    selesai
+    var hasil = salin_teks(bgn.hasil(b))
+    bgn.lepas(b)
+    ph.pohon_lepas(p)
+    hasil_leksikal_lepas(lek)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+    kembalikan hasil
+selesai
+
+fungsi cocok(isi: teks, harapan: teks): boolan
+    var h = urai_kode(isi)
+    var sama = banding(lihat(h), harapan) == 0
+    lepas(h)
+    kembalikan sama
+selesai
+
+uji "sintaksis: program sah"
+    pastikan(cocok("impor a.b sebagai c ambil d\ntetap n = 1\n", ""), "impor, tetap")
+    pastikan(cocok("ekspor rekaman R<T>\n    a: T\nselesai\n", ""), "rekaman")
+    pastikan(
+        cocok("jenis J\n    A = 1\n    B(bulat)\nselesai\ngalat G\n    X\nselesai\n", ""),
+        "jenis, galat",
+    )
+    pastikan(
+        cocok("luar \"k\"\n    fungsi f(a: bulat): bulat\nselesai\nluar fungsi g()\nselesai\n", ""),
+        "luar",
+    )
+    pastikan(
+        cocok(
+            "fungsi f()\n    jika a maka\n        b()\n    lainnya jika c maka\n        d = 1\n    selesai\nselesai\n",
+            "",
+        ),
+        "jika",
+    )
+    pastikan(
+        cocok(
+            "fungsi f()\n    untuk i dalam 0 .. 3 lakukan\n        lanjut\n    selesai\n    cocokkan x\n        kasus _ maka\n            tunda y()\n    selesai\nselesai\n",
+            "",
+        ),
+        "untuk, cocokkan",
+    )
+selesai
+
+uji "sintaksis: satu uji per kode"
+    pastikan(cocok("selesai\n", "S0001"), "tanpa blok")
+    pastikan(cocok("kasus a\n", "S0001"), "kasus tanpa cocokkan")
+    var b = bgn.baru()
+    bgn.tambah(&b, "tetap a = ")
+    untuk i dalam 0 .. 101 lakukan
+        bgn.tambah(&b, "(")
+    selesai
+    pastikan(cocok(bgn.hasil(b), "S0002"), "bersarang")
+    bgn.lepas(b)
+    pastikan(cocok("tetap a = 1\nimpor b\n", "S0003"), "impor terlambat")
+    pastikan(cocok("fungsi f()\n    g() = 1\nselesai\n", "S0004"), "sasaran")
+    pastikan(cocok("tetap a = 1 2\n", "S0005"), "akhir baris")
+    pastikan(cocok("fungsi f()\n", "S0006"), "tak ditutup")
+    pastikan(cocok("fungsi f()\n    tetap a = 1\nselesai\n", "S0007"), "hanya atas")
+    pastikan(cocok("var a = 1\n", "S0008"), "var atas")
+selesai
+
+# Mengurai semua `.alur` di `folder`; mengembalikan jumlah berkas.
+fungsi urai_folder(folder: teks): bulat
+    var jumlah = 0
+    jika baca_folder(folder) galat e maka
+        pastikan(salah, "folder tidak terbaca")
+    lainnya isi
+        untuk i dalam 0 .. dft.panjang(isi) lakukan
+            var nama = dft.ambil(isi, i)
+            var b = bgn.baru()
+            bgn.tambah(&b, folder)
+            bgn.tambah(&b, "/")
+            bgn.tambah(&b, lihat(nama))
+            jika memuat(lihat(nama), ".alur") maka
+                var s = sb.daftar_sumber_awal()
+                var h = sb.daftar_sumber_muat(&s, bgn.hasil(b))
+                var d = dg.daftar_diagnostik_awal()
+                var lek = leksikal(s, h.berkas, &d)
+                var p = ph.pohon_awal()
+                sintaksis(s, h.berkas, lek, &d, &p)
+                pastikan(dg.daftar_diagnostik_jumlah(d) == 0, "berkas repo terurai tanpa galat")
+                ph.pohon_lepas(p)
+                hasil_leksikal_lepas(lek)
+                dg.daftar_diagnostik_lepas(d)
+                sb.daftar_sumber_lepas(s)
+                jumlah = jumlah + 1
+            selesai
+            bgn.lepas(b)
+            lepas(nama)
+        selesai
+        dft.lepas(isi)
+    selesai
+    kembalikan jumlah
+selesai
+
+uji "sintaksis: semua pustaka dan sumber"
+    var n = urai_folder("pustaka") + urai_folder("pustaka/bilangan") + urai_folder("pustaka/memori")
+    n = n + urai_folder("pustaka/teks") + urai_folder("sumber/inti") + urai_folder("sumber/paket")
+    n = n + urai_folder("sumber/target") + urai_folder("sumber/depan")
+    pastikan(n > 50, "jumlah berkas")
+selesai
+
+uji "sintaksis: fuzz potongan token"
+    var potongan = [
+        "fungsi ",
+        "jika ",
+        "maka ",
+        "selesai",
+        "\n",
+        "(",
+        ")",
+        "[",
+        "]",
+        "<",
+        ">",
+        "a ",
+        "1 ",
+        "= ",
+        ": ",
+        ". ",
+        ", ",
+        "luar ",
+        "ekspor ",
+        "rekaman ",
+        "jenis ",
+        "lainnya ",
+        "kasus ",
+        "impor ",
+        "var ",
+        "^",
+        "* ",
+        "? ",
+        "! ",
+        "\"",
+        "cocokkan ",
+        "untuk ",
+        "galat ",
+    ]
+    var a = acak_baru(taktanda64(7))
+    untuk putaran dalam 0 .. 3000 lakukan
+        var b = bgn.baru()
+        var panjang_isi = bulat_di(&a, 60)
+        untuk i dalam 0 .. panjang_isi lakukan
+            bgn.tambah(&b, potongan[bulat_di(&a, 33)])
+        selesai
+        var h = urai_kode(bgn.hasil(b))
+        lepas(h)
+        bgn.lepas(b)
+    selesai
+selesai

@@ -70,7 +70,7 @@ fungsi urai_instansi(u: *Urai, kual: boolan, awal: Rentang): Id
     kembalikan n
 selesai
 
-fungsi urai_nama(u: *Urai): Id
+ekspor fungsi urai_nama(u: *Urai): Id
     var t = harap(u, JenisToken.Pengenal)
     jika u.panik maka
         kembalikan simpul_galat(u, rentang_tok(u))
@@ -80,7 +80,7 @@ fungsi urai_nama(u: *Urai): Id
     kembalikan id
 selesai
 
-fungsi urai_dasar(u: *Urai): Id
+ekspor fungsi urai_dasar(u: *Urai): Id
     var t = tok(u)
     var r = t.rentang
     cocokkan t.macam

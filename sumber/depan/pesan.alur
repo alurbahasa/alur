@@ -19,6 +19,13 @@ ekspor jenis Pesan
     Bidi
     HarapDitemukan
     SarangDalam
+    ImporAwal
+    Sasaran
+    AkhirBaris
+    BlokTakTutup
+    HanyaAtas
+    VarAtas
+    TanpaBlok
 selesai
 
 ekspor fungsi pesan_kode(p: Pesan): teks
@@ -55,6 +62,20 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "S0001"
         kasus Pesan.SarangDalam maka
             kembalikan "S0002"
+        kasus Pesan.ImporAwal maka
+            kembalikan "S0003"
+        kasus Pesan.Sasaran maka
+            kembalikan "S0004"
+        kasus Pesan.AkhirBaris maka
+            kembalikan "S0005"
+        kasus Pesan.BlokTakTutup maka
+            kembalikan "S0006"
+        kasus Pesan.HanyaAtas maka
+            kembalikan "S0007"
+        kasus Pesan.VarAtas maka
+            kembalikan "S0008"
+        kasus Pesan.TanpaBlok maka
+            kembalikan "S0001"
     selesai
 selesai
 
@@ -92,6 +113,20 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "diharapkan {}, ditemukan {}"
         kasus Pesan.SarangDalam maka
             kembalikan "bersarang terlalu dalam (batas 100)"
+        kasus Pesan.ImporAwal maka
+            kembalikan "`impor` hanya sah di awal berkas"
+        kasus Pesan.Sasaran maka
+            kembalikan "sasaran penugasan tidak sah"
+        kasus Pesan.AkhirBaris maka
+            kembalikan "pernyataan harus diakhiri baris baru, ditemukan {}"
+        kasus Pesan.BlokTakTutup maka
+            kembalikan "blok `{}` tidak ditutup: diharapkan `selesai`, ditemukan {}"
+        kasus Pesan.HanyaAtas maka
+            kembalikan "`{}` hanya sah di tingkat atas"
+        kasus Pesan.VarAtas maka
+            kembalikan "`var` tidak sah di tingkat atas; pakai `tetap` atau deklarasikan di dalam fungsi"
+        kasus Pesan.TanpaBlok maka
+            kembalikan "{} tanpa blok yang dibuka"
     selesai
 selesai
 
@@ -112,6 +147,8 @@ ekspor fungsi pesan_label(p: Pesan): teks
     cocokkan p
         kasus Pesan.TeksTakTutup maka
             kembalikan "teks dimulai di sini"
+        kasus Pesan.BlokTakTutup maka
+            kembalikan "blok dibuka di sini"
         kasus _ maka
             kembalikan ""
     selesai

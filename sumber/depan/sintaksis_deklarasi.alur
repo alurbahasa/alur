@@ -1,0 +1,404 @@
+# Deklarasi tanpa badan `docs/tata-bahasa.md`: satu fungsi per produksi.
+impor inti_alur.posisi ambil Rentang, rentang_buat, rentang_tanpa
+impor inti_alur.tabel ambil Id, id_kosong
+impor pohon ambil JenisSimpul
+impor sintaksis_ekspresi ambil urai_dasar, urai_nama
+impor sintaksis_tipe ambil urai_param_tipe, urai_tipe
+impor token ambil JenisToken
+impor urai ambil Anak, Urai, adalah, adalah_di, anak_baru, anak_tambah, baru, dari, harap, isi_teks, kata_sama, lanjut_daftar, lapor_harap, lewati_nl, maju, pasang_nama, pasang_nama_a, pasang_nama_ab, pasang_nama_c, perlu, rentang_tok, sim, simpul_galat, tetapkan, tok, tok_di, tutup_blok, ubah
+
+# Hasil `urai_kepala_fungsi`.
+ekspor rekaman Kepala
+    n: Id
+    nama: Rentang
+    hasil: Id
+    tparam: Id
+selesai
+
+# pengenal [ ":" tipe ]; `tipe_wajib` untuk fungsi luar.
+ekspor fungsi urai_parameter(u: *Urai, tipe_wajib: boolan): Id
+    var awal = rentang_tok(u)
+    var nama = harap(u, JenisToken.Pengenal)
+    var tipe = id_kosong()
+    jika tipe_wajib maka
+        perlu(u, JenisToken.TitikDua)
+        tipe = urai_tipe(u)
+        lainnya jika tidak u.panik dan adalah(u, JenisToken.TitikDua) maka
+            maju(u)
+            tipe = urai_tipe(u)
+    selesai
+    jika u.panik maka
+        kembalikan simpul_galat(u, awal)
+    selesai
+    var n = baru(u, JenisSimpul.Parameter, dari(u, awal))
+    pasang_nama_a(u, n, nama.rentang, tipe)
+    kembalikan n
+selesai
+
+# "fungsi" pengenal [ "<" pengenal { "," pengenal } ">" ] "(" [ parameter { "," parameter } ] ")" [ ":" tipe ]; tanpa badan.
+# `izinkan_tparam`: parameter tipe diizinkan (bukan fungsi `luar`).
+ekspor fungsi urai_kepala_fungsi(
+    u: *Urai,
+    jenis_simpul: JenisSimpul,
+    tipe_wajib: boolan,
+    params: *Anak,
+    izinkan_tparam: boolan,
+): Kepala
+    var awal = rentang_tok(u)
+    maju(u)
+    var t = harap(u, JenisToken.Pengenal)
+    var tparam = id_kosong()
+    jika izinkan_tparam dan tidak u.panik dan adalah(u, JenisToken.Kecil) maka
+        tparam = urai_param_tipe(u)
+    selesai
+    perlu(u, JenisToken.KurungBuka)
+    jika tidak u.panik dan tidak adalah(u, JenisToken.KurungTutup) maka
+        selama benar lakukan
+            anak_tambah(u, params, urai_parameter(u, tipe_wajib))
+            jika tidak lanjut_daftar(u, JenisToken.KurungTutup) maka
+                hentikan
+            selesai
+        selesai
+    selesai
+    perlu(u, JenisToken.KurungTutup)
+    var hasil = id_kosong()
+    jika tidak u.panik dan adalah(u, JenisToken.TitikDua) maka
+        maju(u)
+        hasil = urai_tipe(u)
+    selesai
+    jika u.panik maka
+        kembalikan Kepala(
+            n: simpul_galat(u, awal),
+            nama: rentang_tanpa(),
+            hasil: id_kosong(),
+            tparam: id_kosong(),
+        )
+    selesai
+    var n = baru(u, jenis_simpul, dari(u, awal))
+    kembalikan Kepala(n: n, nama: t.rentang, hasil: hasil, tparam: tparam)
+selesai
+
+ekspor fungsi urai_rekaman(u: *Urai): Id
+    var awal = rentang_tok(u)
+    maju(u)
+    var nama = harap(u, JenisToken.Pengenal)
+    var tparam = id_kosong()
+    jika tidak u.panik dan adalah(u, JenisToken.Kecil) maka
+        tparam = urai_param_tipe(u)
+    selesai
+    var medan = anak_baru(u)
+    selama benar lakukan
+        lewati_nl(u)
+        jika adalah(u, JenisToken.KataSelesai) dan medan.n > 0 maka
+            hentikan
+        selesai
+        var ra = rentang_tok(u)
+        var mn = harap(u, JenisToken.Pengenal)
+        perlu(u, JenisToken.TitikDua)
+        var tipe = urai_tipe(u)
+        jika u.panik maka
+            kembalikan simpul_galat(u, awal)
+        selesai
+        var m = baru(u, JenisSimpul.MedanDekl, dari(u, ra))
+        pasang_nama_a(u, m, mn.rentang, tipe)
+        anak_tambah(u, &medan, m)
+        jika tidak adalah(u, JenisToken.Nl) dan tidak adalah(u, JenisToken.KataSelesai) maka
+            lapor_harap(u, "akhir baris atau `selesai`")
+            kembalikan simpul_galat(u, awal)
+        selesai
+    selesai
+    tutup_blok(u, "rekaman", awal)
+    jika u.panik maka
+        kembalikan simpul_galat(u, awal)
+    selesai
+    var n = baru(u, JenisSimpul.Rekaman, dari(u, awal))
+    pasang_nama_c(u, n, nama.rentang, tparam)
+    tetapkan(u, n, medan)
+    kembalikan n
+selesai
+
+# "jenis" pengenal varian { pemisah varian } "selesai"; varian = pengenal [ "(" tipe ")" ].
+ekspor fungsi urai_jenis(u: *Urai): Id
+    var awal = rentang_tok(u)
+    maju(u)
+    var nama = harap(u, JenisToken.Pengenal)
+    jika tidak u.panik dan adalah(u, JenisToken.Tugas) maka
+        maju(u)
+        var dasar = urai_tipe(u)
+        jika u.panik maka
+            kembalikan simpul_galat(u, awal)
+        selesai
+        var tb = baru(u, JenisSimpul.TipeBaru, dari(u, awal))
+        pasang_nama_a(u, tb, nama.rentang, dasar)
+        kembalikan tb
+    selesai
+    var tparam = id_kosong()
+    jika tidak u.panik dan adalah(u, JenisToken.Kecil) maka
+        tparam = urai_param_tipe(u)
+    selesai
+    var varian = anak_baru(u)
+    selama benar lakukan
+        lewati_nl(u)
+        jika adalah(u, JenisToken.KataSelesai) dan varian.n > 0 maka
+            hentikan
+        selesai
+        var ra = rentang_tok(u)
+        var vn = harap(u, JenisToken.Pengenal)
+        var muatan = id_kosong()
+        jika tidak u.panik dan adalah(u, JenisToken.KurungBuka) maka
+            maju(u)
+            muatan = urai_tipe(u)
+            perlu(u, JenisToken.KurungTutup)
+        selesai
+        var nilai = id_kosong()
+        jika tidak u.panik dan adalah(
+            u,
+            JenisToken.Tugas,
+        ) maka # `Nama = nilai`: tag enum (Desain Enum Bernilai)
+            maju(u)
+            jika adalah(u, JenisToken.Bulat) atau adalah(u, JenisToken.Karakter) maka
+                nilai = urai_dasar(u)
+            lainnya
+                lapor_harap(u, "literal bulat atau karakter")
+            selesai
+        selesai
+        jika u.panik maka
+            kembalikan simpul_galat(u, awal)
+        selesai
+        var v = baru(u, JenisSimpul.VarianDekl, dari(u, ra))
+        pasang_nama_ab(u, v, vn.rentang, muatan, nilai)
+        anak_tambah(u, &varian, v)
+        jika tidak adalah(u, JenisToken.Nl) dan tidak adalah(u, JenisToken.KataSelesai) maka
+            lapor_harap(u, "akhir baris atau `selesai`")
+            kembalikan simpul_galat(u, awal)
+        selesai
+    selesai
+    tutup_blok(u, "jenis", awal)
+    jika u.panik maka
+        kembalikan simpul_galat(u, awal)
+    selesai
+    var n = baru(u, JenisSimpul.Jenis, dari(u, awal))
+    pasang_nama_c(u, n, nama.rentang, tparam)
+    tetapkan(u, n, varian)
+    kembalikan n
+selesai
+
+ekspor fungsi urai_galat_dekl(u: *Urai): Id
+    var awal = rentang_tok(u)
+    maju(u)
+    var nama = harap(u, JenisToken.Pengenal)
+    var anggota = anak_baru(u)
+    selama benar lakukan
+        lewati_nl(u)
+        jika adalah(u, JenisToken.KataSelesai) dan anggota.n > 0 maka
+            hentikan
+        selesai
+        var ra = rentang_tok(u)
+        var an = harap(u, JenisToken.Pengenal)
+        jika u.panik maka
+            kembalikan simpul_galat(u, awal)
+        selesai
+        var m = baru(u, JenisSimpul.Nama, ra)
+        pasang_nama(u, m, an.rentang)
+        anak_tambah(u, &anggota, m)
+        jika tidak adalah(u, JenisToken.Nl) dan tidak adalah(u, JenisToken.KataSelesai) maka
+            lapor_harap(u, "akhir baris atau `selesai`")
+            kembalikan simpul_galat(u, awal)
+        selesai
+    selesai
+    tutup_blok(u, "galat", awal)
+    jika u.panik maka
+        kembalikan simpul_galat(u, awal)
+    selesai
+    var n = baru(u, JenisSimpul.GalatDekl, dari(u, awal))
+    pasang_nama(u, n, nama.rentang)
+    tetapkan(u, n, anggota)
+    kembalikan n
+selesai
+
+# "luar" teks pemisah kepalaLuar { pemisah kepalaLuar } "selesai"; token sekarang `luar`.
+ekspor fungsi urai_luar_blok(u: *Urai): Id
+    var awal = rentang_tok(u)
+    maju(u)
+    var pustaka = harap(u, JenisToken.Teks)
+    var daftar_f = anak_baru(u)
+    selama benar lakukan
+        lewati_nl(u)
+        jika adalah(u, JenisToken.KataSelesai) dan daftar_f.n > 0 maka
+            hentikan
+        selesai
+        jika u.panik atau tidak adalah(u, JenisToken.KataFungsi) maka
+            lapor_harap(u, "`fungsi`")
+            kembalikan simpul_galat(u, awal)
+        selesai
+        var params = anak_baru(u)
+        var k = urai_kepala_fungsi(u, JenisSimpul.FungsiLuar, benar, &params, salah)
+        jika u.panik maka
+            kembalikan simpul_galat(u, awal)
+        selesai
+        pasang_nama_a(u, k.n, k.nama, k.hasil)
+        tetapkan(u, k.n, params)
+        anak_tambah(u, &daftar_f, k.n)
+        jika tidak adalah(u, JenisToken.Nl) dan tidak adalah(u, JenisToken.KataSelesai) maka
+            lapor_harap(u, "akhir baris atau `selesai`")
+            kembalikan simpul_galat(u, awal)
+        selesai
+    selesai
+    tutup_blok(u, "luar", awal)
+    jika u.panik maka
+        kembalikan simpul_galat(u, awal)
+    selesai
+    var n = baru(u, JenisSimpul.Luar, dari(u, awal))
+    isi_teks(u, n, pustaka)
+    tetapkan(u, n, daftar_f)
+    kembalikan n
+selesai
+
+# pengenal("handle") pengenal [ "=" pengenal { pengenal } ]
+ekspor fungsi urai_handle(u: *Urai): Id
+    var awal = rentang_tok(u)
+    maju(u)
+    var nama = harap(u, JenisToken.Pengenal)
+    var dasar = anak_baru(u)
+    jika tidak u.panik dan adalah(u, JenisToken.Tugas) maka
+        maju(u)
+        selama benar lakukan
+            anak_tambah(u, &dasar, urai_nama(u))
+            jika u.panik atau tidak adalah(u, JenisToken.Pengenal) maka
+                hentikan
+            selesai
+        selesai
+    selesai
+    jika u.panik maka
+        kembalikan simpul_galat(u, awal)
+    selesai
+    var n = baru(u, JenisSimpul.Handle, dari(u, awal))
+    pasang_nama(u, n, nama.rentang)
+    tetapkan(u, n, dasar)
+    kembalikan n
+selesai
+
+ekspor fungsi awal_handle(u: *Urai): boolan
+    var t = tok(u)
+    kembalikan bulat(
+        t.macam,
+    ) == bulat(
+        JenisToken.Pengenal,
+    ) dan adalah_di(u, 1, JenisToken.Pengenal) dan kata_sama(u, t, "handle")
+selesai
+
+# Atribut rekaman `tata_c` dan `kemas` (Riset Tengah butir 61): kata kontekstual (pengenal) tepat di
+# depan `rekaman`; bendera di `nilai_bulat` simpul Rekaman: bit 1 = tata_c, bit 2 = kemas.
+fungsi bit_atribut_rekaman(u: *Urai, k: bulat): taktanda64
+    var t = tok_di(u, k)
+    jika bulat(t.macam) != bulat(JenisToken.Pengenal) maka
+        kembalikan taktanda64(0)
+    selesai
+    jika kata_sama(u, t, "tata_c") maka
+        kembalikan taktanda64(1)
+    selesai
+    jika kata_sama(u, t, "kemas") maka
+        kembalikan taktanda64(2)
+    selesai
+    kembalikan taktanda64(0)
+selesai
+
+ekspor fungsi awal_rekaman_beratribut(u: *Urai): boolan
+    var k = 0
+    selama bit_atribut_rekaman(u, k) != taktanda64(0) lakukan
+        k = k + 1
+    selesai
+    kembalikan k > 0 dan adalah_di(u, k, JenisToken.KataRekaman)
+selesai
+
+ekspor fungsi urai_rekaman_beratribut(u: *Urai): Id
+    var awal = rentang_tok(u)
+    var bendera = taktanda64(0)
+    selama benar lakukan
+        var bit = bit_atribut_rekaman(u, 0)
+        jika bit == taktanda64(0) maka
+            hentikan
+        selesai
+        bendera = bendera bit_atau bit
+        maju(u)
+    selesai
+    var n = urai_rekaman(u)
+    jika tidak u.panik maka
+        var s = sim(u, n)
+        s.nilai_bulat = bendera
+        s.rentang = rentang_buat(
+            u.berkas,
+            awal.mulai,
+            s.rentang.akhir,
+        ) # rentang memuat atribut (F35)
+        ubah(u, n, s)
+    selesai
+    kembalikan n
+selesai
+
+ekspor fungsi urai_impor(u: *Urai): Id
+    var awal = rentang_tok(u)
+    maju(u)
+    var nama = harap(u, JenisToken.Pengenal)
+    jika u.panik maka
+        kembalikan simpul_galat(u, awal)
+    selesai
+    var rn = nama.rentang
+    var alias = rentang_tanpa()
+    selama adalah(
+        u,
+        JenisToken.Titik,
+    ) lakukan # `impor a.b`: subfolder (butir 60, i2); nama lokal = ruas terakhir
+        maju(u)
+        var ruas = harap(u, JenisToken.Pengenal)
+        jika u.panik maka
+            kembalikan simpul_galat(u, awal)
+        selesai
+        rn.akhir = ruas.rentang.akhir
+        alias = ruas.rentang
+    selesai
+    var kata_alias = salah
+    jika kata_sama(u, tok(u), "sebagai") maka # `impor x sebagai y` (Riset Tengah butir 60, i1)
+        maju(u)
+        var a = harap(u, JenisToken.Pengenal)
+        jika u.panik maka
+            kembalikan simpul_galat(u, awal)
+        selesai
+        alias = a.rentang
+        kata_alias = benar
+    selesai
+    var pilihan = anak_baru(u)
+    var tanpa_ikat = salah # `ambil` tanpa `sebagai`: nama modul tidak terikat
+    jika kata_sama(
+        u,
+        tok(u),
+        "ambil",
+    ) maka # `impor x ambil a, b` (butir 60, i3); anak = nama terpilih
+        tanpa_ikat = tidak kata_alias
+        maju(u)
+        selama benar lakukan
+            jika pilihan.n > 0 maka
+                maju(u)
+            selesai
+            anak_tambah(u, &pilihan, urai_nama(u))
+            jika u.panik atau tidak adalah(u, JenisToken.Koma) maka
+                hentikan
+            selesai
+        selesai
+        jika u.panik maka
+            kembalikan simpul_galat(u, awal)
+        selesai
+    selesai
+    var n = baru(u, JenisSimpul.Impor, dari(u, awal))
+    var s = sim(u, n)
+    s.nama = rn
+    s.nama2 = alias
+    jika tanpa_ikat maka
+        s.nilai_bulat = taktanda64(1)
+    lainnya
+        s.nilai_bulat = taktanda64(0)
+    selesai
+    ubah(u, n, s)
+    tetapkan(u, n, pilihan)
+    kembalikan n
+selesai

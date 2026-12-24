@@ -1,12 +1,12 @@
 # Keadaan urai, pemulihan, dan batas kedalaman (Desain Sintaksis). Tiap galat dilaporkan sekali; selalu berhenti.
 impor daftar sebagai dft
-impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah
+impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah, diagnostik_tambah_label
 impor inti_alur.fatal ambil galat_internal
 impor inti_alur.posisi ambil Rentang, rentang_buat
 impor inti_alur.sumber ambil Sumber, sumber_isi
 impor inti_alur.tabel ambil Id, indeks
 impor leksikal ambil HasilLeksikal, token_lexem
-impor pesan ambil Pesan, pesan_isi, pesan_kode
+impor pesan ambil Pesan, pesan_isi, pesan_kode, pesan_label
 impor pohon ambil JenisSimpul, Pohon, Simpul, pohon_pasang, pohon_tambah, pohon_tambah_daftar, simpul_baru
 impor teks ambil banding, lepas, lihat, salin_teks
 impor teks.pembangun sebagai bgn ambil Pembangun
@@ -29,6 +29,7 @@ ekspor rekaman Urai
     kedalaman: bulat
     generik: dft.Daftar<Rentang>
     panik: boolan
+    galat_mulai: taktanda32 # awal token galat terakhir
     boleh_panggil: boolan
 selesai
 
@@ -156,6 +157,7 @@ ekspor fungsi lapor(u: *Urai, p: Pesan, r: Rentang, a: teks, b: teks)
         kembalikan
     selesai
     u.panik = benar
+    u.galat_mulai = r.mulai
     var isi = pesan_isi(p, a, b)
     var id = diagnostik_tambah(u.dg, Tingkat.Galat, pesan_kode(p), r, lihat(isi))
     lepas(isi)
@@ -465,6 +467,7 @@ ekspor fungsi urai_awal(
         kedalaman: 0,
         generik: dft.baru<Rentang>(),
         panik: salah,
+        galat_mulai: taktanda32(4294967295),
         boleh_panggil: salah,
     )
     jika u.jumlah_token == 0 maka
@@ -477,4 +480,56 @@ selesai
 ekspor fungsi urai_lepas(u: Urai)
     dft.lepas(u.tumpukan)
     dft.lepas(u.generik)
+selesai
+
+# Galat yang tidak memutus penguraian (posisi salah, bukan bentuk salah).
+ekspor fungsi catat(u: *Urai, p: Pesan, r: Rentang, a: teks)
+    var isi = pesan_isi(p, a, "")
+    var id = diagnostik_tambah(u.dg, Tingkat.Galat, pesan_kode(p), r, lihat(isi))
+    lepas(isi)
+selesai
+
+# Penutup blok: `selesai`; bila tidak ada, S0006 dengan label di pembuka.
+ekspor fungsi tutup_blok(u: *Urai, blok: teks, buka: Rentang)
+    jika u.panik maka
+        kembalikan
+    selesai
+    jika adalah(u, JenisToken.KataSelesai) maka
+        maju(u)
+        kembalikan
+    selesai
+    var t = tok(u)
+    jika bulat(t.macam) == bulat(JenisToken.TakSah) maka
+        u.panik = benar
+        kembalikan
+    selesai
+    var b = bgn.baru()
+    tambah_nama(&b, t.macam)
+    u.panik = benar
+    var isi = pesan_isi(Pesan.BlokTakTutup, blok, bgn.hasil(b))
+    var id = diagnostik_tambah(
+        u.dg,
+        Tingkat.Galat,
+        pesan_kode(Pesan.BlokTakTutup),
+        t.rentang,
+        lihat(isi),
+    )
+    diagnostik_tambah_label(u.dg, id, buka, pesan_label(Pesan.BlokTakTutup))
+    lepas(isi)
+    bgn.lepas(b)
+selesai
+
+ekspor fungsi pasang_nama_ab(u: *Urai, id: Id, nama: Rentang, a: Id, b: Id)
+    var s = sim(u, id)
+    s.nama = nama
+    s.a = a
+    s.b = b
+    ubah(u, id, s)
+selesai
+
+ekspor fungsi pasang_nama_c(u: *Urai, id: Id, nama: Rentang, c: Id)
+    var s = sim(u, id)
+    s.nama = nama
+    s.c = c
+    ubah(u, id, s)
 selesai
