@@ -1,0 +1,166 @@
+# Paket waktu (lapisan 4, Desain Pustaka OS bagian `waktu`): jam monoton, jam dinding, tidur, kalender UTC. `impor os` memilih `os_windows` atau `os_linux` ([varian]).
+# Hanya UTC; zona waktu ditunda. Kalender Gregorian proleptik. Semua aritmetika `Waktu` dan `Durasi` diperiksa limpah (CWE-190): hasil `Opsi`.
+impor os ambil os_jam_monoton, os_jam_dinding, os_tidur
+impor opsi ambil Opsi
+impor bilangan.aman sebagai bl
+
+# Nanodetik.
+ekspor jenis Durasi = bulat
+
+# Nanodetik sejak 1970-01-01 UTC.
+ekspor jenis Waktu = bulat
+
+# Tahun, bulan 1..12, hari 1..31, jam 0..23, menit 0..59, detik 0..59, nanodetik 0..999999999 (UTC).
+ekspor rekaman Kalender
+    tahun: bulat
+    bulan: bulat
+    hari: bulat
+    jam: bulat
+    menit: bulat
+    detik: bulat
+    nanodetik: bulat
+selesai
+
+# Nanodetik sejak titik nol sembarang; tidak pernah turun.
+ekspor fungsi monoton(): bulat
+    kembalikan os_jam_monoton()
+selesai
+
+ekspor fungsi sekarang(): Waktu
+    kembalikan Waktu(os_jam_dinding())
+selesai
+
+# `d` <= 0 = langsung kembali.
+ekspor fungsi tidur(d: Durasi)
+    os_tidur(bulat(d))
+selesai
+
+fungsi ke_durasi(o: Opsi<bulat>): Opsi<Durasi>
+    cocokkan o
+        kasus Opsi.Ada(x) maka
+            kembalikan Opsi.Ada(Durasi(x))
+        kasus Opsi.Tidak maka
+            kembalikan Opsi.Tidak
+    selesai
+selesai
+
+fungsi ke_waktu(o: Opsi<bulat>): Opsi<Waktu>
+    cocokkan o
+        kasus Opsi.Ada(x) maka
+            kembalikan Opsi.Ada(Waktu(x))
+        kasus Opsi.Tidak maka
+            kembalikan Opsi.Tidak
+    selesai
+selesai
+
+# `Tidak` bila hasil melimpah.
+ekspor fungsi milidetik(n: bulat): Opsi<Durasi>
+    kembalikan ke_durasi(bl.kali_aman(n, 1000000))
+selesai
+
+ekspor fungsi detik(n: bulat): Opsi<Durasi>
+    kembalikan ke_durasi(bl.kali_aman(n, 1000000000))
+selesai
+
+# `w + d`; `Tidak` bila melimpah.
+ekspor fungsi tambah(w: Waktu, d: Durasi): Opsi<Waktu>
+    kembalikan ke_waktu(bl.tambah_aman(bulat(w), bulat(d)))
+selesai
+
+# `a - b` sebagai `Durasi`; `Tidak` bila melimpah.
+ekspor fungsi selisih(a: Waktu, b: Waktu): Opsi<Durasi>
+    kembalikan ke_durasi(bl.kurang_aman(bulat(a), bulat(b)))
+selesai
+
+# Pembagian ke bawah untuk `b` > 0 (`/` membulatkan ke nol).
+fungsi bagi_lantai(a: bulat, b: bulat): bulat
+    var q = a / b
+    jika a - q * b < 0 maka
+        q = q - 1
+    selesai
+    kembalikan q
+selesai
+
+fungsi kabisat(t: bulat): boolan
+    kembalikan (t % 4 == 0 dan t % 100 != 0) atau t % 400 == 0
+selesai
+
+fungsi hari_dalam(t: bulat, b: bulat): bulat
+    jika b == 2 maka
+        jika kabisat(t) maka
+            kembalikan 29
+        selesai
+        kembalikan 28
+    selesai
+    jika b == 4 atau b == 6 atau b == 9 atau b == 11 maka
+        kembalikan 30
+    selesai
+    kembalikan 31
+selesai
+
+# Waktu menjadi tanggal dan jam UTC (algoritma hari-sipil Hinnant); `w` negatif (sebelum 1970) sah.
+ekspor fungsi ke_kalender(w: Waktu): Kalender
+    var ns = bulat(w)
+    var detik_total = bagi_lantai(ns, 1000000000)
+    var nano = ns - detik_total * 1000000000
+    var hari = bagi_lantai(detik_total, 86400)
+    var sisa = detik_total - hari * 86400
+    var z = hari + 719468
+    var era = bagi_lantai(z, 146097)
+    var doe = z - era * 146097
+    var yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
+    var tahun = yoe + era * 400
+    var doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
+    var mp = (5 * doy + 2) / 153
+    var tgl = doy - (153 * mp + 2) / 5 + 1
+    var bln = mp + 3
+    jika mp >= 10 maka
+        bln = mp - 9
+    selesai
+    jika bln <= 2 maka
+        tahun = tahun + 1
+    selesai
+    kembalikan Kalender(
+        tahun: tahun,
+        bulan: bln,
+        hari: tgl,
+        jam: sisa / 3600,
+        menit: (sisa % 3600) / 60,
+        detik: sisa % 60,
+        nanodetik: nano,
+    )
+selesai
+
+# `Tidak` bila tanggal atau jam tidak sah, tahun di luar 1..9999, atau `Waktu` melimpah (di luar kira-kira tahun 1677..2262).
+ekspor fungsi dari_kalender(k: Kalender): Opsi<Waktu>
+    jika k.tahun < 1 atau k.tahun > 9999 atau k.bulan < 1 atau k.bulan > 12 maka
+        kembalikan Opsi.Tidak
+    selesai
+    jika k.hari < 1 atau k.hari > hari_dalam(k.tahun, k.bulan) maka
+        kembalikan Opsi.Tidak
+    selesai
+    jika k.jam < 0 atau k.jam > 23 atau k.menit < 0 atau k.menit > 59 atau k.detik < 0 atau k.detik > 59 maka
+        kembalikan Opsi.Tidak
+    selesai
+    jika k.nanodetik < 0 atau k.nanodetik > 999999999 maka
+        kembalikan Opsi.Tidak
+    selesai
+    var y = k.tahun
+    var mm = k.bulan - 3
+    jika k.bulan <= 2 maka
+        y = y - 1
+        mm = k.bulan + 9
+    selesai
+    var era = bagi_lantai(y, 400)
+    var yoe = y - era * 400
+    var doy = (153 * mm + 2) / 5 + k.hari - 1
+    var doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
+    var hari = era * 146097 + doe - 719468
+    var detik_total = hari * 86400 + k.jam * 3600 + k.menit * 60 + k.detik
+    cocokkan bl.kali_aman(detik_total, 1000000000)
+        kasus Opsi.Ada(x) maka
+            kembalikan ke_waktu(bl.tambah_aman(x, k.nanodetik))
+        kasus Opsi.Tidak maka
+            kembalikan Opsi.Tidak
+    selesai
+selesai

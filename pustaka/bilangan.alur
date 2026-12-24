@@ -129,6 +129,9 @@ ekspor fungsi bulat_dari_teks_basis(s: teks, basis: bulat): bulat!GalatBilangan
         selesai
     selesai
     jika i >= n maka
+        jika n > 0 maka
+            kembalikan GalatBilangan.DigitTakSah(0)
+        selesai
         kembalikan GalatBilangan.Kosong
     selesai
     # Dikumpulkan sebagai bilangan negatif agar `bulat_min` sah.

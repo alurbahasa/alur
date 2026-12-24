@@ -855,3 +855,43 @@ ekspor fungsi os_acak(tujuan: []byte): boolan!GalatOS
     selesai
     kembalikan benar
 selesai
+
+# Waktu: jam monoton, jam dinding UTC, tidur.
+luar "kernel32.dll"
+    fungsi QueryPerformanceCounter(nilai: *bulat): taktanda32
+    fungsi QueryPerformanceFrequency(nilai: *bulat): taktanda32
+    fungsi GetSystemTimePreciseAsFileTime(nilai: *bulat)
+    fungsi Sleep(ms: taktanda32)
+selesai
+
+ekspor fungsi os_jam_monoton(): bulat
+    var f = 0
+    var c = 0
+    QueryPerformanceFrequency(&f)
+    QueryPerformanceCounter(&c)
+    pastikan(f > 0, "os_jam_monoton: frekuensi tidak sah")
+    kembalikan (c / f) * 1000000000 + ((c % f) * 1000000000) / f
+selesai
+
+ekspor fungsi os_jam_dinding(): bulat
+    var ft = 0
+    GetSystemTimePreciseAsFileTime(&ft)
+    kembalikan (ft - 116444736000000000) * 100
+selesai
+
+ekspor fungsi os_tidur(ns: bulat)
+    jika ns > 0 maka
+        var ms = ns / 1000000
+        jika ns % 1000000 != 0 maka
+            ms = ms + 1
+        selesai
+        selama ms > 0 lakukan
+            var potong = ms
+            jika potong > 2147483647 maka
+                potong = 2147483647
+            selesai
+            Sleep(taktanda32(potong))
+            ms = ms - potong
+        selesai
+    selesai
+selesai

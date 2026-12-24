@@ -1,0 +1,164 @@
+# Uji `waktu` (Desain Pustaka OS bagian `waktu`): `alur uji --pustaka-standar pustaka <berkas>`.
+impor opsi ambil Opsi, nilai_atau, punya
+impor inti ambil bulat_maks, bulat_min
+impor waktu sebagai wk ambil Kalender, Waktu, Durasi
+
+# `benar` bila `k` sama dengan nilai yang diberikan.
+fungsi sama(
+    k: Kalender,
+    t: bulat,
+    b: bulat,
+    h: bulat,
+    j: bulat,
+    m: bulat,
+    d: bulat,
+    n: bulat,
+): boolan
+    kembalikan k.tahun == t dan k.bulan == b dan k.hari == h dan k.jam == j dan k.menit == m dan k.detik == d dan k.nanodetik == n
+selesai
+
+fungsi kal(t: bulat, b: bulat, h: bulat, j: bulat, m: bulat, d: bulat, n: bulat): Kalender
+    kembalikan Kalender(tahun: t, bulan: b, hari: h, jam: j, menit: m, detik: d, nanodetik: n)
+selesai
+
+# Ke `Waktu` lalu kembali; `bulat_min` bila tidak sah.
+fungsi bulat_dari(k: Kalender): bulat
+    cocokkan wk.dari_kalender(k)
+        kasus Opsi.Ada(w) maka
+            kembalikan bulat(w)
+        kasus Opsi.Tidak maka
+            kembalikan bulat_min
+    selesai
+selesai
+
+uji "waktu: ke_kalender titik tetap"
+    pastikan(sama(wk.ke_kalender(Waktu(0)), 1970, 1, 1, 0, 0, 0, 0), "epoch")
+    pastikan(
+        sama(wk.ke_kalender(Waktu(1000000000 * 1000000000)), 2001, 9, 9, 1, 46, 40, 0),
+        "1e9 detik",
+    )
+    pastikan(
+        sama(
+            wk.ke_kalender(Waktu(1700000000 * 1000000000 + 123456789)),
+            2023,
+            11,
+            14,
+            22,
+            13,
+            20,
+            123456789,
+        ),
+        "1,7e9 detik",
+    )
+selesai
+
+uji "waktu: sebelum 1970 dan tahun kabisat"
+    pastikan(
+        sama(wk.ke_kalender(Waktu(0 - 1)), 1969, 12, 31, 23, 59, 59, 999999999),
+        "satu ns sebelum epoch",
+    )
+    pastikan(
+        sama(wk.ke_kalender(Waktu(0 - 86400 * 1000000000)), 1969, 12, 31, 0, 0, 0, 0),
+        "satu hari sebelum epoch",
+    )
+    pastikan(
+        bulat_dari(kal(2000, 2, 29, 12, 0, 0, 0)) == 951825600 * 1000000000,
+        "2000-02-29 kabisat",
+    )
+    pastikan(
+        sama(wk.ke_kalender(Waktu(951825600 * 1000000000)), 2000, 2, 29, 12, 0, 0, 0),
+        "2000-02-29 kembali",
+    )
+    pastikan(
+        sama(wk.ke_kalender(Waktu(0 - 2208988800 * 1000000000)), 1900, 1, 1, 0, 0, 0, 0),
+        "1900-01-01",
+    )
+selesai
+
+uji "waktu: dari_kalender pulang-pergi"
+    var w = bulat_dari(kal(2026, 11, 19, 4, 30, 15, 999999999))
+    pastikan(w != bulat_min, "tanggal sah")
+    pastikan(sama(wk.ke_kalender(Waktu(w)), 2026, 11, 19, 4, 30, 15, 999999999), "pulang-pergi")
+    pastikan(bulat_dari(kal(1970, 1, 1, 0, 0, 0, 0)) == 0, "epoch")
+    pastikan(bulat_dari(kal(1969, 12, 31, 23, 59, 59, 999999999)) == 0 - 1, "sebelum epoch")
+selesai
+
+uji "waktu: dari_kalender tidak sah"
+    pastikan(punya(wk.dari_kalender(kal(2023, 2, 29, 0, 0, 0, 0))) == salah, "2023 bukan kabisat")
+    pastikan(punya(wk.dari_kalender(kal(1900, 2, 29, 0, 0, 0, 0))) == salah, "1900 bukan kabisat")
+    pastikan(punya(wk.dari_kalender(kal(2024, 2, 29, 0, 0, 0, 0))) == benar, "2024 kabisat")
+    pastikan(punya(wk.dari_kalender(kal(2024, 4, 31, 0, 0, 0, 0))) == salah, "April 30 hari")
+    pastikan(
+        punya(
+            wk.dari_kalender(kal(2024, 13, 1, 0, 0, 0, 0)),
+        ) == salah dan punya(wk.dari_kalender(kal(2024, 0, 1, 0, 0, 0, 0))) == salah,
+        "bulan",
+    )
+    pastikan(punya(wk.dari_kalender(kal(2024, 1, 0, 0, 0, 0, 0))) == salah, "hari 0")
+    pastikan(
+        punya(
+            wk.dari_kalender(kal(2024, 1, 1, 24, 0, 0, 0)),
+        ) == salah dan punya(
+            wk.dari_kalender(kal(2024, 1, 1, 0, 60, 0, 0)),
+        ) == salah dan punya(wk.dari_kalender(kal(2024, 1, 1, 0, 0, 60, 0))) == salah,
+        "jam, menit, detik",
+    )
+    pastikan(
+        punya(
+            wk.dari_kalender(kal(2024, 1, 1, 0, 0, 0, 1000000000)),
+        ) == salah dan punya(wk.dari_kalender(kal(2024, 1, 1, 0, 0, 0, 0 - 1))) == salah,
+        "nanodetik",
+    )
+    pastikan(
+        punya(
+            wk.dari_kalender(kal(0, 1, 1, 0, 0, 0, 0)),
+        ) == salah dan punya(wk.dari_kalender(kal(10000, 1, 1, 0, 0, 0, 0))) == salah,
+        "tahun di luar 1..9999",
+    )
+selesai
+
+uji "waktu: limpah"
+    pastikan(
+        punya(wk.dari_kalender(kal(9999, 12, 31, 23, 59, 59, 0))) == salah,
+        "tahun 9999 melimpah Waktu",
+    )
+    pastikan(punya(wk.dari_kalender(kal(1, 1, 1, 0, 0, 0, 0))) == salah, "tahun 1 melimpah Waktu")
+    pastikan(punya(wk.tambah(Waktu(bulat_maks), Durasi(1))) == salah, "tambah atas")
+    pastikan(punya(wk.tambah(Waktu(bulat_min), Durasi(0 - 1))) == salah, "tambah bawah")
+    pastikan(
+        bulat(nilai_atau(wk.tambah(Waktu(5), Durasi(0 - 7)), Waktu(0))) == 0 - 2,
+        "tambah negatif",
+    )
+    pastikan(
+        punya(
+            wk.selisih(Waktu(bulat_min), Waktu(1)),
+        ) == salah dan punya(wk.selisih(Waktu(bulat_maks), Waktu(0 - 1))) == salah,
+        "selisih limpah",
+    )
+    pastikan(bulat(nilai_atau(wk.selisih(Waktu(10), Waktu(4)), Durasi(0))) == 6, "selisih")
+    pastikan(
+        punya(wk.milidetik(bulat_maks)) == salah dan punya(wk.detik(bulat_maks)) == salah,
+        "satuan limpah",
+    )
+    pastikan(
+        bulat(
+            nilai_atau(wk.milidetik(3), Durasi(0)),
+        ) == 3000000 dan bulat(nilai_atau(wk.detik(2), Durasi(0))) == 2000000000,
+        "satuan",
+    )
+selesai
+
+uji "waktu: monoton, sekarang, tidur"
+    var a = wk.monoton()
+    var b = wk.monoton()
+    pastikan(b >= a, "monoton tidak turun")
+    var s = bulat(wk.sekarang())
+    pastikan(s > 1700000000 * 1000000000 dan s < 4000000000 * 1000000000, "sekarang masuk akal")
+    var t0 = wk.monoton()
+    wk.tidur(Durasi(2000000))
+    pastikan(wk.monoton() - t0 >= 1000000, "tidur 2 ms")
+    t0 = wk.monoton()
+    wk.tidur(Durasi(0))
+    wk.tidur(Durasi(0 - 5))
+    pastikan(wk.monoton() - t0 < 1000000000, "tidur 0 dan negatif kembali segera")
+selesai

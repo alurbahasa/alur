@@ -1,0 +1,60 @@
+# Paket bilangan.aman (lapisan 2): aritmetika bulat berbatas.
+# Hasil di luar rentang `bulat` = `Opsi.Tidak` (CWE-190, CWE-191); tanpa melimpah.
+impor opsi ambil Opsi
+impor inti ambil bulat_maks, bulat_min
+
+ekspor fungsi abs_aman(x: bulat): Opsi<bulat>
+    jika x == bulat_min maka
+        kembalikan Opsi.Tidak
+    selesai
+    jika x < 0 maka
+        kembalikan Opsi.Ada(0 - x)
+    selesai
+    kembalikan Opsi.Ada(x)
+selesai
+
+# Tiga fungsi di bawah memakai bawaan `*_limpah` (pemilik tunggal logika limpah; Riset Tengah butir 93).
+ekspor fungsi tambah_aman(a: bulat, b: bulat): Opsi<bulat>
+    var hasil = 0
+    jika tambah_limpah(a, b, &hasil) maka
+        kembalikan Opsi.Tidak
+    selesai
+    kembalikan Opsi.Ada(hasil)
+selesai
+
+ekspor fungsi kurang_aman(a: bulat, b: bulat): Opsi<bulat>
+    var hasil = 0
+    jika kurang_limpah(a, b, &hasil) maka
+        kembalikan Opsi.Tidak
+    selesai
+    kembalikan Opsi.Ada(hasil)
+selesai
+
+ekspor fungsi kali_aman(a: bulat, b: bulat): Opsi<bulat>
+    var hasil = 0
+    jika kali_limpah(a, b, &hasil) maka
+        kembalikan Opsi.Tidak
+    selesai
+    kembalikan Opsi.Ada(hasil)
+selesai
+
+# `Tidak` bila `b == 0` atau `a == bulat_min` dan `b == -1`.
+ekspor fungsi bagi_aman(a: bulat, b: bulat): Opsi<bulat>
+    jika b == 0 maka
+        kembalikan Opsi.Tidak
+    selesai
+    jika a == bulat_min dan b == -1 maka
+        kembalikan Opsi.Tidak
+    selesai
+    kembalikan Opsi.Ada(a / b)
+selesai
+
+ekspor fungsi sisa_aman(a: bulat, b: bulat): Opsi<bulat>
+    jika b == 0 maka
+        kembalikan Opsi.Tidak
+    selesai
+    jika b == -1 maka
+        kembalikan Opsi.Ada(0)
+    selesai
+    kembalikan Opsi.Ada(a % b)
+selesai

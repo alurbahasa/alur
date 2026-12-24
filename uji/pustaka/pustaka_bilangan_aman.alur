@@ -1,0 +1,87 @@
+# Uji `bilangan.aman`.
+impor opsi ambil nilai_atau, punya
+impor inti ambil bulat_maks, bulat_min
+impor bilangan.aman sebagai am
+
+uji "bilangan: tambah_aman dan kurang_aman"
+    pastikan(
+        punya(
+            am.tambah_aman(bulat_maks, 1),
+        ) == salah dan punya(am.tambah_aman(bulat_min, 0 - 1)) == salah,
+        "tambah limpah",
+    )
+    pastikan(
+        nilai_atau(
+            am.tambah_aman(bulat_maks, 0 - 1),
+            0,
+        ) == bulat_maks - 1 dan nilai_atau(am.tambah_aman(bulat_min, 1), 0) == bulat_min + 1,
+        "tambah batas",
+    )
+    pastikan(
+        punya(
+            am.kurang_aman(bulat_min, 1),
+        ) == salah dan punya(
+            am.kurang_aman(0, bulat_min),
+        ) == salah dan punya(am.kurang_aman(bulat_maks, 0 - 1)) == salah,
+        "kurang limpah",
+    )
+    pastikan(nilai_atau(am.kurang_aman(0 - 1, bulat_min), 0) == bulat_maks, "kurang batas")
+selesai
+uji "bilangan: kali_aman"
+    pastikan(
+        punya(
+            am.kali_aman(bulat_maks, 2),
+        ) == salah dan punya(
+            am.kali_aman(bulat_min, 0 - 1),
+        ) == salah dan punya(
+            am.kali_aman(0 - 1, bulat_min),
+        ) == salah dan punya(am.kali_aman(4611686018427387904, 2)) == salah,
+        "kali limpah",
+    )
+    pastikan(
+        punya(
+            am.kali_aman(3037000500, 3037000500),
+        ) == salah dan punya(
+            am.kali_aman(0 - 3037000500, 3037000500),
+        ) == salah dan punya(
+            am.kali_aman(3037000500, 0 - 3037000500),
+        ) == salah dan punya(am.kali_aman(0 - 3037000500, 0 - 3037000500)) == salah,
+        "kali akar limpah",
+    )
+    pastikan(
+        nilai_atau(
+            am.kali_aman(4611686018427387904, 0 - 2),
+            0,
+        ) == bulat_min dan nilai_atau(
+            am.kali_aman(3037000499, 3037000499),
+            0,
+        ) == 9223372030926249001,
+        "kali batas",
+    )
+    pastikan(
+        punya(am.kali_aman(0, bulat_min)) dan nilai_atau(am.kali_aman(0 - 6, 7), 0) == 0 - 42,
+        "kali nol dan biasa",
+    )
+selesai
+uji "bilangan: bagi_aman dan sisa_aman"
+    pastikan(
+        punya(am.bagi_aman(1, 0)) == salah dan punya(am.bagi_aman(bulat_min, 0 - 1)) == salah,
+        "bagi nol dan limpah",
+    )
+    pastikan(
+        nilai_atau(
+            am.bagi_aman(7, 2),
+            0 - 9,
+        ) == 3 dan nilai_atau(am.bagi_aman(0 - 7, 2), 0) == 0 - 3,
+        "bagi memotong ke nol",
+    )
+    pastikan(
+        punya(
+            am.sisa_aman(7, 0),
+        ) == salah dan nilai_atau(
+            am.sisa_aman(bulat_min, 0 - 1),
+            9,
+        ) == 0 dan nilai_atau(am.sisa_aman(0 - 7, 2), 0) == 0 - 1,
+        "sisa",
+    )
+selesai

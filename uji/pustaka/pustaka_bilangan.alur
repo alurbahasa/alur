@@ -1,5 +1,5 @@
 # Uji `bilangan`.
-impor bilangan sebagai bl
+impor bilangan sebagai bl ambil GalatBilangan
 impor teks sebagai tk
 impor opsi ambil punya, nilai_atau
 impor inti ambil bulat_min, bulat_maks
@@ -59,4 +59,28 @@ uji "bilangan: ke teks"
     )
     tk.lepas(a)
     tk.lepas(b)
+selesai
+
+# Kode galat: 1 = `Kosong`, 2 = `DigitTakSah(0)`, 0 = lainnya.
+fungsi kode_galat(s: teks): bulat
+    jika bl.bulat_dari_teks(s) galat e maka
+        cocokkan e
+            kasus GalatBilangan.Kosong maka
+                kembalikan 1
+            kasus GalatBilangan.DigitTakSah(i) maka
+                jika i == 0 maka
+                    kembalikan 2
+                selesai
+                kembalikan 0
+            kasus _ maka
+                kembalikan 0
+        selesai
+    lainnya _
+        kembalikan 0
+    selesai
+selesai
+
+uji "bilangan: kosong dan tanda tanpa digit"
+    pastikan(kode_galat("") == 1, "kosong")
+    pastikan(kode_galat("-") == 2 dan kode_galat("+") == 2, "tanda saja")
 selesai
