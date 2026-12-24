@@ -1,0 +1,537 @@
+# Aturan ekspresi (Desain Tipe tahap 2). `ekspresi_langkah` menerima tipe anak; penelusur = `tipe_periksa`.
+impor daftar sebagai dft
+impor hash
+impor inti_pohon ambil PohonInti, inti_asal
+impor opsi ambil nilai_atau
+impor peta
+impor pesan ambil Pesan, pesan_isi, pesan_kode
+impor pohon sebagai ph ambil JenisSimpul
+impor simbol ambil Bernama
+impor teks ambil lepas, lihat
+impor tipe ambil Bertipe, MacamTipe, Tipe, tipe_ambil, tipe_bawaan_ke, tipe_bentuk, tipe_kosongan, tipe_rusak
+impor tipe_deklarasi ambil Kerja, kerja_awal, kerja_lepas, terikat
+impor tipe_nama ambil tipe_nama
+impor token ambil JenisToken
+impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah
+impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
+
+# Indeks `depan/bawaan`.
+tetap bawaan_bulat = 0
+tetap bawaan_angka = 10
+tetap bawaan_boolan = 13
+tetap bawaan_teks = 14
+
+# Keadaan satu modul: ikatan, tipe per simpul inti, dan simpul sumber yang sudah dilapori.
+ekspor rekaman Konteks
+    kerja: Kerja
+    simpul: dft.Daftar<Id>
+    sudah: peta.Peta<bulat, bulat>
+selesai
+
+ekspor rekaman Bingkai
+    simpul: Id
+    ctx: Id # tipe yang diharapkan; kosong = tidak ada
+    tahap: bulat
+    pertama: Id # tipe anak pertama
+selesai
+
+# `minta` terisi = telusuri anak itu dulu; kosong = `tipe` adalah hasil simpul.
+ekspor rekaman Lanjutan
+    minta: Id
+    ctx: Id
+    tipe: Id
+selesai
+
+ekspor fungsi konteks_awal(
+    benih: taktanda64,
+    bn: *Bernama,
+    mi: bulat,
+    jumlah_simpul: bulat,
+): Konteks
+    var x = Konteks(
+        kerja: kerja_awal(benih, bn, mi),
+        simpul: dft.baru<Id>(),
+        sudah: peta.baru<bulat,
+        bulat>(hash.hash_bulat, hash.sama_bulat, benih),
+    )
+    untuk i dalam 0 .. jumlah_simpul lakukan
+        dft.tambah<Id>(&x.simpul, id_kosong())
+    selesai
+    kembalikan x
+selesai
+
+ekspor fungsi konteks_lepas(x: Konteks)
+    kerja_lepas(x.kerja)
+    dft.lepas<Id>(x.simpul)
+    peta.lepas<bulat, bulat>(x.sudah)
+selesai
+
+# Satu galat per simpul sumber: salinan `tunda` tidak melapor ulang.
+ekspor fungsi lapor_tipe(
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    p: Pesan,
+    a: teks,
+    b: teks,
+)
+    var kunci = indeks(inti_asal(inti, id))
+    jika peta.memuat<bulat, bulat>(x.sudah, kunci) maka
+        kembalikan
+    selesai
+    peta.taruh<bulat, bulat>(&x.sudah, kunci, 1)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var isi = pesan_isi(p, a, b)
+    var d = diagnostik_tambah(dg, Tingkat.Galat, pesan_kode(p), n.rentang, lihat(isi))
+    lepas(isi)
+selesai
+
+fungsi macam_dari(t: *Bertipe, id: Id): bulat
+    jika id_kosong_p(id) maka
+        kembalikan bulat(MacamTipe.Tanpa)
+    selesai
+    var x = tipe_ambil(t, id)
+    kembalikan bulat(x.macam)
+selesai
+
+fungsi rusak_p(id: Id): boolan
+    kembalikan tidak id_kosong_p(id) dan indeks(id) == 0
+selesai
+
+fungsi sama_id(a: Id, b: Id): boolan
+    jika id_kosong_p(a) atau id_kosong_p(b) maka
+        kembalikan id_kosong_p(a) dan id_kosong_p(b)
+    selesai
+    kembalikan indeks(a) == indeks(b)
+selesai
+
+# `dari` dapat dipakai di tempat yang meminta `ke`.
+ekspor fungsi bisa_ke(t: *Bertipe, dari: Id, ke: Id): boolan
+    jika sama_id(dari, ke) atau rusak_p(dari) atau rusak_p(ke) maka
+        kembalikan benar
+    selesai
+    var f = tipe_ambil(t, dari)
+    var k = tipe_ambil(t, ke)
+    var mf = bulat(f.macam)
+    var mk = bulat(k.macam)
+    var sama_a = sama_id(f.a, k.a)
+    jika mk == bulat(MacamTipe.PenunjukBaca) maka
+        var penunjuk = mf == bulat(MacamTipe.Penunjuk) atau mf == bulat(MacamTipe.PenunjukBaca)
+        kembalikan penunjuk dan sama_a
+    selesai
+    jika mk == bulat(MacamTipe.PenunjukKosong) maka
+        kembalikan mf == bulat(MacamTipe.Penunjuk) dan sama_a
+    selesai
+    jika mk == bulat(MacamTipe.PemilikKosong) maka
+        kembalikan mf == bulat(MacamTipe.Pemilik) dan sama_a
+    selesai
+    jika mk != bulat(MacamTipe.FungsiKosong) atau mf != bulat(MacamTipe.Fungsi) maka
+        kembalikan salah
+    selesai
+    jika tidak sama_a atau f.param_jumlah != k.param_jumlah maka
+        kembalikan salah
+    selesai
+    untuk i dalam 0 .. f.param_jumlah lakukan
+        var p = dft.ambil<Id>(t.param, f.param_mulai + i)
+        jika tidak sama_id(p, dft.ambil<Id>(t.param, k.param_mulai + i)) maka
+            kembalikan salah
+        selesai
+    selesai
+    kembalikan benar
+selesai
+
+ekspor fungsi lapor_tidak_cocok(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    harap: Id,
+    dapat: Id,
+)
+    var a = tipe_nama(t, bn, harap)
+    var b = tipe_nama(t, bn, dapat)
+    lapor_tipe(x, dg, inti, id, Pesan.TipeTidakCocok, lihat(a), lihat(b))
+    lepas(a)
+    lepas(b)
+selesai
+
+fungsi lapor_operator(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    op: teks,
+    pada: Id,
+)
+    var a = tipe_nama(t, bn, pada)
+    lapor_tipe(x, dg, inti, id, Pesan.OperatorTakBerlaku, op, lihat(a))
+    lepas(a)
+selesai
+
+# Literal bulat dan karakter: tipe dari konteks bulat, selain itu `bulat`; rentang diperiksa (T0005).
+fungsi literal_bulat(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    negatif: boolan,
+    ctx: Id,
+): Id
+    jika rusak_p(ctx) maka
+        kembalikan ctx
+    selesai
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var v = n.nilai_bulat
+    jika bulat(n.macam) == bulat(JenisSimpul.Karakter) maka
+        v = taktanda64(n.nilai_karakter)
+    selesai
+    var hasil = ctx
+    jika macam_dari(t, ctx) != bulat(MacamTipe.Bulat) maka
+        hasil = tipe_bawaan_ke(t, bawaan_bulat)
+    selesai
+    var w = tipe_ambil(t, hasil)
+    var muat = benar
+    jika w.selang maka
+        var batas = taktanda64(576460752303423488) # 2^59
+        muat = v <= batas dan (tidak negatif atau v == taktanda64(0))
+        lainnya jika w.bertanda maka
+            var maks = taktanda64(9223372036854775807)
+            jika w.bit < 64 maka
+                maks = (taktanda64(1) geser_kiri taktanda64(w.bit - 1)) - taktanda64(1)
+            selesai
+            jika negatif maka
+                maks = maks + taktanda64(1)
+            selesai
+            muat = v <= maks
+        lainnya
+            jika w.bit < 64 maka
+                muat = v <= (taktanda64(1) geser_kiri taktanda64(w.bit)) - taktanda64(1)
+            selesai
+            jika negatif dan v != taktanda64(0) maka
+                muat = salah
+            selesai
+    selesai
+    jika tidak muat maka
+        var a = tipe_nama(t, bn, hasil)
+        lapor_tipe(x, dg, inti, id, Pesan.LiteralLuarRentang, lihat(a), "")
+        lepas(a)
+    selesai
+    kembalikan hasil
+selesai
+
+# Literal yang tipenya mengikuti konteks (operand lain ditelusuri dulu).
+fungsi tak_bertipe(inti: PohonInti, id: Id): boolan
+    var c = id
+    selama tidak id_kosong_p(c) lakukan
+        var n = ph.pohon_simpul(inti.pohon, c)
+        var m = bulat(n.macam)
+        jika m != bulat(JenisSimpul.Uner) maka
+            var literal = m == bulat(JenisSimpul.Bulat) atau m == bulat(JenisSimpul.Karakter)
+            kembalikan literal atau m == bulat(
+                JenisSimpul.Angka,
+            ) atau m == bulat(JenisSimpul.Kosong)
+        selesai
+        jika bulat(n.nilai_op) != bulat(JenisToken.Min) maka
+            kembalikan salah
+        selesai
+        c = n.a
+    selesai
+    kembalikan salah
+selesai
+
+fungsi op_teks(op: bulat): teks
+    jika op == bulat(JenisToken.KataDan) maka
+        kembalikan "dan"
+    selesai
+    jika op == bulat(JenisToken.KataAtau) maka
+        kembalikan "atau"
+    selesai
+    jika op == bulat(JenisToken.KataBitDan) maka
+        kembalikan "bit_dan"
+    selesai
+    jika op == bulat(JenisToken.KataBitAtau) maka
+        kembalikan "bit_atau"
+    selesai
+    jika op == bulat(JenisToken.KataBitXor) maka
+        kembalikan "bit_xor"
+    selesai
+    jika op == bulat(JenisToken.KataGeserKiri) maka
+        kembalikan "geser_kiri"
+    selesai
+    jika op == bulat(JenisToken.KataGeserKanan) maka
+        kembalikan "geser_kanan"
+    selesai
+    jika op == bulat(JenisToken.Plus) maka
+        kembalikan "+"
+    selesai
+    jika op == bulat(JenisToken.Min) maka
+        kembalikan "-"
+    selesai
+    jika op == bulat(JenisToken.Bintang) maka
+        kembalikan "*"
+    selesai
+    jika op == bulat(JenisToken.Miring) maka
+        kembalikan "/"
+    selesai
+    jika op == bulat(JenisToken.Persen) maka
+        kembalikan "%"
+    selesai
+    jika op == bulat(JenisToken.Sama) maka
+        kembalikan "=="
+    selesai
+    jika op == bulat(JenisToken.Beda) maka
+        kembalikan "!="
+    selesai
+    kembalikan "banding"
+selesai
+
+fungsi operator_bit(op: bulat): boolan
+    var a = op == bulat(JenisToken.KataBitDan) atau op == bulat(JenisToken.KataBitAtau)
+    var b = op == bulat(JenisToken.KataGeserKiri) atau op == bulat(JenisToken.KataGeserKanan)
+    kembalikan a atau b atau op == bulat(JenisToken.KataBitXor)
+selesai
+
+fungsi operator_hitung(op: bulat): boolan
+    var a = op == bulat(JenisToken.Plus) atau op == bulat(JenisToken.Min)
+    var b = op == bulat(JenisToken.Bintang) atau op == bulat(JenisToken.Miring)
+    kembalikan a atau b atau op == bulat(JenisToken.Persen) atau operator_bit(op)
+selesai
+
+# `cacah` di luar operasi penjaga rentang menjadi `bulat` (T24b).
+fungsi lepas_selang(t: *Bertipe, id: Id): Id
+    var w = tipe_ambil(t, id)
+    jika w.selang maka
+        kembalikan tipe_bawaan_ke(t, bawaan_bulat)
+    selesai
+    kembalikan id
+selesai
+
+fungsi hasil_biner(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    ta: Id,
+    tc: Id,
+): Id
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var op = bulat(n.nilai_op)
+    var logika = op == bulat(JenisToken.KataDan) atau op == bulat(JenisToken.KataAtau)
+    var hitung = operator_hitung(op)
+    jika rusak_p(ta) atau rusak_p(tc) maka
+        jika hitung maka
+            kembalikan tipe_rusak()
+        selesai
+        kembalikan tipe_bawaan_ke(t, bawaan_boolan)
+    selesai
+    var ma = macam_dari(t, ta)
+    var mc = macam_dari(t, tc)
+    var boolan_ = bulat(MacamTipe.Boolan)
+    jika logika maka
+        jika ma != boolan_ maka
+            lapor_operator(t, bn, x, dg, inti, id, op_teks(op), ta)
+            lainnya jika mc != boolan_ maka
+                lapor_operator(t, bn, x, dg, inti, id, op_teks(op), tc)
+        selesai
+        kembalikan tipe_bawaan_ke(t, bawaan_boolan)
+    selesai
+    var bulat_ = ma == bulat(MacamTipe.Bulat)
+    var bernilai = bulat_ atau ma == bulat(MacamTipe.Angka)
+    jika hitung maka
+        var ok = bernilai
+        jika op == bulat(JenisToken.Persen) atau operator_bit(op) maka
+            ok = bulat_
+        selesai
+        jika tidak ok maka
+            lapor_operator(t, bn, x, dg, inti, id, op_teks(op), ta)
+            kembalikan tipe_rusak()
+        selesai
+        jika tidak sama_id(ta, tc) maka
+            lapor_tidak_cocok(t, bn, x, dg, inti, n.b, ta, tc)
+        selesai
+        var jaga = op == bulat(JenisToken.Miring) atau op == bulat(JenisToken.Persen)
+        var geser = op == bulat(JenisToken.KataGeserKanan) atau op == bulat(JenisToken.KataBitDan)
+        jika jaga atau geser maka
+            kembalikan ta
+        selesai
+        kembalikan lepas_selang(t, ta)
+    selesai
+    var ok = bernilai
+    jika op == bulat(JenisToken.Sama) atau op == bulat(JenisToken.Beda) maka
+        var a = ma == boolan_ atau ma == bulat(MacamTipe.Teks) atau ma == bulat(MacamTipe.Galat)
+        var b = ma == bulat(MacamTipe.Penunjuk) atau ma == bulat(MacamTipe.PenunjukBaca)
+        var c = ma == bulat(MacamTipe.PenunjukKosong)
+        var d = ma == bulat(MacamTipe.Fungsi) atau ma == bulat(MacamTipe.FungsiKosong)
+        ok = bernilai atau a atau b atau c atau d
+    selesai
+    jika tidak ok maka
+        lapor_operator(t, bn, x, dg, inti, id, op_teks(op), ta)
+        lainnya jika tidak bisa_ke(t, ta, tc) dan tidak bisa_ke(t, tc, ta) maka
+            lapor_tidak_cocok(t, bn, x, dg, inti, n.b, ta, tc)
+    selesai
+    kembalikan tipe_bawaan_ke(t, bawaan_boolan)
+selesai
+
+fungsi minta(anak: Id, ctx: Id): Lanjutan
+    kembalikan Lanjutan(minta: anak, ctx: ctx, tipe: id_kosong())
+selesai
+
+fungsi jadi(hasil: Id): Lanjutan
+    kembalikan Lanjutan(minta: id_kosong(), ctx: id_kosong(), tipe: hasil)
+selesai
+
+fungsi langkah_uner(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    b: Bingkai,
+    anak: Id,
+): Lanjutan
+    var n = ph.pohon_simpul(inti.pohon, b.simpul)
+    var op = bulat(n.nilai_op)
+    var minus = op == bulat(JenisToken.Min)
+    var negasi = op == bulat(JenisToken.KataTidak)
+    var komplemen = op == bulat(JenisToken.KataBitTak)
+    jika tidak minus dan tidak negasi dan tidak komplemen maka
+        kembalikan jadi(tipe_rusak()) # `tegas`: tahap 4
+    selesai
+    jika b.tahap == 0 maka
+        jika minus dan tidak id_kosong_p(n.a) maka
+            var c = ph.pohon_simpul(inti.pohon, n.a)
+            var m = bulat(c.macam)
+            jika m == bulat(JenisSimpul.Bulat) atau m == bulat(JenisSimpul.Karakter) maka
+                var h = literal_bulat(t, bn, x, dg, inti, n.a, benar, b.ctx)
+                dft.pasang<Id>(x.simpul, indeks(n.a), h)
+                kembalikan jadi(h)
+            selesai
+        selesai
+        jika negasi maka
+            kembalikan minta(n.a, tipe_bawaan_ke(t, bawaan_boolan))
+        selesai
+        kembalikan minta(n.a, b.ctx)
+    selesai
+    var m = macam_dari(t, anak)
+    jika negasi maka
+        jika tidak rusak_p(anak) dan m != bulat(MacamTipe.Boolan) maka
+            lapor_operator(t, bn, x, dg, inti, b.simpul, "tidak", anak)
+        selesai
+        kembalikan jadi(tipe_bawaan_ke(t, bawaan_boolan))
+    selesai
+    jika rusak_p(anak) maka
+        kembalikan jadi(anak)
+    selesai
+    var w = tipe_ambil(t, anak)
+    var bertanda = m == bulat(MacamTipe.Bulat) dan w.bertanda
+    var ok = bertanda atau m == bulat(MacamTipe.Angka)
+    var nama = "-"
+    jika komplemen maka
+        ok = m == bulat(MacamTipe.Bulat)
+        nama = "bit_tak"
+    selesai
+    jika tidak ok maka
+        lapor_operator(t, bn, x, dg, inti, b.simpul, nama, anak)
+        kembalikan jadi(tipe_rusak())
+    selesai
+    kembalikan jadi(lepas_selang(t, anak))
+selesai
+
+# Satu langkah atas bingkai `b`; `anak` = tipe anak yang terakhir diminta.
+ekspor fungsi ekspresi_langkah(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    b: *Bingkai,
+    anak: Id,
+): Lanjutan
+    var n = ph.pohon_simpul(inti.pohon, b.simpul)
+    var m = bulat(n.macam)
+    jika m == bulat(JenisSimpul.Bulat) atau m == bulat(JenisSimpul.Karakter) maka
+        kembalikan jadi(literal_bulat(t, bn, x, dg, inti, b.simpul, salah, b.ctx))
+    selesai
+    jika m == bulat(JenisSimpul.Angka) maka
+        jika macam_dari(t, b.ctx) == bulat(MacamTipe.Angka) maka
+            kembalikan jadi(b.ctx)
+        selesai
+        kembalikan jadi(tipe_bawaan_ke(t, bawaan_angka))
+    selesai
+    jika m == bulat(JenisSimpul.Teks) maka
+        kembalikan jadi(tipe_bawaan_ke(t, bawaan_teks))
+    selesai
+    jika m == bulat(JenisSimpul.Benar) atau m == bulat(JenisSimpul.Salah) maka
+        kembalikan jadi(tipe_bawaan_ke(t, bawaan_boolan))
+    selesai
+    jika m == bulat(JenisSimpul.Kosong) maka
+        var mc = macam_dari(t, b.ctx)
+        var boleh = mc == bulat(MacamTipe.PenunjukKosong) atau mc == bulat(MacamTipe.PemilikKosong)
+        jika boleh atau mc == bulat(MacamTipe.FungsiKosong) maka
+            kembalikan jadi(b.ctx)
+        selesai
+        jika id_kosong_p(b.ctx) maka
+            lapor_tipe(x, dg, inti, b.simpul, Pesan.KosongTakDisimpul, "", "")
+            lainnya jika tidak rusak_p(b.ctx) maka
+                var a = tipe_nama(t, bn, b.ctx)
+                lapor_tipe(x, dg, inti, b.simpul, Pesan.KosongHanyaOpsional, lihat(a), "")
+                lepas(a)
+        selesai
+        kembalikan jadi(tipe_rusak())
+    selesai
+    jika m == bulat(JenisSimpul.Nama) maka
+        var sim = terikat(&x.kerja, inti, b.simpul)
+        jika id_kosong_p(sim) maka
+            kembalikan jadi(tipe_rusak())
+        selesai
+        var w = dft.ambil<Id>(t.simbol, indeks(sim))
+        jika id_kosong_p(w) maka
+            kembalikan jadi(tipe_rusak())
+        selesai
+        kembalikan jadi(w)
+    selesai
+    jika m == bulat(JenisSimpul.Uner) maka
+        var salin = Bingkai(simpul: b.simpul, ctx: b.ctx, tahap: b.tahap, pertama: b.pertama)
+        kembalikan langkah_uner(t, bn, x, dg, inti, salin, anak)
+    selesai
+    jika m != bulat(JenisSimpul.Biner) maka
+        kembalikan jadi(tipe_rusak())
+    selesai
+    var op = bulat(n.nilai_op)
+    var kon = id_kosong()
+    jika operator_hitung(op) maka
+        kon = b.ctx
+        lainnya jika op == bulat(JenisToken.KataDan) atau op == bulat(JenisToken.KataAtau) maka
+            kon = tipe_bawaan_ke(t, bawaan_boolan)
+    selesai
+    var tukar = tak_bertipe(inti, n.a) dan tidak tak_bertipe(inti, n.b)
+    jika b.tahap == 0 maka
+        jika tukar maka
+            kembalikan minta(n.b, kon)
+        selesai
+        kembalikan minta(n.a, kon)
+    selesai
+    jika b.tahap == 1 maka
+        b.pertama = anak
+        jika tukar maka
+            kembalikan minta(n.a, anak)
+        selesai
+        jika rusak_p(anak) maka
+            kembalikan minta(n.b, kon)
+        selesai
+        kembalikan minta(n.b, anak)
+    selesai
+    jika tukar maka
+        kembalikan jadi(hasil_biner(t, bn, x, dg, inti, b.simpul, anak, b.pertama))
+    selesai
+    kembalikan jadi(hasil_biner(t, bn, x, dg, inti, b.simpul, b.pertama, anak))
+selesai

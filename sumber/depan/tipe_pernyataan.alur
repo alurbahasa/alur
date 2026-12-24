@@ -1,0 +1,51 @@
+# Pernyataan (Desain Tipe): `var` dan `tetap`. Ekspresi ditelusuri `tipe_periksa`.
+impor daftar sebagai dft
+impor inti_pohon ambil PohonInti
+impor pohon sebagai ph
+impor simbol ambil Bernama
+impor tipe ambil Bertipe, tipe_rusak
+impor tipe_deklarasi ambil terikat, tipe_dari_simpul
+impor tipe_ekspresi ambil Konteks, bisa_ke, lapor_tidak_cocok
+impor inti_alur.diagnostik ambil DaftarDiagnostik
+impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
+
+# Tipe anotasi `var x: T = e`; kosong = tanpa anotasi.
+ekspor fungsi var_anotasi(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    inti: PohonInti,
+    id: Id,
+): Id
+    var n = ph.pohon_simpul(inti.pohon, id)
+    jika id_kosong_p(n.b) maka
+        kembalikan id_kosong()
+    selesai
+    kembalikan tipe_dari_simpul(t, bn, &x.kerja, inti, n.b)
+selesai
+
+# `nilai` = tipe ekspresi yang ditelusuri dengan konteks `anotasi`.
+ekspor fungsi var_selesai(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    anotasi: Id,
+    nilai: Id,
+)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var hasil = nilai
+    jika tidak id_kosong_p(anotasi) maka
+        jika tidak bisa_ke(t, nilai, anotasi) maka
+            lapor_tidak_cocok(t, bn, x, dg, inti, n.a, anotasi, nilai)
+        selesai
+        hasil = anotasi
+    selesai
+    var sim = terikat(&x.kerja, inti, id)
+    jika tidak id_kosong_p(sim) maka
+        dft.pasang<Id>(t.simbol, indeks(sim), hasil)
+    selesai
+    dft.pasang<Id>(x.simpul, indeks(id), hasil)
+selesai

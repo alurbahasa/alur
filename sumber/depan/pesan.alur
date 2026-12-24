@@ -59,6 +59,11 @@ ekspor jenis Pesan
     VarianLuar
     VarianGanda
     VarianNilaiMuatan
+    TipeTidakCocok
+    OperatorTakBerlaku
+    LiteralLuarRentang
+    KosongTakDisimpul
+    KosongHanyaOpsional
 selesai
 
 ekspor fungsi pesan_kode(p: Pesan): teks
@@ -175,6 +180,16 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "T0033"
         kasus Pesan.VarianNilaiMuatan maka
             kembalikan "T0034"
+        kasus Pesan.TipeTidakCocok maka
+            kembalikan "T0002"
+        kasus Pesan.OperatorTakBerlaku maka
+            kembalikan "T0003"
+        kasus Pesan.LiteralLuarRentang maka
+            kembalikan "T0005"
+        kasus Pesan.KosongTakDisimpul maka
+            kembalikan "T0006"
+        kasus Pesan.KosongHanyaOpsional maka
+            kembalikan "T0002"
     selesai
 selesai
 
@@ -292,6 +307,16 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "nilai varian ganda pada `{}`"
         kasus Pesan.VarianNilaiMuatan maka
             kembalikan "nilai varian eksplisit hanya untuk `jenis` tanpa muatan: `{}`"
+        kasus Pesan.TipeTidakCocok maka
+            kembalikan "tipe tidak cocok: diharapkan `{}`, ditemukan `{}`"
+        kasus Pesan.OperatorTakBerlaku maka
+            kembalikan "operator `{}` tidak berlaku pada `{}`"
+        kasus Pesan.LiteralLuarRentang maka
+            kembalikan "literal di luar rentang `{}`"
+        kasus Pesan.KosongTakDisimpul maka
+            kembalikan "tipe `kosong` tidak dapat disimpulkan"
+        kasus Pesan.KosongHanyaOpsional maka
+            kembalikan "`kosong` hanya untuk tipe `?`; diharapkan `{}`"
     selesai
 selesai
 

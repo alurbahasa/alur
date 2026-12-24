@@ -1,0 +1,132 @@
+# Urutan telusur (Desain Tipe): tumpukan sendiri (CWE-674). `tetap` modul dulu, lalu seluruh pohon.
+impor daftar sebagai dft
+impor inti_pohon ambil PohonInti
+impor pohon sebagai ph ambil JenisSimpul
+impor simbol ambil Bernama
+impor tipe ambil Bertipe, tipe_rusak
+impor tipe_deklarasi ambil terikat
+impor tipe_ekspresi ambil Bingkai, Konteks, ekspresi_langkah, konteks_awal, konteks_lepas
+impor tipe_pernyataan ambil var_anotasi, var_selesai
+impor inti_alur.diagnostik ambil DaftarDiagnostik
+impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
+
+fungsi periksa_ekspresi(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    akar: Id,
+    ctx: Id,
+): Id
+    var tumpukan = dft.baru<Bingkai>()
+    var hasil = tipe_rusak()
+    dft.tambah<Bingkai>(&tumpukan, Bingkai(simpul: akar, ctx: ctx, tahap: 0, pertama: id_kosong()))
+    selama dft.panjang<Bingkai>(tumpukan) > 0 lakukan
+        var atas = dft.panjang<Bingkai>(tumpukan) - 1
+        var b = dft.ambil<Bingkai>(tumpukan, atas)
+        dft.hapus_di(&tumpukan, atas)
+        jika id_kosong_p(b.simpul) maka
+            hasil = tipe_rusak()
+            lanjut
+        selesai
+        var l = ekspresi_langkah(t, bn, x, dg, inti, &b, hasil)
+        jika id_kosong_p(l.minta) maka
+            hasil = l.tipe
+            dft.pasang<Id>(x.simpul, indeks(b.simpul), hasil)
+            lanjut
+        selesai
+        b.tahap = b.tahap + 1
+        dft.tambah<Bingkai>(&tumpukan, b)
+        dft.tambah<Bingkai>(&tumpukan, Bingkai(
+                simpul: l.minta,
+                ctx: l.ctx,
+                tahap: 0,
+                pertama: id_kosong(),
+            ))
+    selesai
+    dft.lepas<Bingkai>(tumpukan)
+    kembalikan hasil
+selesai
+
+fungsi periksa_var(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var anotasi = var_anotasi(t, bn, x, inti, id)
+    var nilai = periksa_ekspresi(t, bn, x, dg, inti, n.a, anotasi)
+    var_selesai(t, bn, x, dg, inti, id, anotasi, nilai)
+selesai
+
+# `tetap` yang sudah bertipe tidak ditelusuri ulang.
+fungsi sudah_bertipe(t: *Bertipe, x: *Konteks, inti: PohonInti, id: Id): boolan
+    var sim = terikat(&x.kerja, inti, id)
+    jika id_kosong_p(sim) maka
+        kembalikan salah
+    selesai
+    var w = dft.ambil<Id>(t.simbol, indeks(sim))
+    kembalikan tidak id_kosong_p(w)
+selesai
+
+fungsi dorong(tumpukan: *dft.Daftar<Id>, id: Id)
+    jika tidak id_kosong_p(id) maka
+        dft.tambah<Id>(tumpukan, id)
+    selesai
+selesai
+
+# Deklarasi modul `mi` wajib sudah dianalisis (`tipe_deklarasi_modul`).
+ekspor fungsi tipe_periksa_modul(
+    t: *Bertipe,
+    bn: *Bernama,
+    inti: PohonInti,
+    mi: bulat,
+    dg: *DaftarDiagnostik,
+)
+    var x = konteks_awal(t.benih, bn, mi, dft.panjang(inti.pohon.simpul))
+    var akar = ph.pohon_simpul(inti.pohon, inti.pohon.akar)
+    untuk i dalam 0 .. bulat(akar.daftar_jumlah) lakukan
+        var id = ph.pohon_anak(inti.pohon, akar, i)
+        var n = ph.pohon_simpul(inti.pohon, id)
+        jika bulat(n.macam) == bulat(JenisSimpul.Ekspor) maka
+            id = n.a
+            n = ph.pohon_simpul(inti.pohon, id)
+        selesai
+        jika bulat(n.macam) == bulat(JenisSimpul.Tetap) maka
+            periksa_var(t, bn, &x, dg, inti, id)
+        selesai
+    selesai
+    var tumpukan = dft.baru<Id>()
+    dft.tambah<Id>(&tumpukan, inti.pohon.akar)
+    selama dft.panjang<Id>(tumpukan) > 0 lakukan
+        var atas = dft.panjang<Id>(tumpukan) - 1
+        var id = dft.ambil<Id>(tumpukan, atas)
+        dft.hapus_di(&tumpukan, atas)
+        var n = ph.pohon_simpul(inti.pohon, id)
+        var m = bulat(n.macam)
+        jika m == bulat(JenisSimpul.Var) maka
+            periksa_var(t, bn, &x, dg, inti, id)
+            lanjut
+        selesai
+        jika m == bulat(JenisSimpul.Tetap) maka
+            jika tidak sudah_bertipe(t, &x, inti, id) maka
+                periksa_var(t, bn, &x, dg, inti, id)
+            selesai
+            lanjut
+        selesai
+        var i = bulat(n.daftar_jumlah)
+        selama i > 0 lakukan
+            i = i - 1
+            dorong(&tumpukan, ph.pohon_anak(inti.pohon, n, i))
+        selesai
+        dorong(&tumpukan, n.c)
+        dorong(&tumpukan, n.b)
+        dorong(&tumpukan, n.a)
+    selesai
+    dft.lepas<Id>(tumpukan)
+    konteks_lepas(x)
+selesai

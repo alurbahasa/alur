@@ -16,8 +16,8 @@ impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
 
 tetap varian_maks = 256
 
-# Meminjam semua medan selama satu modul dianalisis.
-rekaman Kerja
+# Ikatan satu modul; pemilik = pemanggil (`kerja_lepas`).
+ekspor rekaman Kerja
     ikat: peta.Peta<bulat, Id> # simpul pohon -> simbol
     dekl: peta.Peta<bulat, Id> # simpul deklarasi -> simbol
     modul: bulat
@@ -57,7 +57,7 @@ fungsi atur_simbol(t: *Bertipe, sim: Id, tipe: Id)
 selesai
 
 # Simpul `PohonInti` `id` -> simbol yang terikat pada simpul sumbernya.
-fungsi terikat(k: *Kerja, inti: PohonInti, id: Id): Id
+ekspor fungsi terikat(k: *Kerja, inti: PohonInti, id: Id): Id
     var asal = inti_asal(inti, id)
     kembalikan nilai_atau(peta.cari<bulat, Id>(k.ikat, indeks(asal)), id_kosong())
 selesai
@@ -157,7 +157,7 @@ fungsi tutup_tipe(t: *Bertipe, n: ph.Simpul, h: *Hasil_, dasar: bulat)
 selesai
 
 # Tipe dari ekspresi tipe `akar`; tumpukan sendiri (CWE-674). Instansi generik = rusak (tahap 5).
-fungsi tipe_dari_simpul(
+ekspor fungsi tipe_dari_simpul(
     t: *Bertipe,
     bn: *Bernama,
     k: *Kerja,
@@ -455,19 +455,12 @@ fungsi dekl_ke(inti: PohonInti, akar: ph.Simpul, i: bulat): Id
     kembalikan id
 selesai
 
-# Modul ke-`mi`; modul impornya wajib sudah dianalisis (urutan graf).
-ekspor fungsi tipe_deklarasi_modul(
-    t: *Bertipe,
-    bn: *Bernama,
-    inti: PohonInti,
-    mi: bulat,
-    dg: *DaftarDiagnostik,
-)
+ekspor fungsi kerja_awal(benih: taktanda64, bn: *Bernama, mi: bulat): Kerja
     var k = Kerja(
         ikat: peta.baru<bulat,
-        Id>(hash.hash_bulat, hash.sama_bulat, t.benih),
+        Id>(hash.hash_bulat, hash.sama_bulat, benih),
         dekl: peta.baru<bulat,
-        Id>(hash.hash_bulat, hash.sama_bulat, t.benih),
+        Id>(hash.hash_bulat, hash.sama_bulat, benih),
         modul: mi,
     )
     var bm = dft.ambil<BernamaModul>(bn.modul, mi)
@@ -482,6 +475,24 @@ ekspor fungsi tipe_deklarasi_modul(
             peta.taruh<bulat, Id>(&k.dekl, indeks(s.simpul), sid)
         selesai
     selesai
+    kembalikan k
+selesai
+
+ekspor fungsi kerja_lepas(k: Kerja)
+    peta.lepas<bulat, Id>(k.ikat)
+    peta.lepas<bulat, Id>(k.dekl)
+selesai
+
+# Modul ke-`mi`; modul impornya wajib sudah dianalisis (urutan graf).
+ekspor fungsi tipe_deklarasi_modul(
+    t: *Bertipe,
+    bn: *Bernama,
+    inti: PohonInti,
+    mi: bulat,
+    dg: *DaftarDiagnostik,
+)
+    var k = kerja_awal(t.benih, bn, mi)
+    var bm = dft.ambil<BernamaModul>(bn.modul, mi)
     var akar = ph.pohon_simpul(inti.pohon, inti.pohon.akar)
     var jumlah = bulat(akar.daftar_jumlah)
     untuk i dalam 0 .. jumlah lakukan
@@ -502,6 +513,5 @@ ekspor fungsi tipe_deklarasi_modul(
         selesai
     selesai
     peta.lepas<bulat, bulat>(warna.isi)
-    peta.lepas<bulat, Id>(k.ikat)
-    peta.lepas<bulat, Id>(k.dekl)
+    kerja_lepas(k)
 selesai

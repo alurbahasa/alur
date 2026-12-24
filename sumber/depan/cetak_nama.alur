@@ -36,6 +36,10 @@ ekspor fungsi bernama_cetak(b: Bernama, g: GrafModul, sumber: DaftarSumber, p: *
                 n.rentang.mulai,
             )
             var s = dft.ambil<Simbol>(b.simbol, indeks(k.simbol))
+            var lokal = id_kosong_p(s.modul) atau indeks(s.modul) == mi
+            jika lokal dan tidak id_kosong_p(s.simpul) dan indeks(s.simpul) == indeks(k.simpul) maka
+                lanjut # ikatan deklarasi lokal, bukan pemakaian
+            selesai
             bgn.tambah(p, "  ikat ")
             bgn.tambah_bulat(p, bulat(pos.baris))
             bgn.tambah(p, ":")

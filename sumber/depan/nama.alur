@@ -760,6 +760,9 @@ fungsi jalankan(a: *Analisis, lk: Langkah)
         kasus Aksi.DeklVar maka
             var s = simpul(a, id)
             var d = nyatakan(a, s.nama, MacamSimbol.Var, id)
+            jika tidak id_kosong_p(d) maka
+                ikat(a, id, d) # tahap Tipe mencari simbol lewat simpul deklarasi
+            selesai
         kasus Aksi.DeklVarKedua maka
             var s = simpul(a, id)
             var d = nyatakan(a, s.nama2, MacamSimbol.Var, id)
@@ -772,6 +775,9 @@ fungsi jalankan(a: *Analisis, lk: Langkah)
         kasus Aksi.DeklTetap maka
             var s = simpul(a, id)
             var d = nyatakan(a, s.nama, MacamSimbol.Tetap, id)
+            jika tidak id_kosong_p(d) maka
+                ikat(a, id, d) # tahap Tipe mencari simbol lewat simpul deklarasi
+            selesai
         kasus Aksi.DeklParam maka
             var s = simpul(a, id)
             var d = nyatakan(a, s.nama, MacamSimbol.Parameter, id)

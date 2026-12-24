@@ -9,6 +9,7 @@ impor depan_alur.sederhanakan ambil sederhanakan
 impor depan_alur.simbol sebagai sm
 impor depan_alur.tipe ambil bertipe_awal, bertipe_lepas
 impor depan_alur.tipe_deklarasi ambil tipe_deklarasi_modul
+impor depan_alur.tipe_periksa ambil tipe_periksa_modul
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.sumber sebagai sb
 impor teks ambil TeksMilik, banding, lepas, lihat, salin_teks
@@ -34,6 +35,7 @@ fungsi jalankan(isi: teks, cetak: boolan): TeksMilik
     var inti = inti_awal()
     sederhanakan(md.pohon, &inti)
     tipe_deklarasi_modul(&t, &b, inti, 0, &d)
+    tipe_periksa_modul(&t, &b, inti, 0, &d)
     var p = bgn.baru()
     jika cetak maka
         tipe_cetak_modul(&t, &b, sb.daftar_sumber_nilai(&s), 0, &p)
@@ -86,4 +88,65 @@ uji "tipe: T0028 dan tag varian"
     pastikan(sama("jenis X = teks\n", salah, "T0028"), "dasar teks")
     pastikan(sama("jenis W\n    A = 1\n    B = 1\nselesai\n", salah, "T0033"), "ganda")
     pastikan(sama("jenis V\n    A(bulat) = 1\n    B\nselesai\n", salah, "T0034"), "bermuatan")
+selesai
+
+uji "tipe: T0005 rentang literal"
+    pastikan(
+        sama(
+            "fungsi f()\n    var a: bulat8 = 127\n    var b: bulat8 = -128\n    var c: taktanda8 = 255\n    var d = 9223372036854775807\nselesai\n",
+            salah,
+            "",
+        ),
+        "batas sah",
+    )
+    pastikan(
+        sama("fungsi f()\n    var a: bulat8 = 128\nselesai\n", salah, "T0005"),
+        "bulat8",
+    )
+    pastikan(
+        sama("fungsi f()\n    var a: taktanda8 = -1\nselesai\n", salah, "T0005"),
+        "tak bertanda",
+    )
+selesai
+
+uji "tipe: operator dan var"
+    pastikan(
+        sama(
+            "fungsi f()\n    var a: bulat8 = 1\n    var b = a + 2\n    var c: bulat8 = 3 + b\n    var d = a < 4 dan tidak salah\n    var e: ?*bulat = kosong\n    var g = bit_tak -a\nselesai\n",
+            salah,
+            "",
+        ),
+        "sah",
+    )
+    pastikan(
+        sama("fungsi f()\n    var a: bulat8 = 1\n    var b: bulat = a\nselesai\n", salah, "T0002"),
+        "var lain tipe",
+    )
+    pastikan(
+        sama("fungsi f()\n    var a = 1 + benar\nselesai\n", salah, "T0002"),
+        "operand",
+    )
+    pastikan(
+        sama("fungsi f()\n    var a = benar + 1\nselesai\n", salah, "T0003"),
+        "operand kiri",
+    )
+    pastikan(
+        sama("fungsi f()\n    var a = tidak 1\nselesai\n", salah, "T0003"),
+        "tidak",
+    )
+    pastikan(
+        sama("fungsi f()\n    var a = kosong\nselesai\n", salah, "T0006"),
+        "kosong",
+    )
+selesai
+
+uji "tipe: ekspresi dalam"
+    var p = bgn.baru()
+    bgn.tambah(&p, "fungsi f()\n    var a = 1")
+    untuk i dalam 0 .. 100000 lakukan
+        bgn.tambah(&p, " + 1")
+    selesai
+    bgn.tambah(&p, "\nselesai\n")
+    pastikan(sama(bgn.hasil(p), salah, ""), "tumpukan sendiri")
+    bgn.lepas(p)
 selesai
