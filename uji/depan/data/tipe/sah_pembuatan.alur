@@ -1,0 +1,9 @@
+rekaman Titik
+    x: bulat
+    s: teks
+selesai
+
+fungsi utama()
+    var a = Titik(s: "a", x: 1)
+    var b: ^Titik = ^Titik(x: a.x, s: a.s)
+selesai

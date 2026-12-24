@@ -1,16 +1,19 @@
-# Panggilan (Desain Tipe): fungsi bernama dan nilai fungsi. `panggilan_langkah` menerima tipe anak.
+# Panggilan dan pembuatan (Desain Tipe). `*_langkah` menerima tipe anak; penelusur = `tipe_periksa`.
 # Bawaan, varian, generik, dan `luar` belum diketik (tipe rusak).
 impor daftar sebagai dft
 impor inti_pohon ambil PohonInti
 impor pesan ambil Pesan
 impor pohon sebagai ph ambil JenisSimpul
 impor simbol ambil Bernama, MacamSimbol, Simbol
-impor teks ambil lihat
+impor teks ambil lepas, lihat
 impor teks.pembangun sebagai bgn
-impor tipe ambil Bertipe, MacamTipe, tipe_ambil, tipe_rusak
+impor tipe ambil Bertipe, MacamTipe, Medan, Tipe, tipe_ambil, tipe_rusak, tipe_satu
+impor tipe_akses ambil cari_medan
+impor tipe_nama ambil tipe_nama
 impor tipe_deklarasi ambil terikat
-impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, bisa_ke, jadi, lapor_tidak_cocok, lapor_tipe, macam_dari, minta
+impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, bisa_ke, jadi, lapor_tidak_cocok, lapor_tipe, macam_dari, minta, rusak_p
 impor inti_alur.diagnostik ambil DaftarDiagnostik
+impor inti_alur.sumber ambil daftar_sumber_teks
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 
 # `Jenis.Varian(...)` atau `modul.Jenis.Varian(...)`: tahap 4.
@@ -92,4 +95,148 @@ ekspor fungsi panggilan_langkah(
         ctx = dft.ambil<Id>(t.param, f.param_mulai + k)
     selesai
     kembalikan minta(ph.pohon_anak(inti.pohon, n, k), ctx)
+selesai
+
+# Rekaman tak generik yang diikat simpul pembuatan; selain itu rusak.
+fungsi rekaman_dibuat(t: *Bertipe, x: *Konteks, inti: PohonInti, id: Id): Id
+    var sim = terikat(&x.kerja, inti, id)
+    jika id_kosong_p(sim) maka
+        kembalikan tipe_rusak()
+    selesai
+    var w = dft.ambil<Id>(t.simbol, indeks(sim))
+    jika id_kosong_p(w) atau macam_dari(t, w) != bulat(MacamTipe.Rekaman) maka
+        kembalikan tipe_rusak()
+    selesai
+    var r = tipe_ambil(t, w)
+    jika r.generik maka
+        kembalikan tipe_rusak()
+    selesai
+    kembalikan w
+selesai
+
+# Argumen ke-`0 .. batas` sudah menyebut `nama`.
+fungsi disebut(x: *Konteks, inti: PohonInti, id: Id, batas: bulat, nama: teks): boolan
+    var n = ph.pohon_simpul(inti.pohon, id)
+    untuk i dalam 0 .. batas lakukan
+        var a = ph.pohon_simpul(inti.pohon, ph.pohon_anak(inti.pohon, n, i))
+        jika daftar_sumber_teks(x.sumber, a.nama) == nama maka
+            kembalikan benar
+        selesai
+    selesai
+    kembalikan salah
+selesai
+
+# Nomor medan (di `t.medan`) untuk argumen ke-`i`; -1 = asing atau sudah diisi.
+fungsi medan_argumen(t: *Bertipe, x: *Konteks, inti: PohonInti, id: Id, rt: Id, i: bulat): bulat
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var a = ph.pohon_simpul(inti.pohon, ph.pohon_anak(inti.pohon, n, i))
+    var nama = daftar_sumber_teks(x.sumber, a.nama)
+    jika disebut(x, inti, id, i, nama) maka
+        kembalikan -1
+    selesai
+    kembalikan cari_medan(t, x, tipe_ambil(t, rt), nama)
+selesai
+
+fungsi lapor_medan(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    rt: Id,
+    i: bulat,
+)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var aid = ph.pohon_anak(inti.pohon, n, i)
+    var a = ph.pohon_simpul(inti.pohon, aid)
+    var nama = daftar_sumber_teks(x.sumber, a.nama)
+    jika cari_medan(t, x, tipe_ambil(t, rt), nama) < 0 maka
+        var r = tipe_nama(t, bn, rt)
+        lapor_tipe(x, dg, inti, aid, Pesan.MedanAsing, lihat(r), nama)
+        lepas(r)
+    lainnya
+        lapor_tipe(x, dg, inti, aid, Pesan.MedanGanda, nama, "")
+    selesai
+selesai
+
+fungsi periksa_lengkap(
+    t: *Bertipe,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    id: Id,
+    rt: Id,
+)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var r = tipe_ambil(t, rt)
+    var p = bgn.baru()
+    var kurang = 0
+    untuk i dalam 0 .. r.medan_jumlah lakukan
+        var md = dft.ambil<Medan>(t.medan, r.medan_mulai + i)
+        var nama = daftar_sumber_teks(x.sumber, md.nama)
+        jika tidak disebut(x, inti, id, bulat(n.daftar_jumlah), nama) maka
+            jika kurang == 0 maka
+                bgn.tambah(&p, "medan `")
+            lainnya
+                bgn.tambah(&p, ", `")
+            selesai
+            bgn.tambah(&p, nama)
+            bgn.tambah(&p, "`")
+            kurang = kurang + 1
+        selesai
+    selesai
+    jika kurang > 0 maka
+        lapor_tipe(x, dg, inti, id, Pesan.MedanKurang, bgn.hasil(p), "")
+    selesai
+    bgn.lepas(p)
+selesai
+
+# Tahap k = nilai argumen ke-`k - 1`. `b.pertama` = tipe rekaman.
+ekspor fungsi pembuatan_langkah(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+    b: *Bingkai,
+    anak: Id,
+): Lanjutan
+    var n = ph.pohon_simpul(inti.pohon, b.simpul)
+    var jumlah = bulat(n.daftar_jumlah)
+    jika b.tahap == 0 maka
+        b.pertama = rekaman_dibuat(t, x, inti, b.simpul)
+        jika rusak_p(b.pertama) maka
+            kembalikan jadi(b.pertama)
+        selesai
+    lainnya
+        var i = b.tahap - 1
+        var aid = ph.pohon_anak(inti.pohon, n, i)
+        var a = ph.pohon_simpul(inti.pohon, aid)
+        dft.pasang<Id>(x.simpul, indeks(aid), anak)
+        var m = medan_argumen(t, x, inti, b.simpul, b.pertama, i)
+        jika m < 0 maka
+            lapor_medan(t, bn, x, dg, inti, b.simpul, b.pertama, i)
+        lainnya
+            var md = dft.ambil<Medan>(t.medan, m)
+            jika tidak bisa_ke(t, anak, md.tipe) maka
+                lapor_tidak_cocok(t, bn, x, dg, inti, a.a, md.tipe, anak)
+            selesai
+        selesai
+    selesai
+    jika b.tahap < jumlah maka
+        var a = ph.pohon_simpul(inti.pohon, ph.pohon_anak(inti.pohon, n, b.tahap))
+        var m = medan_argumen(t, x, inti, b.simpul, b.pertama, b.tahap)
+        var ctx = id_kosong()
+        jika m >= 0 maka
+            var md = dft.ambil<Medan>(t.medan, m)
+            ctx = md.tipe
+        selesai
+        kembalikan minta(a.a, ctx)
+    selesai
+    periksa_lengkap(t, x, dg, inti, b.simpul, b.pertama)
+    jika bulat(n.macam) == bulat(JenisSimpul.PembuatanMilik) maka
+        kembalikan jadi(tipe_satu(t, MacamTipe.Pemilik, b.pertama, taktanda64(0)))
+    selesai
+    kembalikan jadi(b.pertama)
 selesai

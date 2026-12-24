@@ -48,6 +48,7 @@ ekspor rekaman Tipe
     param_jumlah: bulat
     medan_mulai: bulat
     medan_jumlah: bulat
+    generik: boolan # rekaman berparameter tipe: tahap 5
     berikut: Id
 selesai
 
@@ -81,6 +82,7 @@ ekspor fungsi tipe_kosongan(macam: MacamTipe): Tipe
         param_jumlah: 0,
         medan_mulai: 0,
         medan_jumlah: 0,
+        generik: salah,
         berikut: id_kosong(),
     )
 selesai

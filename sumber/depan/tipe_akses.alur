@@ -383,7 +383,7 @@ fungsi hasil_deref(
 selesai
 
 # Indeks `Bertipe.medan` bernama `nama` pada rekaman atau jenis `w`; -1 = tidak ada.
-fungsi cari_medan(t: *Bertipe, x: *Konteks, w: Tipe, nama: teks): bulat
+ekspor fungsi cari_medan(t: *Bertipe, x: *Konteks, w: Tipe, nama: teks): bulat
     untuk i dalam 0 .. w.medan_jumlah lakukan
         var md = dft.ambil<Medan>(t.medan, w.medan_mulai + i)
         jika daftar_sumber_teks(x.sumber, md.nama) == nama maka

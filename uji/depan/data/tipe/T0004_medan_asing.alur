@@ -1,0 +1,8 @@
+rekaman Titik
+    x: bulat
+    s: teks
+selesai
+
+fungsi utama()
+    var a = Titik(x: 1, s: "a", y: 2)
+selesai
