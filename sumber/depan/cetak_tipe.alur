@@ -1,0 +1,150 @@
+# Pencetak tipe deklarasi (Desain Tipe): deterministik, dasar uji golden.
+# Rekursi nama tipe dibatasi kedalaman sintaksis (100); tipe nominal dicetak namanya.
+impor bawaan ambil bit_tipe_bawaan, golongan_tipe_bawaan, jumlah_tipe_bawaan, nama_tipe_bawaan
+impor daftar sebagai dft
+impor inti_alur.sumber ambil DaftarSumber, daftar_sumber_teks
+impor inti_alur.tabel ambil Id, id_kosong_p, indeks
+impor simbol ambil Bernama, BernamaModul, Simbol
+impor teks.pembangun sebagai bgn ambil Pembangun
+impor tipe ambil Bertipe, MacamTipe, Medan, Tipe, tipe_ambil
+
+fungsi nama_dasar(x: Tipe): teks
+    var g = 1
+    var m = bulat(x.macam)
+    jika m == bulat(MacamTipe.Angka) maka
+        g = 3
+        lainnya jika m == bulat(MacamTipe.Boolan) maka
+            g = 4
+            lainnya jika m == bulat(MacamTipe.Teks) maka
+                g = 5
+                lainnya jika x.selang maka
+                    g = 6
+                    lainnya jika tidak x.bertanda maka
+                        g = 2
+    selesai
+    untuk i dalam 0 .. jumlah_tipe_bawaan() lakukan
+        jika golongan_tipe_bawaan(i) == g dan bit_tipe_bawaan(i) == x.bit maka
+            kembalikan nama_tipe_bawaan(i)
+        selesai
+    selesai
+    kembalikan "?"
+selesai
+
+fungsi awalan(m: bulat): teks
+    jika m == bulat(MacamTipe.Penunjuk) maka
+        kembalikan "*"
+    selesai
+    jika m == bulat(MacamTipe.PenunjukKosong) maka
+        kembalikan "?*"
+    selesai
+    jika m == bulat(MacamTipe.PenunjukBaca) maka
+        kembalikan "*baca "
+    selesai
+    jika m == bulat(MacamTipe.Pemilik) maka
+        kembalikan "^"
+    selesai
+    jika m == bulat(MacamTipe.PemilikKosong) maka
+        kembalikan "?^"
+    selesai
+    jika m == bulat(MacamTipe.Mentah) maka
+        kembalikan "[*]"
+    selesai
+    jika m == bulat(MacamTipe.LarikPemilik) maka
+        kembalikan "[^]"
+    selesai
+    jika m == bulat(MacamTipe.Irisan) maka
+        kembalikan "[]"
+    selesai
+    kembalikan ""
+selesai
+
+fungsi cetak_nama_tipe(t: *Bertipe, bn: *Bernama, id: Id, p: *Pembangun)
+    var x = tipe_ambil(t, id)
+    var m = bulat(x.macam)
+    jika tidak id_kosong_p(x.simbol) maka
+        var s = dft.ambil<Simbol>(bn.simbol, indeks(x.simbol))
+        bgn.tambah(p, s.nama)
+        kembalikan
+    selesai
+    jika m == bulat(MacamTipe.Rusak) maka
+        bgn.tambah(p, "?")
+        kembalikan
+    selesai
+    jika m == bulat(MacamTipe.Tanpa) maka
+        kembalikan
+    selesai
+    jika m == bulat(MacamTipe.Larik) maka
+        bgn.tambah(p, "[")
+        bgn.tambah_bulat(p, bulat(x.n))
+        bgn.tambah(p, "]")
+        cetak_nama_tipe(t, bn, x.a, p)
+        kembalikan
+    selesai
+    jika m == bulat(MacamTipe.Hasil) maka
+        cetak_nama_tipe(t, bn, x.a, p)
+        bgn.tambah(p, "!")
+        cetak_nama_tipe(t, bn, x.b, p)
+        kembalikan
+    selesai
+    jika m == bulat(MacamTipe.Fungsi) atau m == bulat(MacamTipe.FungsiKosong) maka
+        jika m == bulat(MacamTipe.FungsiKosong) maka
+            bgn.tambah(p, "?")
+        selesai
+        bgn.tambah(p, "fungsi(")
+        untuk i dalam 0 .. x.param_jumlah lakukan
+            jika i > 0 maka
+                bgn.tambah(p, ", ")
+            selesai
+            cetak_nama_tipe(t, bn, dft.ambil<Id>(t.param, x.param_mulai + i), p)
+        selesai
+        bgn.tambah(p, ")")
+        var h = tipe_ambil(t, x.a)
+        jika bulat(h.macam) != bulat(MacamTipe.Tanpa) maka
+            bgn.tambah(p, ": ")
+            cetak_nama_tipe(t, bn, x.a, p)
+        selesai
+        kembalikan
+    selesai
+    var depan_ = awalan(m)
+    jika panjang(depan_) > 0 maka
+        bgn.tambah(p, depan_)
+        cetak_nama_tipe(t, bn, x.a, p)
+        kembalikan
+    selesai
+    bgn.tambah(p, nama_dasar(x))
+selesai
+
+# Tiap tipe nominal tingkat atas modul `mi`: `nama`, lalu `  medan: tipe = tag`.
+ekspor fungsi tipe_cetak_modul(
+    t: *Bertipe,
+    bn: *Bernama,
+    sumber: DaftarSumber,
+    mi: bulat,
+    p: *Pembangun,
+)
+    var bm = dft.ambil<BernamaModul>(bn.modul, mi)
+    untuk i dalam 0 .. bm.atas_jumlah lakukan
+        var sid = dft.ambil<Id>(bn.atas, bm.atas_mulai + i)
+        var tid = dft.ambil<Id>(t.simbol, indeks(sid))
+        jika id_kosong_p(tid) maka
+            lanjut
+        selesai
+        var s = dft.ambil<Simbol>(bn.simbol, indeks(sid))
+        var x = tipe_ambil(t, tid)
+        bgn.tambah(p, s.nama)
+        bgn.tambah(p, "\n")
+        untuk j dalam 0 .. x.medan_jumlah lakukan
+            var md = dft.ambil<Medan>(t.medan, x.medan_mulai + j)
+            bgn.tambah(p, "  ")
+            bgn.tambah(p, daftar_sumber_teks(sumber, md.nama))
+            var w = tipe_ambil(t, md.tipe)
+            jika bulat(w.macam) != bulat(MacamTipe.Tanpa) maka
+                bgn.tambah(p, ": ")
+                cetak_nama_tipe(t, bn, md.tipe, p)
+            selesai
+            bgn.tambah(p, " = ")
+            bgn.tambah_bulat(p, bulat(md.tag))
+            bgn.tambah(p, "\n")
+        selesai
+    selesai
+selesai

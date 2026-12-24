@@ -28,6 +28,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 - Kompilator: tahap Sederhanakan bagian 1 (pohon inti, pembuangan kelompok, pencetak) beserta uji.
 - Kompilator: tahap Sederhanakan bagian 2 (`tunda`, `kembalikan`, `hentikan`, `lanjut`, `coba`) beserta uji.
 - Kompilator: tahap Sederhanakan bagian 3 (`untuk` rentang dan irisan menjadi `selama`) beserta uji.
+- Kompilator: tahap Tipe bagian 1 (tabel tipe, deklarasi, tag varian, rekaman rekursif, pencetak) beserta uji.
 - Pustaka standar: modul `inti`, `memori`, `memori.arena`, `opsi`, `daftar`, `teks`, `teks.pembangun`, `bilangan`, `biner`, `sha256`, `jalur`, `urut`, `hash`, `peta`, `set`, `galat_os`, `konsol`, `os_windows` (bagian konsol, berkas, dan proses), `berkas`, `proses`, `acak`, `bilangan.aman`, `waktu`, `matematika`, `format`, `bilangan.angka`, `panggilan`, `utas`, `os_windows` bagian utas, `os_linux` (Linux x86-64), beserta uji.
 
 ## [0.0.0] - 2026-10-07

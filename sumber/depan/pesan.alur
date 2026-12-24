@@ -53,6 +53,12 @@ ekspor jenis Pesan
     TakGenerik
     JumlahArgTipe
     AnggotaGalatTiada
+    RekursiNilai
+    VarianLebih
+    TipeBaruDasar
+    VarianLuar
+    VarianGanda
+    VarianNilaiMuatan
 selesai
 
 ekspor fungsi pesan_kode(p: Pesan): teks
@@ -157,6 +163,18 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "N0011"
         kasus Pesan.AnggotaGalatTiada maka
             kembalikan "N0004"
+        kasus Pesan.RekursiNilai maka
+            kembalikan "T0008"
+        kasus Pesan.VarianLebih maka
+            kembalikan "T0015"
+        kasus Pesan.TipeBaruDasar maka
+            kembalikan "T0028"
+        kasus Pesan.VarianLuar maka
+            kembalikan "T0033"
+        kasus Pesan.VarianGanda maka
+            kembalikan "T0033"
+        kasus Pesan.VarianNilaiMuatan maka
+            kembalikan "T0034"
     selesai
 selesai
 
@@ -262,6 +280,18 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "nama `{}`: jumlah argumen tipe tidak cocok (butuh, diberi: {})"
         kasus Pesan.AnggotaGalatTiada maka
             kembalikan "anggota `{}` tidak ada di galat `{}`"
+        kasus Pesan.RekursiNilai maka
+            kembalikan "`{}` memuat dirinya menurut nilai; pakai penunjuk (`*`)"
+        kasus Pesan.VarianLebih maka
+            kembalikan "`jenis` `{}` punya lebih dari 256 varian"
+        kasus Pesan.TipeBaruDasar maka
+            kembalikan "tipe baru hanya atas tipe bulat atau angka bawaan: `{}`"
+        kasus Pesan.VarianLuar maka
+            kembalikan "nilai varian di luar 0..4294967295 pada `{}`"
+        kasus Pesan.VarianGanda maka
+            kembalikan "nilai varian ganda pada `{}`"
+        kasus Pesan.VarianNilaiMuatan maka
+            kembalikan "nilai varian eksplisit hanya untuk `jenis` tanpa muatan: `{}`"
     selesai
 selesai
 

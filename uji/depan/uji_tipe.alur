@@ -1,0 +1,89 @@
+# Uji Desain Tipe tahap 1: tabel tipe, deklarasi, pencetak.
+impor daftar sebagai dft
+impor depan_alur.cetak_tipe ambil tipe_cetak_modul
+impor depan_alur.inti_pohon ambil inti_awal, inti_lepas
+impor depan_alur.katalog sebagai kt
+impor depan_alur.modul ambil graf_modul_bangun, graf_modul_lepas
+impor depan_alur.nama ambil bernama_bangun
+impor depan_alur.sederhanakan ambil sederhanakan
+impor depan_alur.simbol sebagai sm
+impor depan_alur.tipe ambil bertipe_awal, bertipe_lepas
+impor depan_alur.tipe_deklarasi ambil tipe_deklarasi_modul
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.sumber sebagai sb
+impor teks ambil TeksMilik, banding, lepas, lihat, salin_teks
+impor teks.pembangun sebagai bgn
+
+# `cetak` salah = semua kode galat berurutan; benar = cetakan tipe modul utama.
+fungsi jalankan(isi: teks, cetak: boolan): TeksMilik
+    var k = kt.katalog_awal()
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&s, "u.alur", isi)
+    var d = dg.daftar_diagnostik_awal()
+    var g = graf_modul_bangun(&s, h.berkas, "u", k, &d)
+    var b = bernama_bangun(
+        sb.daftar_sumber_nilai(&s),
+        &g,
+        &d,
+        salah,
+        taktanda64(7),
+        taktanda64(11),
+    )
+    var t = bertipe_awal(dft.panjang(b.simbol), taktanda64(13))
+    var md = dft.ambil(g.modul, 0)
+    var inti = inti_awal()
+    sederhanakan(md.pohon, &inti)
+    tipe_deklarasi_modul(&t, &b, inti, 0, &d)
+    var p = bgn.baru()
+    jika cetak maka
+        tipe_cetak_modul(&t, &b, sb.daftar_sumber_nilai(&s), 0, &p)
+    lainnya
+        untuk i dalam 0 .. dg.daftar_diagnostik_jumlah(d) lakukan
+            var x = dft.ambil(d.isi, i)
+            bgn.tambah(&p, lihat(x.kode))
+        selesai
+    selesai
+    var hasil = salin_teks(bgn.hasil(p))
+    bgn.lepas(p)
+    inti_lepas(inti)
+    bertipe_lepas(t)
+    sm.bernama_lepas(b)
+    graf_modul_lepas(g)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+    kt.katalog_lepas(k)
+    kembalikan hasil
+selesai
+
+fungsi sama(isi: teks, cetak: boolan, harapan: teks): boolan
+    var h = jalankan(isi, cetak)
+    var cocok = banding(lihat(h), harapan) == 0
+    lepas(h)
+    kembalikan cocok
+selesai
+
+uji "tipe: golden deklarasi"
+    pastikan(
+        sama(
+            "rekaman Titik\n    x: bulat\n    y: *Titik\nselesai\njenis Warna\n    Merah\n    Hijau = 5\n    Biru\nselesai\njenis Nomor = bulat32\nrekaman B\n    a: [3]Nomor\n    b: []teks\n    f: fungsi(byte): boolan\nselesai\n",
+            benar,
+            "Titik\n  x: bulat = 0\n  y: *Titik = 1\nWarna\n  Merah = 0\n  Hijau = 5\n  Biru = 6\nNomor\nB\n  a: [3]Nomor = 0\n  b: []teks = 1\n  f: fungsi(taktanda8): boolan = 2\n",
+        ),
+        "golden",
+    )
+selesai
+
+uji "tipe: T0008 rekaman rekursif"
+    pastikan(sama("rekaman R\n    a: [2]R\nselesai\n", salah, "T0008"), "lewat larik")
+    pastikan(
+        sama("rekaman A\n    b: B\nselesai\nrekaman B\n    a: A\nselesai\n", salah, "T0008"),
+        "tidak langsung",
+    )
+    pastikan(sama("rekaman L\n    n: ?*L\n    s: []L\nselesai\n", salah, ""), "lewat penunjuk")
+selesai
+
+uji "tipe: T0028 dan tag varian"
+    pastikan(sama("jenis X = teks\n", salah, "T0028"), "dasar teks")
+    pastikan(sama("jenis W\n    A = 1\n    B = 1\nselesai\n", salah, "T0033"), "ganda")
+    pastikan(sama("jenis V\n    A(bulat) = 1\n    B\nselesai\n", salah, "T0034"), "bermuatan")
+selesai

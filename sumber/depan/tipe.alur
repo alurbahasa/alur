@@ -1,0 +1,233 @@
+# Tabel tipe ber-intern dan `Bertipe` (Desain Tipe): `Id` sama = tipe sama. Nominal tidak di-intern.
+impor bawaan ambil bit_tipe_bawaan, golongan_tipe_bawaan
+impor daftar sebagai dft
+impor hash
+impor opsi ambil nilai_atau
+impor peta
+impor inti_alur.posisi ambil Rentang
+impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
+
+# Urutan tetap: `Rusak` dan `Tanpa` selalu Id 0 dan 1.
+ekspor jenis MacamTipe
+    Rusak
+    Tanpa
+    Bulat
+    Angka
+    Boolan
+    Teks
+    Rekaman
+    Galat
+    Handle
+    Jenis
+    Param
+    Penunjuk
+    PenunjukKosong
+    PenunjukBaca
+    Pemilik
+    PemilikKosong
+    Mentah
+    LarikPemilik
+    Irisan
+    Larik
+    Fungsi
+    FungsiKosong
+    Hasil
+selesai
+
+# `simbol` terisi = nominal (juga tipe baru atas bulat atau angka). `berikut` = rantai intern.
+ekspor rekaman Tipe
+    macam: MacamTipe
+    bit: bulat
+    bertanda: boolan
+    selang: boolan # `cacah`: nilai di [0, 2^59]
+    n: taktanda64
+    a: Id
+    b: Id
+    simbol: Id
+    param_mulai: bulat
+    param_jumlah: bulat
+    medan_mulai: bulat
+    medan_jumlah: bulat
+    berikut: Id
+selesai
+
+ekspor rekaman Medan
+    nama: Rentang
+    tipe: Id
+    tag: taktanda32
+selesai
+
+# `simbol` sejajar dengan `Bernama.simbol`. Pemilik tunggal = pemanggil (`bertipe_lepas`).
+ekspor rekaman Bertipe
+    tipe: dft.Daftar<Tipe>
+    param: dft.Daftar<Id>
+    medan: dft.Daftar<Medan>
+    simbol: dft.Daftar<Id>
+    intern: peta.Peta<bulat, Id>
+    benih: taktanda64
+selesai
+
+ekspor fungsi tipe_kosongan(macam: MacamTipe): Tipe
+    kembalikan Tipe(
+        macam: macam,
+        bit: 0,
+        bertanda: salah,
+        selang: salah,
+        n: taktanda64(0),
+        a: id_kosong(),
+        b: id_kosong(),
+        simbol: id_kosong(),
+        param_mulai: 0,
+        param_jumlah: 0,
+        medan_mulai: 0,
+        medan_jumlah: 0,
+        berikut: id_kosong(),
+    )
+selesai
+
+# Menambah tanpa intern (nominal).
+ekspor fungsi tipe_tambah(p: *Bertipe, t: Tipe): Id
+    var id = id_dari_indeks(dft.panjang<Tipe>(p.tipe))
+    dft.tambah<Tipe>(&p.tipe, t)
+    kembalikan id
+selesai
+
+ekspor fungsi tipe_ambil(p: *Bertipe, id: Id): Tipe
+    kembalikan dft.ambil<Tipe>(p.tipe, indeks(id))
+selesai
+
+ekspor fungsi tipe_pasang(p: *Bertipe, id: Id, t: Tipe)
+    dft.pasang<Tipe>(p.tipe, indeks(id), t)
+selesai
+
+fungsi nomor(id: Id): bulat
+    jika id_kosong_p(id) maka
+        kembalikan 0
+    selesai
+    kembalikan indeks(id) + 1
+selesai
+
+fungsi kunci_intern(p: *Bertipe, t: Tipe, arg: dft.Daftar<Id>): bulat
+    var h = hash.hash_gabung(bulat(t.macam), t.bit)
+    h = hash.hash_gabung(h, bulat(t.n))
+    h = hash.hash_gabung(h, nomor(t.a))
+    h = hash.hash_gabung(h, nomor(t.b))
+    h = hash.hash_gabung(h, nomor(t.simbol))
+    jika t.bertanda maka
+        h = hash.hash_gabung(h, 1)
+    selesai
+    jika t.selang maka
+        h = hash.hash_gabung(h, 2)
+    selesai
+    untuk i dalam 0 .. dft.panjang<Id>(arg) lakukan
+        h = hash.hash_gabung(h, nomor(dft.ambil<Id>(arg, i)))
+    selesai
+    kembalikan hash.hash_bulat(h, p.benih)
+selesai
+
+fungsi sama_tipe(p: *Bertipe, x: Tipe, t: Tipe, arg: dft.Daftar<Id>): boolan
+    jika bulat(x.macam) != bulat(t.macam) atau x.bit != t.bit atau x.n != t.n maka
+        kembalikan salah
+    selesai
+    jika x.bertanda != t.bertanda atau x.selang != t.selang maka
+        kembalikan salah
+    selesai
+    jika nomor(x.a) != nomor(t.a) atau nomor(x.b) != nomor(t.b) maka
+        kembalikan salah
+    selesai
+    jika nomor(x.simbol) != nomor(t.simbol) atau x.param_jumlah != dft.panjang<Id>(arg) maka
+        kembalikan salah
+    selesai
+    untuk i dalam 0 .. x.param_jumlah lakukan
+        var y = dft.ambil<Id>(p.param, x.param_mulai + i)
+        jika nomor(y) != nomor(dft.ambil<Id>(arg, i)) maka
+            kembalikan salah
+        selesai
+    selesai
+    kembalikan benar
+selesai
+
+# `arg` = tipe parameter fungsi (kosong untuk lainnya); dipinjam.
+ekspor fungsi tipe_intern(p: *Bertipe, t: Tipe, arg: dft.Daftar<Id>): Id
+    var kunci = kunci_intern(p, t, arg)
+    var kepala = nilai_atau(peta.cari<bulat, Id>(p.intern, kunci), id_kosong())
+    var id = kepala
+    selama tidak id_kosong_p(id) lakukan
+        var x = tipe_ambil(p, id)
+        jika sama_tipe(p, x, t, arg) maka
+            kembalikan id
+        selesai
+        id = x.berikut
+    selesai
+    var baru = t
+    baru.param_mulai = dft.panjang<Id>(p.param)
+    baru.param_jumlah = dft.panjang<Id>(arg)
+    untuk i dalam 0 .. baru.param_jumlah lakukan
+        dft.tambah<Id>(&p.param, dft.ambil<Id>(arg, i))
+    selesai
+    baru.berikut = kepala
+    var hasil = tipe_tambah(p, baru)
+    peta.taruh<bulat, Id>(&p.intern, kunci, hasil)
+    kembalikan hasil
+selesai
+
+# Intern tanpa parameter.
+ekspor fungsi tipe_bentuk(p: *Bertipe, t: Tipe): Id
+    var arg = dft.baru<Id>()
+    var id = tipe_intern(p, t, arg)
+    dft.lepas<Id>(arg)
+    kembalikan id
+selesai
+
+ekspor fungsi tipe_rusak(): Id
+    kembalikan id_dari_indeks(0)
+selesai
+
+ekspor fungsi tipe_tanpa(): Id
+    kembalikan id_dari_indeks(1)
+selesai
+
+# Tipe bawaan ke-`i` (`depan/bawaan`).
+ekspor fungsi tipe_bawaan_ke(p: *Bertipe, i: bulat): Id
+    var g = golongan_tipe_bawaan(i)
+    var macam = MacamTipe.Bulat
+    jika g == 3 maka
+        macam = MacamTipe.Angka
+        lainnya jika g == 4 maka
+            macam = MacamTipe.Boolan
+            lainnya jika g == 5 maka
+                macam = MacamTipe.Teks
+    selesai
+    var t = tipe_kosongan(macam)
+    t.bit = bit_tipe_bawaan(i)
+    t.bertanda = g == 1 atau g == 6
+    t.selang = g == 6
+    kembalikan tipe_bentuk(p, t)
+selesai
+
+# `benih` wajib acak (CWE-407).
+ekspor fungsi bertipe_awal(jumlah_simbol: bulat, benih: taktanda64): Bertipe
+    var p = Bertipe(
+        tipe: dft.baru<Tipe>(),
+        param: dft.baru<Id>(),
+        medan: dft.baru<Medan>(),
+        simbol: dft.baru<Id>(),
+        intern: peta.baru<bulat,
+        Id>(hash.hash_bulat, hash.sama_bulat, benih),
+        benih: benih,
+    )
+    var rusak = tipe_tambah(&p, tipe_kosongan(MacamTipe.Rusak))
+    var tanpa = tipe_tambah(&p, tipe_kosongan(MacamTipe.Tanpa))
+    untuk i dalam 0 .. jumlah_simbol lakukan
+        dft.tambah<Id>(&p.simbol, id_kosong())
+    selesai
+    kembalikan p
+selesai
+
+ekspor fungsi bertipe_lepas(p: Bertipe)
+    dft.lepas<Tipe>(p.tipe)
+    dft.lepas<Id>(p.param)
+    dft.lepas<Medan>(p.medan)
+    dft.lepas<Id>(p.simbol)
+    peta.lepas<bulat, Id>(p.intern)
+selesai

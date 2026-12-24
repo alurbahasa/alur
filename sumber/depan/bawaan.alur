@@ -19,6 +19,18 @@ tetap tipe_bawaan = [
     "cacah",
 ]
 
+# Sejajar `tipe_bawaan`. Golongan: 1 bulat bertanda, 2 tak bertanda, 3 angka, 4 boolan, 5 teks, 6 cacah.
+tetap golongan_bawaan = [1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 4, 5, 6]
+tetap bit_bawaan = [64, 8, 16, 32, 64, 8, 16, 32, 64, 8, 64, 32, 64, 0, 0, 64]
+
+ekspor fungsi golongan_tipe_bawaan(i: bulat): bulat
+    kembalikan golongan_bawaan[i]
+selesai
+
+ekspor fungsi bit_tipe_bawaan(i: bulat): bulat
+    kembalikan bit_bawaan[i]
+selesai
+
 tetap fungsi_bawaan = [
     "tulis",
     "panjang",
