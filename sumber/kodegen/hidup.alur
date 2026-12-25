@@ -1,0 +1,117 @@
+# Liveness (Desain Kodegen): selang hidup per register, satu blok.
+# Posisi instruksi i: baca = 2i, tulis = 2i + 1. Selang inklusif di kedua ujung.
+# Lebih dari satu blok = galat internal sampai 10.3.
+impor daftar sebagai dft
+impor inti_alur.fatal ambil galat_internal
+impor mir sebagai mr ambil MirFungsi, MirInstr, MAYA_AWAL
+
+tetap TANPA = -1
+
+ekspor rekaman Selang
+    reg: bulat
+    mulai: bulat
+    akhir: bulat
+selesai
+
+# `maya`: indeks = nomor register maya; `mulai` -1 = tidak dipakai.
+# `fisik`: ruas register fisik, urut terbentuk; satu register boleh punya banyak ruas.
+ekspor rekaman Hidup
+    maya: dft.Daftar<Selang>
+    fisik: dft.Daftar<Selang>
+    terbuka: dft.Daftar<bulat> # register fisik -> indeks ruas terakhir
+selesai
+
+fungsi ruas_baru(h: *Hidup, r: bulat, mulai: bulat, akhir: bulat)
+    dft.pasang<bulat>(h.terbuka, r, dft.panjang<Selang>(h.fisik))
+    dft.tambah<Selang>(&h.fisik, Selang(reg: r, mulai: mulai, akhir: akhir))
+selesai
+
+fungsi baca(h: *Hidup, r: bulat, pos: bulat)
+    jika r >= MAYA_AWAL maka
+        var s = dft.ambil<Selang>(h.maya, r - MAYA_AWAL)
+        jika s.mulai == TANPA maka
+            galat_internal("kodegen", "register maya dibaca sebelum ditulis")
+        selesai
+        s.akhir = pos
+        dft.pasang<Selang>(h.maya, r - MAYA_AWAL, s)
+        kembalikan
+    selesai
+    var i = dft.ambil<bulat>(h.terbuka, r)
+    jika i == TANPA maka
+        ruas_baru(h, r, pos, pos)
+        kembalikan
+    selesai
+    var f = dft.ambil<Selang>(h.fisik, i)
+    f.akhir = pos
+    dft.pasang<Selang>(h.fisik, i, f)
+selesai
+
+fungsi tulis(h: *Hidup, r: bulat, pos: bulat)
+    jika r >= MAYA_AWAL maka
+        var s = dft.ambil<Selang>(h.maya, r - MAYA_AWAL)
+        jika s.mulai == TANPA maka
+            s.mulai = pos
+        selesai
+        s.akhir = pos
+        dft.pasang<Selang>(h.maya, r - MAYA_AWAL, s)
+        kembalikan
+    selesai
+    ruas_baru(h, r, pos, pos)
+selesai
+
+fungsi hidup_instr(h: *Hidup, x: MirInstr, i: bulat)
+    var inf = mr.mir_info(x.op)
+    var pos = i * 2
+    jika inf.baca_sumber dan x.sumber >= 0 maka
+        baca(h, x.sumber, pos)
+    selesai
+    jika inf.baca_tujuan maka
+        baca(h, x.tujuan, pos)
+    selesai
+    var bit = 1
+    untuk r dalam 0 .. MAYA_AWAL lakukan
+        jika (inf.pakai_tetap / bit) % 2 == 1 maka
+            baca(h, r, pos)
+        selesai
+        bit = bit * 2
+    selesai
+    # Register yang dirusak terisi sejak operan dibaca sampai hasil ditulis.
+    bit = 1
+    untuk r dalam 0 .. MAYA_AWAL lakukan
+        jika (inf.rusak_tetap / bit) % 2 == 1 maka
+            ruas_baru(h, r, pos, pos + 1)
+        selesai
+        bit = bit * 2
+    selesai
+    jika inf.tulis_tujuan maka
+        tulis(h, x.tujuan, pos + 1)
+    selesai
+selesai
+
+# Pemanggil melepas hasil dengan `hidup_lepas`.
+ekspor fungsi hidup_fungsi(f: *MirFungsi): Hidup
+    jika dft.panjang<mr.MirBlok>(f.blok) > 1 maka
+        galat_internal("kodegen", "liveness lintas blok belum didukung")
+    selesai
+    var h = Hidup(
+        maya: dft.baru<Selang>(),
+        fisik: dft.baru<Selang>(),
+        terbuka: dft.baru<bulat>(),
+    )
+    untuk r dalam 0 .. f.jumlah_maya lakukan
+        dft.tambah<Selang>(&h.maya, Selang(reg: MAYA_AWAL + r, mulai: TANPA, akhir: TANPA))
+    selesai
+    untuk r dalam 0 .. MAYA_AWAL lakukan
+        dft.tambah<bulat>(&h.terbuka, TANPA)
+    selesai
+    untuk i dalam 0 .. dft.panjang<MirInstr>(f.instr) lakukan
+        hidup_instr(&h, dft.ambil<MirInstr>(f.instr, i), i)
+    selesai
+    kembalikan h
+selesai
+
+ekspor fungsi hidup_lepas(h: Hidup)
+    dft.lepas<Selang>(h.maya)
+    dft.lepas<Selang>(h.fisik)
+    dft.lepas<bulat>(h.terbuka)
+selesai

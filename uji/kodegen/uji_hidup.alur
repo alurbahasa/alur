@@ -1,0 +1,70 @@
+# Uji selang hidup.
+impor daftar sebagai dft
+impor kodegen_alur.mir sebagai mr ambil MirFungsi, MirInstr, MirOp
+impor kodegen_alur.hidup sebagai hd ambil Selang, Hidup
+
+fungsi isi(f: *MirFungsi, op: MirOp, t: bulat, s: bulat)
+    mr.mir_tambah(f, MirInstr(
+            op: op,
+            varian: 0,
+            lebar64: benar,
+            tanda: benar,
+            tujuan: t,
+            sumber: s,
+            imm: 0,
+        ))
+selesai
+
+fungsi cek(d: dft.Daftar<Selang>, i: bulat, r: bulat, mulai: bulat, akhir: bulat)
+    var s = dft.ambil<Selang>(d, i)
+    pastikan(s.reg == r, "register")
+    pastikan(s.mulai == mulai, "mulai")
+    pastikan(s.akhir == akhir, "akhir")
+selesai
+
+uji "hidup: bagi merusak rax dan rdx sejak baca"
+    var f = mr.mir_fungsi_baru("f")
+    mr.blok_baru(&f)
+    var a = mr.maya_baru(&f)
+    var b = mr.maya_baru(&f)
+    var h_ = mr.maya_baru(&f)
+    isi(&f, MirOp.Konstan, a, -1)
+    isi(&f, MirOp.Konstan, b, -1)
+    isi(&f, MirOp.Salin, 0, a)
+    isi(&f, MirOp.Bagi, -1, b)
+    isi(&f, MirOp.Salin, h_, 0)
+    isi(&f, MirOp.Salin, 0, h_)
+    isi(&f, MirOp.Kembalikan, -1, 0)
+    var h = hd.hidup_fungsi(&f)
+    cek(h.maya, 0, a, 1, 4)
+    cek(h.maya, 1, b, 3, 6)
+    cek(h.maya, 2, h_, 9, 10)
+    pastikan(dft.panjang<Selang>(h.fisik) == 4, "jumlah ruas")
+    cek(h.fisik, 0, 0, 5, 6)
+    cek(h.fisik, 1, 0, 6, 8)
+    cek(h.fisik, 2, 2, 6, 7)
+    cek(h.fisik, 3, 0, 11, 12)
+    hd.hidup_lepas(h)
+    mr.mir_fungsi_lepas(f)
+selesai
+
+uji "hidup: geser menahan rcx"
+    var f = mr.mir_fungsi_baru("g")
+    mr.blok_baru(&f)
+    var a = mr.maya_baru(&f)
+    var b = mr.maya_baru(&f)
+    var c = mr.maya_baru(&f)
+    isi(&f, MirOp.Konstan, a, -1)
+    isi(&f, MirOp.Konstan, b, -1)
+    isi(&f, MirOp.Salin, 1, b)
+    isi(&f, MirOp.Salin, c, a)
+    isi(&f, MirOp.Geser, c, -1)
+    var h = hd.hidup_fungsi(&f)
+    cek(h.maya, 0, a, 1, 6)
+    cek(h.maya, 1, b, 3, 4)
+    cek(h.maya, 2, c, 7, 9)
+    pastikan(dft.panjang<Selang>(h.fisik) == 1, "jumlah ruas")
+    cek(h.fisik, 0, 1, 5, 8)
+    hd.hidup_lepas(h)
+    mr.mir_fungsi_lepas(f)
+selesai

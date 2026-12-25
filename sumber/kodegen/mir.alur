@@ -4,7 +4,7 @@ impor daftar sebagai dft
 impor teks.pembangun sebagai bgn
 impor x86 ambil Alu, Geser, Unari
 
-tetap MAYA_AWAL = 16
+ekspor tetap MAYA_AWAL = 16
 
 ekspor jenis MirOp
     Salin
@@ -61,7 +61,7 @@ fungsi info(baca_t: boolan, tulis_t: boolan, baca_s: boolan, pakai: bulat, rusak
     )
 selesai
 
-# `Geser` memakai `rcx` (2); `Bagi` memakai dan menulis `rax` + `rdx` (5).
+# `Geser` memakai `rcx` (2); `Bagi` memakai `rax` (1) dan merusak `rax` + `rdx` (5).
 ekspor fungsi mir_info(op: MirOp): InfoMir
     var k = bulat(op)
     jika k == bulat(MirOp.Salin) atau k == bulat(MirOp.Perluas) maka
@@ -80,7 +80,7 @@ ekspor fungsi mir_info(op: MirOp): InfoMir
         kembalikan info(benar, benar, salah, 2, 0)
     selesai
     jika k == bulat(MirOp.Bagi) maka
-        kembalikan info(salah, salah, benar, 5, 5)
+        kembalikan info(salah, salah, benar, 1, 5)
     selesai
     kembalikan info(salah, salah, benar, 0, 0)
 selesai
