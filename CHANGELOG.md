@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: kerangka pass optimasi (urutan sebagai data, pemeriksaan IR tiap pass, batas jumlah pass).
 - Kompilator: indeks `p[i]` atas penunjuk `*T` berelemen skalar.
 - Kompilator: `&` atas variabel dan parameter skalar.
 - Kompilator: penunjuk `*T`, `.*`, medan lewat penunjuk, dan `&` atas tempat berslot.

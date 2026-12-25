@@ -1,0 +1,11 @@
+edisi_manifes = 1
+
+[paket]
+nama = "uji_pass"
+versi = "0.0.0"
+stabilitas = "uji"
+
+[dependensi]
+inti_alur = { jalur = "../../sumber/inti" }
+tengah_alur = { jalur = "../../sumber/tengah" }
+pass_alur = { jalur = "../../sumber/pass" }

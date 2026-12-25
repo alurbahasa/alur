@@ -1,0 +1,66 @@
+# Uji Desain Optimasi: urutan pass, bahan bakar, dan pemeriksa sesudah tiap pass.
+impor daftar sebagai dft
+impor inti_alur.tabel ambil id_kosong
+impor tengah_alur.ir ambil Instr, Op, Program, TipeIr
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.periksa ambil Langgar
+impor pass_alur.rencana ambil Pass, Profil, daftar_profil, jalankan_pass
+
+fungsi contoh(): bg.PembangunIr
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.Nihil)
+    var k = bg.bangun_konstan(&b, TipeIr.I64, 1)
+    bg.bangun_kembalikan(&b, id_kosong())
+    bg.bangun_selesai(&b)
+    kembalikan b
+selesai
+
+fungsi diam(p: *Program)
+selesai
+
+# Pass rusak: penutup berada di tengah blok.
+fungsi rusak(p: *Program)
+    var x = dft.ambil<Instr>(p.instr, 0)
+    x.op = Op.TakTerjangkau
+    dft.pasang<Instr>(p.instr, 0, x)
+selesai
+
+fungsi tiga(): dft.Daftar<Pass>
+    var d = dft.baru<Pass>()
+    dft.tambah<Pass>(&d, Pass(nama: "diam", jalan: diam))
+    dft.tambah<Pass>(&d, Pass(nama: "rusak", jalan: rusak))
+    dft.tambah<Pass>(&d, Pass(nama: "diam", jalan: diam))
+    kembalikan d
+selesai
+
+uji "rencana: profil tanpa pass"
+    var d = daftar_profil(Profil.Debug)
+    var r = daftar_profil(Profil.Rilis)
+    pastikan(dft.panjang<Pass>(d) == 0, "debug")
+    pastikan(dft.panjang<Pass>(r) == 0, "rilis")
+    dft.lepas<Pass>(d)
+    dft.lepas<Pass>(r)
+selesai
+
+uji "rencana: bahan bakar"
+    var b = contoh()
+    var d = tiga()
+    var nol = jalankan_pass(&b.p, d, 0)
+    pastikan(nol.jumlah == 0, "nol")
+    var satu = jalankan_pass(&b.p, d, 1)
+    pastikan(satu.jumlah == 1, "satu")
+    pastikan(bulat(satu.langgar) == bulat(Langgar.Sah), "sah")
+    dft.lepas<Pass>(d)
+    bg.bangun_lepas(b)
+selesai
+
+uji "rencana: berhenti di pass perusak"
+    var b = contoh()
+    var d = tiga()
+    var h = jalankan_pass(&b.p, d, -1)
+    pastikan(h.jumlah == 2, "berhenti")
+    pastikan(bulat(h.langgar) != bulat(Langgar.Sah), "langgar")
+    pastikan(h.pelanggar == "rusak", "nama")
+    dft.lepas<Pass>(d)
+    bg.bangun_lepas(b)
+selesai

@@ -1,0 +1,10 @@
+edisi_manifes = 1
+
+[paket]
+nama = "pass_alur"
+versi = "0.0.0"
+stabilitas = "uji"
+
+[dependensi]
+inti_alur = { jalur = "../inti" }
+tengah_alur = { jalur = "../tengah" }

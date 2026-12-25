@@ -1,0 +1,45 @@
+# Daftar pass per profil (Desain Optimasi). Pass = data; pemeriksa IR jalan sesudah tiap pass.
+impor daftar sebagai dft
+impor tengah_alur.ir ambil Program
+impor tengah_alur.periksa ambil Langgar, periksa_ir
+
+ekspor jenis Profil
+    Debug
+    Rilis
+selesai
+
+ekspor rekaman Pass
+    nama: teks
+    jalan: fungsi(*Program)
+selesai
+
+ekspor rekaman HasilPass
+    langgar: Langgar
+    jumlah: bulat # pass yang dijalankan
+    pelanggar: teks # nama pass yang merusak IR; kosong = tidak ada
+selesai
+
+# `debug` tanpa pass wajib. Pass `rilis` didaftarkan di sini sesudah terbukti lewat tolok ukur.
+ekspor fungsi daftar_profil(profil: Profil): dft.Daftar<Pass>
+    kembalikan dft.baru<Pass>()
+selesai
+
+# Jalankan `daftar` berurutan, paling banyak `bahan_bakar` pass (negatif = tanpa batas).
+# Berhenti pada pelanggaran pertama.
+ekspor fungsi jalankan_pass(p: *Program, daftar: dft.Daftar<Pass>, bahan_bakar: bulat): HasilPass
+    var h = HasilPass(langgar: Langgar.Sah, jumlah: 0, pelanggar: "")
+    untuk i dalam 0 .. dft.panjang<Pass>(daftar) lakukan
+        jika h.jumlah == bahan_bakar maka
+            hentikan
+        selesai
+        var satu = dft.ambil<Pass>(daftar, i)
+        satu.jalan(p)
+        h.jumlah = h.jumlah + 1
+        h.langgar = periksa_ir(p)
+        jika bulat(h.langgar) != bulat(Langgar.Sah) maka
+            h.pelanggar = satu.nama
+            hentikan
+        selesai
+    selesai
+    kembalikan h
+selesai

@@ -105,3 +105,5 @@ Istilah baku untuk nama berkas, folder, tipe, fungsi, dan variabel. Tambahkan is
 | `segel` | Menyatakan semua pendahulu blok sudah diketahui | seal |
 | `dominator` | Blok yang dilewati semua jalur dari blok masuk ke suatu blok | dominator |
 | `pemeriksa IR` | Pemeriksa aturan bentuk, tipe, dan dominasi pada IR | IR verifier |
+| `pass` | Pengubah IR ke IR | pass |
+| `bahan bakar` | Batas jumlah pass yang dijalankan, untuk melacak salah optimasi | fuel |
