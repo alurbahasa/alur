@@ -1,0 +1,96 @@
+# Salinan paralel (Desain Kodegen): urutkan salinan serentak menjadi salinan berurutan.
+# Semua sumber dibaca dengan nilai lama. Siklus diputus lewat register `sementara`.
+impor daftar sebagai dft
+impor inti_alur.fatal ambil galat_internal
+
+ekspor rekaman Salinan
+    tujuan: bulat
+    sumber: bulat
+selesai
+
+# `salah` = `r` masih dibaca salinan yang menunggu.
+fungsi boleh_tulis(antre: *Antrean, r: bulat): boolan
+    untuk i dalam 0 .. dft.panjang<Salinan>(antre.isi) lakukan
+        var s = dft.ambil<Salinan>(antre.isi, i)
+        jika s.sumber == r maka
+            kembalikan salah
+        selesai
+    selesai
+    kembalikan benar
+selesai
+
+rekaman Antrean
+    isi: dft.Daftar<Salinan>
+selesai
+
+fungsi buang(antre: *Antrean, i: bulat)
+    var akhir = dft.panjang<Salinan>(antre.isi) - 1
+    var s = dft.ambil<Salinan>(antre.isi, akhir)
+    dft.pasang<Salinan>(antre.isi, i, s)
+    dft.hapus_di<Salinan>(&antre.isi, akhir)
+selesai
+
+# Salinan ke diri sendiri tidak ikut. Tujuan ganda = galat internal.
+fungsi kumpulkan(serentak: dft.Daftar<Salinan>, sementara: bulat): Antrean
+    var antre = Antrean(isi: dft.baru<Salinan>())
+    untuk i dalam 0 .. dft.panjang<Salinan>(serentak) lakukan
+        var s = dft.ambil<Salinan>(serentak, i)
+        jika s.tujuan == sementara atau s.sumber == sementara maka
+            galat_internal("kodegen", "salinan paralel memakai register sementara")
+        selesai
+        jika s.tujuan != s.sumber maka
+            untuk j dalam 0 .. dft.panjang<Salinan>(antre.isi) lakukan
+                var lain = dft.ambil<Salinan>(antre.isi, j)
+                jika lain.tujuan == s.tujuan maka
+                    galat_internal("kodegen", "tujuan salinan paralel ganda")
+                selesai
+            selesai
+            dft.tambah<Salinan>(&antre.isi, s)
+        selesai
+    selesai
+    kembalikan antre
+selesai
+
+# Cari salinan yang tujuannya aman ditulis; -1 = tinggal siklus.
+fungsi siap(antre: *Antrean): bulat
+    untuk i dalam 0 .. dft.panjang<Salinan>(antre.isi) lakukan
+        var s = dft.ambil<Salinan>(antre.isi, i)
+        jika boleh_tulis(antre, s.tujuan) maka
+            kembalikan i
+        selesai
+    selesai
+    kembalikan -1
+selesai
+
+# Simpan nilai lama `r` ke `sementara` dan arahkan pembacanya ke sana.
+fungsi putus(antre: *Antrean, r: bulat, sementara: bulat)
+    untuk i dalam 0 .. dft.panjang<Salinan>(antre.isi) lakukan
+        var s = dft.ambil<Salinan>(antre.isi, i)
+        jika s.sumber == r maka
+            s.sumber = sementara
+            dft.pasang<Salinan>(antre.isi, i, s)
+        selesai
+    selesai
+selesai
+
+# Pemanggil melepas hasil dengan `dft.lepas<Salinan>`.
+ekspor fungsi urutkan_salinan(
+    serentak: dft.Daftar<Salinan>,
+    sementara: bulat,
+): dft.Daftar<Salinan>
+    var antre = kumpulkan(serentak, sementara)
+    var urut = dft.baru<Salinan>()
+    selama dft.panjang<Salinan>(antre.isi) > 0 lakukan
+        var i = siap(&antre)
+        jika i >= 0 maka
+            dft.tambah<Salinan>(&urut, dft.ambil<Salinan>(antre.isi, i))
+            buang(&antre, i)
+        lainnya
+            var s = dft.ambil<Salinan>(antre.isi, 0)
+            dft.tambah<Salinan>(&urut, Salinan(tujuan: sementara, sumber: s.tujuan))
+            putus(&antre, s.tujuan, sementara)
+        selesai
+    selesai
+    dft.lepas<Salinan>(antre.isi)
+    kembalikan urut
+selesai

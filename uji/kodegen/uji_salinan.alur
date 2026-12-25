@@ -1,0 +1,70 @@
+# Uji salinan paralel: hasil berurutan disimulasikan atas register.
+impor daftar sebagai dft
+impor kodegen_alur.salinan sebagai sl ambil Salinan
+
+tetap SEMENTARA = 11
+
+fungsi tambah(d: *Contoh, tujuan: bulat, sumber: bulat)
+    dft.tambah<Salinan>(&d.serentak, Salinan(tujuan: tujuan, sumber: sumber))
+selesai
+
+rekaman Contoh
+    serentak: dft.Daftar<Salinan>
+selesai
+
+# Awal: register `r` berisi 100 + r. Sah = tiap tujuan berisi nilai lama sumbernya.
+fungsi sah(d: *Contoh, panjang_urut: bulat): boolan
+    var urut = sl.urutkan_salinan(d.serentak, SEMENTARA)
+    var reg = dft.baru<bulat>()
+    untuk r dalam 0 .. 16 lakukan
+        dft.tambah<bulat>(&reg, 100 + r)
+    selesai
+    untuk i dalam 0 .. dft.panjang<Salinan>(urut) lakukan
+        var s = dft.ambil<Salinan>(urut, i)
+        dft.pasang<bulat>(reg, s.tujuan, dft.ambil<bulat>(reg, s.sumber))
+    selesai
+    var hasil = dft.panjang<Salinan>(urut) == panjang_urut
+    untuk i dalam 0 .. dft.panjang<Salinan>(d.serentak) lakukan
+        var s = dft.ambil<Salinan>(d.serentak, i)
+        jika dft.ambil<bulat>(reg, s.tujuan) != 100 + s.sumber maka
+            hasil = salah
+        selesai
+    selesai
+    dft.lepas<bulat>(reg)
+    dft.lepas<Salinan>(urut)
+    kembalikan hasil
+selesai
+
+fungsi contoh_baru(): Contoh
+    kembalikan Contoh(serentak: dft.baru<Salinan>())
+selesai
+
+uji "salinan: tukar"
+    var d = contoh_baru()
+    tambah(&d, 1, 2)
+    tambah(&d, 2, 1)
+    pastikan(sah(&d, 3), "tukar")
+    dft.lepas<Salinan>(d.serentak)
+selesai
+
+uji "salinan: rantai tidak kehilangan nilai"
+    var d = contoh_baru()
+    tambah(&d, 1, 2)
+    tambah(&d, 2, 3)
+    tambah(&d, 3, 6)
+    pastikan(sah(&d, 3), "rantai")
+    dft.lepas<Salinan>(d.serentak)
+selesai
+
+uji "salinan: dua siklus, cabang keluar, dan diri sendiri"
+    var d = contoh_baru()
+    tambah(&d, 1, 2)
+    tambah(&d, 2, 3)
+    tambah(&d, 3, 1)
+    tambah(&d, 6, 1)
+    tambah(&d, 7, 8)
+    tambah(&d, 8, 7)
+    tambah(&d, 9, 9)
+    pastikan(sah(&d, 8), "campuran")
+    dft.lepas<Salinan>(d.serentak)
+selesai

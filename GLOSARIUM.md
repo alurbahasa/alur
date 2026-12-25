@@ -110,6 +110,7 @@ Istilah baku untuk nama berkas, folder, tipe, fungsi, dan variabel. Tambahkan is
 | `penyandi` | Pengubah instruksi menjadi byte mesin | encoder |
 | `mir` | Instruksi tingkat mesin sebelum alokasi register | machine IR |
 | `pancar` | Penulisan instruksi menjadi byte kode mesin | code emission |
+| `salinan paralel` | Salinan serentak yang diurutkan tanpa kehilangan nilai | parallel copy |
 | `pilih` | Pemilihan instruksi mesin dari IR | instruction selection |
 | `hidup` | Analisis selang hidup register | liveness |
 | `alokasi` | Pemberian register fisik ke register maya | register allocation |
