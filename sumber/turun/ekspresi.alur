@@ -644,7 +644,9 @@ fungsi konversi_(
     var asal = skalar_simpul(t, p, arg)
     var hasil = skalar_simpul(t, p, f.simpul)
     var ke_angka = bulat(hasil.tipe) == bulat(TipeIr.F64)
-    jika tidak bulat_ir(asal) atau (tidak bulat_ir(hasil) dan tidak ke_angka) maka
+    var ke_bulat = bulat(asal.tipe) == bulat(TipeIr.F64) dan bulat_ir(hasil)
+    var bulat_saja = bulat_ir(asal) dan (bulat_ir(hasil) atau ke_angka)
+    jika tidak ke_bulat dan tidak bulat_saja maka
         tandai_gagal(p, f.simpul)
         kembalikan
     selesai
@@ -657,6 +659,10 @@ fungsi konversi_(
     selesai
     var v = ambil_nilai(s)
     var lebar = asal.tipe
+    jika ke_bulat maka
+        v = angka_ke_bulat(p, v, hasil)
+        lebar = hasil.tipe
+    selesai
     jika ke_angka maka
         v = bg.bangun_ke_angka(&p.b, v, asal.bertanda)
         lebar = TipeIr.F64
@@ -671,6 +677,67 @@ fungsi konversi_(
     jika bulat(f.mode) == bulat(Mode.Nilai) maka
         taruh_nilai(s, v)
     selesai
+selesai
+
+# Batas bawah eksklusif (inklusif untuk `i64`), pola bit `f64`.
+fungsi batas_bawah(x: TipeSkalar): bulat
+    jika tidak x.bertanda maka
+        kembalikan bulat(bit_angka(-1.0))
+    selesai
+    jika bulat(x.tipe) == bulat(TipeIr.I8) maka
+        kembalikan bulat(bit_angka(-129.0))
+    selesai
+    jika bulat(x.tipe) == bulat(TipeIr.I16) maka
+        kembalikan bulat(bit_angka(-32769.0))
+    selesai
+    jika bulat(x.tipe) == bulat(TipeIr.I32) maka
+        kembalikan bulat(bit_angka(-2147483649.0))
+    selesai
+    kembalikan bulat(bit_angka(-9223372036854775808.0))
+selesai
+
+# Batas atas eksklusif, pola bit `f64`.
+fungsi batas_atas(x: TipeSkalar): bulat
+    jika bulat(x.tipe) == bulat(TipeIr.I8) maka
+        jika x.bertanda maka
+            kembalikan bulat(bit_angka(128.0))
+        selesai
+        kembalikan bulat(bit_angka(256.0))
+    selesai
+    jika bulat(x.tipe) == bulat(TipeIr.I16) maka
+        jika x.bertanda maka
+            kembalikan bulat(bit_angka(32768.0))
+        selesai
+        kembalikan bulat(bit_angka(65536.0))
+    selesai
+    jika bulat(x.tipe) == bulat(TipeIr.I32) maka
+        jika x.bertanda maka
+            kembalikan bulat(bit_angka(2147483648.0))
+        selesai
+        kembalikan bulat(bit_angka(4294967296.0))
+    selesai
+    jika x.bertanda maka
+        kembalikan bulat(bit_angka(9223372036854775808.0))
+    selesai
+    kembalikan bulat(bit_angka(18446744073709551616.0))
+selesai
+
+# `NaN` membuat banding salah, jadi yang diuji adalah "sah".
+fungsi wajib_sah(p: *Penurun, v: Id, k: Kondisi, batas: bulat)
+    var b = bg.bangun_konstan(&p.b, TipeIr.F64, batas)
+    var sah = bg.bangun_banding(&p.b, k, v, b)
+    var nol = bg.bangun_konstan(&p.b, TipeIr.I1, 0)
+    panik_jika(p, bg.bangun_banding(&p.b, Kondisi.Sama, sah, nol), 6)
+selesai
+
+fungsi angka_ke_bulat(p: *Penurun, v: Id, hasil: TipeSkalar): Id
+    var bawah = Kondisi.Lebih
+    jika hasil.bertanda dan bulat(hasil.tipe) == bulat(TipeIr.I64) maka
+        bawah = Kondisi.LebihSama
+    selesai
+    wajib_sah(p, v, bawah, batas_bawah(hasil))
+    wajib_sah(p, v, Kondisi.Kurang, batas_atas(hasil))
+    kembalikan bg.bangun_ke_bulat(&p.b, v, hasil.tipe, hasil.bertanda)
 selesai
 
 fungsi bulat_ir(x: TipeSkalar): boolan

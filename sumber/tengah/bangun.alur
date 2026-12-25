@@ -515,6 +515,18 @@ ekspor fungsi bangun_ke_angka(b: *PembangunIr, nilai: Id, bertanda: boolan): Id
     kembalikan id
 selesai
 
+# `f64` ke bulat, pecahan dibuang; rentang wajib sudah diperiksa pemanggil.
+ekspor fungsi bangun_ke_bulat(b: *PembangunIr, nilai: Id, tipe: TipeIr, bertanda: boolan): Id
+    var id = sisip(b, Op.KeBulat, tipe)
+    var x = instr_ambil(b, id)
+    x.arg = rangkai_tambah(&b.p, x.arg, nilai)
+    jika bertanda maka
+        x.imm = 1
+    selesai
+    instr_pasang(b, id, x)
+    kembalikan id
+selesai
+
 # Mempersempit bulat: bit tinggi dibuang.
 ekspor fungsi bangun_potong(b: *PembangunIr, nilai: Id, tipe: TipeIr): Id
     var id = sisip(b, Op.Potong, tipe)

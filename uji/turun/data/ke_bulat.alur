@@ -1,0 +1,7 @@
+fungsi ke_bertanda(a: angka): bulat
+    kembalikan bulat(a)
+selesai
+
+fungsi ke_byte(a: angka): byte
+    kembalikan byte(a)
+selesai

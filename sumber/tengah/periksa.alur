@@ -309,6 +309,13 @@ fungsi periksa_operan(
         selesai
         kembalikan Langgar.Sah
     selesai
+    jika a == bulat(AturanTipe.KeBulat) maka
+        # Sumber `f64`, hasil bulat.
+        jika tidak sama_tipe(pertama, TipeIr.F64) atau bukan_bulat(x.tipe) maka
+            kembalikan Langgar.TipeOperan
+        selesai
+        kembalikan Langgar.Sah
+    selesai
     jika a >= bulat(AturanTipe.Slot) maka
         jika memori_sah(a, x, pertama, kedua) maka
             kembalikan Langgar.Sah
