@@ -1,0 +1,60 @@
+fungsi pakai -> i64
+b0(v0: i64):
+  v1 = konstan i64 0
+  v2 = konstan i64 0
+  lompat b1(v2, v1)
+b1(v3: i64, v4: i64):
+  v5 = banding kurang i1 v3, v0
+  cabang v5, b2, b3
+b2:
+  v6 = konstan i64 1
+  v7 = tambah i64 v3, v6
+  v8 = konstan i64 2
+  v9 = banding sama i1 v3, v8
+  cabang v9, b4, b5
+b3:
+  kembalikan v4
+b4:
+  lompat b1(v7, v4)
+b5:
+  v10 = konstan i64 5
+  v11 = banding sama i1 v3, v10
+  cabang v11, b6, b7
+b6:
+  lompat b3
+b7:
+  v12 = limpah_tambah_b i1 v4, v3
+  cabang v12, b8, b9
+b8:
+  panik 1
+b9:
+  v13 = tambah i64 v4, v3
+  lompat b1(v7, v13)
+fungsi iris -> i64
+b0(v0: ptr):
+  v1 = konstan i64 0
+  v2 = muat ptr v0
+  v3 = konstan i64 8
+  v4 = tambah_ptr ptr v0, v3
+  v5 = muat i64 v4
+  v6 = konstan i64 0
+  lompat b1(v6, v1)
+b1(v7: i64, v8: i64):
+  v9 = banding kurang_t i1 v7, v5
+  cabang v9, b2, b3
+b2:
+  v10 = konstan i64 8
+  v11 = kali i64 v7, v10
+  v12 = tambah_ptr ptr v2, v11
+  v13 = muat i64 v12
+  v14 = konstan i64 1
+  v15 = tambah i64 v7, v14
+  v16 = limpah_tambah_b i1 v8, v13
+  cabang v16, b4, b5
+b3:
+  kembalikan v8
+b4:
+  panik 1
+b5:
+  v17 = tambah i64 v8, v13
+  lompat b1(v15, v17)

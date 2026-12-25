@@ -1,0 +1,11 @@
+rekaman Titik
+    x: bulat
+selesai
+
+fungsi pakai(a: []Titik): bulat
+    var s = 0
+    untuk t dalam a lakukan
+        s = s + t.x
+    selesai
+    kembalikan s
+selesai

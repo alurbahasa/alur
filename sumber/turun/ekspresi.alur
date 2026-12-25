@@ -37,6 +37,7 @@ selesai
 ekspor rekaman Penurun
     b: bg.PembangunIr
     peubah: peta.Peta<bulat, bulat>
+    sementara: peta.Peta<bulat, bulat> # nomor sementara -> variabel
     fungsi_ir: peta.Peta<bulat, Id>
     fungsi_simpul: peta.Peta<bulat, Id> # simbol -> simpul fungsi
     fungsi_hasil: peta.Peta<bulat, Id> # simbol -> tipe hasil agregat
@@ -420,7 +421,7 @@ ekspor fungsi tipe_tempat(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Id
 selesai
 
 # Data dan panjang larik atau irisan di `dasar`.
-rekaman Pandang
+ekspor rekaman Pandang
     data: Id
     jumlah: Id
 selesai
@@ -430,7 +431,7 @@ fungsi muat_jumlah(p: *Penurun, irisan_: Id): Id
     kembalikan bg.bangun_muat(&p.b, TipeIr.I64, alamat)
 selesai
 
-fungsi pandang(t: *Bertipe, p: *Penurun, dasar: Tempat): Pandang
+ekspor fungsi pandang(t: *Bertipe, p: *Penurun, dasar: Tempat): Pandang
     var x = tipe_ambil(t, dasar.tipe)
     jika bulat(x.macam) == bulat(MacamTipe.Irisan) maka
         var data = bg.bangun_muat(&p.b, TipeIr.Ptr, dasar.alamat)
@@ -444,6 +445,32 @@ selesai
 fungsi indeks_sah(t: *Bertipe, p: *Penurun, simpul_i: Id): boolan
     var ti = skalar_simpul(t, p, simpul_i)
     kembalikan ti.sah dan bulat(ti.tipe) == bulat(TipeIr.I64)
+selesai
+
+# Nilai simpul sintetis `untuk`: sementara, atau elemen irisan ke-`m` dari data `m+2`.
+fungsi sementara_(t: *Bertipe, p: *Penurun, s: *Tumpukan, id: Id, n: ph.Simpul)
+    var nomor = bulat(n.nilai_bulat)
+    jika bulat(n.macam) == bulat(JenisSimpul.Sementara) maka
+        var v = nilai_atau(peta.cari<bulat, bulat>(p.sementara, nomor), -1)
+        jika v < 0 maka
+            tandai_gagal(p, id)
+            kembalikan
+        selesai
+        taruh_nilai(s, bg.bangun_pakai(&p.b, v))
+        kembalikan
+    selesai
+    var vi = nilai_atau(peta.cari<bulat, bulat>(p.sementara, nomor), -1)
+    var vd = nilai_atau(peta.cari<bulat, bulat>(p.sementara, nomor + 2), -1)
+    var ts = skalar_simpul(t, p, id)
+    var w = tata(t, &p.letak, tipe_kini(t, p, id))
+    jika vi < 0 atau vd < 0 atau tidak ts.sah atau tidak w.sah maka
+        tandai_gagal(p, id)
+        kembalikan
+    selesai
+    var i = bg.bangun_pakai(&p.b, vi)
+    var data = bg.bangun_pakai(&p.b, vd)
+    var alamat = elemen(p, data, i, w.ukuran)
+    taruh_nilai(s, bg.bangun_muat(&p.b, ts.tipe, alamat))
 selesai
 
 fungsi elemen(p: *Penurun, data: Id, i: Id, lebar: bulat): Id
@@ -1186,6 +1213,10 @@ fungsi nilai_(
     n: ph.Simpul,
 )
     var m = bulat(n.macam)
+    jika m == bulat(JenisSimpul.Sementara) atau m == bulat(JenisSimpul.IrisanElemen) maka
+        sementara_(t, p, s, f.simpul, n)
+        kembalikan
+    selesai
     jika m == bulat(
         JenisSimpul.Bulat,
     ) atau m == bulat(JenisSimpul.Benar) atau m == bulat(JenisSimpul.Salah) maka

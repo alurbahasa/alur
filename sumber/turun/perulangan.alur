@@ -1,0 +1,94 @@
+# Deklarasi dan naik sementara `untuk` (Desain Turun 8.7a).
+impor peta
+impor opsi ambil nilai_atau
+impor inti_alur.tabel ambil Id, id_kosong_p
+impor depan_alur.inti_pohon ambil PohonInti
+impor depan_alur.pohon sebagai ph ambil JenisSimpul
+impor depan_alur.simbol sebagai sm ambil Bernama
+impor depan_alur.tipe ambil Bertipe, tipe_ambil
+impor depan_alur.milik_sifat ambil tipe_memuat_milik
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.ir ambil Op, TipeIr
+impor ekspresi ambil Penurun, Pandang, pandang, skalar_simpul, tandai_gagal, turun_ekspresi, turun_tempat
+
+fungsi pasang(p: *Penurun, nomor: bulat, tipe: TipeIr, nilai: Id)
+    var v = bg.bangun_var(&p.b, tipe)
+    peta.taruh<bulat, bulat>(&p.sementara, nomor, v)
+    bg.bangun_def(&p.b, v, nilai)
+selesai
+
+fungsi rentang(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, id: Id, n: ph.Simpul)
+    var ts = skalar_simpul(t, p, n.a)
+    jika tidak ts.sah maka
+        tandai_gagal(p, id)
+        kembalikan
+    selesai
+    var awal = turun_ekspresi(t, bn, p, inti, n.a)
+    jika id_kosong_p(awal) maka
+        kembalikan
+    selesai
+    var nomor = bulat(n.nilai_bulat)
+    pasang(p, nomor, ts.tipe, awal)
+    var akhir = turun_ekspresi(t, bn, p, inti, n.b)
+    jika id_kosong_p(akhir) maka
+        kembalikan
+    selesai
+    pasang(p, nomor + 1, ts.tipe, akhir)
+selesai
+
+# Sementara `m` = indeks, `m+1` = panjang, `m+2` = penunjuk data.
+fungsi irisan(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, id: Id, n: ph.Simpul)
+    var w = turun_tempat(t, bn, p, inti, n.a)
+    jika id_kosong_p(w.alamat) maka
+        tandai_gagal(p, id)
+        kembalikan
+    selesai
+    var x = tipe_ambil(t, w.tipe)
+    jika tipe_memuat_milik(t, x.a) maka
+        tandai_gagal(p, id)
+        kembalikan
+    selesai
+    var v = pandang(t, p, w)
+    var nomor = bulat(n.nilai_bulat)
+    var nol = bg.bangun_konstan(&p.b, TipeIr.I64, 0)
+    pasang(p, nomor, TipeIr.I64, nol)
+    pasang(p, nomor + 1, TipeIr.I64, v.jumlah)
+    pasang(p, nomor + 2, TipeIr.Ptr, v.data)
+selesai
+
+fungsi naik(t: *Bertipe, p: *Penurun, id: Id, n: ph.Simpul)
+    var v = nilai_atau(peta.cari<bulat, bulat>(p.sementara, bulat(n.nilai_bulat)), -1)
+    var ts = skalar_simpul(t, p, id)
+    jika v < 0 atau tidak ts.sah maka
+        tandai_gagal(p, id)
+        kembalikan
+    selesai
+    var lama = bg.bangun_pakai(&p.b, v)
+    var satu_ = bg.bangun_konstan(&p.b, ts.tipe, 1)
+    bg.bangun_def(&p.b, v, bg.bangun_biner(&p.b, Op.Tambah, ts.tipe, lama, satu_))
+selesai
+
+# Salah = bukan simpul sintetis `untuk`.
+ekspor fungsi perulangan_sintetis(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    inti: PohonInti,
+    id: Id,
+    n: ph.Simpul,
+): boolan
+    var m = bulat(n.macam)
+    jika m == bulat(JenisSimpul.RentangDekl) maka
+        rentang(t, bn, p, inti, id, n)
+        kembalikan benar
+    selesai
+    jika m == bulat(JenisSimpul.IrisanDekl) maka
+        irisan(t, bn, p, inti, id, n)
+        kembalikan benar
+    selesai
+    jika m == bulat(JenisSimpul.SementaraNaik) maka
+        naik(t, p, id, n)
+        kembalikan benar
+    selesai
+    kembalikan salah
+selesai

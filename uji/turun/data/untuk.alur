@@ -1,0 +1,21 @@
+fungsi pakai(n: bulat): bulat
+    var s = 0
+    untuk i dalam 0 .. n lakukan
+        jika i == 2 maka
+            lanjut
+        selesai
+        jika i == 5 maka
+            hentikan
+        selesai
+        s = s + i
+    selesai
+    kembalikan s
+selesai
+
+fungsi iris(a: []bulat): bulat
+    var s = 0
+    untuk x dalam a lakukan
+        s = s + x
+    selesai
+    kembalikan s
+selesai

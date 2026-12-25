@@ -163,6 +163,8 @@ ekspor fungsi turun_modul(
         b: bg.bangun_awal(t.benih, ukuran_penunjuk),
         peubah: peta.baru<bulat,
         bulat>(hash.hash_bulat, hash.sama_bulat, t.benih),
+        sementara: peta.baru<bulat,
+        bulat>(hash.hash_bulat, hash.sama_bulat, t.benih),
         fungsi_ir: peta.baru<bulat,
         Id>(hash.hash_bulat, hash.sama_bulat, t.benih),
         fungsi_simpul: peta.baru<bulat,
@@ -229,6 +231,7 @@ ekspor fungsi turun_modul(
     selesai
     dft.lepas<Fungsinya>(daftar_)
     peta.lepas<bulat, bulat>(p.peubah)
+    peta.lepas<bulat, bulat>(p.sementara)
     peta.lepas<bulat, bulat>(p.titik_mulai)
     peta.lepas<bulat, Id>(p.fungsi_ir)
     peta.lepas<bulat, Id>(p.slot)
