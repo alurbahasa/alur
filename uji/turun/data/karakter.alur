@@ -1,0 +1,12 @@
+fungsi huruf(): byte
+    kembalikan 'a'
+selesai
+
+fungsi kode(c: byte): bulat
+    cocokkan c
+        kasus 'x' maka
+            kembalikan 1
+        kasus _ maka
+            kembalikan 2
+    selesai
+selesai

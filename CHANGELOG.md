@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: literal karakter diturunkan, termasuk sebagai pola `cocokkan`.
 - Kompilator: `untuk` atas `teks` (per `byte`).
 - Kompilator: instruksi IR `lepas`.
 - Kompilator: `^T` tanpa isi milik dilepas di akhir lingkup dan `kembalikan`.

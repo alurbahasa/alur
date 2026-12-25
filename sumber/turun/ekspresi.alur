@@ -696,6 +696,8 @@ fungsi literal(t: *Bertipe, p: *Penurun, s: *Tumpukan, id: Id, n: ph.Simpul)
                 kembalikan
             selesai
             v = bulat(n.nilai_bulat)
+            lainnya jika bulat(n.macam) == bulat(JenisSimpul.Karakter) maka
+                v = bulat(n.nilai_karakter)
     selesai
     taruh_nilai(s, bg.bangun_konstan(&p.b, ts.tipe, v))
 selesai
@@ -1298,7 +1300,9 @@ fungsi nilai_(
     selesai
     jika m == bulat(
         JenisSimpul.Bulat,
-    ) atau m == bulat(JenisSimpul.Benar) atau m == bulat(JenisSimpul.Salah) maka
+    ) atau m == bulat(JenisSimpul.Karakter) atau m == bulat(JenisSimpul.Benar) atau m == bulat(
+        JenisSimpul.Salah,
+    ) maka
         literal(t, p, s, f.simpul, n)
         lainnya jika m == bulat(JenisSimpul.Nama) maka
             nama(bn, p, s, inti, f.simpul)

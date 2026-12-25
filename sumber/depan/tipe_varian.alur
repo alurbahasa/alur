@@ -208,7 +208,7 @@ fungsi buang_p(x: *Konteks, inti: PohonInti, id: Id): boolan
     kembalikan daftar_sumber_teks(x.sumber, n.nama) == "_"
 selesai
 
-fungsi angka_pola_p(inti: PohonInti, id: Id): boolan
+ekspor fungsi angka_pola_p(inti: PohonInti, id: Id): boolan
     var n = ph.pohon_simpul(inti.pohon, id)
     kembalikan bulat(n.macam) == bulat(JenisSimpul.Karakter) atau literal_bulat_p(inti, id)
 selesai

@@ -279,7 +279,7 @@ fungsi selama_(
     badan(k, n.b)
 selesai
 
-# Nilai pola: nomor varian atau literal bulat; `sah` = salah bila belum diturunkan.
+# Nilai pola: nomor varian, literal bulat, atau karakter; `sah` = salah bila belum diturunkan.
 rekaman Pola
     sah: boolan
     buang: boolan
@@ -312,6 +312,10 @@ fungsi pola_dari(t: *Bertipe, p: *Penurun, inti: PohonInti, tipe: Id, pid: Id): 
                 hasil.ikat = arg
             selesai
         selesai
+        kembalikan hasil
+    selesai
+    jika m == bulat(JenisSimpul.Karakter) maka
+        hasil.nilai = bulat(n.nilai_karakter)
         kembalikan hasil
     selesai
     var minus = m == bulat(JenisSimpul.Uner) dan bulat(n.nilai_op) == bulat(JenisToken.Min)
