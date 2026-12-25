@@ -1,5 +1,6 @@
 # Model IR (Desain Turun): SSA berparameter blok. Semua elemen = `Id` di tabel `Program`.
 impor daftar sebagai dft
+impor teks ambil TeksMilik, lepas
 impor inti_alur.posisi ambil Rentang
 impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
 
@@ -41,6 +42,7 @@ ekspor jenis Op
     Lepas
     LepasUkur
     Perluas
+    AlamatData
 selesai
 
 # Kondisi `Banding` (Alur C); akhiran `T` = tak bertanda. Urutan dipakai pemeriksa.
@@ -74,6 +76,7 @@ ekspor jenis AturanTipe
     Lepas
     LepasUkur
     Perluas
+    AlamatData
 selesai
 
 # Satu baris per instruksi: sumber pencetak dan pemeriksa.
@@ -97,7 +100,7 @@ ekspor rekaman Rangkai
     ekor: Id
 selesai
 
-# `imm`: konstanta; `Kondisi` (`Banding`); indeks fungsi (`Panggil`); 1 = bertanda (`Bagi`, `Sisa`, `Limpah*`, `Perluas`); kode (`Panik`); byte (`Slot`, `Salin`, `Lepas`); variabel sumber `ParamBlok` (-1 = parameter fungsi).
+# `imm`: konstanta; `Kondisi` (`Banding`); indeks fungsi (`Panggil`); 1 = bertanda (`Bagi`, `Sisa`, `Limpah*`, `Perluas`); kode (`Panik`); indeks data (`AlamatData`); byte (`Slot`, `Salin`, `Lepas`); variabel sumber `ParamBlok` (-1 = parameter fungsi).
 # `ganti`: nilai pengganti parameter blok redundan.
 ekspor rekaman Instr
     op: Op
@@ -137,11 +140,17 @@ ekspor rekaman Fungsi
     terakhir: Id
 selesai
 
+# Data global baca-saja (byte tanpa NUL).
+ekspor rekaman DataIr
+    isi: TeksMilik
+selesai
+
 ekspor rekaman Program
     instr: dft.Daftar<Instr>
     operan: dft.Daftar<Operan>
     blok: dft.Daftar<Blok>
     daftar_fungsi: dft.Daftar<Fungsi>
+    data: dft.Daftar<DataIr>
 selesai
 
 fungsi info(
@@ -217,6 +226,9 @@ ekspor fungsi op_info(op: Op): InfoOp
     selesai
     jika k == bulat(Op.Perluas) maka
         kembalikan info("perluas", 1, 0, benar, salah, AturanTipe.Perluas)
+    selesai
+    jika k == bulat(Op.AlamatData) maka
+        kembalikan info("alamat_data", 0, 0, benar, salah, AturanTipe.AlamatData)
     selesai
     jika k == bulat(Op.LepasUkur) maka
         kembalikan info("lepas_ukur", 2, 0, salah, salah, AturanTipe.LepasUkur)
@@ -317,6 +329,7 @@ ekspor fungsi program_awal(): Program
         operan: dft.baru<Operan>(),
         blok: dft.baru<Blok>(),
         daftar_fungsi: dft.baru<Fungsi>(),
+        data: dft.baru<DataIr>(),
     )
 selesai
 
@@ -325,6 +338,11 @@ ekspor fungsi program_lepas(p: Program)
     dft.lepas<Operan>(p.operan)
     dft.lepas<Blok>(p.blok)
     dft.lepas<Fungsi>(p.daftar_fungsi)
+    untuk i dalam 0 .. dft.panjang<DataIr>(p.data) lakukan
+        var d = dft.ambil<DataIr>(p.data, i)
+        lepas(d.isi)
+    selesai
+    dft.lepas<DataIr>(p.data)
 selesai
 
 ekspor fungsi rangkai_kosong(): Rangkai

@@ -1,8 +1,10 @@
 # Pencetak teks IR deterministik: satu instruksi satu baris; nomor menurut urutan cetak.
 impor daftar sebagai dft
 impor teks.pembangun sebagai bgn
+impor teks ambil lihat
+impor inti_alur.cetak ambil teks_lolos
 impor inti_alur.tabel ambil Id, id_kosong_p, indeks
-impor ir ambil Blok, Fungsi, Instr, Op, Program, Rangkai, TipeIr, instr_hasil, kondisi_nama, op_bertanda, op_info, tipe_nama
+impor ir ambil Blok, DataIr, Fungsi, Instr, Op, Program, Rangkai, TipeIr, instr_hasil, kondisi_nama, op_bertanda, op_info, tipe_nama
 
 rekaman Nomor
     nilai: dft.Daftar<bulat> # per `Id` instruksi
@@ -122,7 +124,7 @@ fungsi tulis_instr(k: *bgn.Pembangun, p: *Program, n: *Nomor, id: Id, x: Instr)
         bgn.tambah(k, " ")
         bgn.tambah_bulat(k, bulat(x.selaras))
     selesai
-    jika bulat(x.op) == bulat(Op.Konstan) atau bulat(x.op) == bulat(Op.Panik) maka
+    jika bulat(x.op) == bulat(Op.Konstan) atau bulat(x.op) == bulat(Op.Panik) atau bulat(x.op) == bulat(Op.AlamatData) maka
         bgn.tambah(k, " ")
         bgn.tambah_bulat(k, x.imm)
     selesai
@@ -182,6 +184,14 @@ ekspor fungsi cetak_ir(k: *bgn.Pembangun, p: *Program)
     selesai
     untuk i dalam 0 .. dft.panjang<Blok>(p.blok) lakukan
         dft.tambah<bulat>(&n.blok, -1)
+    selesai
+    untuk i dalam 0 .. dft.panjang<DataIr>(p.data) lakukan
+        var d = dft.ambil<DataIr>(p.data, i)
+        bgn.tambah(k, "data ")
+        bgn.tambah_bulat(k, i)
+        bgn.tambah(k, " ")
+        teks_lolos(k, lihat(d.isi))
+        bgn.tambah(k, "\n")
     selesai
     untuk i dalam 0 .. dft.panjang<Fungsi>(p.daftar_fungsi) lakukan
         var f = dft.ambil<Fungsi>(p.daftar_fungsi, i)

@@ -294,3 +294,16 @@ uji "periksa: lepas_ukur"
     harap(&b, Langgar.TipeOperan)
     bg.bangun_lepas(b)
 selesai
+
+uji "periksa: alamat data"
+    var b = baru(TipeIr.Nihil)
+    var d = bg.bangun_alamat_data(&b, "a")
+    bg.bangun_kembalikan(&b, id_kosong())
+    bg.bangun_selesai(&b)
+    harap(&b, Langgar.Sah)
+    var x = dft.ambil<Instr>(b.p.instr, 0)
+    x.imm = 1
+    dft.pasang<Instr>(b.p.instr, 0, x)
+    harap(&b, Langgar.Sasaran)
+    bg.bangun_lepas(b)
+selesai

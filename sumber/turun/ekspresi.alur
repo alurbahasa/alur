@@ -1,6 +1,7 @@
 # Ekspresi skalar ke IR (Desain Turun 8.3b). Tumpukan sendiri (CWE-674).
 impor daftar sebagai dft
 impor opsi ambil nilai_atau
+impor teks ambil lihat
 impor peta
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 impor depan_alur.inti_pohon ambil PohonInti
@@ -574,7 +575,7 @@ fungsi iris_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai
     bg.bangun_simpan(&p.b, alamat, jumlah)
 selesai
 
-# `panjang(x)` atas irisan; `teks` belum diturunkan.
+# `panjang(x)` atas irisan atau `teks` (panjang di offset 8).
 fungsi panjang_(
     t: *Bertipe,
     p: *Penurun,
@@ -590,7 +591,7 @@ fungsi panjang_(
         kembalikan
     selesai
     var x = tipe_ambil(t, tipe)
-    jika bulat(x.macam) != bulat(MacamTipe.Irisan) maka
+    jika bulat(x.macam) != bulat(MacamTipe.Irisan) dan bulat(x.macam) != bulat(MacamTipe.Teks) maka
         tandai_gagal(p, f.simpul)
         kembalikan
     selesai
@@ -979,6 +980,17 @@ fungsi alamat_isi(p: *Penurun, f: Bingkai): Id
     kembalikan alamat_geser(p, f.tujuan, f.geser)
 selesai
 
+# Literal `teks`: penunjuk data (offset 0), panjang byte (offset 8).
+fungsi isi_teks(p: *Penurun, f: Bingkai, n: ph.Simpul)
+    var isi = lihat(n.nilai_teks)
+    var alamat = alamat_isi(p, f)
+    var data = bg.bangun_alamat_data(&p.b, isi)
+    bg.bangun_simpan(&p.b, alamat, data)
+    var jumlah = bg.bangun_konstan(&p.b, TipeIr.I64, panjang(isi))
+    var geser = alamat_geser(p, alamat, 8)
+    bg.bangun_simpan(&p.b, geser, jumlah)
+selesai
+
 # Elemen `[..]` diantrekan terbalik supaya dinilai kiri ke kanan.
 fungsi antre_larik(
     t: *Bertipe,
@@ -1067,6 +1079,10 @@ fungsi isi_(
             var alamat = alamat_geser(p, f.tujuan, f.geser)
             bg.bangun_simpan(&p.b, alamat, nilai)
         selesai
+        kembalikan
+    selesai
+    jika m == bulat(JenisSimpul.Teks) maka
+        isi_teks(p, f, n)
         kembalikan
     selesai
     jika m == bulat(JenisSimpul.Larik) maka

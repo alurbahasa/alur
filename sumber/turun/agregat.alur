@@ -114,7 +114,9 @@ fungsi tugaskan_agregat(
         JenisSimpul.Pembuatan,
     ) atau m == bulat(
         JenisSimpul.Panggilan,
-    ) atau m == bulat(JenisSimpul.Irisan) atau nomor_ekspresi(t, p, inti, n.b) >= 0
+    ) atau m == bulat(
+        JenisSimpul.Irisan,
+    ) atau m == bulat(JenisSimpul.Teks) atau nomor_ekspresi(t, p, inti, n.b) >= 0
     var langsung = m == bulat(JenisSimpul.Nama) dan bulat(tujuan_.macam) == bulat(JenisSimpul.Nama)
     var asal = id_kosong()
     jika baru maka

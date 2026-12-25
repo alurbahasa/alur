@@ -1,0 +1,22 @@
+rekaman R
+    nama: teks
+    n: bulat
+selesai
+
+fungsi ukur(a: teks): bulat
+    kembalikan panjang(a)
+selesai
+
+fungsi beri(): teks
+    kembalikan "halo"
+selesai
+
+fungsi utama_(): bulat
+    var a = "halo"
+    var b = ""
+    var c = a
+    b = "dé"
+    var r = R(nama: "x", n: 1)
+    var d = beri()
+    kembalikan ukur("halo") + panjang(b) + panjang(c) + panjang(d) + panjang(r.nama)
+selesai

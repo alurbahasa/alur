@@ -2,7 +2,7 @@
 # pemanggil menjadikannya galat internal.
 impor daftar sebagai dft
 impor inti_alur.tabel ambil Id, id_kosong_p, indeks
-impor ir ambil AturanTipe, Blok, Fungsi, InfoOp, Instr, Kondisi, Program, Rangkai, TipeIr, instr_hasil, op_info
+impor ir ambil AturanTipe, Blok, DataIr, Fungsi, InfoOp, Instr, Kondisi, Program, Rangkai, TipeIr, instr_hasil, op_info
 impor dominasi ambil Dominasi, dominasi_hitung, dominasi_lepas, mendominasi
 
 ekspor jenis Langgar
@@ -206,6 +206,15 @@ fungsi periksa_operan(
             kembalikan Langgar.TipeOperan
         selesai
         kembalikan periksa_argumen(p, k, d, x.arg, g.masuk, indeks(x.blok))
+    selesai
+    jika bulat(inf.aturan) == bulat(AturanTipe.AlamatData) maka
+        jika x.imm < 0 atau x.imm >= dft.panjang<DataIr>(p.data) maka
+            kembalikan Langgar.Sasaran
+        selesai
+        jika tidak sama_tipe(x.tipe, TipeIr.Ptr) maka
+            kembalikan Langgar.TipeOperan
+        selesai
+        kembalikan Langgar.Sah
     selesai
     var jumlah = 0
     var pertama = TipeIr.Nihil

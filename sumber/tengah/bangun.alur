@@ -4,10 +4,11 @@ impor daftar sebagai dft
 impor hash
 impor opsi ambil nilai_atau
 impor peta
+impor teks ambil lihat, salin_teks
 impor inti_alur.fatal ambil galat_internal
 impor inti_alur.posisi ambil Rentang, rentang_tanpa
 impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
-impor ir ambil Blok, Fungsi, Instr, Kondisi, Op, Operan, Program, Rangkai, TipeIr, op_info, program_awal, program_lepas, rangkai_kosong, rangkai_tambah
+impor ir ambil Blok, DataIr, Fungsi, Instr, Kondisi, Op, Operan, Program, Rangkai, TipeIr, op_info, program_awal, program_lepas, rangkai_kosong, rangkai_tambah
 
 # `def`: (blok, variabel) ke nilai di akhir blok.
 ekspor rekaman PembangunIr
@@ -15,6 +16,8 @@ ekspor rekaman PembangunIr
     fungsi_kini: Id
     blok: Id
     def: peta.Peta<bulat, Id>
+    data_hash: peta.Peta<bulat, bulat> # hash isi -> indeks `data`
+    benih: taktanda64
     tipe_var: dft.Daftar<TipeIr>
     antre: dft.Daftar<Id>
     kepala: bulat
@@ -29,6 +32,9 @@ ekspor fungsi bangun_awal(benih: taktanda64, ukuran_penunjuk: taktanda32): Pemba
         blok: id_kosong(),
         def: peta.baru<bulat,
         Id>(hash.hash_bulat, hash.sama_bulat, benih),
+        data_hash: peta.baru<bulat,
+        bulat>(hash.hash_bulat, hash.sama_bulat, benih),
+        benih: benih,
         tipe_var: dft.baru<TipeIr>(),
         antre: dft.baru<Id>(),
         kepala: 0,
@@ -40,6 +46,7 @@ selesai
 ekspor fungsi bangun_lepas(b: PembangunIr)
     program_lepas(b.p)
     peta.lepas<bulat, Id>(b.def)
+    peta.lepas<bulat, bulat>(b.data_hash)
     dft.lepas<TipeIr>(b.tipe_var)
     dft.lepas<Id>(b.antre)
 selesai
@@ -460,6 +467,28 @@ selesai
 
 ekspor fungsi bangun_tambah_ptr(b: *PembangunIr, dasar: Id, geser: Id): Id
     kembalikan bangun_biner(b, Op.TambahPtr, TipeIr.Ptr, dasar, geser)
+selesai
+
+# Alamat data baca-saja berisi `isi`; isi sama = satu data (tabrakan hash = data baru).
+ekspor fungsi bangun_alamat_data(b: *PembangunIr, isi: teks): Id
+    var h = hash.hash_teks(isi, b.benih)
+    var i = nilai_atau(peta.cari<bulat, bulat>(b.data_hash, h), -1)
+    jika i >= 0 maka
+        var d = dft.ambil<DataIr>(b.p.data, i)
+        jika tidak hash.sama_teks(lihat(d.isi), isi) maka
+            i = -1
+        selesai
+    selesai
+    jika i < 0 maka
+        i = dft.panjang<DataIr>(b.p.data)
+        dft.tambah<DataIr>(&b.p.data, DataIr(isi: salin_teks(isi)))
+        peta.taruh<bulat, bulat>(&b.data_hash, h, i)
+    selesai
+    var id = sisip(b, Op.AlamatData, TipeIr.Ptr)
+    var x = instr_ambil(b, id)
+    x.imm = i
+    instr_pasang(b, id, x)
+    kembalikan id
 selesai
 
 # Memperlebar bulat ke `i64`; `bertanda` = sign, selain itu zero.
