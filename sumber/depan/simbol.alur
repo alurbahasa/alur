@@ -4,7 +4,7 @@ impor hash
 impor opsi ambil nilai_atau
 impor peta
 impor inti_alur.posisi ambil Rentang
-impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, indeks
+impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
 
 # Urutan = urutan `nama_macam`.
 ekspor jenis MacamSimbol
@@ -105,6 +105,16 @@ selesai
 
 ekspor fungsi bernama_simbol(b: *Bernama, id: Id): Simbol
     kembalikan dft.ambil<Simbol>(b.simbol, indeks(id))
+selesai
+
+# Sasaran panggilan berupa tipe: konversi `T(x)`.
+ekspor fungsi simbol_konversi(b: *Bernama, id: Id): boolan
+    jika id_kosong_p(id) maka
+        kembalikan salah
+    selesai
+    var x = bernama_simbol(b, id)
+    var m = bulat(x.macam)
+    kembalikan m == bulat(MacamSimbol.BawaanTipe) atau m == bulat(MacamSimbol.TipeBaru)
 selesai
 
 # Menandai variabel yang tidak boleh ditugasi ulang (perulangan `untuk`, pengikat `kasus`).

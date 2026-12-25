@@ -1,0 +1,11 @@
+tetap asal = 300
+tetap kecil = byte(asal)
+tetap pecah = angka(3)
+
+fungsi sempit(): byte
+    kembalikan kecil
+selesai
+
+fungsi pecahan(): angka
+    kembalikan pecah
+selesai

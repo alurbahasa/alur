@@ -7,7 +7,7 @@ impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 impor depan_alur.inti_pohon ambil PohonInti
 impor depan_alur.milik_keadaan ambil Lepas
 impor depan_alur.pohon sebagai ph ambil JenisSimpul
-impor depan_alur.simbol sebagai sm ambil Bernama, MacamSimbol, Simbol
+impor depan_alur.simbol sebagai sm ambil Bernama, Simbol
 impor depan_alur.tipe ambil Bertipe, MacamTipe, Medan, tipe_ambil, tipe_simpul, tipe_tanpa
 impor depan_alur.tipe_deklarasi ambil Kerja, terikat
 impor depan_alur.token ambil JenisToken
@@ -621,16 +621,6 @@ fungsi iris_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai
 selesai
 
 # `panjang(x)` atas irisan atau `teks` (panjang di offset 8).
-# Sasaran panggilan berupa tipe: konversi `T(x)`.
-fungsi konversi_p(bn: *Bernama, sim: Id): boolan
-    jika id_kosong_p(sim) maka
-        kembalikan salah
-    selesai
-    var x = dft.ambil<Simbol>(bn.simbol, indeks(sim))
-    var m = bulat(x.macam)
-    kembalikan m == bulat(MacamSimbol.BawaanTipe) atau m == bulat(MacamSimbol.TipeBaru)
-selesai
-
 # Bulat ke bulat: melebar menurut tanda sumber, menyempit memotong (Alur C butir 28).
 fungsi konversi_(
     t: *Bertipe,
@@ -1420,7 +1410,7 @@ fungsi panggilan(
     n: ph.Simpul,
 )
     var sim = terikat(&p.kerja, inti, n.a)
-    jika konversi_p(bn, sim) maka
+    jika sm.simbol_konversi(bn, sim) maka
         konversi_(t, p, s, inti, f, n)
         kembalikan
     selesai

@@ -4,7 +4,7 @@ impor opsi ambil nilai_atau
 impor peta
 impor inti_pohon ambil PohonInti
 impor pohon sebagai ph ambil JenisSimpul
-impor simbol ambil Bernama, MacamSimbol, bernama_simbol
+impor simbol ambil Bernama, MacamSimbol, bernama_simbol, simbol_konversi
 impor tipe ambil Bertipe, MacamTipe, Tipe, tipe_ambil, tipe_simpul
 impor tipe_deklarasi ambil Kerja, terikat
 impor token ambil JenisToken
@@ -258,6 +258,19 @@ fungsi nama_(t: *Bertipe, bn: *Bernama, k: *Kerja, inti: PohonInti, mi: bulat, i
     kembalikan gagal_(kode_bukan)
 selesai
 
+# Konversi `T(x)` atas bulat; asal `angka` belum diturunkan.
+fungsi konversi_(x: bulat, asal: Tipe, w: Tipe): Hasil
+    jika bulat(asal.macam) != bulat(MacamTipe.Bulat) maka
+        kembalikan gagal_(kode_belum)
+    selesai
+    jika angka_p(w) maka
+        jika asal.bertanda maka
+            kembalikan sah_(bulat(bit_angka(angka(x))))
+        selesai
+        kembalikan sah_(bulat(bit_angka(angka(taktanda64(x)))))
+    selesai
+    kembalikan sah_(potong_(taktanda64(x), w))
+selesai
 # Nilai ekspresi `akar`; `di` = simpul penyebab bila gagal.
 fungsi hitung_(
     t: *Bertipe,
@@ -363,6 +376,21 @@ fungsi hitung_(
                                                                 )
                                                 selesai
                                         selesai
+        selesai
+        jika m == bulat(JenisSimpul.Panggilan) maka
+            jika simbol_konversi(bn, terikat(k, inti, n.a)) maka
+                var arg = ph.pohon_anak(inti.pohon, n, 0)
+                jika f.tahap == 0 maka
+                    selesai_ = salah
+                    dft.tambah<Butir>(&tugas, Butir(simpul: f.simpul, tahap: 1))
+                    dft.tambah<Butir>(&tugas, Butir(simpul: arg, tahap: 0))
+                lainnya
+                    var ujung = dft.panjang<bulat>(nilai) - 1
+                    var x = dft.ambil<bulat>(nilai, ujung)
+                    dft.hapus_di(&nilai, ujung)
+                    h = konversi_(x, tipe_di(t, mi, arg), w)
+                selesai
+            selesai
         selesai
         jika selesai_ maka
             jika h.kode == kode_sah dan tidak skalar_p(w) maka
