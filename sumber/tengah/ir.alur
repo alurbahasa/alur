@@ -1,0 +1,196 @@
+# Model IR (Desain Turun): SSA berparameter blok. Semua elemen = `Id` di tabel `Program`.
+impor daftar sebagai dft
+impor inti_alur.posisi ambil Rentang
+impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
+
+ekspor jenis TipeIr
+    Nihil
+    I1
+    I8
+    I16
+    I32
+    I64
+    F32
+    F64
+    Ptr
+selesai
+
+ekspor jenis Op
+    ParamBlok
+    Konstan
+    Tambah
+    Kurang
+    Kali
+    BandingSama
+    BandingKurang
+    Lompat
+    Cabang
+    Kembalikan
+    TakTerjangkau
+selesai
+
+# Satu baris per instruksi: sumber pencetak dan pemeriksa.
+ekspor rekaman InfoOp
+    nama: teks
+    operan: bulat # -1 = 0 atau 1
+    sasaran: bulat
+    hasil: boolan
+    penutup: boolan
+selesai
+
+# Simpul daftar berantai; `berikut` = kosong di ekor.
+ekspor rekaman Operan
+    nilai: Id
+    berikut: Id
+selesai
+
+ekspor rekaman Rangkai
+    kepala: Id
+    ekor: Id
+selesai
+
+# `imm`: konstanta, atau variabel sumber `ParamBlok` (-1 = parameter fungsi).
+# `ganti`: nilai pengganti parameter blok redundan.
+ekspor rekaman Instr
+    op: Op
+    tipe: TipeIr
+    ukuran: taktanda32
+    selaras: taktanda32
+    rentang: Rentang
+    imm: bulat
+    arg: Rangkai
+    s1: Id
+    s2: Id
+    arg1: Rangkai
+    arg2: Rangkai
+    blok: Id
+    berikut: Id
+    ganti: Id
+selesai
+
+# `pred`: nilai = `instr * 2 + sisi` terminator pendahulu.
+ekspor rekaman Blok
+    param: Rangkai
+    belum: Rangkai # parameter menunggu segel
+    pred: Rangkai
+    jumlah_pred: bulat
+    tersegel: boolan
+    pertama: Id
+    terakhir: Id
+    berikut: Id
+selesai
+
+ekspor rekaman Fungsi
+    nama: teks
+    hasil: TipeIr
+    masuk: Id
+    terakhir: Id
+selesai
+
+ekspor rekaman Program
+    instr: dft.Daftar<Instr>
+    operan: dft.Daftar<Operan>
+    blok: dft.Daftar<Blok>
+    daftar_fungsi: dft.Daftar<Fungsi>
+selesai
+
+fungsi info(nama: teks, operan: bulat, sasaran: bulat, hasil: boolan, penutup: boolan): InfoOp
+    kembalikan InfoOp(nama: nama, operan: operan, sasaran: sasaran, hasil: hasil, penutup: penutup)
+selesai
+
+ekspor fungsi op_info(op: Op): InfoOp
+    var k = bulat(op)
+    jika k == bulat(Op.ParamBlok) maka
+        kembalikan info("param", 0, 0, benar, salah)
+    selesai
+    jika k == bulat(Op.Konstan) maka
+        kembalikan info("konstan", 0, 0, benar, salah)
+    selesai
+    jika k == bulat(Op.Tambah) maka
+        kembalikan info("tambah", 2, 0, benar, salah)
+    selesai
+    jika k == bulat(Op.Kurang) maka
+        kembalikan info("kurang", 2, 0, benar, salah)
+    selesai
+    jika k == bulat(Op.Kali) maka
+        kembalikan info("kali", 2, 0, benar, salah)
+    selesai
+    jika k == bulat(Op.BandingSama) maka
+        kembalikan info("banding_sama", 2, 0, benar, salah)
+    selesai
+    jika k == bulat(Op.BandingKurang) maka
+        kembalikan info("banding_kurang", 2, 0, benar, salah)
+    selesai
+    jika k == bulat(Op.Lompat) maka
+        kembalikan info("lompat", 0, 1, salah, benar)
+    selesai
+    jika k == bulat(Op.Cabang) maka
+        kembalikan info("cabang", 1, 2, salah, benar)
+    selesai
+    jika k == bulat(Op.Kembalikan) maka
+        kembalikan info("kembalikan", -1, 0, salah, benar)
+    selesai
+    kembalikan info("tak_terjangkau", 0, 0, salah, benar)
+selesai
+
+ekspor fungsi tipe_nama(t: TipeIr): teks
+    var k = bulat(t)
+    jika k == bulat(TipeIr.I1) maka
+        kembalikan "i1"
+    selesai
+    jika k == bulat(TipeIr.I8) maka
+        kembalikan "i8"
+    selesai
+    jika k == bulat(TipeIr.I16) maka
+        kembalikan "i16"
+    selesai
+    jika k == bulat(TipeIr.I32) maka
+        kembalikan "i32"
+    selesai
+    jika k == bulat(TipeIr.I64) maka
+        kembalikan "i64"
+    selesai
+    jika k == bulat(TipeIr.F32) maka
+        kembalikan "f32"
+    selesai
+    jika k == bulat(TipeIr.F64) maka
+        kembalikan "f64"
+    selesai
+    jika k == bulat(TipeIr.Ptr) maka
+        kembalikan "ptr"
+    selesai
+    kembalikan "nihil"
+selesai
+
+ekspor fungsi program_awal(): Program
+    kembalikan Program(
+        instr: dft.baru<Instr>(),
+        operan: dft.baru<Operan>(),
+        blok: dft.baru<Blok>(),
+        daftar_fungsi: dft.baru<Fungsi>(),
+    )
+selesai
+
+ekspor fungsi program_lepas(p: Program)
+    dft.lepas<Instr>(p.instr)
+    dft.lepas<Operan>(p.operan)
+    dft.lepas<Blok>(p.blok)
+    dft.lepas<Fungsi>(p.daftar_fungsi)
+selesai
+
+ekspor fungsi rangkai_kosong(): Rangkai
+    kembalikan Rangkai(kepala: id_kosong(), ekor: id_kosong())
+selesai
+
+# Menambah `nilai` di ekor `r`; hasil = rangkaian baru (disimpan pemanggil).
+ekspor fungsi rangkai_tambah(p: *Program, r: Rangkai, nilai: Id): Rangkai
+    var id = id_dari_indeks(dft.panjang<Operan>(p.operan))
+    dft.tambah<Operan>(&p.operan, Operan(nilai: nilai, berikut: id_kosong()))
+    jika id_kosong_p(r.kepala) maka
+        kembalikan Rangkai(kepala: id, ekor: id)
+    selesai
+    var e = dft.ambil<Operan>(p.operan, indeks(r.ekor))
+    e.berikut = id
+    dft.pasang<Operan>(p.operan, indeks(r.ekor), e)
+    kembalikan Rangkai(kepala: r.kepala, ekor: id)
+selesai

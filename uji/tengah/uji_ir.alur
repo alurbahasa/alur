@@ -1,0 +1,107 @@
+# Uji Desain Turun 8.1: IR tulis tangan lewat pembangun, lalu pencetak.
+impor teks.pembangun sebagai bgn
+impor inti_alur.tabel ambil Id, id_kosong
+impor tengah_alur.ir ambil Op, TipeIr
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.cetak_ir ambil cetak_ir
+
+fungsi periksa(b: *bg.PembangunIr, harap: teks)
+    bg.bangun_selesai(b)
+    var k = bgn.baru()
+    cetak_ir(&k, &b.p)
+    var h = bgn.hasil(k)
+    jika tidak sama(h, harap) maka
+        tulis(h)
+    selesai
+    pastikan(sama(h, harap), "keluaran IR")
+    bgn.lepas(k)
+selesai
+
+fungsi sama(a: teks, b: teks): boolan
+    jika panjang(a) != panjang(b) maka
+        kembalikan salah
+    selesai
+    untuk i dalam 0 .. panjang(a) lakukan
+        jika a[i] != b[i] maka
+            kembalikan salah
+        selesai
+    selesai
+    kembalikan benar
+selesai
+
+# Perulangan dengan `i`, `s` berubah dan `n` tetap: hanya `i` dan `s` menjadi parameter blok.
+uji "ir: perulangan"
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "jumlah", TipeIr.I64)
+    var n = bg.bangun_param(&b, TipeIr.I64)
+    var vn = bg.bangun_var(&b, TipeIr.I64)
+    var vi = bg.bangun_var(&b, TipeIr.I64)
+    var vs = bg.bangun_var(&b, TipeIr.I64)
+    bg.bangun_def(&b, vn, n)
+    var nol1 = bg.bangun_konstan(&b, TipeIr.I64, 0)
+    bg.bangun_def(&b, vi, nol1)
+    var nol2 = bg.bangun_konstan(&b, TipeIr.I64, 0)
+    bg.bangun_def(&b, vs, nol2)
+    var kepala = bg.bangun_blok(&b)
+    var badan = bg.bangun_blok(&b)
+    var keluar = bg.bangun_blok(&b)
+    bg.bangun_lompat(&b, kepala)
+
+    bg.bangun_pilih(&b, kepala)
+    var i1 = bg.bangun_pakai(&b, vi)
+    var n1 = bg.bangun_pakai(&b, vn)
+    var c = bg.bangun_biner(&b, Op.BandingKurang, TipeIr.I1, i1, n1)
+    bg.bangun_cabang(&b, c, badan, keluar)
+    bg.bangun_segel(&b, badan)
+    bg.bangun_segel(&b, keluar)
+
+    bg.bangun_pilih(&b, badan)
+    var s2 = bg.bangun_pakai(&b, vs)
+    var i2 = bg.bangun_pakai(&b, vi)
+    var s3 = bg.bangun_biner(&b, Op.Tambah, TipeIr.I64, s2, i2)
+    bg.bangun_def(&b, vs, s3)
+    var satu = bg.bangun_konstan(&b, TipeIr.I64, 1)
+    var i3 = bg.bangun_biner(&b, Op.Tambah, TipeIr.I64, i2, satu)
+    bg.bangun_def(&b, vi, i3)
+    bg.bangun_lompat(&b, kepala)
+    bg.bangun_segel(&b, kepala)
+
+    bg.bangun_pilih(&b, keluar)
+    var hasil = bg.bangun_pakai(&b, vs)
+    bg.bangun_kembalikan(&b, hasil)
+    periksa(
+        &b,
+        "fungsi jumlah -> i64\nb0(v0: i64):\n  v1 = konstan i64 0\n  v2 = konstan i64 0\n  lompat b1(v1, v2)\nb1(v3: i64, v4: i64):\n  v5 = banding_kurang i1 v3, v0\n  cabang v5, b2, b3\nb2:\n  v6 = tambah i64 v4, v3\n  v7 = konstan i64 1\n  v8 = tambah i64 v3, v7\n  lompat b1(v8, v6)\nb3:\n  kembalikan v4\n",
+    )
+    bg.bangun_lepas(b)
+selesai
+
+uji "ir: gabung cabang"
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "pilih", TipeIr.I32)
+    var c = bg.bangun_param(&b, TipeIr.I1)
+    var x = bg.bangun_var(&b, TipeIr.I32)
+    var ya = bg.bangun_blok(&b)
+    var tidak_ya = bg.bangun_blok(&b)
+    var gabung = bg.bangun_blok(&b)
+    bg.bangun_cabang(&b, c, ya, tidak_ya)
+    bg.bangun_segel(&b, ya)
+    bg.bangun_segel(&b, tidak_ya)
+    bg.bangun_pilih(&b, ya)
+    var satu = bg.bangun_konstan(&b, TipeIr.I32, 1)
+    bg.bangun_def(&b, x, satu)
+    bg.bangun_lompat(&b, gabung)
+    bg.bangun_pilih(&b, tidak_ya)
+    var dua = bg.bangun_konstan(&b, TipeIr.I32, 2)
+    bg.bangun_def(&b, x, dua)
+    bg.bangun_lompat(&b, gabung)
+    bg.bangun_segel(&b, gabung)
+    bg.bangun_pilih(&b, gabung)
+    var h = bg.bangun_pakai(&b, x)
+    bg.bangun_kembalikan(&b, h)
+    periksa(
+        &b,
+        "fungsi pilih -> i32\nb0(v0: i1):\n  cabang v0, b1, b2\nb1:\n  v1 = konstan i32 1\n  lompat b3(v1)\nb2:\n  v2 = konstan i32 2\n  lompat b3(v2)\nb3(v3: i32):\n  kembalikan v3\n",
+    )
+    bg.bangun_lepas(b)
+selesai

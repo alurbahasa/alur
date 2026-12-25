@@ -1,0 +1,511 @@
+# Pembangun IR: satu-satunya pintu ke IR. SSA menurut Braun dkk. 2013 dengan antrean, tanpa rekursi
+# (CWE-674). Parameter redundan dibuang di `bangun_selesai`; cukup trivial karena graf alir reducible.
+impor daftar sebagai dft
+impor hash
+impor opsi ambil nilai_atau
+impor peta
+impor inti_alur.fatal ambil galat_internal
+impor inti_alur.posisi ambil rentang_tanpa
+impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
+impor ir ambil Blok, Fungsi, Instr, Op, Operan, Program, Rangkai, TipeIr, program_awal, program_lepas, rangkai_kosong, rangkai_tambah
+
+# `def`: (blok, variabel) ke nilai di akhir blok.
+ekspor rekaman PembangunIr
+    p: Program
+    fungsi_kini: Id
+    blok: Id
+    def: peta.Peta<bulat, Id>
+    tipe_var: dft.Daftar<TipeIr>
+    antre: dft.Daftar<Id>
+    kepala: bulat
+    ukuran_penunjuk: taktanda32
+selesai
+
+ekspor fungsi bangun_awal(benih: taktanda64, ukuran_penunjuk: taktanda32): PembangunIr
+    kembalikan PembangunIr(
+        p: program_awal(),
+        fungsi_kini: id_kosong(),
+        blok: id_kosong(),
+        def: peta.baru<bulat,
+        Id>(hash.hash_bulat, hash.sama_bulat, benih),
+        tipe_var: dft.baru<TipeIr>(),
+        antre: dft.baru<Id>(),
+        kepala: 0,
+        ukuran_penunjuk: ukuran_penunjuk,
+    )
+selesai
+
+ekspor fungsi bangun_lepas(b: PembangunIr)
+    program_lepas(b.p)
+    peta.lepas<bulat, Id>(b.def)
+    dft.lepas<TipeIr>(b.tipe_var)
+    dft.lepas<Id>(b.antre)
+selesai
+
+fungsi instr_ambil(b: *PembangunIr, id: Id): Instr
+    kembalikan dft.ambil<Instr>(b.p.instr, indeks(id))
+selesai
+
+fungsi instr_pasang(b: *PembangunIr, id: Id, x: Instr)
+    dft.pasang<Instr>(b.p.instr, indeks(id), x)
+selesai
+
+fungsi blok_ambil(b: *PembangunIr, id: Id): Blok
+    kembalikan dft.ambil<Blok>(b.p.blok, indeks(id))
+selesai
+
+fungsi blok_pasang(b: *PembangunIr, id: Id, x: Blok)
+    dft.pasang<Blok>(b.p.blok, indeks(id), x)
+selesai
+
+fungsi operan_ambil(b: *PembangunIr, id: Id): Operan
+    kembalikan dft.ambil<Operan>(b.p.operan, indeks(id))
+selesai
+
+# Ukuran (= selaras) dalam byte.
+fungsi ukuran_tipe(b: *PembangunIr, t: TipeIr): taktanda32
+    var k = bulat(t)
+    jika k == bulat(TipeIr.I1) atau k == bulat(TipeIr.I8) maka
+        kembalikan taktanda32(1)
+    selesai
+    jika k == bulat(TipeIr.I16) maka
+        kembalikan taktanda32(2)
+    selesai
+    jika k == bulat(TipeIr.I32) atau k == bulat(TipeIr.F32) maka
+        kembalikan taktanda32(4)
+    selesai
+    jika k == bulat(TipeIr.I64) atau k == bulat(TipeIr.F64) maka
+        kembalikan taktanda32(8)
+    selesai
+    jika k == bulat(TipeIr.Ptr) maka
+        kembalikan b.ukuran_penunjuk
+    selesai
+    kembalikan taktanda32(0)
+selesai
+
+fungsi instr_baru(b: *PembangunIr, op: Op, t: TipeIr, blok: Id): Id
+    var id = id_dari_indeks(dft.panjang<Instr>(b.p.instr))
+    var u = ukuran_tipe(b, t)
+    dft.tambah<Instr>(
+        &b.p.instr,
+        Instr(
+            op: op,
+            tipe: t,
+            ukuran: u,
+            selaras: u,
+            rentang: rentang_tanpa(),
+            imm: 0,
+            arg: rangkai_kosong(),
+            s1: id_kosong(),
+            s2: id_kosong(),
+            arg1: rangkai_kosong(),
+            arg2: rangkai_kosong(),
+            blok: blok,
+            berikut: id_kosong(),
+            ganti: id_kosong(),
+        ),
+    )
+    kembalikan id
+selesai
+
+# Instruksi baru di ekor blok aktif.
+fungsi sisip(b: *PembangunIr, op: Op, t: TipeIr): Id
+    var bl = blok_ambil(b, b.blok)
+    jika tidak id_kosong_p(bl.terakhir) maka
+        var akhir = instr_ambil(b, bl.terakhir)
+        var k = bulat(akhir.op)
+        jika k == bulat(
+            Op.Lompat,
+        ) atau k == bulat(Op.Cabang) atau k == bulat(Op.Kembalikan) atau k == bulat(
+            Op.TakTerjangkau,
+        ) maka
+            galat_internal("tengah", "instruksi sesudah penutup blok")
+        selesai
+    selesai
+    var id = instr_baru(b, op, t, b.blok)
+    jika id_kosong_p(bl.pertama) maka
+        bl.pertama = id
+    lainnya
+        var akhir = instr_ambil(b, bl.terakhir)
+        akhir.berikut = id
+        instr_pasang(b, bl.terakhir, akhir)
+    selesai
+    bl.terakhir = id
+    blok_pasang(b, b.blok, bl)
+    kembalikan id
+selesai
+
+ekspor fungsi bangun_blok(b: *PembangunIr): Id
+    var id = id_dari_indeks(dft.panjang<Blok>(b.p.blok))
+    dft.tambah<Blok>(
+        &b.p.blok,
+        Blok(
+            param: rangkai_kosong(),
+            belum: rangkai_kosong(),
+            pred: rangkai_kosong(),
+            jumlah_pred: 0,
+            tersegel: salah,
+            pertama: id_kosong(),
+            terakhir: id_kosong(),
+            berikut: id_kosong(),
+        ),
+    )
+    var f = dft.ambil<Fungsi>(b.p.daftar_fungsi, indeks(b.fungsi_kini))
+    jika id_kosong_p(f.masuk) maka
+        f.masuk = id
+    lainnya
+        var akhir = blok_ambil(b, f.terakhir)
+        akhir.berikut = id
+        blok_pasang(b, f.terakhir, akhir)
+    selesai
+    f.terakhir = id
+    dft.pasang<Fungsi>(b.p.daftar_fungsi, indeks(b.fungsi_kini), f)
+    kembalikan id
+selesai
+
+# Fungsi baru; blok masuk tersegel dan aktif. `nama` dipinjam selama `Program` hidup.
+ekspor fungsi bangun_fungsi(b: *PembangunIr, nama: teks, hasil: TipeIr): Id
+    var id = id_dari_indeks(dft.panjang<Fungsi>(b.p.daftar_fungsi))
+    dft.tambah<Fungsi>(
+        &b.p.daftar_fungsi,
+        Fungsi(nama: nama, hasil: hasil, masuk: id_kosong(), terakhir: id_kosong()),
+    )
+    b.fungsi_kini = id
+    var masuk = bangun_blok(b)
+    var bl = blok_ambil(b, masuk)
+    bl.tersegel = benar
+    blok_pasang(b, masuk, bl)
+    b.blok = masuk
+    kembalikan id
+selesai
+
+ekspor fungsi bangun_pilih(b: *PembangunIr, blok: Id)
+    b.blok = blok
+selesai
+
+fungsi param_baru(b: *PembangunIr, blok: Id, t: TipeIr, variabel: bulat): Id
+    var id = instr_baru(b, Op.ParamBlok, t, blok)
+    var x = instr_ambil(b, id)
+    x.imm = variabel
+    instr_pasang(b, id, x)
+    var bl = blok_ambil(b, blok)
+    bl.param = rangkai_tambah(&b.p, bl.param, id)
+    blok_pasang(b, blok, bl)
+    kembalikan id
+selesai
+
+# Parameter fungsi: parameter blok masuk yang sedang aktif.
+ekspor fungsi bangun_param(b: *PembangunIr, t: TipeIr): Id
+    kembalikan param_baru(b, b.blok, t, -1)
+selesai
+
+ekspor fungsi bangun_var(b: *PembangunIr, t: TipeIr): bulat
+    dft.tambah<TipeIr>(&b.tipe_var, t)
+    kembalikan dft.panjang<TipeIr>(b.tipe_var) - 1
+selesai
+
+fungsi kunci_def(blok: Id, variabel: bulat): bulat
+    kembalikan indeks(blok) * 16777216 + variabel
+selesai
+
+fungsi def_pasang(b: *PembangunIr, blok: Id, variabel: bulat, nilai: Id)
+    peta.taruh<bulat, Id>(&b.def, kunci_def(blok, variabel), nilai)
+selesai
+
+fungsi def_cari(b: *PembangunIr, blok: Id, variabel: bulat): Id
+    kembalikan nilai_atau(peta.cari<bulat, Id>(b.def, kunci_def(blok, variabel)), id_kosong())
+selesai
+
+ekspor fungsi bangun_def(b: *PembangunIr, variabel: bulat, nilai: Id)
+    def_pasang(b, b.blok, variabel, nilai)
+selesai
+
+fungsi pred_tunggal(b: *PembangunIr, bl: Blok): Id
+    var o = operan_ambil(b, bl.pred.kepala)
+    var t = instr_ambil(b, id_dari_indeks(indeks(o.nilai) / 2))
+    kembalikan t.blok
+selesai
+
+# Nilai variabel di akhir `blok`; rantai pendahulu tunggal ditelusuri dengan perulangan.
+fungsi baca(b: *PembangunIr, variabel: bulat, blok: Id): Id
+    var kini = blok
+    var v = def_cari(b, kini, variabel)
+    var langkah = 0
+    selama id_kosong_p(v) lakukan
+        var bl = blok_ambil(b, kini)
+        jika bl.tersegel dan bl.jumlah_pred == 1 maka
+            kini = pred_tunggal(b, bl)
+            v = def_cari(b, kini, variabel)
+            langkah = langkah + 1
+            jika langkah > dft.panjang<Blok>(b.p.blok) maka
+                galat_internal("tengah", "variabel dibaca di blok tak terjangkau")
+            selesai
+        lainnya
+            jika bl.tersegel dan bl.jumlah_pred == 0 maka
+                galat_internal("tengah", "variabel tanpa definisi")
+            selesai
+            var t = dft.ambil<TipeIr>(b.tipe_var, variabel)
+            v = param_baru(b, kini, t, variabel)
+            def_pasang(b, kini, variabel, v)
+            jika bl.tersegel maka
+                dft.tambah<Id>(&b.antre, v)
+            lainnya
+                var baru = blok_ambil(b, kini)
+                baru.belum = rangkai_tambah(&b.p, baru.belum, v)
+                blok_pasang(b, kini, baru)
+            selesai
+        selesai
+    selesai
+    var i = blok
+    selama indeks(i) != indeks(kini) lakukan
+        def_pasang(b, i, variabel, v)
+        var bl = blok_ambil(b, i)
+        i = pred_tunggal(b, bl)
+    selesai
+    kembalikan v
+selesai
+
+# Menambah argumen `v` ke sisi `sisi` (0 atau 1) terminator `t`.
+fungsi arg_sisi(b: *PembangunIr, t: Id, sisi: bulat, v: Id)
+    var x = instr_ambil(b, t)
+    jika sisi == 0 maka
+        x.arg1 = rangkai_tambah(&b.p, x.arg1, v)
+    lainnya
+        x.arg2 = rangkai_tambah(&b.p, x.arg2, v)
+    selesai
+    instr_pasang(b, t, x)
+selesai
+
+# Mengisi argumen pendahulu tiap parameter di antrean, urut pembuatan.
+fungsi isi_antre(b: *PembangunIr)
+    selama b.kepala < dft.panjang<Id>(b.antre) lakukan
+        var param = dft.ambil<Id>(b.antre, b.kepala)
+        var x = instr_ambil(b, param)
+        var bl = blok_ambil(b, x.blok)
+        var n = bl.pred.kepala
+        selama tidak id_kosong_p(n) lakukan
+            var o = operan_ambil(b, n)
+            var t = id_dari_indeks(indeks(o.nilai) / 2)
+            var asal = instr_ambil(b, t)
+            var v = baca(b, x.imm, asal.blok)
+            arg_sisi(b, t, indeks(o.nilai) % 2, v)
+            n = o.berikut
+        selesai
+        b.kepala = b.kepala + 1
+    selesai
+selesai
+
+ekspor fungsi bangun_pakai(b: *PembangunIr, variabel: bulat): Id
+    var v = baca(b, variabel, b.blok)
+    isi_antre(b)
+    kembalikan v
+selesai
+
+ekspor fungsi bangun_segel(b: *PembangunIr, blok: Id)
+    var bl = blok_ambil(b, blok)
+    jika bl.tersegel maka
+        galat_internal("tengah", "blok disegel dua kali")
+    selesai
+    bl.tersegel = benar
+    blok_pasang(b, blok, bl)
+    var n = bl.belum.kepala
+    selama tidak id_kosong_p(n) lakukan
+        var o = operan_ambil(b, n)
+        dft.tambah<Id>(&b.antre, o.nilai)
+        n = o.berikut
+    selesai
+    isi_antre(b)
+selesai
+
+ekspor fungsi bangun_konstan(b: *PembangunIr, t: TipeIr, nilai: bulat): Id
+    var id = sisip(b, Op.Konstan, t)
+    var x = instr_ambil(b, id)
+    x.imm = nilai
+    instr_pasang(b, id, x)
+    kembalikan id
+selesai
+
+ekspor fungsi bangun_biner(b: *PembangunIr, op: Op, t: TipeIr, kiri: Id, kanan: Id): Id
+    var id = sisip(b, op, t)
+    var x = instr_ambil(b, id)
+    x.arg = rangkai_tambah(&b.p, x.arg, kiri)
+    x.arg = rangkai_tambah(&b.p, x.arg, kanan)
+    instr_pasang(b, id, x)
+    kembalikan id
+selesai
+
+fungsi sambung(b: *PembangunIr, sasaran: Id, t: Id, sisi: bulat)
+    var bl = blok_ambil(b, sasaran)
+    jika bl.tersegel maka
+        galat_internal("tengah", "pendahulu baru pada blok tersegel")
+    selesai
+    var tepi = id_dari_indeks(indeks(t) * 2 + sisi)
+    bl.pred = rangkai_tambah(&b.p, bl.pred, tepi)
+    bl.jumlah_pred = bl.jumlah_pred + 1
+    blok_pasang(b, sasaran, bl)
+selesai
+
+ekspor fungsi bangun_lompat(b: *PembangunIr, sasaran: Id)
+    var id = sisip(b, Op.Lompat, TipeIr.Nihil)
+    var x = instr_ambil(b, id)
+    x.s1 = sasaran
+    instr_pasang(b, id, x)
+    sambung(b, sasaran, id, 0)
+selesai
+
+ekspor fungsi bangun_cabang(b: *PembangunIr, syarat: Id, benar_ke: Id, salah_ke: Id)
+    var id = sisip(b, Op.Cabang, TipeIr.Nihil)
+    var x = instr_ambil(b, id)
+    x.arg = rangkai_tambah(&b.p, x.arg, syarat)
+    x.s1 = benar_ke
+    x.s2 = salah_ke
+    instr_pasang(b, id, x)
+    sambung(b, benar_ke, id, 0)
+    sambung(b, salah_ke, id, 1)
+selesai
+
+# `nilai` kosong = tanpa hasil.
+ekspor fungsi bangun_kembalikan(b: *PembangunIr, nilai: Id)
+    var id = sisip(b, Op.Kembalikan, TipeIr.Nihil)
+    jika tidak id_kosong_p(nilai) maka
+        var x = instr_ambil(b, id)
+        x.arg = rangkai_tambah(&b.p, x.arg, nilai)
+        instr_pasang(b, id, x)
+    selesai
+selesai
+
+fungsi asli(b: *PembangunIr, id: Id): Id
+    var v = id
+    var x = instr_ambil(b, v)
+    selama tidak id_kosong_p(x.ganti) lakukan
+        v = x.ganti
+        x = instr_ambil(b, v)
+    selesai
+    kembalikan v
+selesai
+
+# Satu-satunya nilai masuk parameter ke-`ke` (selain dirinya); kosong = lebih dari satu atau tiada.
+fungsi nilai_tunggal(b: *PembangunIr, bl: Blok, param: Id, ke: bulat): Id
+    var unik = id_kosong()
+    var n = bl.pred.kepala
+    selama tidak id_kosong_p(n) lakukan
+        var o = operan_ambil(b, n)
+        var t = instr_ambil(b, id_dari_indeks(indeks(o.nilai) / 2))
+        var a = t.arg1.kepala
+        jika indeks(o.nilai) % 2 == 1 maka
+            a = t.arg2.kepala
+        selesai
+        untuk i dalam 0 .. ke lakukan
+            var lewat = operan_ambil(b, a)
+            a = lewat.berikut
+        selesai
+        var oa = operan_ambil(b, a)
+        var v = asli(b, oa.nilai)
+        jika indeks(v) != indeks(param) maka
+            jika id_kosong_p(unik) maka
+                unik = v
+            lainnya
+                jika indeks(unik) != indeks(v) maka
+                    kembalikan id_kosong()
+                selesai
+            selesai
+        selesai
+        n = o.berikut
+    selesai
+    kembalikan unik
+selesai
+
+# Menandai parameter redundan sampai titik tetap.
+fungsi tandai_redundan(b: *PembangunIr)
+    var berubah = benar
+    selama berubah lakukan
+        berubah = salah
+        untuk i dalam 0 .. dft.panjang<Blok>(b.p.blok) lakukan
+            var bl = dft.ambil<Blok>(b.p.blok, i)
+            var n = bl.param.kepala
+            var ke = 0
+            selama tidak id_kosong_p(n) lakukan
+                var o = operan_ambil(b, n)
+                var x = instr_ambil(b, o.nilai)
+                jika x.imm >= 0 dan id_kosong_p(x.ganti) maka
+                    var v = nilai_tunggal(b, bl, o.nilai, ke)
+                    jika tidak id_kosong_p(v) maka
+                        x.ganti = v
+                        instr_pasang(b, o.nilai, x)
+                        berubah = benar
+                    selesai
+                selesai
+                ke = ke + 1
+                n = o.berikut
+            selesai
+        selesai
+    selesai
+selesai
+
+# Salinan rangkaian argumen tanpa posisi parameter yang diganti (`param` = daftar parameter sasaran).
+fungsi saring_arg(b: *PembangunIr, arg: Rangkai, param: Rangkai): Rangkai
+    var hasil = rangkai_kosong()
+    var a = arg.kepala
+    var q = param.kepala
+    selama tidak id_kosong_p(a) lakukan
+        var oa = operan_ambil(b, a)
+        var oq = operan_ambil(b, q)
+        var x = instr_ambil(b, oq.nilai)
+        jika id_kosong_p(x.ganti) maka
+            var v = asli(b, oa.nilai)
+            hasil = rangkai_tambah(&b.p, hasil, v)
+        selesai
+        a = oa.berikut
+        q = oq.berikut
+    selesai
+    kembalikan hasil
+selesai
+
+fungsi tulis_ulang(b: *PembangunIr)
+    untuk i dalam 0 .. dft.panjang<Instr>(b.p.instr) lakukan
+        var x = dft.ambil<Instr>(b.p.instr, i)
+        var n = x.arg.kepala
+        selama tidak id_kosong_p(n) lakukan
+            var o = operan_ambil(b, n)
+            o.nilai = asli(b, o.nilai)
+            dft.pasang<Operan>(b.p.operan, indeks(n), o)
+            n = o.berikut
+        selesai
+        jika tidak id_kosong_p(x.s1) maka
+            var s = blok_ambil(b, x.s1)
+            x.arg1 = saring_arg(b, x.arg1, s.param)
+        selesai
+        jika tidak id_kosong_p(x.s2) maka
+            var s = blok_ambil(b, x.s2)
+            x.arg2 = saring_arg(b, x.arg2, s.param)
+        selesai
+        dft.pasang<Instr>(b.p.instr, i, x)
+    selesai
+    untuk i dalam 0 .. dft.panjang<Blok>(b.p.blok) lakukan
+        var bl = dft.ambil<Blok>(b.p.blok, i)
+        var baru = rangkai_kosong()
+        var n = bl.param.kepala
+        selama tidak id_kosong_p(n) lakukan
+            var o = operan_ambil(b, n)
+            var x = instr_ambil(b, o.nilai)
+            jika id_kosong_p(x.ganti) maka
+                baru = rangkai_tambah(&b.p, baru, o.nilai)
+            selesai
+            n = o.berikut
+        selesai
+        bl.param = baru
+        dft.pasang<Blok>(b.p.blok, i, bl)
+    selesai
+selesai
+
+# Dipanggil sekali sesudah semua fungsi dibangun.
+ekspor fungsi bangun_selesai(b: *PembangunIr)
+    untuk i dalam 0 .. dft.panjang<Blok>(b.p.blok) lakukan
+        var bl = dft.ambil<Blok>(b.p.blok, i)
+        jika tidak bl.tersegel maka
+            galat_internal("tengah", "blok belum disegel")
+        selesai
+    selesai
+    tandai_redundan(b)
+    tulis_ulang(b)
+selesai

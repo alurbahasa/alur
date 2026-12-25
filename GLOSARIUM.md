@@ -99,3 +99,7 @@ Istilah baku untuk nama berkas, folder, tipe, fungsi, dan variabel. Tambahkan is
 | `graf modul` | Modul dan hubungan impor antarmodul | module graph |
 | `sederhanakan` | Tahap yang menurunkan fitur permukaan ke inti kecil | desugaring, lowering |
 | `pohon inti` | Pohon keluaran tahap `sederhanakan` | core tree |
+| `IR` | Bentuk antara antara pohon bertipe dan kode mesin | intermediate representation |
+| `parameter blok` | Nilai masuk blok dasar, pengganti `phi` | block parameter |
+| `penutup` | Instruksi terakhir blok yang memindah kendali | terminator |
+| `segel` | Menyatakan semua pendahulu blok sudah diketahui | seal |

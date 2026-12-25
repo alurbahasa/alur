@@ -1,0 +1,160 @@
+# Pencetak teks IR deterministik: satu instruksi satu baris; nomor menurut urutan cetak.
+impor daftar sebagai dft
+impor teks.pembangun sebagai bgn
+impor inti_alur.tabel ambil Id, id_kosong_p, indeks
+impor ir ambil Blok, Fungsi, Instr, Op, Program, Rangkai, TipeIr, op_info, tipe_nama
+
+rekaman Nomor
+    nilai: dft.Daftar<bulat> # per `Id` instruksi
+    blok: dft.Daftar<bulat> # per `Id` blok
+selesai
+
+fungsi nomori(p: *Program, f: Fungsi, n: *Nomor)
+    var nv = 0
+    var nb = 0
+    var bi = f.masuk
+    selama tidak id_kosong_p(bi) lakukan
+        var bl = dft.ambil<Blok>(p.blok, indeks(bi))
+        dft.pasang<bulat>(n.blok, indeks(bi), nb)
+        nb = nb + 1
+        var q = bl.param.kepala
+        selama tidak id_kosong_p(q) lakukan
+            var o = dft.ambil(p.operan, indeks(q))
+            dft.pasang<bulat>(n.nilai, indeks(o.nilai), nv)
+            nv = nv + 1
+            q = o.berikut
+        selesai
+        var i = bl.pertama
+        selama tidak id_kosong_p(i) lakukan
+            var x = dft.ambil<Instr>(p.instr, indeks(i))
+            var inf = op_info(x.op)
+            jika inf.hasil maka
+                dft.pasang<bulat>(n.nilai, indeks(i), nv)
+                nv = nv + 1
+            selesai
+            i = x.berikut
+        selesai
+        bi = bl.berikut
+    selesai
+selesai
+
+fungsi tulis_nilai(k: *bgn.Pembangun, n: *Nomor, id: Id)
+    bgn.tambah(k, "v")
+    bgn.tambah_bulat(k, dft.ambil<bulat>(n.nilai, indeks(id)))
+selesai
+
+fungsi tulis_args(k: *bgn.Pembangun, p: *Program, n: *Nomor, r: Rangkai)
+    var q = r.kepala
+    var awal = benar
+    selama tidak id_kosong_p(q) lakukan
+        var o = dft.ambil(p.operan, indeks(q))
+        jika tidak awal maka
+            bgn.tambah(k, ", ")
+        selesai
+        awal = salah
+        tulis_nilai(k, n, o.nilai)
+        q = o.berikut
+    selesai
+selesai
+
+fungsi tulis_sasaran(k: *bgn.Pembangun, p: *Program, n: *Nomor, s: Id, arg: Rangkai)
+    bgn.tambah(k, "b")
+    bgn.tambah_bulat(k, dft.ambil<bulat>(n.blok, indeks(s)))
+    jika tidak id_kosong_p(arg.kepala) maka
+        bgn.tambah(k, "(")
+        tulis_args(k, p, n, arg)
+        bgn.tambah(k, ")")
+    selesai
+selesai
+
+fungsi tulis_instr(k: *bgn.Pembangun, p: *Program, n: *Nomor, id: Id, x: Instr)
+    var inf = op_info(x.op)
+    bgn.tambah(k, "  ")
+    jika inf.hasil maka
+        tulis_nilai(k, n, id)
+        bgn.tambah(k, " = ")
+    selesai
+    bgn.tambah(k, inf.nama)
+    jika inf.hasil maka
+        bgn.tambah(k, " ")
+        bgn.tambah(k, tipe_nama(x.tipe))
+    selesai
+    jika bulat(x.op) == bulat(Op.Konstan) maka
+        bgn.tambah(k, " ")
+        bgn.tambah_bulat(k, x.imm)
+    selesai
+    jika tidak id_kosong_p(x.arg.kepala) maka
+        bgn.tambah(k, " ")
+        tulis_args(k, p, n, x.arg)
+    selesai
+    jika tidak id_kosong_p(x.s1) maka
+        jika inf.operan > 0 maka
+            bgn.tambah(k, ", ")
+        lainnya
+            bgn.tambah(k, " ")
+        selesai
+        tulis_sasaran(k, p, n, x.s1, x.arg1)
+    selesai
+    jika tidak id_kosong_p(x.s2) maka
+        bgn.tambah(k, ", ")
+        tulis_sasaran(k, p, n, x.s2, x.arg2)
+    selesai
+    bgn.tambah(k, "\n")
+selesai
+
+fungsi tulis_blok(k: *bgn.Pembangun, p: *Program, n: *Nomor, bi: Id, bl: Blok)
+    bgn.tambah(k, "b")
+    bgn.tambah_bulat(k, dft.ambil<bulat>(n.blok, indeks(bi)))
+    var q = bl.param.kepala
+    jika tidak id_kosong_p(q) maka
+        bgn.tambah(k, "(")
+        var awal = benar
+        selama tidak id_kosong_p(q) lakukan
+            var o = dft.ambil(p.operan, indeks(q))
+            var x = dft.ambil<Instr>(p.instr, indeks(o.nilai))
+            jika tidak awal maka
+                bgn.tambah(k, ", ")
+            selesai
+            awal = salah
+            tulis_nilai(k, n, o.nilai)
+            bgn.tambah(k, ": ")
+            bgn.tambah(k, tipe_nama(x.tipe))
+            q = o.berikut
+        selesai
+        bgn.tambah(k, ")")
+    selesai
+    bgn.tambah(k, ":\n")
+    var i = bl.pertama
+    selama tidak id_kosong_p(i) lakukan
+        var x = dft.ambil<Instr>(p.instr, indeks(i))
+        tulis_instr(k, p, n, i, x)
+        i = x.berikut
+    selesai
+selesai
+
+ekspor fungsi cetak_ir(k: *bgn.Pembangun, p: *Program)
+    var n = Nomor(nilai: dft.baru<bulat>(), blok: dft.baru<bulat>())
+    untuk i dalam 0 .. dft.panjang<Instr>(p.instr) lakukan
+        dft.tambah<bulat>(&n.nilai, -1)
+    selesai
+    untuk i dalam 0 .. dft.panjang<Blok>(p.blok) lakukan
+        dft.tambah<bulat>(&n.blok, -1)
+    selesai
+    untuk i dalam 0 .. dft.panjang<Fungsi>(p.daftar_fungsi) lakukan
+        var f = dft.ambil<Fungsi>(p.daftar_fungsi, i)
+        nomori(p, f, &n)
+        bgn.tambah(k, "fungsi ")
+        bgn.tambah(k, f.nama)
+        bgn.tambah(k, " -> ")
+        bgn.tambah(k, tipe_nama(f.hasil))
+        bgn.tambah(k, "\n")
+        var bi = f.masuk
+        selama tidak id_kosong_p(bi) lakukan
+            var bl = dft.ambil<Blok>(p.blok, indeks(bi))
+            tulis_blok(k, p, &n, bi, bl)
+            bi = bl.berikut
+        selesai
+    selesai
+    dft.lepas<bulat>(n.nilai)
+    dft.lepas<bulat>(n.blok)
+selesai
