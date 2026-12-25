@@ -1,0 +1,18 @@
+rekaman Kiri<T>
+    isi: T
+selesai
+
+rekaman Kanan<T>
+    isi: T
+selesai
+
+fungsi cabang_<T>(a: T)
+    var b = Kiri(isi: a)
+    var c = Kanan(isi: a)
+    cabang_(b)
+    cabang_(c)
+selesai
+
+fungsi pakai(a: bulat)
+    cabang_(a)
+selesai

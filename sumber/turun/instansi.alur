@@ -38,6 +38,7 @@ ekspor rekaman Instansi
 selesai
 
 tetap BATAS_KEDALAMAN = 64
+tetap BATAS_INSTANSI = 4096 # per modul (CWE-400)
 
 ekspor fungsi instansi_awal(t: *Bertipe): Instansi
     kembalikan Instansi(
@@ -148,7 +149,7 @@ ekspor fungsi instansi_minta(
     jika tidak id_kosong_p(lama) maka
         kembalikan Permintaan(tujuan: lama, tanda: y.a, agregat: agregat)
     selesai
-    jika x.kedalaman >= BATAS_KEDALAMAN maka
+    jika x.kedalaman >= BATAS_KEDALAMAN atau dft.panjang<Antrean>(x.antre) >= BATAS_INSTANSI maka
         kembalikan permintaan_kosong()
     selesai
     var s = sm.bernama_simbol(bn, sim)
