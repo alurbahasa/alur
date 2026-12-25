@@ -14,6 +14,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 - Kompilator: `^T` tanpa isi milik dilepas di akhir lingkup dan `kembalikan`.
 - Kompilator: `coba` (termasuk dengan `tunda`) dan `jika ... galat` diturunkan.
 - Kompilator: hasil `T!G` bermuatan skalar, `kembalikan`, dan `tegas` diturunkan.
+- Kompilator: `T!G` dengan `T` atau `G` berisi milik diturunkan dan dilepas menurut tag.
 - Kompilator: `jenis` bermuatan dan pengikat `cocokkan` diturunkan.
 - Kompilator: `jenis` tanpa muatan dan `cocokkan` diturunkan.
 - Kompilator: irisan diturunkan (potong, indeks, `panjang`, parameter dan hasil).

@@ -1,6 +1,3 @@
-jenis Sebab
-    Pesan(^bulat)
-selesai
-
-fungsi f(): !Sebab
+fungsi f(a: teks, b: teks): boolan
+    kembalikan a == b
 selesai

@@ -27,6 +27,9 @@ ekspor fungsi tipe_memuat_milik(p: *Bertipe, akar: Id): boolan
             ketemu = benar
             lainnya jika m == bulat(MacamTipe.Larik) atau m == bulat(MacamTipe.Hasil) maka
                 dft.tambah<Id>(&antre, x.a)
+                jika m == bulat(MacamTipe.Hasil) maka
+                    dft.tambah<Id>(&antre, x.b)
+                selesai
                 lainnya jika m == bulat(MacamTipe.Rekaman) atau m == bulat(MacamTipe.Jenis) maka
                     untuk i dalam 0 .. x.medan_jumlah lakukan
                         var md = dft.ambil<Medan>(p.medan, x.medan_mulai + i)

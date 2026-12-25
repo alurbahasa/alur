@@ -10,7 +10,7 @@ impor depan_alur.tipe ambil Bertipe, MacamTipe, Medan, tipe_ambil
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil Kondisi, Op, TipeIr
 impor tata_letak ambil geser_medan, tata
-impor ekspresi ambil Pelepas, Penurun, alamat_geser, tandai_gagal, tipe_sim
+impor ekspresi ambil Pelepas, Penurun, alamat_geser, tandai_gagal, tipe_sim, tag_muat
 
 fungsi macam_p(t: *Bertipe, tipe: Id, m: MacamTipe): boolan
     var x = tipe_ambil(t, tipe)
@@ -27,9 +27,12 @@ fungsi pemilik_sah(t: *Bertipe, p: *Penurun, tipe: Id): boolan
     kembalikan w.sah dan w.ukuran > 0
 selesai
 
-# Tipe berpelepas: rekaman, `jenis`, `[N]T`, atau `[^]T`.
+# Tipe berpelepas: rekaman, `jenis`, `[N]T`, `[^]T`, atau `T!G`.
 fungsi berpelepas(t: *Bertipe, tipe: Id): boolan
     jika macam_p(t, tipe, MacamTipe.Larik) atau macam_p(t, tipe, MacamTipe.LarikPemilik) maka
+        kembalikan benar
+    selesai
+    jika macam_p(t, tipe, MacamTipe.Hasil) maka
         kembalikan benar
     selesai
     kembalikan macam_p(t, tipe, MacamTipe.Rekaman) atau macam_p(t, tipe, MacamTipe.Jenis)
@@ -178,6 +181,30 @@ fungsi badan_jenis(t: *Bertipe, p: *Penurun, a: Pelepas, dasar: Id)
     bg.bangun_kembalikan(&p.b, id_kosong())
 selesai
 
+# Badan pelepas `T!G`: tag 0 = lepas `T`, selain itu lepas nilai `G`.
+fungsi badan_hasil(t: *Bertipe, p: *Penurun, a: Pelepas, dasar: Id)
+    var x = tipe_ambil(t, a.tipe)
+    var w = tata(t, &p.letak, a.tipe)
+    var tag = tag_muat(p, dasar)
+    var gagal = bg.bangun_blok(&p.b)
+    var sukses = bg.bangun_blok(&p.b)
+    bg.bangun_cabang(&p.b, tag.rusak, gagal, sukses)
+    bg.bangun_segel(&p.b, gagal)
+    bg.bangun_segel(&p.b, sukses)
+    bg.bangun_pilih(&p.b, gagal)
+    jika tipe_memuat_milik(t, x.b) maka
+        var di = alamat_geser(p, dasar, w.selaras)
+        lepas_nilai(t, p, a.simpul, di, x.b)
+    selesai
+    bg.bangun_kembalikan(&p.b, id_kosong())
+    bg.bangun_pilih(&p.b, sukses)
+    jika tipe_memuat_milik(t, x.a) maka
+        var di = alamat_geser(p, dasar, w.selaras)
+        lepas_nilai(t, p, a.simpul, di, x.a)
+    selesai
+    bg.bangun_kembalikan(&p.b, id_kosong())
+selesai
+
 # Lepas `jumlah` elemen mulai `dasar`, dari indeks terakhir (C++).
 fungsi lepas_elemen(t: *Bertipe, p: *Penurun, simpul: Id, dasar: Id, jumlah: Id, elemen: Id)
     var w = tata(t, &p.letak, elemen)
@@ -256,9 +283,12 @@ ekspor fungsi pelepas_bangun(t: *Bertipe, bn: *Bernama, p: *Penurun)
         jika pemilik atau macam_p(t, a.tipe, MacamTipe.Larik) maka
             larik = larik + 1
             bg.bangun_pelepas_nama(&p.b, a.id, "larik", larik)
-        lainnya
-            var s = sm.bernama_simbol(bn, x.simbol)
-            bg.bangun_pelepas_nama(&p.b, a.id, s.nama, 0)
+            lainnya jika macam_p(t, a.tipe, MacamTipe.Hasil) maka
+                larik = larik + 1
+                bg.bangun_pelepas_nama(&p.b, a.id, "hasil", larik)
+            lainnya
+                var s = sm.bernama_simbol(bn, x.simbol)
+                bg.bangun_pelepas_nama(&p.b, a.id, s.nama, 0)
         selesai
         bg.bangun_mulai(&p.b, a.id)
         var dasar = bg.bangun_param(&p.b, TipeIr.Ptr)
@@ -268,8 +298,10 @@ ekspor fungsi pelepas_bangun(t: *Bertipe, bn: *Bernama, p: *Penurun)
                 badan_larik(t, p, a, dasar)
                 lainnya jika macam_p(t, a.tipe, MacamTipe.Jenis) maka
                     badan_jenis(t, p, a, dasar)
-                lainnya
-                    badan_rekaman(t, p, a, dasar)
+                    lainnya jika macam_p(t, a.tipe, MacamTipe.Hasil) maka
+                        badan_hasil(t, p, a, dasar)
+                    lainnya
+                        badan_rekaman(t, p, a, dasar)
         selesai
         i = i + 1
     selesai

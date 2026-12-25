@@ -1,0 +1,50 @@
+galat G
+    Kosong
+selesai
+
+jenis Sebab
+    Kosong
+    Isi(^bulat)
+selesai
+
+rekaman Kotak
+    isi: ^bulat
+selesai
+
+fungsi sukses(a: ^bulat): Kotak!G
+    kembalikan Kotak(isi: a)
+selesai
+
+fungsi buang_sukses(a: ^bulat)
+    var h = sukses(a)
+selesai
+
+fungsi gagal(a: ^bulat): bulat!Sebab
+    kembalikan Sebab.Isi(a)
+selesai
+
+fungsi buang_gagal(a: ^bulat)
+    var h = gagal(a)
+selesai
+
+fungsi tangkap(a: ^bulat)
+    var h = sukses(a)
+    jika h galat e maka
+        var f = e
+    lainnya v
+        var w = v
+    selesai
+selesai
+
+fungsi teruskan(a: ^bulat): !G
+    var h = sukses(a)
+    var x = coba h
+selesai
+
+fungsi tangkap_gagal(a: ^bulat)
+    jika gagal(a) galat e maka
+        var f = e
+    lainnya v
+        var w = v
+    selesai
+selesai

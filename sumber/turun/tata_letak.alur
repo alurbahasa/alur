@@ -186,7 +186,7 @@ fungsi tata_galat(t: *Bertipe, c: *Letak, sukses: Id, himpunan: Id): Tata
     var muatan = 0
     jika galat_jenis(t, himpunan) maka
         var g = ambil_tata(c, himpunan)
-        jika tidak g.sah atau tipe_memuat_milik(t, himpunan) maka
+        jika tidak g.sah maka
             kembalikan tak_sah()
         selesai
         selaras = lebih_besar(selaras, g.selaras)
@@ -200,10 +200,6 @@ fungsi tata_galat(t: *Bertipe, c: *Letak, sukses: Id, himpunan: Id): Tata
     jika bermuatan(t, sukses) maka
         var e = ambil_tata(c, sukses)
         jika tidak e.sah maka
-            kembalikan tak_sah()
-        selesai
-        var s = tipe_skalar(t, sukses)
-        jika tidak s.sah dan tipe_memuat_milik(t, sukses) maka
             kembalikan tak_sah()
         selesai
         selaras = lebih_besar(selaras, e.selaras)

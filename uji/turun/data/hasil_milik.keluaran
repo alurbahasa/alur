@@ -1,0 +1,150 @@
+fungsi sukses -> nihil
+b0(v0: ptr, v1: ptr):
+  v2 = konstan i32 0
+  simpan v0, v2
+  v3 = konstan i64 8
+  v4 = tambah_ptr ptr v0, v3
+  v5 = konstan i64 0
+  v6 = tambah_ptr ptr v4, v5
+  simpan v6, v1
+  kembalikan
+fungsi buang_sukses -> nihil
+b0(v0: ptr):
+  v1 = slot ptr 16, 8
+  panggil @sukses(v1, v0)
+  panggil @lepas.hasil.1(v1)
+  kembalikan
+fungsi gagal -> nihil
+b0(v0: ptr, v1: ptr):
+  v2 = konstan i32 1
+  simpan v0, v2
+  v3 = konstan i64 8
+  v4 = tambah_ptr ptr v0, v3
+  v5 = konstan i32 1
+  simpan v4, v5
+  v6 = konstan i64 8
+  v7 = tambah_ptr ptr v4, v6
+  simpan v7, v1
+  kembalikan
+fungsi buang_gagal -> nihil
+b0(v0: ptr):
+  v1 = slot ptr 24, 8
+  panggil @gagal(v1, v0)
+  panggil @lepas.hasil.2(v1)
+  kembalikan
+fungsi tangkap -> nihil
+b0(v0: ptr):
+  v1 = slot ptr 16, 8
+  panggil @sukses(v1, v0)
+  v2 = slot ptr 16, 8
+  salin 16, 8 v2, v1
+  v3 = muat i32 v2
+  v4 = konstan i32 0
+  v5 = banding tak_sama i1 v3, v4
+  cabang v5, b1, b2
+b1:
+  lompat b3
+b2:
+  v6 = slot ptr 8, 8
+  v7 = konstan i64 8
+  v8 = tambah_ptr ptr v2, v7
+  salin 8, 8 v6, v8
+  v9 = slot ptr 8, 8
+  salin 8, 8 v9, v6
+  panggil @lepas.Kotak(v9)
+  lompat b3
+b3:
+  kembalikan
+fungsi teruskan -> nihil
+b0(v0: ptr, v1: ptr):
+  v2 = slot ptr 16, 8
+  panggil @sukses(v2, v1)
+  v3 = slot ptr 8, 8
+  v4 = slot ptr 16, 8
+  salin 16, 8 v4, v2
+  v5 = muat i32 v4
+  v6 = konstan i32 0
+  v7 = banding tak_sama i1 v5, v6
+  cabang v7, b1, b2
+b1:
+  simpan v0, v5
+  kembalikan
+b2:
+  v8 = konstan i64 8
+  v9 = tambah_ptr ptr v4, v8
+  salin 8, 8 v3, v9
+  panggil @lepas.Kotak(v3)
+  v10 = konstan i32 0
+  simpan v0, v10
+  kembalikan
+fungsi tangkap_gagal -> nihil
+b0(v0: ptr):
+  v1 = slot ptr 24, 8
+  panggil @gagal(v1, v0)
+  v2 = muat i32 v1
+  v3 = konstan i32 0
+  v4 = banding tak_sama i1 v2, v3
+  cabang v4, b1, b2
+b1:
+  v5 = slot ptr 16, 8
+  v6 = konstan i64 8
+  v7 = tambah_ptr ptr v1, v6
+  salin 16, 8 v5, v7
+  v8 = slot ptr 16, 8
+  salin 16, 8 v8, v5
+  panggil @lepas.Sebab(v8)
+  lompat b3
+b2:
+  v9 = konstan i64 8
+  v10 = tambah_ptr ptr v1, v9
+  v11 = muat i64 v10
+  lompat b3
+b3:
+  kembalikan
+fungsi lepas.hasil.1 -> nihil
+b0(v0: ptr):
+  v1 = muat i32 v0
+  v2 = konstan i32 0
+  v3 = banding tak_sama i1 v1, v2
+  cabang v3, b1, b2
+b1:
+  kembalikan
+b2:
+  v4 = konstan i64 8
+  v5 = tambah_ptr ptr v0, v4
+  panggil @lepas.Kotak(v5)
+  kembalikan
+fungsi lepas.hasil.2 -> nihil
+b0(v0: ptr):
+  v1 = muat i32 v0
+  v2 = konstan i32 0
+  v3 = banding tak_sama i1 v1, v2
+  cabang v3, b1, b2
+b1:
+  v4 = konstan i64 8
+  v5 = tambah_ptr ptr v0, v4
+  panggil @lepas.Sebab(v5)
+  kembalikan
+b2:
+  kembalikan
+fungsi lepas.Kotak -> nihil
+b0(v0: ptr):
+  v1 = konstan i64 0
+  v2 = tambah_ptr ptr v0, v1
+  v3 = muat ptr v2
+  lepas 8, 8 v3
+  kembalikan
+fungsi lepas.Sebab -> nihil
+b0(v0: ptr):
+  v1 = muat i32 v0
+  v2 = konstan i32 1
+  v3 = banding sama i1 v1, v2
+  cabang v3, b1, b2
+b1:
+  v4 = konstan i64 8
+  v5 = tambah_ptr ptr v0, v4
+  v6 = muat ptr v5
+  lepas 8, 8 v6
+  kembalikan
+b2:
+  kembalikan
