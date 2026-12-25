@@ -111,5 +111,6 @@ Istilah baku untuk nama berkas, folder, tipe, fungsi, dan variabel. Tambahkan is
 | `mir` | Instruksi tingkat mesin sebelum alokasi register | machine IR |
 | `pilih` | Pemilihan instruksi mesin dari IR | instruction selection |
 | `hidup` | Analisis selang hidup register | liveness |
+| `alokasi` | Pemberian register fisik ke register maya | register allocation |
 | `ModelObjek` | Seksi, simbol, dan relokasi sebelum ditulis ke PE atau ELF | object model |
 | `relokasi` | Tambalan alamat yang diisi saat penulisan biner | relocation |

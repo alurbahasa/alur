@@ -1,0 +1,98 @@
+# Uji alokasi register dan pemeriksanya.
+impor daftar sebagai dft
+impor kodegen_alur.mir sebagai mr ambil MirFungsi, MirInstr, MirOp, MAYA_AWAL
+impor kodegen_alur.alokasi sebagai al ambil Alokasi
+impor kodegen_alur.periksa sebagai pr
+
+fungsi isi(f: *MirFungsi, op: MirOp, t: bulat, s: bulat)
+    mr.mir_tambah(f, MirInstr(
+            op: op,
+            varian: 0,
+            lebar64: benar,
+            tanda: benar,
+            tujuan: t,
+            sumber: s,
+            imm: 0,
+        ))
+selesai
+
+fungsi reg_dari(a: *Alokasi, v: bulat): bulat
+    kembalikan dft.ambil<bulat>(a.reg, v - MAYA_AWAL)
+selesai
+
+uji "alokasi: operan bagi menghindari rdx, hasil sisa boleh rdx"
+    var f = mr.mir_fungsi_baru("f")
+    mr.blok_baru(&f)
+    var a = mr.maya_baru(&f)
+    var b = mr.maya_baru(&f)
+    var c = mr.maya_baru(&f)
+    isi(&f, MirOp.Konstan, a, -1)
+    isi(&f, MirOp.Konstan, b, -1)
+    isi(&f, MirOp.Salin, 0, a)
+    isi(&f, MirOp.Bagi, -1, b)
+    isi(&f, MirOp.Salin, c, 2)
+    isi(&f, MirOp.Salin, 0, c)
+    isi(&f, MirOp.Kembalikan, -1, 0)
+    var h = al.alokasi_fungsi(&f)
+    pastikan(reg_dari(&h, a) == 1, "a di rcx")
+    pastikan(reg_dari(&h, b) != 2, "b bukan rdx")
+    pastikan(reg_dari(&h, b) != reg_dari(&h, a), "a dan b beda")
+    pastikan(h.dipertahankan == 0, "tanpa callee-saved")
+    pastikan(pr.periksa_alokasi(&f, &h), "sah")
+    al.alokasi_lepas(h)
+    mr.mir_fungsi_lepas(f)
+selesai
+
+uji "alokasi: nilai geser tidak di rcx"
+    var f = mr.mir_fungsi_baru("g")
+    mr.blok_baru(&f)
+    var a = mr.maya_baru(&f)
+    var b = mr.maya_baru(&f)
+    var c = mr.maya_baru(&f)
+    isi(&f, MirOp.Konstan, a, -1)
+    isi(&f, MirOp.Konstan, b, -1)
+    isi(&f, MirOp.Salin, 1, b)
+    isi(&f, MirOp.Salin, c, a)
+    isi(&f, MirOp.Geser, c, -1)
+    var h = al.alokasi_fungsi(&f)
+    pastikan(reg_dari(&h, a) != 1, "a bukan rcx")
+    pastikan(reg_dari(&h, c) != 1, "c bukan rcx")
+    pastikan(pr.periksa_alokasi(&f, &h), "sah")
+    al.alokasi_lepas(h)
+    mr.mir_fungsi_lepas(f)
+selesai
+
+uji "alokasi: tekanan tinggi memakai callee-saved"
+    var f = mr.mir_fungsi_baru("t")
+    mr.blok_baru(&f)
+    var awal = mr.maya_baru(&f)
+    isi(&f, MirOp.Konstan, awal, -1)
+    untuk i dalam 1 .. 8 lakukan
+        var v = mr.maya_baru(&f)
+        isi(&f, MirOp.Konstan, v, -1)
+    selesai
+    untuk i dalam 1 .. 8 lakukan
+        isi(&f, MirOp.Alu, awal, awal + i)
+    selesai
+    var h = al.alokasi_fungsi(&f)
+    pastikan(reg_dari(&h, awal + 7) == 3, "nilai ke-8 di rbx")
+    pastikan(h.dipertahankan == 8, "masker rbx")
+    pastikan(pr.periksa_alokasi(&f, &h), "sah")
+    al.alokasi_lepas(h)
+    mr.mir_fungsi_lepas(f)
+selesai
+
+uji "periksa: dua nilai hidup di satu register ditolak"
+    var f = mr.mir_fungsi_baru("p")
+    mr.blok_baru(&f)
+    var a = mr.maya_baru(&f)
+    var b = mr.maya_baru(&f)
+    isi(&f, MirOp.Konstan, a, -1)
+    isi(&f, MirOp.Konstan, b, -1)
+    isi(&f, MirOp.Alu, a, b)
+    var h = al.alokasi_fungsi(&f)
+    dft.pasang<bulat>(h.reg, 1, reg_dari(&h, a))
+    pastikan(tidak pr.periksa_alokasi(&f, &h), "harus ditolak")
+    al.alokasi_lepas(h)
+    mr.mir_fungsi_lepas(f)
+selesai

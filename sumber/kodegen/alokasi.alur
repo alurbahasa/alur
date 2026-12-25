@@ -1,0 +1,140 @@
+# Alokasi register (Desain Kodegen): linear scan atas selang hidup, satu blok.
+# `rsp`, `rbp` (bingkai), `rax`, dan `r11` (sementara) tidak dialokasi.
+# Register habis = galat internal sampai limpah (10.3).
+impor daftar sebagai dft
+impor inti_alur.fatal ambil galat_internal
+impor mir sebagai mr ambil MirFungsi, MirInstr, MAYA_AWAL
+impor hidup sebagai hd ambil Selang, Hidup
+
+tetap TANPA = -1
+tetap JUMLAH_PILIHAN = 12
+
+# `reg`: indeks = nomor register maya, isi = register fisik; -1 = tidak dipakai.
+# `dipertahankan`: masker register callee-saved yang dipakai, disimpan `pancar`.
+ekspor rekaman Alokasi
+    reg: dft.Daftar<bulat>
+    dipertahankan: bulat
+selesai
+
+rekaman Keadaan
+    h: Hidup
+    kursor: dft.Daftar<bulat> # register fisik -> ruas tetap berikutnya
+    berikut: dft.Daftar<bulat> # ruas tetap -> ruas sesudahnya pada register sama
+    akhir: dft.Daftar<bulat> # register fisik -> akhir selang maya yang menempati
+selesai
+
+# Urutan pilihan: caller-saved dulu (`rcx`, `rdx`, `rsi`, `rdi`, `r8`-`r10`),
+# lalu callee-saved (`rbx`, `r12`-`r15`).
+fungsi pilihan(n: bulat): bulat
+    jika n < 2 maka
+        kembalikan n + 1
+    selesai
+    jika n < 7 maka
+        kembalikan n + 4
+    selesai
+    jika n == 7 maka
+        kembalikan 3
+    selesai
+    kembalikan n + 4
+selesai
+
+fungsi bit_dipertahankan(r: bulat): bulat
+    jika r != 3 dan r < 12 maka
+        kembalikan 0
+    selesai
+    var bit = 1
+    untuk i dalam 0 .. r lakukan
+        bit = bit * 2
+    selesai
+    kembalikan bit
+selesai
+
+fungsi susun_ruas(k: *Keadaan)
+    untuk r dalam 0 .. MAYA_AWAL lakukan
+        dft.tambah<bulat>(&k.kursor, TANPA)
+        dft.tambah<bulat>(&k.akhir, TANPA)
+    selesai
+    var n = dft.panjang<Selang>(k.h.fisik)
+    untuk i dalam 0 .. n lakukan
+        dft.tambah<bulat>(&k.berikut, TANPA)
+    selesai
+    untuk j dalam 0 .. n lakukan
+        var i = n - 1 - j
+        var s = dft.ambil<Selang>(k.h.fisik, i)
+        dft.pasang<bulat>(k.berikut, i, dft.ambil<bulat>(k.kursor, s.reg))
+        dft.pasang<bulat>(k.kursor, s.reg, i)
+    selesai
+selesai
+
+# Selang maya diproses urut `mulai`, jadi ruas yang sudah lewat tidak dilihat lagi.
+fungsi bebas(k: *Keadaan, r: bulat, s: Selang): boolan
+    jika dft.ambil<bulat>(k.akhir, r) >= s.mulai maka
+        kembalikan salah
+    selesai
+    var i = dft.ambil<bulat>(k.kursor, r)
+    selama i != TANPA lakukan
+        var f = dft.ambil<Selang>(k.h.fisik, i)
+        jika f.akhir >= s.mulai maka
+            dft.pasang<bulat>(k.kursor, r, i)
+            kembalikan f.mulai > s.akhir
+        selesai
+        i = dft.ambil<bulat>(k.berikut, i)
+    selesai
+    dft.pasang<bulat>(k.kursor, r, TANPA)
+    kembalikan benar
+selesai
+
+fungsi cari(k: *Keadaan, s: Selang): bulat
+    untuk n dalam 0 .. JUMLAH_PILIHAN lakukan
+        var r = pilihan(n)
+        jika bebas(k, r, s) maka
+            kembalikan r
+        selesai
+    selesai
+    galat_internal("kodegen", "register habis; limpah belum didukung")
+    kembalikan TANPA
+selesai
+
+# Pemanggil melepas hasil dengan `alokasi_lepas`.
+ekspor fungsi alokasi_fungsi(f: *MirFungsi): Alokasi
+    var k = Keadaan(
+        h: hd.hidup_fungsi(f),
+        kursor: dft.baru<bulat>(),
+        berikut: dft.baru<bulat>(),
+        akhir: dft.baru<bulat>(),
+    )
+    susun_ruas(&k)
+    var a = Alokasi(reg: dft.baru<bulat>(), dipertahankan: 0)
+    untuk v dalam 0 .. f.jumlah_maya lakukan
+        dft.tambah<bulat>(&a.reg, TANPA)
+    selesai
+    var pakai = 0
+    # Instruksi urut: penulisan pertama tiap register maya = `mulai` menaik.
+    untuk i dalam 0 .. dft.panjang<MirInstr>(f.instr) lakukan
+        var x = dft.ambil<MirInstr>(f.instr, i)
+        var inf = mr.mir_info(x.op)
+        jika inf.tulis_tujuan dan x.tujuan >= MAYA_AWAL maka
+            var v = x.tujuan - MAYA_AWAL
+            var s = dft.ambil<Selang>(k.h.maya, v)
+            jika s.mulai == i * 2 + 1 maka
+                var r = cari(&k, s)
+                dft.pasang<bulat>(k.akhir, r, s.akhir)
+                dft.pasang<bulat>(a.reg, v, r)
+                var bit = bit_dipertahankan(r)
+                jika bit != 0 dan (pakai / bit) % 2 == 0 maka
+                    pakai = pakai + bit
+                selesai
+            selesai
+        selesai
+    selesai
+    a.dipertahankan = pakai
+    dft.lepas<bulat>(k.kursor)
+    dft.lepas<bulat>(k.berikut)
+    dft.lepas<bulat>(k.akhir)
+    hd.hidup_lepas(k.h)
+    kembalikan a
+selesai
+
+ekspor fungsi alokasi_lepas(a: Alokasi)
+    dft.lepas<bulat>(a.reg)
+selesai

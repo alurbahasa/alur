@@ -1,0 +1,82 @@
+# Pemeriksa alokasi (Desain Kodegen): jalankan MIR secara simbolis, satu blok.
+# Tidak memakai `hidup`, agar galat liveness ikut tertangkap.
+impor daftar sebagai dft
+impor mir sebagai mr ambil MirFungsi, MirInstr, MAYA_AWAL
+impor alokasi sebagai al ambil Alokasi
+
+# Isi register: nomor register maya (>= 16), nilai tetap, atau belum ditulis.
+tetap TETAP = 0
+tetap BELUM = -1
+
+rekaman Mesin
+    isi: dft.Daftar<bulat> # register fisik -> isi
+    reg: dft.Daftar<bulat> # register maya -> register fisik
+    sah: boolan
+selesai
+
+fungsi tempat(m: *Mesin, v: bulat): bulat
+    var r = dft.ambil<bulat>(m.reg, v - MAYA_AWAL)
+    jika r < 0 atau r >= MAYA_AWAL maka
+        m.sah = salah
+        kembalikan 0
+    selesai
+    jika r == 0 atau r == 4 atau r == 5 atau r == 11 maka
+        m.sah = salah
+    selesai
+    kembalikan r
+selesai
+
+fungsi baca(m: *Mesin, x: bulat)
+    jika x < MAYA_AWAL maka
+        jika dft.ambil<bulat>(m.isi, x) != TETAP maka
+            m.sah = salah
+        selesai
+        kembalikan
+    selesai
+    var r = tempat(m, x)
+    jika dft.ambil<bulat>(m.isi, r) != x maka
+        m.sah = salah
+    selesai
+selesai
+
+fungsi periksa_instr(m: *Mesin, x: MirInstr)
+    var inf = mr.mir_info(x.op)
+    jika inf.baca_sumber dan x.sumber >= 0 maka
+        baca(m, x.sumber)
+    selesai
+    jika inf.baca_tujuan maka
+        baca(m, x.tujuan)
+    selesai
+    var bit = 1
+    untuk r dalam 0 .. MAYA_AWAL lakukan
+        jika (inf.pakai_tetap / bit) % 2 == 1 maka
+            baca(m, r)
+        selesai
+        jika (inf.rusak_tetap / bit) % 2 == 1 maka
+            dft.pasang<bulat>(m.isi, r, TETAP)
+        selesai
+        bit = bit * 2
+    selesai
+    jika tidak inf.tulis_tujuan maka
+        kembalikan
+    selesai
+    jika x.tujuan < MAYA_AWAL maka
+        dft.pasang<bulat>(m.isi, x.tujuan, TETAP)
+        kembalikan
+    selesai
+    var r = tempat(m, x.tujuan)
+    dft.pasang<bulat>(m.isi, r, x.tujuan)
+selesai
+
+# `salah` = ada nilai yang dibaca dari register berisi nilai lain.
+ekspor fungsi periksa_alokasi(f: *MirFungsi, a: *Alokasi): boolan
+    var m = Mesin(isi: dft.baru<bulat>(), reg: a.reg, sah: benar)
+    untuk r dalam 0 .. MAYA_AWAL lakukan
+        dft.tambah<bulat>(&m.isi, BELUM)
+    selesai
+    untuk i dalam 0 .. dft.panjang<MirInstr>(f.instr) lakukan
+        periksa_instr(&m, dft.ambil<MirInstr>(f.instr, i))
+    selesai
+    dft.lepas<bulat>(m.isi)
+    kembalikan m.sah
+selesai

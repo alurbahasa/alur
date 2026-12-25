@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: alokasi register linear scan dengan pemeriksa alokasi (satu blok).
 - Kompilator: penyandi x86-64 dan model objek (awal pembangkit kode).
 - Kompilator: kerangka pass optimasi (urutan sebagai data, pemeriksaan IR tiap pass, batas jumlah pass).
 - Kompilator: indeks `p[i]` atas penunjuk `*T` berelemen skalar.
