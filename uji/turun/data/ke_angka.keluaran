@@ -1,0 +1,8 @@
+fungsi dari_bertanda -> f64
+b0(v0: i64):
+  v1 = ke_angka_b f64 v0
+  kembalikan v1
+fungsi dari_tak_bertanda -> f64
+b0(v0: i8):
+  v1 = ke_angka_t f64 v0
+  kembalikan v1

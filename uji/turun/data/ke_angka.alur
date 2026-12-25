@@ -1,0 +1,7 @@
+fungsi dari_bertanda(a: bulat): angka
+    kembalikan angka(a)
+selesai
+
+fungsi dari_tak_bertanda(a: byte): angka
+    kembalikan angka(a)
+selesai

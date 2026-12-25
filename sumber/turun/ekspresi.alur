@@ -643,7 +643,8 @@ fungsi konversi_(
     var arg = ph.pohon_anak(inti.pohon, n, 0)
     var asal = skalar_simpul(t, p, arg)
     var hasil = skalar_simpul(t, p, f.simpul)
-    jika tidak bulat_ir(asal) atau tidak bulat_ir(hasil) maka
+    var ke_angka = bulat(hasil.tipe) == bulat(TipeIr.F64)
+    jika tidak bulat_ir(asal) atau (tidak bulat_ir(hasil) dan tidak ke_angka) maka
         tandai_gagal(p, f.simpul)
         kembalikan
     selesai
@@ -656,6 +657,10 @@ fungsi konversi_(
     selesai
     var v = ambil_nilai(s)
     var lebar = asal.tipe
+    jika ke_angka maka
+        v = bg.bangun_ke_angka(&p.b, v, asal.bertanda)
+        lebar = TipeIr.F64
+    selesai
     jika bulat(hasil.tipe) > bulat(lebar) maka
         v = bg.bangun_perluas(&p.b, v, asal.bertanda)
         lebar = TipeIr.I64

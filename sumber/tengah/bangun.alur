@@ -503,6 +503,18 @@ ekspor fungsi bangun_perluas(b: *PembangunIr, nilai: Id, bertanda: boolan): Id
     kembalikan id
 selesai
 
+# Bulat ke `f64`, dibulatkan ke terdekat (IEEE 754); `bertanda` = tanda sumber.
+ekspor fungsi bangun_ke_angka(b: *PembangunIr, nilai: Id, bertanda: boolan): Id
+    var id = sisip(b, Op.KeAngka, TipeIr.F64)
+    var x = instr_ambil(b, id)
+    x.arg = rangkai_tambah(&b.p, x.arg, nilai)
+    jika bertanda maka
+        x.imm = 1
+    selesai
+    instr_pasang(b, id, x)
+    kembalikan id
+selesai
+
 # Mempersempit bulat: bit tinggi dibuang.
 ekspor fungsi bangun_potong(b: *PembangunIr, nilai: Id, tipe: TipeIr): Id
     var id = sisip(b, Op.Potong, tipe)
