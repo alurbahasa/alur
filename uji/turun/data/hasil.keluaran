@@ -109,3 +109,96 @@ b3:
 b4:
   v11 = konstan i64 2
   kembalikan v11
+fungsi buat -> nihil
+b0(v0: ptr, v1: i64):
+  v2 = konstan i64 0
+  v3 = banding sama i1 v1, v2
+  cabang v3, b1, b2
+b1:
+  v4 = konstan i32 1
+  simpan v0, v4
+  kembalikan
+b2:
+  v5 = konstan i32 0
+  simpan v0, v5
+  v6 = konstan i64 8
+  v7 = tambah_ptr ptr v0, v6
+  v8 = konstan i64 0
+  v9 = tambah_ptr ptr v7, v8
+  simpan v9, v1
+  v10 = konstan i64 8
+  v11 = tambah_ptr ptr v7, v10
+  simpan v11, v1
+  kembalikan
+fungsi pakai -> nihil
+b0(v0: ptr, v1: i64):
+  v2 = slot ptr 16, 8
+  v3 = slot ptr 24, 8
+  panggil @buat(v3, v1)
+  v4 = muat i32 v3
+  v5 = konstan i32 0
+  v6 = banding tak_sama i1 v4, v5
+  cabang v6, b1, b2
+b1:
+  simpan v0, v4
+  kembalikan
+b2:
+  v7 = konstan i64 8
+  v8 = tambah_ptr ptr v3, v7
+  salin 16, 8 v2, v8
+  v9 = slot ptr 16, 8
+  v10 = slot ptr 24, 8
+  panggil @buat(v10, v1)
+  v11 = muat i32 v10
+  v12 = konstan i32 0
+  v13 = banding tak_sama i1 v11, v12
+  cabang v13, b3, b4
+b3:
+  panik 8
+b4:
+  v14 = konstan i64 8
+  v15 = tambah_ptr ptr v10, v14
+  salin 16, 8 v9, v15
+  v16 = slot ptr 24, 8
+  panggil @buat(v16, v1)
+  v17 = muat i32 v16
+  v18 = konstan i32 0
+  v19 = banding tak_sama i1 v17, v18
+  cabang v19, b5, b6
+b5:
+  simpan v0, v17
+  kembalikan
+b6:
+  v20 = slot ptr 16, 8
+  v21 = konstan i64 8
+  v22 = tambah_ptr ptr v16, v21
+  salin 16, 8 v20, v22
+  v23 = konstan i32 0
+  simpan v0, v23
+  v24 = konstan i64 8
+  v25 = tambah_ptr ptr v0, v24
+  v26 = konstan i64 0
+  v27 = tambah_ptr ptr v20, v26
+  v28 = muat i64 v27
+  v29 = konstan i64 0
+  v30 = tambah_ptr ptr v2, v29
+  v31 = muat i64 v30
+  v32 = limpah_tambah_b i1 v28, v31
+  cabang v32, b7, b8
+b7:
+  panik 1
+b8:
+  v33 = tambah i64 v28, v31
+  v34 = konstan i64 8
+  v35 = tambah_ptr ptr v9, v34
+  v36 = muat i64 v35
+  v37 = limpah_tambah_b i1 v33, v36
+  cabang v37, b9, b10
+b9:
+  panik 1
+b10:
+  v38 = tambah i64 v33, v36
+  v39 = konstan i64 0
+  v40 = tambah_ptr ptr v25, v39
+  simpan v40, v38
+  kembalikan

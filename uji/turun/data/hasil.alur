@@ -37,3 +37,26 @@ fungsi j(a: bulat): bulat
         kembalikan v
     selesai
 selesai
+
+rekaman Titik
+    x: bulat
+    y: bulat
+selesai
+
+fungsi buat(a: bulat): Titik!G
+    jika a == 0 maka
+        kembalikan G.Kosong
+    selesai
+    kembalikan Titik(x: a, y: a)
+selesai
+
+fungsi pakai(a: bulat): bulat!G
+    var t = coba buat(a)
+    var u = tegas buat(a)
+    jika buat(a) galat e maka
+        kembalikan e
+    lainnya v
+        kembalikan v.x + t.x + u.y
+    selesai
+    kembalikan 0
+selesai

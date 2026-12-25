@@ -685,12 +685,17 @@ ekspor fungsi tag_muat(p: *Penurun, alamat: Id): Tag
     kembalikan Tag(nomor: nomor, rusak: rusak)
 selesai
 
+# Alamat muatan hasil `tipe` di `alamat`.
+ekspor fungsi muatan_alamat(t: *Bertipe, p: *Penurun, alamat: Id, tipe: Id): Id
+    var w = tata(t, &p.letak, tipe)
+    kembalikan alamat_geser(p, alamat, w.selaras)
+selesai
+
 # Muatan skalar hasil `tipe` di `alamat`; `T` wajib ada.
 ekspor fungsi muatan_muat(t: *Bertipe, p: *Penurun, alamat: Id, tipe: Id): Id
     var x = tipe_ambil(t, tipe)
     var ts = tipe_skalar(t, x.a)
-    var w = tata(t, &p.letak, tipe)
-    var di = alamat_geser(p, alamat, w.selaras)
+    var di = muatan_alamat(t, p, alamat, tipe)
     kembalikan bg.bangun_muat(&p.b, ts.tipe, di)
 selesai
 
@@ -731,21 +736,38 @@ fungsi buka_(
         selesai
         var lagi = f
         lagi.tahap = 1
-        lagi.tujuan = slot_baru(t, p, tipe)
+        lagi.akhir = slot_baru(t, p, tipe)
         dft.tambah<Bingkai>(&s.bingkai, lagi)
-        minta_isi(s, n.a, lagi.tujuan, 0, tipe)
+        minta_isi(s, n.a, lagi.akhir, 0, tipe)
         kembalikan
     selesai
-    var tag = tag_muat(p, f.tujuan)
+    var tag = tag_muat(p, f.akhir)
     jika meneruskan maka
         teruskan(p, tag, n.b, f.simpul)
     lainnya
         panik_jika(p, tag.rusak, 8)
     selesai
     var x = tipe_ambil(t, tipe)
-    jika indeks(x.a) != indeks(tipe_tanpa()) maka
-        taruh_nilai(s, muatan_muat(t, p, f.tujuan, tipe))
+    jika indeks(x.a) == indeks(tipe_tanpa()) maka
+        kembalikan
     selesai
+    jika tidak agregat_p(t, &p.letak, x.a) maka
+        jika bulat(f.mode) == bulat(Mode.Isi) maka
+            var nilai = muatan_muat(t, p, f.akhir, tipe)
+            var di = alamat_geser(p, f.tujuan, f.geser)
+            bg.bangun_simpan(&p.b, di, nilai)
+        lainnya
+            taruh_nilai(s, muatan_muat(t, p, f.akhir, tipe))
+        selesai
+        kembalikan
+    selesai
+    # Muatan agregat hanya disalin ke tujuan.
+    jika bulat(f.mode) != bulat(Mode.Isi) maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    var di = alamat_isi(p, f)
+    salin(t, p, di, muatan_alamat(t, p, f.akhir, tipe), x.a)
 selesai
 
 fungsi uner(
@@ -957,6 +979,11 @@ fungsi isi_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai,
     selesai
     jika agregat dan m == bulat(JenisSimpul.Panggilan) maka
         panggilan(t, p, s, inti, f, n)
+        kembalikan
+    selesai
+    var tegas_ = m == bulat(JenisSimpul.Uner) dan bulat(n.nilai_op) == bulat(JenisToken.KataTegas)
+    jika agregat dan (m == bulat(JenisSimpul.Coba) atau tegas_) maka
+        buka_(t, p, s, inti, f, n)
         kembalikan
     selesai
     jika agregat dan m == bulat(JenisSimpul.Irisan) maka

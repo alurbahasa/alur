@@ -17,7 +17,7 @@ impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil Kondisi, TipeIr
 impor tata_letak ambil agregat_p, tata, tipe_skalar
 impor agregat ambil deklarasi_agregat, kembalikan_hasil, panggilan_agregat, tugaskan
-impor ekspresi ambil Penurun, Tertunda, alamat_geser, hasil_sah, muatan_muat, tag_muat, nomor_ekspresi, nomor_varian, salin, skalar_simpul, slot_baru, tandai_gagal, turun_buang, turun_ekspresi, turun_isi, turun_tempat
+impor ekspresi ambil Penurun, Tertunda, alamat_geser, hasil_sah, muatan_alamat, muatan_muat, tag_muat, nomor_ekspresi, nomor_varian, salin, skalar_simpul, slot_baru, tandai_gagal, turun_buang, turun_ekspresi, turun_isi, turun_tempat
 
 jenis Aksi
     Pernyataan
@@ -158,6 +158,19 @@ fungsi ikat_nilai(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id, nilai: Id)
     selesai
 selesai
 
+# `lainnya v`: muatan skalar menjadi nilai; muatan agregat disalin ke slot.
+fungsi ikat_muatan(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id, hasil: Id, tipe: Id)
+    var sim = terikat(&p.kerja, inti, id)
+    var muatan = dft.ambil<Id>(t.simbol, indeks(sim))
+    jika agregat_p(t, &p.letak, muatan) maka
+        var sl = slot_baru(t, p, muatan)
+        salin(t, p, sl, muatan_alamat(t, p, hasil, tipe), muatan)
+        peta.taruh<bulat, Id>(&p.slot, indeks(sim), sl)
+    lainnya
+        ikat_nilai(t, p, inti, id, muatan_muat(t, p, hasil, tipe))
+    selesai
+selesai
+
 # `jika a galat e`: blok `maka` = galat (`e` = tag), `lainnya v` = sukses (muatan).
 fungsi jika_galat_(
     t: *Bertipe,
@@ -191,8 +204,7 @@ fungsi jika_galat_(
         bg.bangun_segel(&p.b, lain)
         jika tidak id_kosong_p(terikat(&p.kerja, inti, n.c)) maka
             bg.bangun_pilih(&p.b, lain)
-            var muatan = muatan_muat(t, p, sl, tipe)
-            ikat_nilai(t, p, inti, n.c, muatan)
+            ikat_muatan(t, p, inti, n.c, sl, tipe)
         selesai
     selesai
     bg.bangun_segel(&p.b, maka_blok)

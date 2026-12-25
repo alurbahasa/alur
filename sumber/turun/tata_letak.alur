@@ -3,6 +3,7 @@ impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 impor daftar sebagai dft
 impor opsi ambil nilai_atau
 impor peta
+impor depan_alur.milik_sifat ambil tipe_memuat_milik
 impor depan_alur.tipe ambil Bertipe, MacamTipe, Medan, tipe_ambil, tipe_tanpa
 impor tengah_alur.ir ambil TipeIr
 
@@ -175,7 +176,7 @@ fungsi tata_jenis(t: *Bertipe, c: *Letak, mulai: bulat, jumlah: bulat): Tata
     kembalikan Tata(sah: benar, ukuran: ukuran, selaras: selaras)
 selesai
 
-# Tag galat `i32` (0 = sukses), lalu muatan skalar di offset selaras.
+# Tag galat `i32` (0 = sukses), lalu muatan di offset selaras.
 fungsi tata_galat(t: *Bertipe, c: *Letak, sukses: Id, himpunan: Id): Tata
     var g = tipe_ambil(t, himpunan)
     jika bulat(g.macam) != bulat(MacamTipe.Galat) maka
@@ -184,16 +185,19 @@ fungsi tata_galat(t: *Bertipe, c: *Letak, sukses: Id, himpunan: Id): Tata
     jika tidak bermuatan(t, sukses) maka
         kembalikan Tata(sah: benar, ukuran: 4, selaras: 4)
     selesai
+    var e = ambil_tata(c, sukses)
+    jika tidak e.sah atau e.ukuran > 2147483624 maka
+        kembalikan tak_sah()
+    selesai
     var s = tipe_skalar(t, sukses)
-    jika tidak s.sah maka
+    jika tidak s.sah dan tipe_memuat_milik(t, sukses) maka
         kembalikan tak_sah()
     selesai
     var selaras = 4
-    var lebar = lebar_skalar(s.tipe)
-    jika lebar > selaras maka
-        selaras = lebar
+    jika e.selaras > selaras maka
+        selaras = e.selaras
     selesai
-    kembalikan Tata(sah: benar, ukuran: bulatkan(selaras + lebar, selaras), selaras: selaras)
+    kembalikan Tata(sah: benar, ukuran: bulatkan(selaras + e.ukuran, selaras), selaras: selaras)
 selesai
 
 # Tata letak `id` bila semua anaknya sudah dihitung; ukuran dibatasi INT32_MAX.
