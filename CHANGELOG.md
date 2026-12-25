@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: hasil `T!G` bermuatan skalar, `kembalikan`, dan `tegas` diturunkan.
 - Kompilator: `jenis` bermuatan dan pengikat `cocokkan` diturunkan.
 - Kompilator: `jenis` tanpa muatan dan `cocokkan` diturunkan.
 - Kompilator: irisan diturunkan (potong, indeks, `panjang`, parameter dan hasil).
