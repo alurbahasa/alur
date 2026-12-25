@@ -134,6 +134,7 @@ ekspor fungsi lapor_milik(
     id: Id,
     p: Pesan,
     a: teks,
+    b: teks,
 )
     var kunci = indeks(inti_asal(inti, id))
     jika peta.memuat<bulat, boolan>(k.sudah, kunci) maka
@@ -141,7 +142,7 @@ ekspor fungsi lapor_milik(
     selesai
     peta.taruh<bulat, boolan>(&k.sudah, kunci, benar)
     var n = ph.pohon_simpul(inti.pohon, id)
-    var isi = pesan_isi(p, a, "")
+    var isi = pesan_isi(p, a, b)
     var d = diagnostik_tambah(dg, Tingkat.Galat, pesan_kode(p), n.rentang, lihat(isi))
     lepas(isi)
 selesai
@@ -206,7 +207,7 @@ fungsi sepakat(
     selesai
     jika a != RUSAK dan b != RUSAK maka
         var s = bernama_simbol(bn, sim)
-        lapor_milik(k, dg, inti, id, Pesan.CabangTidakSepakat, s.nama)
+        lapor_milik(k, dg, inti, id, Pesan.CabangTidakSepakat, s.nama, "")
     selesai
     kembalikan RUSAK
 selesai
@@ -297,7 +298,7 @@ ekspor fungsi ulang_periksa(
             lanjut
         selesai
         var s = bernama_simbol(bn, c.sim)
-        lapor_milik(k, dg, inti, id, Pesan.PindahPerulangan, s.nama)
+        lapor_milik(k, dg, inti, id, Pesan.PindahPerulangan, s.nama, "")
     selesai
     dft.lepas<Catat>(u)
 selesai

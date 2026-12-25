@@ -1,0 +1,14 @@
+rekaman R
+    n: bulat
+    m: bulat
+selesai
+fungsi ubah(a: *bulat, b: bulat)
+    a.* = b
+selesai
+fungsi dua(a: *bulat, b: *bulat)
+    a.* = b.*
+selesai
+fungsi f()
+    var x = 1
+    ubah(&x, x)
+selesai

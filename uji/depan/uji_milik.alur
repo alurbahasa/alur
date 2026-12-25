@@ -178,6 +178,18 @@ uji "milik: titik lepas"
     selesai
 selesai
 
+# Sub-pohon sangat dalam: telusur pinjaman tidak boleh rekursif (CWE-674).
+uji "milik: pinjaman pada kedalaman 100.000"
+    var j = bgn.baru()
+    bgn.tambah(&j, "fungsi f(): bulat\n    var x = 1\n    var p = &x\n    x = 2\n    var y = 1")
+    untuk i dalam 0 .. 100000 lakukan
+        bgn.tambah(&j, " + 1")
+    selesai
+    bgn.tambah(&j, "\n    kembalikan y + p.*\nselesai\n")
+    pastikan(sama(bgn.hasil(j), "K0008"), "dalam")
+    bgn.lepas(j)
+selesai
+
 uji "milik: kasus kode galat"
     jika baca_folder("uji/depan/data/milik") galat e maka
         pastikan(salah, "folder tidak terbaca")

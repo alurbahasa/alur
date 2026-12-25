@@ -1,0 +1,10 @@
+fungsi f()
+    var x = 1
+    var p = &x
+    var i = 0
+    selama i < 3 lakukan
+        x = 2
+        p.* = 3
+        i = i + 1
+    selesai
+selesai

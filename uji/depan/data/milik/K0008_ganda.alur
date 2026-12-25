@@ -1,0 +1,7 @@
+fungsi f(): bulat
+    var x = 1
+    var p: *baca bulat = &x
+    var q = &x
+    q.* = 2
+    kembalikan p.*
+selesai

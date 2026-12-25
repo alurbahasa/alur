@@ -1,0 +1,10 @@
+rekaman R
+    n: bulat
+    m: bulat
+selesai
+fungsi f(): bulat
+    var r = R(n: 1, m: 2)
+    var p = &r.n
+    r.m = 3
+    kembalikan p.*
+selesai

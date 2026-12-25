@@ -1,0 +1,9 @@
+fungsi f(): bulat
+    var y = 0
+    var p = &y
+    jika benar maka
+        var x = 1
+        p = &x
+    selesai
+    kembalikan p.*
+selesai

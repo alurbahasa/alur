@@ -113,6 +113,9 @@ ekspor jenis Pesan
     PindahPinjaman
     PindahAtas
     TanpaPemilik
+    PinjamAkses
+    PinjamGanda
+    PinjamKeluar
 selesai
 
 ekspor fungsi pesan_kode(p: Pesan): teks
@@ -321,6 +324,12 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "K0005"
         kasus Pesan.TanpaPemilik maka
             kembalikan "K0006"
+        kasus Pesan.PinjamAkses maka
+            kembalikan "K0008"
+        kasus Pesan.PinjamGanda maka
+            kembalikan "K0009"
+        kasus Pesan.PinjamKeluar maka
+            kembalikan "K0010"
         kasus Pesan.GalatBukanHimpunan maka
             kembalikan "T0002"
         kasus Pesan.CobaDalamTunda maka
@@ -536,6 +545,12 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "`{}` adalah variabel tingkat atas dan tidak dapat dipindah"
         kasus Pesan.TanpaPemilik maka
             kembalikan "nilai milik tanpa pemilik: hasil dibuang atau hanya dibaca sebagian"
+        kasus Pesan.PinjamAkses maka
+            kembalikan "`{}` dipinjam oleh `{}` yang masih dipakai"
+        kasus Pesan.PinjamGanda maka
+            kembalikan "`{}` dipinjam tulis dan dipakai lagi dalam satu panggilan"
+        kasus Pesan.PinjamKeluar maka
+            kembalikan "`{}` keluar lingkup selagi dipinjam oleh `{}` yang masih dipakai"
         kasus Pesan.GenerikNilai maka
             kembalikan "fungsi generik hanya dapat dipanggil langsung"
         kasus Pesan.InstansiTerlaluDalam maka

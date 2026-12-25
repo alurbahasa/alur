@@ -1,0 +1,7 @@
+fungsi f(): bulat
+    var x = 1
+    var p = &x
+    var y = x
+    p.* = y
+    kembalikan y
+selesai

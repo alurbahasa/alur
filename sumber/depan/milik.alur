@@ -3,6 +3,7 @@ impor daftar sebagai dft
 impor inti_pohon ambil PohonInti
 impor milik_keadaan ambil Lepas, keadaan_awal, keadaan_lepas
 impor milik_pindah ambil Aksi, Butir, Cara, Milik, deklarasi_milik, dorong_butir, dorong_tanda, pindah_langkah
+impor milik_pinjam ambil pinjam_dekl, pinjaman_awal, pinjaman_lepas
 impor milik_sifat ambil sifat_milik_awal, sifat_milik_lepas
 impor pohon sebagai ph ambil JenisSimpul
 impor simbol ambil Bernama
@@ -23,6 +24,7 @@ ekspor fungsi milik_periksa_modul(
     var m = Milik(
         keadaan: keadaan_awal(t.benih),
         sifat: sifat_milik_awal(t.benih),
+        pinjam: pinjaman_awal(),
         kerja: kerja_awal(t.benih, bn, mi),
         antre: dft.baru<Butir>(),
         ulang: dft.baru<bulat>(),
@@ -51,6 +53,7 @@ ekspor fungsi milik_periksa_modul(
                 var pid = ph.pohon_anak(inti.pohon, n, k)
                 var sim = terikat(&m.kerja, inti, pid)
                 deklarasi_milik(&m, t, bn, sim)
+                pinjam_dekl(&m.pinjam, sim)
             selesai
             dorong_tanda(&m, id, Aksi.AkhirFungsi)
         selesai
@@ -67,6 +70,7 @@ ekspor fungsi milik_periksa_modul(
     dft.lepas<boolan>(m.akhir)
     kerja_lepas(m.kerja)
     sifat_milik_lepas(m.sifat)
+    pinjaman_lepas(m.pinjam)
     dft.lepas<bulat>(m.dasar)
     dft.lepas<bulat>(m.ulang_dasar)
     var hasil = m.keadaan.titik
