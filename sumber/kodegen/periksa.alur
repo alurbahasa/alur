@@ -1,7 +1,7 @@
-# Pemeriksa alokasi (Desain Kodegen): jalankan MIR secara simbolis, satu blok.
+# Pemeriksa alokasi (Desain Kodegen): jalankan MIR secara simbolis, lintas blok.
 # Tidak memakai `hidup`, agar galat liveness ikut tertangkap.
 impor daftar sebagai dft
-impor mir sebagai mr ambil MirFungsi, MirInstr, MAYA_AWAL
+impor mir sebagai mr ambil MirFungsi, MirBlok, MirInstr, Salinan, MAYA_AWAL
 impor alokasi sebagai al ambil Alokasi
 
 # Isi register: nomor register maya (>= 16), nilai tetap, atau belum ditulis.
@@ -68,15 +68,108 @@ fungsi periksa_instr(m: *Mesin, x: MirInstr)
     dft.pasang<bulat>(m.isi, r, x.tujuan)
 selesai
 
+# Isi register saat masuk tiap blok; beda antar pendahulu = `BELUM`.
+rekaman Arus
+    masuk: dft.Daftar<bulat> # blok * 16 + register
+    dikunjungi: dft.Daftar<boolan>
+    ubah: boolan
+selesai
+
+# Semua sumber dibaca dulu; dua tujuan di satu register = tidak sah.
+fungsi periksa_salinan(m: *Mesin, f: *MirFungsi, bl: MirBlok)
+    untuk i dalam 0 .. bl.salin_jumlah lakukan
+        var s = dft.ambil<Salinan>(f.salinan, bl.salin_awal + i)
+        baca(m, s.sumber)
+    selesai
+    untuk i dalam 0 .. bl.salin_jumlah lakukan
+        var s = dft.ambil<Salinan>(f.salinan, bl.salin_awal + i)
+        var r = tempat(m, s.tujuan)
+        dft.pasang<bulat>(m.isi, r, s.tujuan)
+    selesai
+    untuk i dalam 0 .. bl.salin_jumlah lakukan
+        var s = dft.ambil<Salinan>(f.salinan, bl.salin_awal + i)
+        var r = tempat(m, s.tujuan)
+        jika dft.ambil<bulat>(m.isi, r) != s.tujuan maka
+            m.sah = salah
+        selesai
+    selesai
+selesai
+
+fungsi jalankan_blok(m: *Mesin, a: *Arus, f: *MirFungsi, b: bulat)
+    untuk r dalam 0 .. MAYA_AWAL lakukan
+        dft.pasang<bulat>(m.isi, r, dft.ambil<bulat>(a.masuk, b * MAYA_AWAL + r))
+    selesai
+    var bl = dft.ambil<MirBlok>(f.blok, b)
+    untuk i dalam 0 .. bl.jumlah lakukan
+        jika i == bl.jumlah - 1 maka
+            periksa_salinan(m, f, bl)
+        selesai
+        periksa_instr(m, dft.ambil<MirInstr>(f.instr, bl.awal + i))
+    selesai
+selesai
+
+fungsi gabung_ke(m: *Mesin, a: *Arus, s: bulat)
+    var baru = tidak dft.ambil<boolan>(a.dikunjungi, s)
+    untuk r dalam 0 .. MAYA_AWAL lakukan
+        var lama = dft.ambil<bulat>(a.masuk, s * MAYA_AWAL + r)
+        var kini = dft.ambil<bulat>(m.isi, r)
+        jika baru maka
+            dft.pasang<bulat>(a.masuk, s * MAYA_AWAL + r, kini)
+        lainnya
+            jika lama != kini dan lama != BELUM maka
+                dft.pasang<bulat>(a.masuk, s * MAYA_AWAL + r, BELUM)
+                a.ubah = benar
+            selesai
+        selesai
+    selesai
+    jika baru maka
+        dft.pasang<boolan>(a.dikunjungi, s, benar)
+        a.ubah = benar
+    selesai
+selesai
+
+fungsi arus_isi(m: *Mesin, a: *Arus, f: *MirFungsi)
+    a.ubah = benar
+    selama a.ubah lakukan
+        a.ubah = salah
+        untuk b dalam 0 .. dft.panjang<MirBlok>(f.blok) lakukan
+            jika dft.ambil<boolan>(a.dikunjungi, b) maka
+                jalankan_blok(m, a, f, b)
+                untuk ke dalam 0 .. 2 lakukan
+                    var s = mr.mir_penerus(f, b, ke)
+                    jika s >= 0 maka
+                        gabung_ke(m, a, s)
+                    selesai
+                selesai
+            selesai
+        selesai
+    selesai
+selesai
+
 # `salah` = ada nilai yang dibaca dari register berisi nilai lain.
 ekspor fungsi periksa_alokasi(f: *MirFungsi, a: *Alokasi): boolan
     var m = Mesin(isi: dft.baru<bulat>(), reg: a.reg, sah: benar)
+    var arus = Arus(masuk: dft.baru<bulat>(), dikunjungi: dft.baru<boolan>(), ubah: salah)
+    var jumlah = dft.panjang<MirBlok>(f.blok)
     untuk r dalam 0 .. MAYA_AWAL lakukan
         dft.tambah<bulat>(&m.isi, BELUM)
     selesai
-    untuk i dalam 0 .. dft.panjang<MirInstr>(f.instr) lakukan
-        periksa_instr(&m, dft.ambil<MirInstr>(f.instr, i))
+    untuk i dalam 0 .. jumlah * MAYA_AWAL lakukan
+        dft.tambah<bulat>(&arus.masuk, BELUM)
+    selesai
+    untuk b dalam 0 .. jumlah lakukan
+        dft.tambah<boolan>(&arus.dikunjungi, b == 0)
+    selesai
+    arus_isi(&m, &arus, f)
+    # Putaran arus membaca isi sementara; hanya putaran akhir yang menilai.
+    m.sah = benar
+    untuk b dalam 0 .. jumlah lakukan
+        jika dft.ambil<boolan>(arus.dikunjungi, b) maka
+            jalankan_blok(&m, &arus, f, b)
+        selesai
     selesai
     dft.lepas<bulat>(m.isi)
+    dft.lepas<bulat>(arus.masuk)
+    dft.lepas<boolan>(arus.dikunjungi)
     kembalikan m.sah
 selesai

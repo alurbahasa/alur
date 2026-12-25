@@ -1,4 +1,4 @@
-# Alokasi register (Desain Kodegen): linear scan atas selang hidup, satu blok.
+# Alokasi register (Desain Kodegen): linear scan atas selang hidup, urut `mulai`.
 # `rsp`, `rbp` (bingkai), `rax`, dan `r11` (sementara) tidak dialokasi.
 # Register habis = galat internal sampai tumpahan register (10.3).
 impor daftar sebagai dft
@@ -95,6 +95,29 @@ fungsi cari(k: *Keadaan, s: Selang): bulat
     kembalikan TANPA
 selesai
 
+# Register maya per posisi `mulai`: `kepala` posisi, `sesudah` pada posisi sama.
+rekaman Urutan
+    kepala: dft.Daftar<bulat>
+    sesudah: dft.Daftar<bulat>
+selesai
+
+fungsi susun_maya(k: *Keadaan, u: *Urutan, f: *MirFungsi)
+    untuk i dalam 0 .. dft.panjang<MirInstr>(f.instr) * 2 + 1 lakukan
+        dft.tambah<bulat>(&u.kepala, TANPA)
+    selesai
+    untuk v dalam 0 .. f.jumlah_maya lakukan
+        dft.tambah<bulat>(&u.sesudah, TANPA)
+    selesai
+    untuk j dalam 0 .. f.jumlah_maya lakukan
+        var v = f.jumlah_maya - 1 - j
+        var s = dft.ambil<Selang>(k.h.maya, v)
+        jika s.mulai != TANPA maka
+            dft.pasang<bulat>(u.sesudah, v, dft.ambil<bulat>(u.kepala, s.mulai))
+            dft.pasang<bulat>(u.kepala, s.mulai, v)
+        selesai
+    selesai
+selesai
+
 # Pemanggil melepas hasil dengan `alokasi_lepas`.
 ekspor fungsi alokasi_fungsi(f: *MirFungsi): Alokasi
     var k = Keadaan(
@@ -108,25 +131,25 @@ ekspor fungsi alokasi_fungsi(f: *MirFungsi): Alokasi
     untuk v dalam 0 .. f.jumlah_maya lakukan
         dft.tambah<bulat>(&a.reg, TANPA)
     selesai
+    var urut = Urutan(kepala: dft.baru<bulat>(), sesudah: dft.baru<bulat>())
+    susun_maya(&k, &urut, f)
     var pakai = 0
-    # Instruksi urut: penulisan pertama tiap register maya = `mulai` menaik.
-    untuk i dalam 0 .. dft.panjang<MirInstr>(f.instr) lakukan
-        var x = dft.ambil<MirInstr>(f.instr, i)
-        var inf = mr.mir_info(x.op)
-        jika inf.tulis_tujuan dan x.tujuan >= MAYA_AWAL maka
-            var v = x.tujuan - MAYA_AWAL
+    untuk pos dalam 0 .. dft.panjang<bulat>(urut.kepala) lakukan
+        var v = dft.ambil<bulat>(urut.kepala, pos)
+        selama v != TANPA lakukan
             var s = dft.ambil<Selang>(k.h.maya, v)
-            jika s.mulai == i * 2 + 1 maka
-                var r = cari(&k, s)
-                dft.pasang<bulat>(k.akhir, r, s.akhir)
-                dft.pasang<bulat>(a.reg, v, r)
-                var bit = bit_dipertahankan(r)
-                jika bit != 0 dan (pakai / bit) % 2 == 0 maka
-                    pakai = pakai + bit
-                selesai
+            var r = cari(&k, s)
+            dft.pasang<bulat>(k.akhir, r, s.akhir)
+            dft.pasang<bulat>(a.reg, v, r)
+            var bit = bit_dipertahankan(r)
+            jika bit != 0 dan (pakai / bit) % 2 == 0 maka
+                pakai = pakai + bit
             selesai
+            v = dft.ambil<bulat>(urut.sesudah, v)
         selesai
     selesai
+    dft.lepas<bulat>(urut.kepala)
+    dft.lepas<bulat>(urut.sesudah)
     a.dipertahankan = pakai
     dft.lepas<bulat>(k.kursor)
     dft.lepas<bulat>(k.berikut)

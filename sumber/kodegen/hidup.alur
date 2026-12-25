@@ -1,9 +1,9 @@
-# Liveness (Desain Kodegen): selang hidup per register, satu blok.
+# Liveness (Desain Kodegen): selang hidup per register, lintas blok.
 # Posisi instruksi i: baca = 2i, tulis = 2i + 1. Selang inklusif di kedua ujung.
-# Lebih dari satu blok = galat internal sampai 10.3.
+# Selang maya = satu bentang menutup semua posisi hidupnya (tanpa lubang).
 impor daftar sebagai dft
 impor inti_alur.fatal ambil galat_internal
-impor mir sebagai mr ambil MirFungsi, MirInstr, MAYA_AWAL
+impor mir sebagai mr ambil MirFungsi, MirBlok, MirInstr, Salinan, MAYA_AWAL
 
 tetap TANPA = -1
 
@@ -21,19 +21,32 @@ ekspor rekaman Hidup
     terbuka: dft.Daftar<bulat> # register fisik -> indeks ruas terakhir
 selesai
 
+rekaman Arus
+    masuk: dft.Daftar<boolan> # blok * jumlah maya + maya
+    kini: dft.Daftar<boolan> # himpunan blok yang sedang dihitung
+    n: bulat
+selesai
+
 fungsi ruas_baru(h: *Hidup, r: bulat, mulai: bulat, akhir: bulat)
     dft.pasang<bulat>(h.terbuka, r, dft.panjang<Selang>(h.fisik))
     dft.tambah<Selang>(&h.fisik, Selang(reg: r, mulai: mulai, akhir: akhir))
 selesai
 
+# Melebarkan bentang register maya `r` sampai mencakup `pos`.
+fungsi luaskan(h: *Hidup, r: bulat, pos: bulat)
+    var s = dft.ambil<Selang>(h.maya, r - MAYA_AWAL)
+    jika s.mulai == TANPA atau pos < s.mulai maka
+        s.mulai = pos
+    selesai
+    jika pos > s.akhir maka
+        s.akhir = pos
+    selesai
+    dft.pasang<Selang>(h.maya, r - MAYA_AWAL, s)
+selesai
+
 fungsi baca(h: *Hidup, r: bulat, pos: bulat)
     jika r >= MAYA_AWAL maka
-        var s = dft.ambil<Selang>(h.maya, r - MAYA_AWAL)
-        jika s.mulai == TANPA maka
-            galat_internal("kodegen", "register maya dibaca sebelum ditulis")
-        selesai
-        s.akhir = pos
-        dft.pasang<Selang>(h.maya, r - MAYA_AWAL, s)
+        luaskan(h, r, pos)
         kembalikan
     selesai
     var i = dft.ambil<bulat>(h.terbuka, r)
@@ -48,12 +61,7 @@ selesai
 
 fungsi tulis(h: *Hidup, r: bulat, pos: bulat)
     jika r >= MAYA_AWAL maka
-        var s = dft.ambil<Selang>(h.maya, r - MAYA_AWAL)
-        jika s.mulai == TANPA maka
-            s.mulai = pos
-        selesai
-        s.akhir = pos
-        dft.pasang<Selang>(h.maya, r - MAYA_AWAL, s)
+        luaskan(h, r, pos)
         kembalikan
     selesai
     ruas_baru(h, r, pos, pos)
@@ -88,11 +96,116 @@ fungsi hidup_instr(h: *Hidup, x: MirInstr, i: bulat)
     selesai
 selesai
 
+fungsi tandai(a: *Arus, r: bulat, nilai: boolan)
+    jika r >= MAYA_AWAL maka
+        dft.pasang<boolan>(a.kini, r - MAYA_AWAL, nilai)
+    selesai
+selesai
+
+# `kini` = gabungan himpunan masuk semua penerus blok `b`.
+fungsi keluar_blok(f: *MirFungsi, a: *Arus, b: bulat)
+    untuk v dalam 0 .. a.n lakukan
+        dft.pasang<boolan>(a.kini, v, salah)
+    selesai
+    untuk ke dalam 0 .. 2 lakukan
+        var s = mr.mir_penerus(f, b, ke)
+        jika s >= 0 maka
+            untuk v dalam 0 .. a.n lakukan
+                jika dft.ambil<boolan>(a.masuk, s * a.n + v) maka
+                    dft.pasang<boolan>(a.kini, v, benar)
+                selesai
+            selesai
+        selesai
+    selesai
+selesai
+
+# Langkah mundur: salinan paralel (milik instruksi terakhir), lalu instruksinya.
+fungsi mundur_blok(f: *MirFungsi, a: *Arus, bl: MirBlok)
+    untuk i dalam 0 .. bl.salin_jumlah lakukan
+        var s = dft.ambil<Salinan>(f.salinan, bl.salin_awal + i)
+        tandai(a, s.tujuan, salah)
+    selesai
+    untuk i dalam 0 .. bl.salin_jumlah lakukan
+        var s = dft.ambil<Salinan>(f.salinan, bl.salin_awal + i)
+        tandai(a, s.sumber, benar)
+    selesai
+    untuk k dalam 0 .. bl.jumlah lakukan
+        var x = dft.ambil<MirInstr>(f.instr, bl.awal + bl.jumlah - 1 - k)
+        var inf = mr.mir_info(x.op)
+        jika inf.tulis_tujuan dan tidak inf.baca_tujuan maka
+            tandai(a, x.tujuan, salah)
+        selesai
+        jika inf.baca_sumber maka
+            tandai(a, x.sumber, benar)
+        selesai
+        jika inf.baca_tujuan maka
+            tandai(a, x.tujuan, benar)
+        selesai
+    selesai
+selesai
+
+# `salah` = himpunan masuk blok `b` tidak berubah.
+fungsi simpan_masuk(a: *Arus, b: bulat): boolan
+    var berubah = salah
+    untuk v dalam 0 .. a.n lakukan
+        var baru = dft.ambil<boolan>(a.kini, v)
+        jika baru != dft.ambil<boolan>(a.masuk, b * a.n + v) maka
+            dft.pasang<boolan>(a.masuk, b * a.n + v, baru)
+            berubah = benar
+        selesai
+    selesai
+    kembalikan berubah
+selesai
+
+# Himpunan masuk tiap blok sampai titik tetap.
+fungsi arus_masuk(f: *MirFungsi, a: *Arus)
+    var jumlah = dft.panjang<MirBlok>(f.blok)
+    untuk v dalam 0 .. a.n lakukan
+        dft.tambah<boolan>(&a.kini, salah)
+    selesai
+    untuk i dalam 0 .. jumlah * a.n lakukan
+        dft.tambah<boolan>(&a.masuk, salah)
+    selesai
+    var ubah = benar
+    selama ubah lakukan
+        ubah = salah
+        untuk j dalam 0 .. jumlah lakukan
+            var b = jumlah - 1 - j
+            keluar_blok(f, a, b)
+            var bl = dft.ambil<MirBlok>(f.blok, b)
+            mundur_blok(f, a, bl)
+            jika simpan_masuk(a, b) maka
+                ubah = benar
+            selesai
+        selesai
+    selesai
+selesai
+
+# Lebarkan bentang ke batas blok tempat register hidup, dan ke posisi salinan paralel.
+fungsi hidup_blok(f: *MirFungsi, a: *Arus, h: *Hidup, b: bulat)
+    var bl = dft.ambil<MirBlok>(f.blok, b)
+    jika bl.jumlah == 0 maka
+        kembalikan
+    selesai
+    var akhir = bl.awal + bl.jumlah - 1
+    keluar_blok(f, a, b)
+    untuk v dalam 0 .. a.n lakukan
+        jika dft.ambil<boolan>(a.masuk, b * a.n + v) maka
+            luaskan(h, MAYA_AWAL + v, bl.awal * 2)
+        selesai
+        jika dft.ambil<boolan>(a.kini, v) maka
+            luaskan(h, MAYA_AWAL + v, akhir * 2 + 1)
+        selesai
+    selesai
+    untuk i dalam 0 .. bl.salin_jumlah lakukan
+        var s = dft.ambil<Salinan>(f.salinan, bl.salin_awal + i)
+        baca(h, s.sumber, akhir * 2)
+        tulis(h, s.tujuan, akhir * 2 + 1)
+    selesai
+selesai
+
 # Pemanggil melepas hasil dengan `hidup_lepas`.
 ekspor fungsi hidup_fungsi(f: *MirFungsi): Hidup
-    jika dft.panjang<mr.MirBlok>(f.blok) > 1 maka
-        galat_internal("kodegen", "liveness lintas blok belum didukung")
-    selesai
     var h = Hidup(
         maya: dft.baru<Selang>(),
         fisik: dft.baru<Selang>(),
@@ -104,9 +217,22 @@ ekspor fungsi hidup_fungsi(f: *MirFungsi): Hidup
     untuk r dalam 0 .. MAYA_AWAL lakukan
         dft.tambah<bulat>(&h.terbuka, TANPA)
     selesai
+    var a = Arus(masuk: dft.baru<boolan>(), kini: dft.baru<boolan>(), n: f.jumlah_maya)
+    arus_masuk(f, &a)
+    # Hidup saat masuk fungsi = dibaca sebelum ditulis pada suatu jalur.
+    untuk v dalam 0 .. a.n lakukan
+        jika dft.ambil<boolan>(a.masuk, v) maka
+            galat_internal("kodegen", "register maya dibaca sebelum ditulis")
+        selesai
+    selesai
     untuk i dalam 0 .. dft.panjang<MirInstr>(f.instr) lakukan
         hidup_instr(&h, dft.ambil<MirInstr>(f.instr, i), i)
     selesai
+    untuk b dalam 0 .. dft.panjang<MirBlok>(f.blok) lakukan
+        hidup_blok(f, &a, &h, b)
+    selesai
+    dft.lepas<boolan>(a.masuk)
+    dft.lepas<boolan>(a.kini)
     kembalikan h
 selesai
 

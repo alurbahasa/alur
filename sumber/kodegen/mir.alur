@@ -147,6 +147,26 @@ ekspor fungsi mir_tambah(f: *MirFungsi, x: MirInstr)
     dft.tambah<MirInstr>(&f.instr, x)
 selesai
 
+# Penerus ke-`ke` (0 atau 1) blok `b`; -1 = tidak ada.
+ekspor fungsi mir_penerus(f: *MirFungsi, b: bulat, ke: bulat): bulat
+    var bl = dft.ambil<MirBlok>(f.blok, b)
+    jika bl.jumlah == 0 maka
+        kembalikan -1
+    selesai
+    var x = dft.ambil<MirInstr>(f.instr, bl.awal + bl.jumlah - 1)
+    var op = bulat(x.op)
+    jika op == bulat(MirOp.Lompat) dan ke == 0 maka
+        kembalikan x.imm
+    selesai
+    jika op != bulat(MirOp.Cabang) maka
+        kembalikan -1
+    selesai
+    jika ke == 0 maka
+        kembalikan x.imm
+    selesai
+    kembalikan x.varian
+selesai
+
 fungsi nama_fisik(r: bulat): teks
     jika r == 0 maka
         kembalikan "rax"

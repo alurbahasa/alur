@@ -1,7 +1,9 @@
 # Uji selang hidup.
 impor daftar sebagai dft
-impor kodegen_alur.mir sebagai mr ambil MirFungsi, MirInstr, MirOp
+impor kodegen_alur.mir sebagai mr ambil MirFungsi, MirInstr, MirOp, Salinan
 impor kodegen_alur.hidup sebagai hd ambil Selang, Hidup
+impor kodegen_alur.alokasi sebagai al
+impor kodegen_alur.periksa sebagai pr
 
 fungsi isi(f: *MirFungsi, op: MirOp, t: bulat, s: bulat)
     mr.mir_tambah(f, MirInstr(
@@ -66,5 +68,48 @@ uji "hidup: geser menahan rcx"
     pastikan(dft.panjang<Selang>(h.fisik) == 1, "jumlah ruas")
     cek(h.fisik, 0, 1, 5, 8)
     hd.hidup_lepas(h)
+    mr.mir_fungsi_lepas(f)
+selesai
+
+fungsi lompat(f: *MirFungsi, op: MirOp, s: bulat, ya: bulat, tidak_: bulat)
+    mr.mir_tambah(f, MirInstr(
+            op: op,
+            varian: tidak_,
+            lebar64: salah,
+            tanda: salah,
+            tujuan: -1,
+            sumber: s,
+            imm: ya,
+        ))
+selesai
+
+uji "hidup: putaran menahan nilai lintas blok dan pemeriksa menerima"
+    var f = mr.mir_fungsi_baru("p")
+    mr.blok_baru(&f)
+    var a = mr.maya_baru(&f)
+    var c = mr.maya_baru(&f)
+    var p = mr.maya_baru(&f)
+    isi(&f, MirOp.Konstan, a, -1)
+    isi(&f, MirOp.Konstan, c, -1)
+    mr.mir_salinan(&f, Salinan(tujuan: p, sumber: a))
+    lompat(&f, MirOp.Lompat, -1, 1, 0)
+    mr.blok_baru(&f)
+    lompat(&f, MirOp.Cabang, c, 2, 3)
+    mr.blok_baru(&f)
+    lompat(&f, MirOp.Lompat, -1, 1, 0)
+    mr.blok_baru(&f)
+    isi(&f, MirOp.Salin, 0, p)
+    isi(&f, MirOp.Kembalikan, -1, 0)
+    var h = hd.hidup_fungsi(&f)
+    cek(h.maya, 0, a, 1, 4)
+    cek(h.maya, 1, c, 3, 9)
+    cek(h.maya, 2, p, 5, 10)
+    hd.hidup_lepas(h)
+    var al_ = al.alokasi_fungsi(&f)
+    pastikan(pr.periksa_alokasi(&f, &al_), "sah")
+    # Syarat dan parameter di satu register wajib ditolak.
+    dft.pasang<bulat>(al_.reg, 1, dft.ambil<bulat>(al_.reg, 2))
+    pastikan(tidak pr.periksa_alokasi(&f, &al_), "tabrakan")
+    al.alokasi_lepas(al_)
     mr.mir_fungsi_lepas(f)
 selesai
