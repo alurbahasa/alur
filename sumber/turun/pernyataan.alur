@@ -15,7 +15,7 @@ impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil Kondisi, TipeIr
 impor tata_letak ambil agregat_p, tata, tipe_skalar
 impor agregat ambil deklarasi_agregat, kembalikan_hasil, panggilan_agregat, tugaskan
-impor ekspresi ambil Penurun, alamat_geser, nomor_ekspresi, nomor_varian, salin, skalar_simpul, slot_baru, tandai_gagal, turun_buang, turun_ekspresi, turun_isi, turun_tempat
+impor ekspresi ambil Penurun, alamat_geser, hasil_sah, muatan_muat, tag_muat, nomor_ekspresi, nomor_varian, salin, skalar_simpul, slot_baru, tandai_gagal, turun_buang, turun_ekspresi, turun_isi, turun_tempat
 
 jenis Aksi
     Pernyataan
@@ -144,6 +144,60 @@ fungsi jika_(
     jadwal(k, Aksi.SesudahMaka, id, lain, gabung)
     badan(k, n.b)
     bg.bangun_pilih(&p.b, maka_blok)
+selesai
+
+# Ikatan pada simpul `id` bernilai `nilai`.
+fungsi ikat_nilai(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id, nilai: Id)
+    var v = peubah_baru(t, p, inti, id)
+    jika v >= 0 maka
+        bg.bangun_def(&p.b, v, nilai)
+    selesai
+selesai
+
+# `jika a galat e`: blok `maka` = galat (`e` = tag), `lainnya v` = sukses (muatan).
+fungsi jika_galat_(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    k: *Keadaan,
+    inti: PohonInti,
+    id: Id,
+    n: ph.Simpul,
+)
+    var tipe = tipe_simpul(t, p.mi, n.a)
+    jika tidak hasil_sah(t, p, tipe) maka
+        tandai_gagal(p, id)
+        kembalikan
+    selesai
+    var sl = slot_baru(t, p, tipe)
+    turun_isi(t, bn, p, inti, n.a, sl, tipe)
+    jika tidak id_kosong_p(p.gagal) maka
+        kembalikan
+    selesai
+    var tag = tag_muat(p, sl)
+    var maka_blok = bg.bangun_blok(&p.b)
+    var lain = id_kosong()
+    var gabung = id_kosong()
+    jika id_kosong_p(n.c) maka
+        gabung = bg.bangun_blok(&p.b)
+        bg.bangun_cabang(&p.b, tag.rusak, maka_blok, gabung)
+    lainnya
+        lain = bg.bangun_blok(&p.b)
+        bg.bangun_cabang(&p.b, tag.rusak, maka_blok, lain)
+        bg.bangun_segel(&p.b, lain)
+        jika tidak id_kosong_p(terikat(&p.kerja, inti, n.c)) maka
+            bg.bangun_pilih(&p.b, lain)
+            var muatan = muatan_muat(t, p, sl, tipe)
+            ikat_nilai(t, p, inti, n.c, muatan)
+        selesai
+    selesai
+    bg.bangun_segel(&p.b, maka_blok)
+    bg.bangun_pilih(&p.b, maka_blok)
+    jika tidak id_kosong_p(terikat(&p.kerja, inti, id)) maka
+        ikat_nilai(t, p, inti, id, tag.nomor)
+    selesai
+    jadwal(k, Aksi.SesudahMaka, id, lain, gabung)
+    badan(k, n.b)
 selesai
 
 # Blok gabung dibuat hanya bila ada cabang yang jatuh ke sana.
@@ -432,12 +486,18 @@ fungsi satu(t: *Bertipe, bn: *Bernama, p: *Penurun, k: *Keadaan, inti: PohonInti
                                     selesai
                                     lainnya jika m == bulat(JenisSimpul.Cocokkan) maka
                                         cocokkan_(t, bn, p, k, inti, id, n)
-                                        lainnya jika m == bulat(
-                                            JenisSimpul.Uner,
-                                        ) dan bulat(n.nilai_op) == bulat(JenisToken.KataTegas) maka
-                                            turun_buang(t, bn, p, inti, id)
-                                        lainnya
-                                            tandai_gagal(p, id)
+                                        lainnya jika m == bulat(JenisSimpul.JikaGalat) maka
+                                            jika_galat_(t, bn, p, k, inti, id, n)
+                                            lainnya jika m == bulat(
+                                                JenisSimpul.Coba,
+                                            ) atau (m == bulat(
+                                                    JenisSimpul.Uner,
+                                                ) dan bulat(
+                                                    n.nilai_op,
+                                                ) == bulat(JenisToken.KataTegas)) maka
+                                                turun_buang(t, bn, p, inti, id)
+                                            lainnya
+                                                tandai_gagal(p, id)
     selesai
 selesai
 

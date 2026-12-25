@@ -20,3 +20,20 @@ fungsi h(a: bulat): bulat
     tegas g(a)
     kembalikan tegas f(a)
 selesai
+
+fungsi i(a: bulat): bulat!G
+    coba g(a)
+    var x = coba f(a)
+    kembalikan x
+selesai
+
+fungsi j(a: bulat): bulat
+    jika f(a) galat e maka
+        jika e == G.Penuh maka
+            kembalikan 1
+        selesai
+        kembalikan 2
+    lainnya v
+        kembalikan v
+    selesai
+selesai

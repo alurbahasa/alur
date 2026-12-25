@@ -640,8 +640,54 @@ fungsi nama(bn: *Bernama, p: *Penurun, s: *Tumpukan, inti: PohonInti, id: Id)
     taruh_nilai(s, bg.bangun_pakai(&p.b, v))
 selesai
 
-# `tegas e`: panik 8 bila tag bukan 0; nilai = muatan, tanpa nilai bila `!G`.
-fungsi tegas_(
+# Benar bila `tipe` = `T!G` yang bisa diturunkan.
+ekspor fungsi hasil_sah(t: *Bertipe, p: *Penurun, tipe: Id): boolan
+    var w = tata(t, &p.letak, tipe)
+    jika tidak w.sah maka
+        kembalikan salah
+    selesai
+    var x = tipe_ambil(t, tipe)
+    kembalikan bulat(x.macam) == bulat(MacamTipe.Hasil)
+selesai
+
+# Tag hasil dan uji bukan 0 (galat).
+ekspor rekaman Tag
+    nomor: Id
+    rusak: Id
+selesai
+
+ekspor fungsi tag_muat(p: *Penurun, alamat: Id): Tag
+    var nomor = bg.bangun_muat(&p.b, TipeIr.I32, alamat)
+    var nol = bg.bangun_konstan(&p.b, TipeIr.I32, 0)
+    var rusak = bg.bangun_banding(&p.b, Kondisi.TakSama, nomor, nol)
+    kembalikan Tag(nomor: nomor, rusak: rusak)
+selesai
+
+# Muatan skalar hasil `tipe` di `alamat`; `T` wajib ada.
+ekspor fungsi muatan_muat(t: *Bertipe, p: *Penurun, alamat: Id, tipe: Id): Id
+    var x = tipe_ambil(t, tipe)
+    var ts = tipe_skalar(t, x.a)
+    var w = tata(t, &p.letak, tipe)
+    var di = alamat_geser(p, alamat, w.selaras)
+    kembalikan bg.bangun_muat(&p.b, ts.tipe, di)
+selesai
+
+# `coba`: galat diteruskan ke pemanggil; tag sama karena himpunan sama (`T0011`).
+fungsi teruskan(p: *Penurun, tag: Tag)
+    var gagal = bg.bangun_blok(&p.b)
+    var lanjutan = bg.bangun_blok(&p.b)
+    bg.bangun_cabang(&p.b, tag.rusak, gagal, lanjutan)
+    bg.bangun_segel(&p.b, gagal)
+    bg.bangun_segel(&p.b, lanjutan)
+    bg.bangun_pilih(&p.b, gagal)
+    bg.bangun_simpan(&p.b, p.tujuan, tag.nomor)
+    bg.bangun_kembalikan(&p.b, id_kosong())
+    bg.bangun_pilih(&p.b, lanjutan)
+selesai
+
+# `coba e` (teruskan) dan `tegas e` (panik 8); nilai = muatan, tanpa nilai bila `!G`.
+# `coba` yang membawa salinan `tunda` belum diturunkan.
+fungsi buka_(
     t: *Bertipe,
     p: *Penurun,
     s: *Tumpukan,
@@ -650,8 +696,9 @@ fungsi tegas_(
     n: ph.Simpul,
 )
     var tipe = tipe_simpul(t, p.mi, n.a)
+    var meneruskan = bulat(n.macam) == bulat(JenisSimpul.Coba)
     jika f.tahap == 0 maka
-        jika not_hasil(t, p, tipe) maka
+        jika tidak hasil_sah(t, p, tipe) atau (meneruskan dan tidak id_kosong_p(n.b)) maka
             tandai_gagal(p, f.simpul)
             kembalikan
         selesai
@@ -662,28 +709,16 @@ fungsi tegas_(
         minta_isi(s, n.a, lagi.tujuan, 0, tipe)
         kembalikan
     selesai
-    var tag = bg.bangun_muat(&p.b, TipeIr.I32, f.tujuan)
-    var nol = bg.bangun_konstan(&p.b, TipeIr.I32, 0)
-    var rusak = bg.bangun_banding(&p.b, Kondisi.TakSama, tag, nol)
-    panik_jika(p, rusak, 8)
-    var x = tipe_ambil(t, tipe)
-    jika indeks(x.a) == indeks(tipe_tanpa()) maka
-        kembalikan
-    selesai
-    var ts = tipe_skalar(t, x.a)
-    var w = tata(t, &p.letak, tipe)
-    var alamat = alamat_geser(p, f.tujuan, w.selaras)
-    taruh_nilai(s, bg.bangun_muat(&p.b, ts.tipe, alamat))
-selesai
-
-# Benar bila `tipe` bukan `T!G` yang bisa diturunkan.
-fungsi not_hasil(t: *Bertipe, p: *Penurun, tipe: Id): boolan
-    var w = tata(t, &p.letak, tipe)
-    jika tidak w.sah maka
-        kembalikan benar
+    var tag = tag_muat(p, f.tujuan)
+    jika meneruskan maka
+        teruskan(p, tag)
+    lainnya
+        panik_jika(p, tag.rusak, 8)
     selesai
     var x = tipe_ambil(t, tipe)
-    kembalikan bulat(x.macam) != bulat(MacamTipe.Hasil)
+    jika indeks(x.a) != indeks(tipe_tanpa()) maka
+        taruh_nilai(s, muatan_muat(t, p, f.tujuan, tipe))
+    selesai
 selesai
 
 fungsi uner(
@@ -696,7 +731,7 @@ fungsi uner(
 )
     var o = bulat(n.nilai_op)
     jika o == bulat(JenisToken.KataTegas) maka
-        tegas_(t, p, s, inti, f, n)
+        buka_(t, p, s, inti, f, n)
         kembalikan
     selesai
     var ts = skalar_simpul(t, p, f.simpul)
@@ -1040,16 +1075,18 @@ fungsi nilai_(
                     biner(t, p, s, f, n)
                     lainnya jika m == bulat(JenisSimpul.Panggilan) maka
                         panggilan(t, p, s, inti, f, n)
-                        lainnya jika m == bulat(
-                            JenisSimpul.Indeks,
-                        ) atau m == bulat(JenisSimpul.Medan) maka
-                            jika m == bulat(
+                        lainnya jika m == bulat(JenisSimpul.Coba) maka
+                            buka_(t, p, s, inti, f, n)
+                            lainnya jika m == bulat(
                                 JenisSimpul.Indeks,
-                            ) atau tidak varian_(t, p, s, inti, f.simpul) maka
-                                muat_(t, p, s, f)
-                            selesai
-                        lainnya
-                            tandai_gagal(p, f.simpul)
+                            ) atau m == bulat(JenisSimpul.Medan) maka
+                                jika m == bulat(
+                                    JenisSimpul.Indeks,
+                                ) atau tidak varian_(t, p, s, inti, f.simpul) maka
+                                    muat_(t, p, s, f)
+                                selesai
+                            lainnya
+                                tandai_gagal(p, f.simpul)
     selesai
 selesai
 
@@ -1107,7 +1144,7 @@ ekspor fungsi turun_ekspresi(
     kembalikan hasil
 selesai
 
-# `tegas e` sebagai pernyataan: nilai, bila ada, dibuang.
+# `coba e` atau `tegas e` sebagai pernyataan: nilai, bila ada, dibuang.
 ekspor fungsi turun_buang(
     t: *Bertipe,
     bn: *Bernama,
