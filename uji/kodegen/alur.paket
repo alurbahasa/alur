@@ -7,4 +7,5 @@ stabilitas = "uji"
 
 [dependensi]
 inti_alur = { jalur = "../../sumber/inti" }
+tengah_alur = { jalur = "../../sumber/tengah" }
 kodegen_alur = { jalur = "../../sumber/kodegen" }

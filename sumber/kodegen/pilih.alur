@@ -1,0 +1,212 @@
+# Pemilihan instruksi (Desain Kodegen): IR ke MIR, aritmetika bulat satu blok.
+# Cabang, panggilan, parameter, dan memori = galat internal sampai 10.3 dan 10.4.
+impor daftar sebagai dft
+impor inti_alur.tabel ambil Id, id_kosong_p, indeks
+impor inti_alur.fatal ambil galat_internal
+impor tengah_alur.ir sebagai ir ambil Op, TipeIr
+impor mir sebagai mr ambil MirFungsi, MirInstr, MirOp
+impor x86 ambil Alu, Geser
+
+tetap RAX = 0
+tetap RCX = 1
+tetap RDX = 2
+tetap TANPA = -1
+
+rekaman Keadaan
+    f: MirFungsi
+    maya: dft.Daftar<bulat> # indeks instruksi IR -> register maya
+    lebar64: boolan # lebar instruksi IR yang sedang dipilih
+selesai
+
+fungsi lebar_byte(t: TipeIr): bulat
+    var k = bulat(t)
+    jika k == bulat(TipeIr.I1) atau k == bulat(TipeIr.I8) maka
+        kembalikan 1
+    selesai
+    jika k == bulat(TipeIr.I16) maka
+        kembalikan 2
+    selesai
+    jika k == bulat(TipeIr.I32) maka
+        kembalikan 4
+    selesai
+    jika k == bulat(TipeIr.I64) atau k == bulat(TipeIr.Ptr) maka
+        kembalikan 8
+    selesai
+    galat_internal("kodegen", "tipe belum didukung")
+    kembalikan 0
+selesai
+
+fungsi keluar(k: *Keadaan, op: MirOp, varian: bulat, tanda: boolan, t: bulat, s: bulat, imm: bulat)
+    mr.mir_tambah(&k.f, MirInstr(
+            op: op,
+            varian: varian,
+            lebar64: k.lebar64,
+            tanda: tanda,
+            tujuan: t,
+            sumber: s,
+            imm: imm,
+        ))
+selesai
+
+fungsi salin(k: *Keadaan, t: bulat, s: bulat)
+    keluar(k, MirOp.Salin, 0, salah, t, s, 0)
+selesai
+
+fungsi operan(k: *Keadaan, p: *ir.Program, id: Id): bulat
+    var r = dft.ambil<bulat>(k.maya, indeks(id))
+    jika r == TANPA maka
+        galat_internal("kodegen", "operan tanpa register")
+    selesai
+    kembalikan r
+selesai
+
+fungsi arg_id(p: *ir.Program, x: ir.Instr, n: bulat): Id
+    var o = dft.ambil<ir.Operan>(p.operan, indeks(x.arg.kepala))
+    untuk i dalam 0 .. n lakukan
+        o = dft.ambil<ir.Operan>(p.operan, indeks(o.berikut))
+    selesai
+    kembalikan o.nilai
+selesai
+
+# Operan 8 dan 16 bit diperluas dulu: `bagi` dan geser kanan membaca bit atas.
+fungsi luas(k: *Keadaan, r: bulat, byte_: bulat, tanda: boolan): bulat
+    jika byte_ >= 4 maka
+        kembalikan r
+    selesai
+    var v = mr.maya_baru(&k.f)
+    keluar(k, MirOp.Perluas, byte_, tanda, v, r, 0)
+    kembalikan v
+selesai
+
+fungsi alu_dari(k: bulat): bulat
+    jika k == bulat(Op.Tambah) maka
+        kembalikan bulat(Alu.Tambah)
+    selesai
+    jika k == bulat(Op.Kurang) maka
+        kembalikan bulat(Alu.Kurang)
+    selesai
+    jika k == bulat(Op.Dan) maka
+        kembalikan bulat(Alu.Dan)
+    selesai
+    jika k == bulat(Op.Atau) maka
+        kembalikan bulat(Alu.Atau)
+    selesai
+    jika k == bulat(Op.Xor) maka
+        kembalikan bulat(Alu.Xor)
+    selesai
+    kembalikan TANPA
+selesai
+
+fungsi pilih_kembalikan(k: *Keadaan, p: *ir.Program, x: ir.Instr)
+    jika id_kosong_p(x.arg.kepala) maka
+        keluar(k, MirOp.Kembalikan, 0, salah, TANPA, TANPA, 0)
+        kembalikan
+    selesai
+    var id = arg_id(p, x, 0)
+    var asal = dft.ambil<ir.Instr>(p.instr, indeks(id))
+    k.lebar64 = lebar_byte(asal.tipe) == 8
+    salin(k, RAX, operan(k, p, id))
+    keluar(k, MirOp.Kembalikan, 0, salah, TANPA, RAX, 0)
+selesai
+
+# `Bagi`, `Sisa`, dan geser memakai register tetap; hasil selalu disalin ke maya baru.
+fungsi pilih_biner(k: *Keadaan, p: *ir.Program, x: ir.Instr, v: bulat)
+    var op = bulat(x.op)
+    var byte_ = lebar_byte(x.tipe)
+    var tanda = x.imm == 1
+    var a = operan(k, p, arg_id(p, x, 0))
+    var b = operan(k, p, arg_id(p, x, 1))
+    var alu = alu_dari(op)
+    jika alu != TANPA maka
+        salin(k, v, a)
+        keluar(k, MirOp.Alu, alu, salah, v, b, 0)
+        kembalikan
+    selesai
+    jika op == bulat(Op.Kali) maka
+        salin(k, v, a)
+        keluar(k, MirOp.Kali, 0, salah, v, b, 0)
+        kembalikan
+    selesai
+    jika op == bulat(Op.Bagi) atau op == bulat(Op.Sisa) maka
+        var pembilang = luas(k, a, byte_, tanda)
+        var penyebut = luas(k, b, byte_, tanda)
+        salin(k, RAX, pembilang)
+        keluar(k, MirOp.Bagi, 0, tanda, TANPA, penyebut, 0)
+        jika op == bulat(Op.Bagi) maka
+            salin(k, v, RAX)
+        lainnya
+            salin(k, v, RDX)
+        selesai
+        kembalikan
+    selesai
+    var arah = bulat(Geser.Kiri)
+    jika op == bulat(Op.GeserKanan) maka
+        arah = bulat(Geser.Kanan)
+        jika tanda maka
+            arah = bulat(Geser.KananTanda)
+        selesai
+        a = luas(k, a, byte_, tanda)
+    selesai
+    salin(k, RCX, b)
+    salin(k, v, a)
+    keluar(k, MirOp.Geser, arah, salah, v, TANPA, 0)
+selesai
+
+fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
+    var x = dft.ambil<ir.Instr>(p.instr, i)
+    var op = bulat(x.op)
+    jika op == bulat(Op.Kembalikan) maka
+        pilih_kembalikan(k, p, x)
+        kembalikan
+    selesai
+    var byte_ = lebar_byte(x.tipe)
+    k.lebar64 = byte_ == 8
+    var v = mr.maya_baru(&k.f)
+    dft.pasang<bulat>(k.maya, i, v)
+    jika op == bulat(Op.Konstan) maka
+        keluar(k, MirOp.Konstan, 0, salah, v, TANPA, x.imm)
+        kembalikan
+    selesai
+    jika op == bulat(Op.Perluas) atau op == bulat(Op.Potong) maka
+        var id = arg_id(p, x, 0)
+        var asal = dft.ambil<ir.Instr>(p.instr, indeks(id))
+        var r = operan(k, p, id)
+        var n = lebar_byte(asal.tipe)
+        jika op == bulat(Op.Perluas) dan n < 8 maka
+            keluar(k, MirOp.Perluas, n, x.imm == 1, v, r, 0)
+        lainnya
+            salin(k, v, r)
+        selesai
+        kembalikan
+    selesai
+    var dikenal = alu_dari(op) != TANPA atau op == bulat(Op.Kali) atau op == bulat(Op.Bagi)
+    var geser = op == bulat(Op.GeserKiri) atau op == bulat(Op.GeserKanan)
+    jika dikenal atau geser atau op == bulat(Op.Sisa) maka
+        pilih_biner(k, p, x, v)
+        kembalikan
+    selesai
+    galat_internal("kodegen", "instruksi IR belum didukung")
+selesai
+
+# Pemanggil melepas hasil dengan `mir_fungsi_lepas`.
+ekspor fungsi pilih_fungsi(p: *ir.Program, fungsi_: Id): MirFungsi
+    var g = dft.ambil<ir.Fungsi>(p.daftar_fungsi, indeks(fungsi_))
+    var k = Keadaan(
+        f: mr.mir_fungsi_baru(g.nama),
+        maya: dft.baru<bulat>(),
+        lebar64: salah,
+    )
+    untuk i dalam 0 .. dft.panjang<ir.Instr>(p.instr) lakukan
+        dft.tambah<bulat>(&k.maya, TANPA)
+    selesai
+    mr.blok_baru(&k.f)
+    var blok = dft.ambil<ir.Blok>(p.blok, indeks(g.masuk))
+    var id = blok.pertama
+    selama tidak id_kosong_p(id) lakukan
+        pilih_instr(&k, p, indeks(id))
+        var x = dft.ambil<ir.Instr>(p.instr, indeks(id))
+        id = x.berikut
+    selesai
+    dft.lepas<bulat>(k.maya)
+    kembalikan k.f
+selesai

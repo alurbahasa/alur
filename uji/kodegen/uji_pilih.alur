@@ -1,0 +1,51 @@
+# Uji golden pemilihan instruksi.
+impor teks sebagai tk
+impor teks.pembangun sebagai bgn
+impor inti_alur.tabel ambil Id
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.ir ambil Op, TipeIr
+impor kodegen_alur.mir sebagai mr
+impor kodegen_alur.pilih sebagai pl
+
+fungsi periksa_mir(b: *bg.PembangunIr, f: Id, mau: teks)
+    var m = pl.pilih_fungsi(&b.p, f)
+    var p = bgn.baru()
+    mr.cetak_mir(&p, &m)
+    var dapat = bgn.ke_teks(p)
+    bgn.lepas(p)
+    pastikan(panjang(tk.lihat(dapat)) == panjang(mau), "panjang")
+    pastikan(tk.mulai_dengan(tk.lihat(dapat), mau), "isi")
+    tk.lepas(dapat)
+    mr.mir_fungsi_lepas(m)
+selesai
+
+uji "pilih: bagi bertanda"
+    var b = bg.bangun_awal(1, 8)
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
+    var x = bg.bangun_konstan(&b, TipeIr.I64, 7)
+    var y = bg.bangun_konstan(&b, TipeIr.I64, 2)
+    var h = bg.bangun_bertanda(&b, Op.Bagi, TipeIr.I64, benar, x, y)
+    bg.bangun_kembalikan(&b, h)
+    var mau = "mir f\nb0:\n  v0 = konstan q 7\n  v1 = konstan q 2\n  rax = salin q v0\n  bagi_b q v1\n  v2 = salin q rax\n  rax = salin q v2\n  kembalikan q rax\n"
+    periksa_mir(&b, f, mau)
+    bg.bangun_lepas(b)
+selesai
+
+uji "pilih: geser kanan 8 bit memperluas dulu"
+    var b = bg.bangun_awal(1, 8)
+    var f = bg.bangun_fungsi(&b, "g", TipeIr.I8)
+    var x = bg.bangun_konstan(&b, TipeIr.I8, 9)
+    var y = bg.bangun_konstan(&b, TipeIr.I8, 1)
+    var h = bg.bangun_biner(&b, Op.GeserKanan, TipeIr.I8, x, y)
+    bg.bangun_kembalikan(&b, h)
+    var mau = "mir g\nb0:\n  v0 = konstan d 9\n  v1 = konstan d 1\n  v3 = perluas_t d 1 v0\n  rcx = salin d v1\n  v2 = salin d v3\n  v2 = geser_kanan_t d\n"
+    var m = pl.pilih_fungsi(&b.p, f)
+    var p = bgn.baru()
+    mr.cetak_mir(&p, &m)
+    var dapat = bgn.ke_teks(p)
+    bgn.lepas(p)
+    pastikan(tk.mulai_dengan(tk.lihat(dapat), mau), "isi")
+    tk.lepas(dapat)
+    mr.mir_fungsi_lepas(m)
+    bg.bangun_lepas(b)
+selesai
