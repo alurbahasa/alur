@@ -187,6 +187,10 @@ ekspor fungsi bangun_fungsi(b: *PembangunIr, nama: teks, hasil: TipeIr): Id
     kembalikan id
 selesai
 
+ekspor fungsi bangun_kini(b: *PembangunIr): Id
+    kembalikan b.blok
+selesai
+
 ekspor fungsi bangun_pilih(b: *PembangunIr, blok: Id)
     b.blok = blok
 selesai

@@ -1,0 +1,23 @@
+galat G
+    Kosong
+selesai
+
+fungsi g(a: bulat): !G
+    jika a == 0 maka
+        kembalikan G.Kosong
+    selesai
+selesai
+
+fungsi h(a: bulat)
+selesai
+
+fungsi f(a: bulat): !G
+    var x = a
+    tunda h(x)
+    x = x + 1
+    coba g(x)
+    tunda h(2)
+    jika x > 1 maka
+        coba g(x)
+    selesai
+selesai

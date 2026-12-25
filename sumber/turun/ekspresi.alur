@@ -17,6 +17,13 @@ impor tata_letak ambil Letak, TipeSkalar, agregat_p, geser_medan, tata, tipe_ska
 
 # `peubah`: simbol -> variabel SSA. `fungsi_ir`: simbol -> fungsi IR.
 # `gagal` = simpul pertama yang belum diturunkan (`I0001`).
+# Jalur galat `coba` yang menunggu salinan `tunda` (diisi `turun/pernyataan`).
+ekspor rekaman Tertunda
+    blok: Id
+    isi: Id
+    tag: Id
+selesai
+
 ekspor rekaman Penurun
     b: bg.PembangunIr
     peubah: peta.Peta<bulat, bulat>
@@ -30,6 +37,8 @@ ekspor rekaman Penurun
     mi: bulat
     tujuan: Id # penunjuk hasil agregat fungsi aktif
     tipe_hasil: Id # kosong = hasil bukan agregat
+    tertunda: dft.Daftar<Tertunda>
+    menguras: boolan
     gagal: Id
 selesai
 
@@ -673,20 +682,24 @@ ekspor fungsi muatan_muat(t: *Bertipe, p: *Penurun, alamat: Id, tipe: Id): Id
 selesai
 
 # `coba`: galat diteruskan ke pemanggil; tag sama karena himpunan sama (`T0011`).
-fungsi teruskan(p: *Penurun, tag: Tag)
+# Dengan salinan `tunda` (`isi`), jalur galat hanya diantrekan.
+fungsi teruskan(p: *Penurun, tag: Tag, isi: Id)
     var gagal = bg.bangun_blok(&p.b)
     var lanjutan = bg.bangun_blok(&p.b)
     bg.bangun_cabang(&p.b, tag.rusak, gagal, lanjutan)
     bg.bangun_segel(&p.b, gagal)
     bg.bangun_segel(&p.b, lanjutan)
-    bg.bangun_pilih(&p.b, gagal)
-    bg.bangun_simpan(&p.b, p.tujuan, tag.nomor)
-    bg.bangun_kembalikan(&p.b, id_kosong())
+    jika id_kosong_p(isi) maka
+        bg.bangun_pilih(&p.b, gagal)
+        bg.bangun_simpan(&p.b, p.tujuan, tag.nomor)
+        bg.bangun_kembalikan(&p.b, id_kosong())
+    lainnya
+        dft.tambah<Tertunda>(&p.tertunda, Tertunda(blok: gagal, isi: isi, tag: tag.nomor))
+    selesai
     bg.bangun_pilih(&p.b, lanjutan)
 selesai
 
 # `coba e` (teruskan) dan `tegas e` (panik 8); nilai = muatan, tanpa nilai bila `!G`.
-# `coba` yang membawa salinan `tunda` belum diturunkan.
 fungsi buka_(
     t: *Bertipe,
     p: *Penurun,
@@ -698,7 +711,7 @@ fungsi buka_(
     var tipe = tipe_simpul(t, p.mi, n.a)
     var meneruskan = bulat(n.macam) == bulat(JenisSimpul.Coba)
     jika f.tahap == 0 maka
-        jika tidak hasil_sah(t, p, tipe) atau (meneruskan dan tidak id_kosong_p(n.b)) maka
+        jika tidak hasil_sah(t, p, tipe) maka
             tandai_gagal(p, f.simpul)
             kembalikan
         selesai
@@ -711,7 +724,7 @@ fungsi buka_(
     selesai
     var tag = tag_muat(p, f.tujuan)
     jika meneruskan maka
-        teruskan(p, tag)
+        teruskan(p, tag, n.b)
     lainnya
         panik_jika(p, tag.rusak, 8)
     selesai

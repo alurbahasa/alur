@@ -15,7 +15,7 @@ impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil Kondisi, TipeIr
 impor tata_letak ambil agregat_p, tata, tipe_skalar
 impor agregat ambil deklarasi_agregat, kembalikan_hasil, panggilan_agregat, tugaskan
-impor ekspresi ambil Penurun, alamat_geser, hasil_sah, muatan_muat, tag_muat, nomor_ekspresi, nomor_varian, salin, skalar_simpul, slot_baru, tandai_gagal, turun_buang, turun_ekspresi, turun_isi, turun_tempat
+impor ekspresi ambil Penurun, Tertunda, alamat_geser, hasil_sah, muatan_muat, tag_muat, nomor_ekspresi, nomor_varian, salin, skalar_simpul, slot_baru, tandai_gagal, turun_buang, turun_ekspresi, turun_isi, turun_tempat
 
 jenis Aksi
     Pernyataan
@@ -501,6 +501,27 @@ fungsi satu(t: *Bertipe, bn: *Bernama, p: *Penurun, k: *Keadaan, inti: PohonInti
     selesai
 selesai
 
+# Jalur galat `coba` bersalinan `tunda`: salinan, tulis tag, kembali.
+# `menguras` mencegah rekursi per `coba` (CWE-674); `tunda` tidak memuat `coba`.
+fungsi kuras(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti)
+    jika p.menguras maka
+        kembalikan
+    selesai
+    p.menguras = benar
+    selama dft.panjang<Tertunda>(p.tertunda) > 0 dan id_kosong_p(p.gagal) lakukan
+        var x = dft.ambil<Tertunda>(p.tertunda, 0)
+        dft.hapus_di(&p.tertunda, 0)
+        var kini = bg.bangun_kini(&p.b)
+        bg.bangun_pilih(&p.b, x.blok)
+        jika turun_badan(t, bn, p, inti, x.isi) maka
+            bg.bangun_simpan(&p.b, p.tujuan, x.tag)
+            bg.bangun_kembalikan(&p.b, id_kosong())
+        selesai
+        bg.bangun_pilih(&p.b, kini)
+    selesai
+    p.menguras = salah
+selesai
+
 # Menurunkan badan `akar` ke blok aktif; hasil = benar bila alur masih jatuh ke akhir badan.
 ekspor fungsi turun_badan(
     t: *Bertipe,
@@ -552,6 +573,7 @@ ekspor fungsi turun_badan(
                         var u = dft.panjang<Ulang>(k.ulang) - 1
                         dft.hapus_di(&k.ulang, u)
         selesai
+        kuras(t, bn, p, inti)
     selesai
     var hidup = tidak k.mati
     dft.lepas<Langkah>(k.langkah)

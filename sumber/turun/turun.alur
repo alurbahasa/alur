@@ -15,7 +15,7 @@ impor depan_alur.tipe_deklarasi ambil kerja_awal, kerja_lepas, terikat, tipe_dar
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil TipeIr
 impor tata_letak ambil Letak, Tata, TipeSkalar, agregat_p, tipe_skalar
-impor ekspresi ambil Penurun, tandai_gagal
+impor ekspresi ambil Penurun, Tertunda, tandai_gagal
 impor pernyataan ambil peubah_baru, turun_badan
 
 # Pemilik = pemanggil (`bangun_lepas` atas `b`). `sah` salah = program tidak boleh dipakai.
@@ -162,6 +162,8 @@ ekspor fungsi turun_modul(
         Id>(hash.hash_bulat, hash.sama_bulat, t.benih),
         tujuan: id_kosong(),
         tipe_hasil: id_kosong(),
+        tertunda: dft.baru<Tertunda>(),
+        menguras: salah,
         slot: peta.baru<bulat,
         Id>(hash.hash_bulat, hash.sama_bulat, t.benih),
         letak: Letak(isi: peta.baru<bulat, Tata>(hash.hash_bulat, hash.sama_bulat, t.benih)),
@@ -202,6 +204,7 @@ ekspor fungsi turun_modul(
     peta.lepas<bulat, Id>(p.fungsi_simpul)
     peta.lepas<bulat, Id>(p.fungsi_hasil)
     peta.lepas<bulat, Tata>(p.letak.isi)
+    dft.lepas<Tertunda>(p.tertunda)
     kerja_lepas(p.kerja)
     kembalikan HasilTurun(sah: sah, b: p.b)
 selesai

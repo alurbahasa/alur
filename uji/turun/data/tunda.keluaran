@@ -1,0 +1,61 @@
+fungsi g -> nihil
+b0(v0: ptr, v1: i64):
+  v2 = konstan i64 0
+  v3 = banding sama i1 v1, v2
+  cabang v3, b1, b2
+b1:
+  v4 = konstan i32 1
+  simpan v0, v4
+  kembalikan
+b2:
+  v5 = konstan i32 0
+  simpan v0, v5
+  kembalikan
+fungsi h -> nihil
+b0(v0: i64):
+  kembalikan
+fungsi f -> nihil
+b0(v0: ptr, v1: i64):
+  v2 = konstan i64 1
+  v3 = limpah_tambah_b i1 v1, v2
+  cabang v3, b1, b2
+b1:
+  panik 1
+b2:
+  v4 = tambah i64 v1, v2
+  v5 = slot ptr 4, 4
+  panggil @g(v5, v4)
+  v6 = muat i32 v5
+  v7 = konstan i32 0
+  v8 = banding tak_sama i1 v6, v7
+  cabang v8, b3, b4
+b3:
+  panggil @h(v4)
+  simpan v0, v6
+  kembalikan
+b4:
+  v9 = konstan i64 1
+  v10 = banding lebih i1 v4, v9
+  cabang v10, b5, b6
+b5:
+  v11 = slot ptr 4, 4
+  panggil @g(v11, v4)
+  v12 = muat i32 v11
+  v13 = konstan i32 0
+  v14 = banding tak_sama i1 v12, v13
+  cabang v14, b7, b8
+b6:
+  v15 = konstan i64 2
+  panggil @h(v15)
+  panggil @h(v4)
+  v16 = konstan i32 0
+  simpan v0, v16
+  kembalikan
+b7:
+  v17 = konstan i64 2
+  panggil @h(v17)
+  panggil @h(v4)
+  simpan v0, v12
+  kembalikan
+b8:
+  lompat b6
