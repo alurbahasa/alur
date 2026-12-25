@@ -1,7 +1,7 @@
 # Uji Desain Turun 8.2: dominasi dan tiap aturan pemeriksa IR.
 impor daftar sebagai dft
 impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong
-impor tengah_alur.ir ambil Instr, Op, TipeIr, rangkai_kosong, rangkai_tambah
+impor tengah_alur.ir ambil Instr, Kondisi, Op, TipeIr, rangkai_kosong, rangkai_tambah
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.dominasi ambil dominasi_hitung, dominasi_lepas, mendominasi
 impor tengah_alur.periksa ambil Langgar, periksa_ir
@@ -169,5 +169,50 @@ uji "dominasi: tak reducible"
     pastikan(tidak mendominasi(&d, 1, 3), "b1 bukan dominator b3")
     pastikan(mendominasi(&d, 3, 3), "refleksif")
     dominasi_lepas(d)
+    bg.bangun_lepas(b)
+selesai
+
+uji "periksa: panggilan"
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var g = bg.bangun_deklarasi(&b, "g", TipeIr.I64)
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.Nihil)
+    var k = bg.bangun_konstan(&b, TipeIr.I32, 1)
+    var kosong_ = dft.baru<Id>()
+    var satu = dft.baru<Id>()
+    dft.tambah<Id>(&satu, k)
+    var r = bg.bangun_panggil(&b, g, kosong_)
+    bg.bangun_kembalikan(&b, id_kosong())
+    bg.bangun_selesai(&b)
+    harap(&b, Langgar.TanpaBadan)
+    bg.bangun_mulai(&b, g)
+    var q = bg.bangun_param(&b, TipeIr.I64)
+    bg.bangun_kembalikan(&b, q)
+    harap(&b, Langgar.JumlahArgumen)
+    var x = dft.ambil<Instr>(b.p.instr, 1)
+    x.arg = rangkai_tambah(&b.p, rangkai_kosong(), k)
+    dft.pasang<Instr>(b.p.instr, 1, x)
+    harap(&b, Langgar.TipeArgumen)
+    x.tipe = TipeIr.I32
+    dft.pasang<Instr>(b.p.instr, 1, x)
+    harap(&b, Langgar.TipeOperan)
+    x.imm = 9
+    dft.pasang<Instr>(b.p.instr, 1, x)
+    harap(&b, Langgar.Sasaran)
+    dft.lepas<Id>(kosong_)
+    dft.lepas<Id>(satu)
+    bg.bangun_lepas(b)
+selesai
+
+uji "periksa: kondisi banding"
+    var b = baru(TipeIr.I1)
+    var x = bg.bangun_param(&b, TipeIr.I1)
+    var j = bg.bangun_banding(&b, Kondisi.Sama, x, x)
+    bg.bangun_kembalikan(&b, j)
+    bg.bangun_selesai(&b)
+    harap(&b, Langgar.Sah)
+    var i = dft.ambil<Instr>(b.p.instr, 1)
+    i.imm = bulat(Kondisi.Kurang)
+    dft.pasang<Instr>(b.p.instr, 1, i)
+    harap(&b, Langgar.TipeOperan)
     bg.bangun_lepas(b)
 selesai

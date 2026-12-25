@@ -2,7 +2,7 @@
 impor daftar sebagai dft
 impor teks.pembangun sebagai bgn
 impor inti_alur.tabel ambil Id, id_kosong_p, indeks
-impor ir ambil Blok, Fungsi, Instr, Op, Program, Rangkai, TipeIr, op_info, tipe_nama
+impor ir ambil Blok, Fungsi, Instr, Op, Program, Rangkai, TipeIr, instr_hasil, kondisi_nama, op_info, tipe_nama
 
 rekaman Nomor
     nilai: dft.Daftar<bulat> # per `Id` instruksi
@@ -27,8 +27,7 @@ fungsi nomori(p: *Program, f: Fungsi, n: *Nomor)
         var i = bl.pertama
         selama tidak id_kosong_p(i) lakukan
             var x = dft.ambil<Instr>(p.instr, indeks(i))
-            var inf = op_info(x.op)
-            jika inf.hasil maka
+            jika instr_hasil(x) maka
                 dft.pasang<bulat>(n.nilai, indeks(i), nv)
                 nv = nv + 1
             selesai
@@ -70,14 +69,28 @@ selesai
 fungsi tulis_instr(k: *bgn.Pembangun, p: *Program, n: *Nomor, id: Id, x: Instr)
     var inf = op_info(x.op)
     bgn.tambah(k, "  ")
-    jika inf.hasil maka
+    var hasil = instr_hasil(x)
+    jika hasil maka
         tulis_nilai(k, n, id)
         bgn.tambah(k, " = ")
     selesai
     bgn.tambah(k, inf.nama)
-    jika inf.hasil maka
+    jika bulat(x.op) == bulat(Op.Banding) maka
+        bgn.tambah(k, " ")
+        bgn.tambah(k, kondisi_nama(x.imm))
+    selesai
+    jika hasil maka
         bgn.tambah(k, " ")
         bgn.tambah(k, tipe_nama(x.tipe))
+    selesai
+    jika bulat(x.op) == bulat(Op.Panggil) maka
+        var g = dft.ambil<Fungsi>(p.daftar_fungsi, x.imm)
+        bgn.tambah(k, " @")
+        bgn.tambah(k, g.nama)
+        bgn.tambah(k, "(")
+        tulis_args(k, p, n, x.arg)
+        bgn.tambah(k, ")\n")
+        kembalikan
     selesai
     jika bulat(x.op) == bulat(Op.Konstan) maka
         bgn.tambah(k, " ")

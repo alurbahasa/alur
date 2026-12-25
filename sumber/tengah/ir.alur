@@ -21,12 +21,26 @@ ekspor jenis Op
     Tambah
     Kurang
     Kali
-    BandingSama
-    BandingKurang
+    Banding
+    Panggil
     Lompat
     Cabang
     Kembalikan
     TakTerjangkau
+selesai
+
+# Kondisi `Banding` (Alur C); akhiran `T` = tak bertanda. Urutan dipakai pemeriksa.
+ekspor jenis Kondisi
+    Sama
+    TakSama
+    Kurang
+    KurangSama
+    Lebih
+    LebihSama
+    KurangT
+    KurangSamaT
+    LebihT
+    LebihSamaT
 selesai
 
 # Aturan tipe yang ditegakkan pemeriksa.
@@ -36,6 +50,7 @@ ekspor jenis AturanTipe
     Banding
     Syarat
     Hasil
+    Panggil
 selesai
 
 # Satu baris per instruksi: sumber pencetak dan pemeriksa.
@@ -59,7 +74,7 @@ ekspor rekaman Rangkai
     ekor: Id
 selesai
 
-# `imm`: konstanta, atau variabel sumber `ParamBlok` (-1 = parameter fungsi).
+# `imm`: konstanta; `Kondisi` (`Banding`); indeks fungsi (`Panggil`); variabel sumber `ParamBlok` (-1 = parameter fungsi).
 # `ganti`: nilai pengganti parameter blok redundan.
 ekspor rekaman Instr
     op: Op
@@ -139,11 +154,11 @@ ekspor fungsi op_info(op: Op): InfoOp
     jika k == bulat(Op.Kali) maka
         kembalikan info("kali", 2, 0, benar, salah, AturanTipe.Aritmetika)
     selesai
-    jika k == bulat(Op.BandingSama) maka
-        kembalikan info("banding_sama", 2, 0, benar, salah, AturanTipe.Banding)
+    jika k == bulat(Op.Banding) maka
+        kembalikan info("banding", 2, 0, benar, salah, AturanTipe.Banding)
     selesai
-    jika k == bulat(Op.BandingKurang) maka
-        kembalikan info("banding_kurang", 2, 0, benar, salah, AturanTipe.Banding)
+    jika k == bulat(Op.Panggil) maka
+        kembalikan info("panggil", -1, 0, benar, salah, AturanTipe.Panggil)
     selesai
     jika k == bulat(Op.Lompat) maka
         kembalikan info("lompat", 0, 1, salah, benar, AturanTipe.Tanpa)
@@ -155,6 +170,43 @@ ekspor fungsi op_info(op: Op): InfoOp
         kembalikan info("kembalikan", -1, 0, salah, benar, AturanTipe.Hasil)
     selesai
     kembalikan info("tak_terjangkau", 0, 0, salah, benar, AturanTipe.Tanpa)
+selesai
+
+# Instruksi mendefinisikan nilai; `panggil` bertipe `Nihil` tidak.
+ekspor fungsi instr_hasil(x: Instr): boolan
+    var inf = op_info(x.op)
+    kembalikan inf.hasil dan bulat(x.tipe) != bulat(TipeIr.Nihil)
+selesai
+
+ekspor fungsi kondisi_nama(k: bulat): teks
+    jika k == bulat(Kondisi.Sama) maka
+        kembalikan "sama"
+    selesai
+    jika k == bulat(Kondisi.TakSama) maka
+        kembalikan "tak_sama"
+    selesai
+    jika k == bulat(Kondisi.Kurang) maka
+        kembalikan "kurang"
+    selesai
+    jika k == bulat(Kondisi.KurangSama) maka
+        kembalikan "kurang_sama"
+    selesai
+    jika k == bulat(Kondisi.Lebih) maka
+        kembalikan "lebih"
+    selesai
+    jika k == bulat(Kondisi.LebihSama) maka
+        kembalikan "lebih_sama"
+    selesai
+    jika k == bulat(Kondisi.KurangT) maka
+        kembalikan "kurang_t"
+    selesai
+    jika k == bulat(Kondisi.KurangSamaT) maka
+        kembalikan "kurang_sama_t"
+    selesai
+    jika k == bulat(Kondisi.LebihT) maka
+        kembalikan "lebih_t"
+    selesai
+    kembalikan "lebih_sama_t"
 selesai
 
 ekspor fungsi tipe_nama(t: TipeIr): teks

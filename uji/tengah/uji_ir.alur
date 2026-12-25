@@ -1,7 +1,8 @@
 # Uji Desain Turun 8.1: IR tulis tangan lewat pembangun, lalu pencetak.
 impor teks.pembangun sebagai bgn
 impor inti_alur.tabel ambil Id, id_kosong
-impor tengah_alur.ir ambil Op, TipeIr
+impor daftar sebagai dft
+impor tengah_alur.ir ambil Kondisi, Op, TipeIr
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.cetak_ir ambil cetak_ir
 
@@ -50,7 +51,7 @@ uji "ir: perulangan"
     bg.bangun_pilih(&b, kepala)
     var i1 = bg.bangun_pakai(&b, vi)
     var n1 = bg.bangun_pakai(&b, vn)
-    var c = bg.bangun_biner(&b, Op.BandingKurang, TipeIr.I1, i1, n1)
+    var c = bg.bangun_banding(&b, Kondisi.Kurang, i1, n1)
     bg.bangun_cabang(&b, c, badan, keluar)
     bg.bangun_segel(&b, badan)
     bg.bangun_segel(&b, keluar)
@@ -71,7 +72,7 @@ uji "ir: perulangan"
     bg.bangun_kembalikan(&b, hasil)
     periksa(
         &b,
-        "fungsi jumlah -> i64\nb0(v0: i64):\n  v1 = konstan i64 0\n  v2 = konstan i64 0\n  lompat b1(v1, v2)\nb1(v3: i64, v4: i64):\n  v5 = banding_kurang i1 v3, v0\n  cabang v5, b2, b3\nb2:\n  v6 = tambah i64 v4, v3\n  v7 = konstan i64 1\n  v8 = tambah i64 v3, v7\n  lompat b1(v8, v6)\nb3:\n  kembalikan v4\n",
+        "fungsi jumlah -> i64\nb0(v0: i64):\n  v1 = konstan i64 0\n  v2 = konstan i64 0\n  lompat b1(v1, v2)\nb1(v3: i64, v4: i64):\n  v5 = banding kurang i1 v3, v0\n  cabang v5, b2, b3\nb2:\n  v6 = tambah i64 v4, v3\n  v7 = konstan i64 1\n  v8 = tambah i64 v3, v7\n  lompat b1(v8, v6)\nb3:\n  kembalikan v4\n",
     )
     bg.bangun_lepas(b)
 selesai
@@ -102,6 +103,33 @@ uji "ir: gabung cabang"
     periksa(
         &b,
         "fungsi pilih -> i32\nb0(v0: i1):\n  cabang v0, b1, b2\nb1:\n  v1 = konstan i32 1\n  lompat b3(v1)\nb2:\n  v2 = konstan i32 2\n  lompat b3(v2)\nb3(v3: i32):\n  kembalikan v3\n",
+    )
+    bg.bangun_lepas(b)
+selesai
+
+# Panggilan maju: sasaran dibangun sesudah pemanggil.
+uji "ir: panggilan"
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var g = bg.bangun_deklarasi(&b, "catat", TipeIr.Nihil)
+    var h = bg.bangun_deklarasi(&b, "dobel", TipeIr.I64)
+    var f = bg.bangun_fungsi(&b, "utama", TipeIr.I64)
+    var k = bg.bangun_konstan(&b, TipeIr.I64, 4)
+    var arg = dft.baru<Id>()
+    dft.tambah<Id>(&arg, k)
+    var tanpa = bg.bangun_panggil(&b, g, arg)
+    var r = bg.bangun_panggil(&b, h, arg)
+    bg.bangun_kembalikan(&b, r)
+    bg.bangun_mulai(&b, g)
+    var p = bg.bangun_param(&b, TipeIr.I64)
+    bg.bangun_kembalikan(&b, id_kosong())
+    bg.bangun_mulai(&b, h)
+    var q = bg.bangun_param(&b, TipeIr.I64)
+    var s = bg.bangun_biner(&b, Op.Tambah, TipeIr.I64, q, q)
+    bg.bangun_kembalikan(&b, s)
+    dft.lepas<Id>(arg)
+    periksa(
+        &b,
+        "fungsi catat -> nihil\nb0(v0: i64):\n  kembalikan\nfungsi dobel -> i64\nb0(v0: i64):\n  v1 = tambah i64 v0, v0\n  kembalikan v1\nfungsi utama -> i64\nb0:\n  v0 = konstan i64 4\n  panggil @catat(v0)\n  v1 = panggil i64 @dobel(v0)\n  kembalikan v1\n",
     )
     bg.bangun_lepas(b)
 selesai

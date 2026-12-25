@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: IR mendukung panggilan dan perbandingan berkondisi (bertanda dan tak bertanda).
 - Kompilator: dominasi blok (Lengauer-Tarjan) dan pemeriksa IR beserta uji.
 - Kompilator: pemeriksa pinjaman (`K0008`, `K0009`, `K0010`) beserta kasus uji.
 - Kompilator: titik `lepas` otomatis dan pencetaknya, sama dengan `alurc cetak milik`.

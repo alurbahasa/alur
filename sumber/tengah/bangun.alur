@@ -7,7 +7,7 @@ impor peta
 impor inti_alur.fatal ambil galat_internal
 impor inti_alur.posisi ambil rentang_tanpa
 impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
-impor ir ambil Blok, Fungsi, Instr, Op, Operan, Program, Rangkai, TipeIr, op_info, program_awal, program_lepas, rangkai_kosong, rangkai_tambah
+impor ir ambil Blok, Fungsi, Instr, Kondisi, Op, Operan, Program, Rangkai, TipeIr, op_info, program_awal, program_lepas, rangkai_kosong, rangkai_tambah
 
 # `def`: (blok, variabel) ke nilai di akhir blok.
 ekspor rekaman PembangunIr
@@ -159,19 +159,29 @@ ekspor fungsi bangun_blok(b: *PembangunIr): Id
     kembalikan id
 selesai
 
-# Fungsi baru; blok masuk tersegel dan aktif. `nama` dipinjam selama `Program` hidup.
-ekspor fungsi bangun_fungsi(b: *PembangunIr, nama: teks, hasil: TipeIr): Id
+# Fungsi tanpa badan, agar dapat dipanggil sebelum dibangun. `nama` dipinjam selama `Program` hidup.
+ekspor fungsi bangun_deklarasi(b: *PembangunIr, nama: teks, hasil: TipeIr): Id
     var id = id_dari_indeks(dft.panjang<Fungsi>(b.p.daftar_fungsi))
     dft.tambah<Fungsi>(
         &b.p.daftar_fungsi,
         Fungsi(nama: nama, hasil: hasil, masuk: id_kosong(), terakhir: id_kosong()),
     )
-    b.fungsi_kini = id
+    kembalikan id
+selesai
+
+# Memulai badan fungsi `f`; blok masuk tersegel dan aktif.
+ekspor fungsi bangun_mulai(b: *PembangunIr, f: Id)
+    b.fungsi_kini = f
     var masuk = bangun_blok(b)
     var bl = blok_ambil(b, masuk)
     bl.tersegel = benar
     blok_pasang(b, masuk, bl)
     b.blok = masuk
+selesai
+
+ekspor fungsi bangun_fungsi(b: *PembangunIr, nama: teks, hasil: TipeIr): Id
+    var id = bangun_deklarasi(b, nama, hasil)
+    bangun_mulai(b, id)
     kembalikan id
 selesai
 
@@ -326,6 +336,27 @@ ekspor fungsi bangun_biner(b: *PembangunIr, op: Op, t: TipeIr, kiri: Id, kanan: 
     var x = instr_ambil(b, id)
     x.arg = rangkai_tambah(&b.p, x.arg, kiri)
     x.arg = rangkai_tambah(&b.p, x.arg, kanan)
+    instr_pasang(b, id, x)
+    kembalikan id
+selesai
+
+ekspor fungsi bangun_banding(b: *PembangunIr, kondisi: Kondisi, kiri: Id, kanan: Id): Id
+    var id = bangun_biner(b, Op.Banding, TipeIr.I1, kiri, kanan)
+    var x = instr_ambil(b, id)
+    x.imm = bulat(kondisi)
+    instr_pasang(b, id, x)
+    kembalikan id
+selesai
+
+# `arg` dipinjam; tipe hasil dari deklarasi `f`.
+ekspor fungsi bangun_panggil(b: *PembangunIr, f: Id, arg: dft.Daftar<Id>): Id
+    var g = dft.ambil<Fungsi>(b.p.daftar_fungsi, indeks(f))
+    var id = sisip(b, Op.Panggil, g.hasil)
+    var x = instr_ambil(b, id)
+    x.imm = indeks(f)
+    untuk i dalam 0 .. dft.panjang<Id>(arg) lakukan
+        x.arg = rangkai_tambah(&b.p, x.arg, dft.ambil<Id>(arg, i))
+    selesai
     instr_pasang(b, id, x)
     kembalikan id
 selesai

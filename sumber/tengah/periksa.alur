@@ -2,7 +2,7 @@
 # pemanggil menjadikannya galat internal.
 impor daftar sebagai dft
 impor inti_alur.tabel ambil Id, id_kosong_p, indeks
-impor ir ambil AturanTipe, Blok, Fungsi, InfoOp, Instr, Program, Rangkai, TipeIr, op_info
+impor ir ambil AturanTipe, Blok, Fungsi, InfoOp, Instr, Kondisi, Program, Rangkai, TipeIr, instr_hasil, op_info
 impor dominasi ambil Dominasi, dominasi_hitung, dominasi_lepas, mendominasi
 
 ekspor jenis Langgar
@@ -16,6 +16,7 @@ ekspor jenis Langgar
     JumlahArgumen
     TipeArgumen
     TidakMendominasi
+    TanpaBadan
 selesai
 
 rekaman Periksa
@@ -43,6 +44,9 @@ selesai
 # Penutup tepat di ekor, sasaran sah, dan parameter serta instruksi ditandai hadir.
 fungsi periksa_bentuk(p: *Program, k: *Periksa, f: Fungsi, nf: bulat): Langgar
     var bi = f.masuk
+    jika id_kosong_p(bi) maka
+        kembalikan Langgar.TanpaBadan
+    selesai
     selama tidak id_kosong_p(bi) lakukan
         var bl = blok_di(p, indeks(bi))
         dft.pasang<bulat>(k.milik, indeks(bi), nf)
@@ -107,8 +111,7 @@ selesai
 # Nilai `v` boleh dipakai di blok `blok`: hasil, hadir, dan definisinya mendominasi pakai.
 fungsi periksa_pakai(p: *Program, k: *Periksa, d: *Dominasi, v: Id, blok: bulat): Langgar
     var x = instr_di(p, indeks(v))
-    var inf = op_info(x.op)
-    jika tidak inf.hasil maka
+    jika tidak instr_hasil(x) maka
         kembalikan Langgar.TipeOperan
     selesai
     jika dft.ambil<bulat>(k.hadir, indeks(v)) == 0 maka
@@ -135,6 +138,23 @@ fungsi aritmetika_p(t: TipeIr): boolan
     kembalikan k != bulat(TipeIr.Nihil) dan k != bulat(TipeIr.I1) dan k != bulat(TipeIr.Ptr)
 selesai
 
+# `Banding`: urutan hanya untuk angka, varian tak bertanda hanya untuk bulat.
+fungsi kondisi_sah(kondisi: bulat, t: TipeIr): boolan
+    jika kondisi < 0 atau kondisi > bulat(Kondisi.LebihSamaT) maka
+        kembalikan salah
+    selesai
+    jika kondisi <= bulat(Kondisi.TakSama) maka
+        kembalikan benar
+    selesai
+    jika kondisi >= bulat(Kondisi.KurangT) maka
+        var k = bulat(t)
+        jika k == bulat(TipeIr.F32) atau k == bulat(TipeIr.F64) maka
+            kembalikan salah
+        selesai
+    selesai
+    kembalikan aritmetika_p(t)
+selesai
+
 fungsi periksa_operan(
     p: *Program,
     k: *Periksa,
@@ -143,6 +163,17 @@ fungsi periksa_operan(
     x: Instr,
     inf: InfoOp,
 ): Langgar
+    # Argumen panggilan dicocokkan dengan parameter blok masuk sasaran.
+    jika bulat(inf.aturan) == bulat(AturanTipe.Panggil) maka
+        jika x.imm < 0 atau x.imm >= dft.panjang<Fungsi>(p.daftar_fungsi) maka
+            kembalikan Langgar.Sasaran
+        selesai
+        var g = dft.ambil<Fungsi>(p.daftar_fungsi, x.imm)
+        jika tidak sama_tipe(x.tipe, g.hasil) maka
+            kembalikan Langgar.TipeOperan
+        selesai
+        kembalikan periksa_argumen(p, k, d, x.arg, g.masuk, indeks(x.blok))
+    selesai
     var jumlah = 0
     var pertama = TipeIr.Nihil
     var q = x.arg.kepala
@@ -185,8 +216,10 @@ fungsi periksa_operan(
             kembalikan Langgar.TipeOperan
         selesai
     selesai
-    jika a == bulat(AturanTipe.Banding) dan tidak sama_tipe(x.tipe, TipeIr.I1) maka
-        kembalikan Langgar.TipeOperan
+    jika a == bulat(AturanTipe.Banding) maka
+        jika tidak sama_tipe(x.tipe, TipeIr.I1) atau tidak kondisi_sah(x.imm, pertama) maka
+            kembalikan Langgar.TipeOperan
+        selesai
     selesai
     jika a == bulat(AturanTipe.Syarat) dan tidak sama_tipe(pertama, TipeIr.I1) maka
         kembalikan Langgar.TipeOperan
