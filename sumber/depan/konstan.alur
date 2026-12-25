@@ -187,6 +187,42 @@ fungsi banding_(op: bulat, a: bulat, b: bulat, bertanda: boolan): Hasil
     kembalikan gagal_(kode_bukan)
 selesai
 
+# `a` dan `b` = pola bit `f64`; hasil mengikuti IEEE 754, tanpa galat.
+fungsi angka_biner_(op: bulat, a: bulat, b: bulat): Hasil
+    var x = angka_bit(taktanda64(a))
+    var y = angka_bit(taktanda64(b))
+    jika op == bulat(JenisToken.Plus) maka
+        kembalikan sah_(bulat(bit_angka(x + y)))
+    selesai
+    jika op == bulat(JenisToken.Min) maka
+        kembalikan sah_(bulat(bit_angka(x - y)))
+    selesai
+    jika op == bulat(JenisToken.Bintang) maka
+        kembalikan sah_(bulat(bit_angka(x * y)))
+    selesai
+    jika op == bulat(JenisToken.Miring) maka
+        kembalikan sah_(bulat(bit_angka(x / y)))
+    selesai
+    jika op == bulat(JenisToken.Sama) maka
+        kembalikan boolan_ke(x == y)
+    selesai
+    jika op == bulat(JenisToken.Beda) maka
+        kembalikan boolan_ke(x != y)
+    selesai
+    jika op == bulat(JenisToken.Kecil) maka
+        kembalikan boolan_ke(x < y)
+    selesai
+    jika op == bulat(JenisToken.KecilSama) maka
+        kembalikan boolan_ke(x <= y)
+    selesai
+    jika op == bulat(JenisToken.Besar) maka
+        kembalikan boolan_ke(x > y)
+    selesai
+    jika op == bulat(JenisToken.BesarSama) maka
+        kembalikan boolan_ke(x >= y)
+    selesai
+    kembalikan gagal_(kode_belum)
+selesai
 # `w` = tipe operan kiri.
 fungsi biner_(op: bulat, a: bulat, b: bulat, w: Tipe): Hasil
     jika op == bulat(JenisToken.KataDan) maka
@@ -320,10 +356,12 @@ fungsi hitung_(
                                         dft.hapus_di(&nilai, ujung)
                                         dft.hapus_di(&nilai, ujung - 1)
                                         var wa = tipe_di(t, mi, n.a)
-                                        jika skalar_p(wa) dan tidak angka_p(wa) maka
-                                            h = biner_(op, a, b, wa)
-                                        lainnya
-                                            h = gagal_(kode_belum)
+                                        jika angka_p(wa) maka
+                                            h = angka_biner_(op, a, b)
+                                            lainnya jika skalar_p(wa) maka
+                                                h = biner_(op, a, b, wa)
+                                            lainnya
+                                                h = gagal_(kode_belum)
                                         selesai
                                     selesai
                                     lainnya jika m == bulat(JenisSimpul.Uner) maka

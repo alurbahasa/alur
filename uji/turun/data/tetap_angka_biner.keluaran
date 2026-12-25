@@ -1,1 +1,12 @@
-I0001
+fungsi jumlah -> f64
+b0:
+  v0 = konstan f64 4615063718147915776
+  kembalikan v0
+fungsi lebih -> i1
+b0:
+  v0 = konstan i1 1
+  kembalikan v0
+fungsi sama -> i1
+b0:
+  v0 = konstan i1 0
+  kembalikan v0

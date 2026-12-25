@@ -1,1 +1,16 @@
 tetap a = 1.5 + 2.0
+tetap b = a / 0.0 > a
+tetap c = 0.0 / 0.0
+tetap d = c == c
+
+fungsi jumlah(): angka
+    kembalikan a
+selesai
+
+fungsi lebih(): boolan
+    kembalikan b
+selesai
+
+fungsi sama(): boolan
+    kembalikan d
+selesai

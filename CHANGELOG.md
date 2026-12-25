@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: operator biner atas `angka` di dalam `tetap`.
 - Kompilator: konversi `T(x)` atas bulat di dalam `tetap`.
 - Kompilator: `tetap` yang merujuk maju ditolak `T0016`.
 - Kompilator: konversi `angka` ke bulat; `NaN` atau di luar rentang panik 6.
