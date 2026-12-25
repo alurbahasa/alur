@@ -1,0 +1,10 @@
+tetap a = byte(200.9)
+tetap b = bulat(-2.9)
+
+fungsi atas(): byte
+    kembalikan a
+selesai
+
+fungsi negatif(): bulat
+    kembalikan b
+selesai

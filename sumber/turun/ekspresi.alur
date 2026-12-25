@@ -8,6 +8,7 @@ impor depan_alur.inti_pohon ambil PohonInti
 impor depan_alur.milik_keadaan ambil Lepas
 impor depan_alur.pohon sebagai ph ambil JenisSimpul
 impor depan_alur.simbol sebagai sm ambil Bernama, Simbol
+impor depan_alur.konstan ambil batas_atas, batas_bawah, batas_inklusif
 impor depan_alur.tipe ambil Bertipe, MacamTipe, Medan, tipe_ambil, tipe_simpul, tipe_tanpa
 impor depan_alur.tipe_deklarasi ambil Kerja, terikat
 impor depan_alur.token ambil JenisToken
@@ -669,49 +670,6 @@ fungsi konversi_(
     selesai
 selesai
 
-# Batas bawah eksklusif (inklusif untuk `i64`), pola bit `f64`.
-fungsi batas_bawah(x: TipeSkalar): bulat
-    jika tidak x.bertanda maka
-        kembalikan bulat(bit_angka(-1.0))
-    selesai
-    jika bulat(x.tipe) == bulat(TipeIr.I8) maka
-        kembalikan bulat(bit_angka(-129.0))
-    selesai
-    jika bulat(x.tipe) == bulat(TipeIr.I16) maka
-        kembalikan bulat(bit_angka(-32769.0))
-    selesai
-    jika bulat(x.tipe) == bulat(TipeIr.I32) maka
-        kembalikan bulat(bit_angka(-2147483649.0))
-    selesai
-    kembalikan bulat(bit_angka(-9223372036854775808.0))
-selesai
-
-# Batas atas eksklusif, pola bit `f64`.
-fungsi batas_atas(x: TipeSkalar): bulat
-    jika bulat(x.tipe) == bulat(TipeIr.I8) maka
-        jika x.bertanda maka
-            kembalikan bulat(bit_angka(128.0))
-        selesai
-        kembalikan bulat(bit_angka(256.0))
-    selesai
-    jika bulat(x.tipe) == bulat(TipeIr.I16) maka
-        jika x.bertanda maka
-            kembalikan bulat(bit_angka(32768.0))
-        selesai
-        kembalikan bulat(bit_angka(65536.0))
-    selesai
-    jika bulat(x.tipe) == bulat(TipeIr.I32) maka
-        jika x.bertanda maka
-            kembalikan bulat(bit_angka(2147483648.0))
-        selesai
-        kembalikan bulat(bit_angka(4294967296.0))
-    selesai
-    jika x.bertanda maka
-        kembalikan bulat(bit_angka(9223372036854775808.0))
-    selesai
-    kembalikan bulat(bit_angka(18446744073709551616.0))
-selesai
-
 # `NaN` membuat banding salah, jadi yang diuji adalah "sah".
 fungsi wajib_sah(p: *Penurun, v: Id, k: Kondisi, batas: bulat)
     var b = bg.bangun_konstan(&p.b, TipeIr.F64, batas)
@@ -720,13 +678,26 @@ fungsi wajib_sah(p: *Penurun, v: Id, k: Kondisi, batas: bulat)
     panik_jika(p, bg.bangun_banding(&p.b, Kondisi.Sama, sah, nol), 6)
 selesai
 
+fungsi lebar_bit(x: TipeIr): bulat
+    jika bulat(x) == bulat(TipeIr.I8) maka
+        kembalikan 8
+    selesai
+    jika bulat(x) == bulat(TipeIr.I16) maka
+        kembalikan 16
+    selesai
+    jika bulat(x) == bulat(TipeIr.I32) maka
+        kembalikan 32
+    selesai
+    kembalikan 64
+selesai
 fungsi angka_ke_bulat(p: *Penurun, v: Id, hasil: TipeSkalar): Id
+    var bit = lebar_bit(hasil.tipe)
     var bawah = Kondisi.Lebih
-    jika hasil.bertanda dan bulat(hasil.tipe) == bulat(TipeIr.I64) maka
+    jika batas_inklusif(bit, hasil.bertanda) maka
         bawah = Kondisi.LebihSama
     selesai
-    wajib_sah(p, v, bawah, batas_bawah(hasil))
-    wajib_sah(p, v, Kondisi.Kurang, batas_atas(hasil))
+    wajib_sah(p, v, bawah, batas_bawah(bit, hasil.bertanda))
+    wajib_sah(p, v, Kondisi.Kurang, batas_atas(bit, hasil.bertanda))
     kembalikan bg.bangun_ke_bulat(&p.b, v, hasil.tipe, hasil.bertanda)
 selesai
 

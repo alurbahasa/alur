@@ -294,8 +294,81 @@ fungsi nama_(t: *Bertipe, bn: *Bernama, k: *Kerja, inti: PohonInti, mi: bulat, i
     kembalikan gagal_(kode_bukan)
 selesai
 
-# Konversi `T(x)` atas bulat; asal `angka` belum diturunkan.
+# Batas bawah eksklusif (inklusif untuk `i64`), pola bit `f64`.
+ekspor fungsi batas_bawah(bit: bulat, bertanda: boolan): bulat
+    jika tidak bertanda maka
+        kembalikan bulat(bit_angka(-1.0))
+    selesai
+    jika bit == 8 maka
+        kembalikan bulat(bit_angka(-129.0))
+    selesai
+    jika bit == 16 maka
+        kembalikan bulat(bit_angka(-32769.0))
+    selesai
+    jika bit == 32 maka
+        kembalikan bulat(bit_angka(-2147483649.0))
+    selesai
+    kembalikan bulat(bit_angka(-9223372036854775808.0))
+selesai
+
+ekspor fungsi batas_inklusif(bit: bulat, bertanda: boolan): boolan
+    kembalikan bertanda dan bit == 64
+selesai
+
+# Batas atas eksklusif, pola bit `f64`.
+ekspor fungsi batas_atas(bit: bulat, bertanda: boolan): bulat
+    jika bit == 8 maka
+        jika bertanda maka
+            kembalikan bulat(bit_angka(128.0))
+        selesai
+        kembalikan bulat(bit_angka(256.0))
+    selesai
+    jika bit == 16 maka
+        jika bertanda maka
+            kembalikan bulat(bit_angka(32768.0))
+        selesai
+        kembalikan bulat(bit_angka(65536.0))
+    selesai
+    jika bit == 32 maka
+        jika bertanda maka
+            kembalikan bulat(bit_angka(2147483648.0))
+        selesai
+        kembalikan bulat(bit_angka(4294967296.0))
+    selesai
+    jika bertanda maka
+        kembalikan bulat(bit_angka(9223372036854775808.0))
+    selesai
+    kembalikan bulat(bit_angka(18446744073709551616.0))
+selesai
+
+# `a` = pola bit `f64`; pecahan dibuang, `NaN` atau luar rentang = galat hitung.
+fungsi dari_angka_(a: bulat, w: Tipe): Hasil
+    jika angka_p(w) maka
+        kembalikan sah_(a)
+    selesai
+    jika bulat(w.macam) != bulat(MacamTipe.Bulat) maka
+        kembalikan gagal_(kode_belum)
+    selesai
+    var x = angka_bit(taktanda64(a))
+    var bawah = angka_bit(taktanda64(batas_bawah(w.bit, w.bertanda)))
+    var sah = x > bawah
+    jika batas_inklusif(w.bit, w.bertanda) maka
+        sah = x >= bawah
+    selesai
+    jika tidak sah atau tidak (x < angka_bit(taktanda64(batas_atas(w.bit, w.bertanda)))) maka
+        kembalikan gagal_(kode_hitung)
+    selesai
+    jika w.bertanda maka
+        kembalikan sah_(potong_(taktanda64(bulat(x)), w))
+    selesai
+    kembalikan sah_(potong_(taktanda64(x), w))
+selesai
+
+# Konversi `T(x)` atas bulat atau `angka`.
 fungsi konversi_(x: bulat, asal: Tipe, w: Tipe): Hasil
+    jika angka_p(asal) maka
+        kembalikan dari_angka_(x, w)
+    selesai
     jika bulat(asal.macam) != bulat(MacamTipe.Bulat) maka
         kembalikan gagal_(kode_belum)
     selesai
