@@ -1,0 +1,23 @@
+rekaman T
+    x: bulat
+    y: bulat
+selesai
+
+fungsi g(p: *T)
+selesai
+
+fungsi h(p: *bulat)
+selesai
+
+fungsi f()
+    var k = T(x: 1, y: 2)
+    g(&k)
+    h(&k.y)
+    var a = [1, 2]
+    h(&a[1])
+selesai
+
+fungsi terus(p: *T)
+    g(p)
+    h(&p.x)
+selesai

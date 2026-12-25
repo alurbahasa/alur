@@ -1,0 +1,27 @@
+rekaman T
+    x: bulat
+    y: bulat
+selesai
+
+rekaman Kotak
+    isi: ^bulat
+selesai
+
+fungsi utuh(p: *T)
+    p.* = T(x: 1, y: 2)
+selesai
+
+fungsi milik_(p: *Kotak, b: ^bulat)
+    p.isi = b
+selesai
+
+fungsi deref_milik(p: *^bulat, b: ^bulat)
+    p.* = b
+selesai
+
+fungsi lokal(): bulat
+    var k = T(x: 1, y: 2)
+    var p = &k
+    p.x = 5
+    kembalikan k.x
+selesai

@@ -1,0 +1,49 @@
+fungsi g -> nihil
+b0(v0: ptr):
+  kembalikan
+fungsi h -> nihil
+b0(v0: ptr):
+  kembalikan
+fungsi f -> nihil
+b0:
+  v0 = slot ptr 16, 8
+  v1 = konstan i64 1
+  v2 = konstan i64 0
+  v3 = tambah_ptr ptr v0, v2
+  simpan v3, v1
+  v4 = konstan i64 2
+  v5 = konstan i64 8
+  v6 = tambah_ptr ptr v0, v5
+  simpan v6, v4
+  panggil @g(v0)
+  v7 = konstan i64 8
+  v8 = tambah_ptr ptr v0, v7
+  panggil @h(v8)
+  v9 = slot ptr 16, 8
+  v10 = konstan i64 1
+  v11 = konstan i64 0
+  v12 = tambah_ptr ptr v9, v11
+  simpan v12, v10
+  v13 = konstan i64 2
+  v14 = konstan i64 8
+  v15 = tambah_ptr ptr v9, v14
+  simpan v15, v13
+  v16 = konstan i64 1
+  v17 = konstan i64 2
+  v18 = banding lebih_sama_t i1 v16, v17
+  cabang v18, b1, b2
+b1:
+  panik 7
+b2:
+  v19 = konstan i64 8
+  v20 = kali i64 v16, v19
+  v21 = tambah_ptr ptr v9, v20
+  panggil @h(v21)
+  kembalikan
+fungsi terus -> nihil
+b0(v0: ptr):
+  panggil @g(v0)
+  v1 = konstan i64 0
+  v2 = tambah_ptr ptr v0, v1
+  panggil @h(v2)
+  kembalikan

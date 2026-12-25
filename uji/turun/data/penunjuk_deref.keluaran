@@ -1,0 +1,9 @@
+fungsi baca -> i64
+b0(v0: ptr):
+  v1 = muat i64 v0
+  kembalikan v1
+fungsi tulis_ -> nihil
+b0(v0: ptr):
+  v1 = konstan i64 2
+  simpan v0, v1
+  kembalikan

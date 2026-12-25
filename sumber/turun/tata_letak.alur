@@ -31,7 +31,10 @@ ekspor fungsi tipe_skalar(t: *Bertipe, id: Id): TipeSkalar
     jika m == bulat(MacamTipe.Boolan) maka
         kembalikan skalar(TipeIr.I1, salah)
     selesai
-    jika m == bulat(MacamTipe.Pemilik) maka
+    jika m == bulat(MacamTipe.Pemilik) atau m == bulat(MacamTipe.Penunjuk) maka
+        kembalikan skalar(TipeIr.Ptr, salah)
+    selesai
+    jika m == bulat(MacamTipe.PenunjukBaca) maka
         kembalikan skalar(TipeIr.Ptr, salah)
     selesai
     jika m == bulat(MacamTipe.Galat) maka

@@ -1,0 +1,27 @@
+fungsi f -> i64
+b0(v0: ptr):
+  v1 = konstan i64 3
+  v2 = konstan i64 0
+  v3 = tambah_ptr ptr v0, v2
+  simpan v3, v1
+  v4 = konstan i64 8
+  v5 = tambah_ptr ptr v0, v4
+  v6 = muat i64 v5
+  kembalikan v6
+fungsi g -> i64
+b0(v0: ptr):
+  v1 = slot ptr 16, 8
+  salin 16, 8 v1, v0
+  v2 = konstan i64 0
+  v3 = tambah_ptr ptr v1, v2
+  v4 = muat i64 v3
+  v5 = konstan i64 8
+  v6 = tambah_ptr ptr v0, v5
+  v7 = muat i64 v6
+  v8 = limpah_tambah_b i1 v4, v7
+  cabang v8, b1, b2
+b1:
+  panik 1
+b2:
+  v9 = tambah i64 v4, v7
+  kembalikan v9

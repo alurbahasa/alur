@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: penunjuk `*T`, `.*`, medan lewat penunjuk, dan `&` atas tempat berslot.
 - Kompilator: menimpa rekaman, `jenis`, medan, atau elemen milik melepas nilai lama.
 - Kompilator: `tetap` skalar dan `teks` dari modul lain.
 - Kompilator: `tetap` bertipe `teks`.

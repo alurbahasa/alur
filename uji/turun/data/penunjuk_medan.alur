@@ -1,0 +1,14 @@
+rekaman T
+    x: bulat
+    y: bulat
+selesai
+
+fungsi f(p: *T): bulat
+    p.x = 3
+    kembalikan p.y
+selesai
+
+fungsi g(p: *baca T): bulat
+    var k = p.*
+    kembalikan k.x + p.*.y
+selesai

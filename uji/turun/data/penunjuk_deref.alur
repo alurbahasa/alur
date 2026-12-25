@@ -1,0 +1,12 @@
+rekaman T
+    x: bulat
+    y: bulat
+selesai
+
+fungsi baca(p: *bulat): bulat
+    kembalikan p.*
+selesai
+
+fungsi tulis_(p: *bulat)
+    p.* = 2
+selesai

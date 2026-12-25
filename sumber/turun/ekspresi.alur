@@ -400,7 +400,12 @@ fungsi tipe_langkah(t: *Bertipe, p: *Penurun, dasar: Id, n: ph.Simpul): Id
         kembalikan id_kosong()
     selesai
     jika bulat(n.macam) == bulat(JenisSimpul.Medan) maka
-        var i = medan_dari(t, p, dasar, n)
+        var rekaman_ = dasar
+        var lewat = ditunjuk(t, dasar)
+        jika tidak id_kosong_p(lewat) maka
+            rekaman_ = lewat
+        selesai
+        var i = medan_dari(t, p, rekaman_, n)
         jika i < 0 maka
             kembalikan id_kosong()
         selesai
@@ -408,6 +413,19 @@ fungsi tipe_langkah(t: *Bertipe, p: *Penurun, dasar: Id, n: ph.Simpul): Id
         kembalikan md.tipe
     selesai
     kembalikan tipe_elemen(t, dasar)
+selesai
+
+# Tipe yang ditunjuk `*T` atau `*baca T`; kosong = bukan penunjuk.
+fungsi ditunjuk(t: *Bertipe, id: Id): Id
+    jika id_kosong_p(id) maka
+        kembalikan id_kosong()
+    selesai
+    var x = tipe_ambil(t, id)
+    var m = bulat(x.macam)
+    jika m == bulat(MacamTipe.Penunjuk) atau m == bulat(MacamTipe.PenunjukBaca) maka
+        kembalikan x.a
+    selesai
+    kembalikan id_kosong()
 selesai
 
 # Variabel agregat di balik simpul nama `id`.
@@ -459,7 +477,16 @@ ekspor fungsi tipe_tempat(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Id
             jika teks_tetap_p(t, p, sim) maka
                 tipe = tipe_sim(t, p, sim)
             selesai
+            jika tidak id_kosong_p(sim) maka
+                var w = tipe_sim(t, p, sim)
+                jika tidak id_kosong_p(ditunjuk(t, w)) maka
+                    tipe = w
+                selesai
+            selesai
         selesai
+    selesai
+    jika bulat(n.macam) == bulat(JenisSimpul.Deref) maka
+        tipe = tipe_kini(t, p, kini)
     selesai
     var i = dft.panjang<Id>(jalur)
     selama i > 0 lakukan
@@ -785,6 +812,19 @@ selesai
 # Bingkai tempat: dasar dinilai lebih dulu, lalu indeks.
 fungsi tempat_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai, n: ph.Simpul)
     var m = bulat(n.macam)
+    jika m == bulat(JenisSimpul.Deref) maka
+        jika f.tahap == 0 maka
+            var lagi = f
+            lagi.tahap = 1
+            dft.tambah<Bingkai>(&s.bingkai, lagi)
+            minta(s, n.a)
+            kembalikan
+        selesai
+        var alamat = ambil_nilai(s)
+        var tipe = tipe_kini(t, p, f.simpul)
+        dft.tambah<Tempat>(&s.tempat, Tempat(alamat: alamat, tipe: tipe))
+        kembalikan
+    selesai
     var anggota = m == bulat(JenisSimpul.Medan) dan tetap_p(t, terikat(&p.kerja, inti, f.simpul))
     jika m == bulat(JenisSimpul.Nama) atau anggota maka
         var akar = akar_tempat(t, p, inti, f.simpul)
@@ -802,6 +842,10 @@ fungsi tempat_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingk
         tandai_gagal(p, f.simpul)
         kembalikan
     selesai
+    var lewat = id_kosong()
+    jika m == bulat(JenisSimpul.Medan) maka
+        lewat = ditunjuk(t, tipe_kini(t, p, n.a))
+    selesai
     jika f.tahap == 0 maka
         var lagi = f
         lagi.tahap = 1
@@ -809,14 +853,23 @@ fungsi tempat_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingk
         jika m == bulat(JenisSimpul.Indeks) maka
             minta(s, n.b)
         selesai
-        minta_tempat(s, n.a)
+        jika id_kosong_p(lewat) maka
+            minta_tempat(s, n.a)
+        lainnya
+            minta(s, n.a)
+        selesai
         kembalikan
     selesai
     var i = id_kosong()
     jika m == bulat(JenisSimpul.Indeks) maka
         i = ambil_nilai(s)
     selesai
-    var dasar = ambil_tempat(s)
+    var dasar = Tempat(alamat: id_kosong(), tipe: lewat)
+    jika id_kosong_p(lewat) maka
+        dasar = ambil_tempat(s)
+    lainnya
+        dasar.alamat = ambil_nilai(s)
+    selesai
     var tipe = tipe_langkah(t, p, dasar.tipe, n)
     jika id_kosong_p(tipe) maka
         tandai_gagal(p, f.simpul)
@@ -835,6 +888,19 @@ fungsi tempat_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingk
         selesai
     selesai
     dft.tambah<Tempat>(&s.tempat, Tempat(alamat: alamat, tipe: tipe))
+selesai
+
+# `&tempat` = alamat tempatnya.
+fungsi alamat_(s: *Tumpukan, f: Bingkai, n: ph.Simpul)
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta_tempat(s, n.a)
+        kembalikan
+    selesai
+    var w = ambil_tempat(s)
+    taruh_nilai(s, w.alamat)
 selesai
 
 # Nilai skalar medan atau elemen = `muat` dari tempatnya.
@@ -1538,14 +1604,18 @@ fungsi nilai_(
                             buka_(t, p, s, inti, f, n)
                             lainnya jika m == bulat(
                                 JenisSimpul.Indeks,
-                            ) atau m == bulat(JenisSimpul.Medan) maka
-                                jika m == bulat(
-                                    JenisSimpul.Indeks,
+                            ) atau m == bulat(
+                                JenisSimpul.Medan,
+                            ) atau m == bulat(JenisSimpul.Deref) maka
+                                jika m != bulat(
+                                    JenisSimpul.Medan,
                                 ) atau tidak varian_(t, p, s, inti, f.simpul) maka
                                     muat_(t, p, s, f)
                                 selesai
-                            lainnya
-                                tandai_gagal(p, f.simpul)
+                                lainnya jika m == bulat(JenisSimpul.Alamat) maka
+                                    alamat_(s, f, n)
+                                lainnya
+                                    tandai_gagal(p, f.simpul)
     selesai
 selesai
 
