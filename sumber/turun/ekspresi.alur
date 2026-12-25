@@ -14,7 +14,7 @@ impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil Kondisi, Op, TipeIr
 impor inti_alur.sumber sebagai sb
 impor depan_alur.tipe_akses ambil cari_medan
-impor instansi ambil Instansi, instansi_dasar, instansi_minta, instansi_tipe
+impor instansi ambil Instansi, Permintaan, instansi_dasar, instansi_minta, instansi_tipe, permintaan_kosong
 impor tata_letak ambil Letak, TipeSkalar, agregat_p, geser_medan, tata, tipe_skalar
 
 # `peubah`: simbol -> variabel SSA. `fungsi_ir`: simbol -> fungsi IR.
@@ -1072,6 +1072,28 @@ fungsi tipe_param(t: *Bertipe, p: *Penurun, inti: PohonInti, fungsi_: ph.Simpul,
     kembalikan tipe_sim(t, p, sim)
 selesai
 
+# Sasaran panggilan `sim`; `nama` = simpul yang dipanggil.
+ekspor fungsi permintaan_panggilan(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    sim: Id,
+    nama: Id,
+): Permintaan
+    var m = permintaan_kosong()
+    jika id_kosong_p(sim) maka
+        kembalikan m
+    selesai
+    jika tidak id_kosong_p(instansi_dasar(t, sim)) maka
+        var simpul_f = nilai_atau(peta.cari<bulat, Id>(p.fungsi_simpul, indeks(sim)), id_kosong())
+        var mentah = tipe_simpul(t, p.mi, nama)
+        kembalikan instansi_minta(t, bn, &p.inst, &p.b, &p.letak, sim, simpul_f, mentah)
+    selesai
+    m.tujuan = nilai_atau(peta.cari<bulat, Id>(p.fungsi_ir, indeks(sim)), id_kosong())
+    m.agregat = nilai_atau(peta.cari<bulat, Id>(p.fungsi_hasil, indeks(sim)), id_kosong())
+    kembalikan m
+selesai
+
 # Panggilan fungsi Alur menurut nama; argumen dinilai kiri ke kanan.
 fungsi panggilan(
     t: *Bertipe,
@@ -1083,27 +1105,10 @@ fungsi panggilan(
     n: ph.Simpul,
 )
     var sim = terikat(&p.kerja, inti, n.a)
-    var tujuan = id_kosong()
-    var simpul_f = id_kosong()
-    var hasil = id_kosong()
-    jika tidak id_kosong_p(sim) maka
-        tujuan = nilai_atau(peta.cari<bulat, Id>(p.fungsi_ir, indeks(sim)), id_kosong())
-        simpul_f = nilai_atau(peta.cari<bulat, Id>(p.fungsi_simpul, indeks(sim)), id_kosong())
-        hasil = nilai_atau(peta.cari<bulat, Id>(p.fungsi_hasil, indeks(sim)), id_kosong())
-    selesai
-    var generik = tidak id_kosong_p(instansi_dasar(t, sim))
-    jika generik maka
-        tujuan = instansi_minta(
-            t,
-            bn,
-            &p.inst,
-            &p.b,
-            &p.letak,
-            sim,
-            simpul_f,
-            tipe_simpul(t, p.mi, n.a),
-        )
-    selesai
+    var minta_ = permintaan_panggilan(t, bn, p, sim, n.a)
+    var tujuan = minta_.tujuan
+    var hasil = minta_.agregat
+    var generik = tidak id_kosong_p(minta_.tanda)
     jika id_kosong_p(tujuan) dan n.daftar_jumlah == 1 maka
         var yang_dipanggil = ph.pohon_simpul(inti.pohon, n.a)
         jika sb.daftar_sumber_teks(p.sumber, yang_dipanggil.nama) == "panjang" maka
@@ -1120,16 +1125,26 @@ fungsi panggilan(
         var lagi = f
         lagi.tahap = 1
         dft.tambah<Bingkai>(&s.bingkai, lagi)
-        var fungsi_ = ph.pohon_simpul(inti.pohon, simpul_f)
+        var simpul_f = id_kosong()
+        var tanda_mulai = 0
+        jika generik maka
+            var tanda = tipe_ambil(t, minta_.tanda)
+            tanda_mulai = tanda.param_mulai
+        lainnya
+            simpul_f = nilai_atau(peta.cari<bulat, Id>(p.fungsi_simpul, indeks(sim)), id_kosong())
+        selesai
         var i = jumlah
         selama i > 0 lakukan
             i = i - 1
             var tipe = id_kosong()
-            jika tidak generik maka
+            jika generik maka
+                tipe = dft.ambil<Id>(t.param, tanda_mulai + i)
+            lainnya
+                var fungsi_ = ph.pohon_simpul(inti.pohon, simpul_f)
                 tipe = tipe_param(t, p, inti, fungsi_, i)
             selesai
             var arg_i = ph.pohon_anak(inti.pohon, n, i)
-            jika tidak generik dan agregat_p(t, &p.letak, tipe) maka
+            jika agregat_p(t, &p.letak, tipe) maka
                 dft.tambah<Bingkai>(&s.bingkai, bingkai(arg_i, Mode.Argumen, id_kosong(), 0, tipe))
             lainnya
                 minta(s, arg_i)

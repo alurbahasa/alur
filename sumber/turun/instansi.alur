@@ -1,4 +1,4 @@
-# Antrean dan substitusi instansi fungsi generik (Desain Turun 8.6b-1).
+# Antrean dan substitusi instansi fungsi generik (Desain Turun 8.6b-1, 8.6b-2).
 impor daftar sebagai dft
 impor peta
 impor hash
@@ -18,6 +18,14 @@ ekspor rekaman Antrean
     simpul: Id # simpul fungsi
     tujuan: Id # fungsi IR
     hasil: TipeIr
+    agregat: Id # tipe hasil agregat
+selesai
+
+# Sasaran satu panggilan; `tujuan` kosong = belum didukung.
+ekspor rekaman Permintaan
+    tujuan: Id # fungsi IR
+    tanda: Id # tanda tangan instansi; kosong = bukan generik
+    agregat: Id # tipe hasil agregat
 selesai
 
 ekspor rekaman Instansi
@@ -63,15 +71,23 @@ ekspor fungsi instansi_tipe(t: *Bertipe, x: *Instansi, tipe: Id): Id
     kembalikan ikatan_ganti(t, &x.ganti, x.dasar, tipe)
 selesai
 
-fungsi skalar_saja(t: *Bertipe, letak: *Letak, tipe: Id): boolan
-    jika agregat_p(t, letak, tipe) atau tipe_memuat_milik(t, tipe) maka
+# Agregat atau skalar tanpa isi milik.
+fungsi didukung(t: *Bertipe, letak: *Letak, tipe: Id): boolan
+    jika tipe_memuat_milik(t, tipe) maka
         kembalikan salah
+    selesai
+    jika agregat_p(t, letak, tipe) maka
+        kembalikan benar
     selesai
     var s = tipe_skalar(t, tipe)
     kembalikan s.sah
 selesai
 
-# Fungsi IR untuk panggilan bertipe `mentah`; kosong = belum didukung.
+ekspor fungsi permintaan_kosong(): Permintaan
+    kembalikan Permintaan(tujuan: id_kosong(), tanda: id_kosong(), agregat: id_kosong())
+selesai
+
+# Instansi untuk panggilan bertipe `mentah`.
 ekspor fungsi instansi_minta(
     t: *Bertipe,
     bn: *Bernama,
@@ -81,53 +97,69 @@ ekspor fungsi instansi_minta(
     sim: Id,
     simpul: Id,
     mentah: Id,
-): Id
+): Permintaan
     # Panggilan generik dari dalam instansi: 8.6b-3.
     jika tidak id_kosong_p(x.dasar) atau id_kosong_p(simpul) atau id_kosong_p(mentah) maka
-        kembalikan id_kosong()
+        kembalikan permintaan_kosong()
     selesai
     var dasar = instansi_dasar(t, sim)
     var d = tipe_ambil(t, dasar)
     var m = tipe_ambil(t, mentah)
     jika m.param_jumlah != d.param_jumlah maka
-        kembalikan id_kosong()
+        kembalikan permintaan_kosong()
     selesai
     var g = ikatan_awal(t)
     var sah = benar
     untuk i dalam 0 .. d.param_jumlah lakukan
         var arg = dft.ambil<Id>(t.param, m.param_mulai + i)
-        sah = sah dan skalar_saja(t, letak, arg)
+        sah = sah dan didukung(t, letak, arg)
         ikatan_pasang(t, &g, dasar, i, arg)
     selesai
     jika tidak sah maka
         ikatan_lepas(g)
-        kembalikan id_kosong()
+        kembalikan permintaan_kosong()
     selesai
     var kunci = ikatan_fungsi(t, &g, dasar)
     ikatan_lepas(g)
-    var lama = nilai_atau(peta.cari<bulat, Id>(x.fungsi_ir, indeks(kunci)), id_kosong())
-    jika tidak id_kosong_p(lama) maka
-        kembalikan lama
-    selesai
     var y = tipe_ambil(t, kunci)
     var tanda = tipe_ambil(t, y.a)
     untuk i dalam 0 .. tanda.param_jumlah lakukan
         var tp = dft.ambil<Id>(t.param, tanda.param_mulai + i)
-        sah = sah dan skalar_saja(t, letak, tp)
+        sah = sah dan didukung(t, letak, tp)
     selesai
-    var hasil = tipe_skalar(t, tanda.a)
-    jika tidak sah atau tidak hasil.sah atau agregat_p(t, letak, tanda.a) maka
-        kembalikan id_kosong()
+    var hasil = TipeIr.Nihil
+    var agregat = id_kosong()
+    jika agregat_p(t, letak, tanda.a) maka
+        agregat = tanda.a
+        sah = sah dan didukung(t, letak, tanda.a)
+    lainnya
+        var ts = tipe_skalar(t, tanda.a)
+        sah = sah dan ts.sah
+        hasil = ts.tipe
+    selesai
+    jika tidak sah maka
+        kembalikan permintaan_kosong()
+    selesai
+    var lama = nilai_atau(peta.cari<bulat, Id>(x.fungsi_ir, indeks(kunci)), id_kosong())
+    jika tidak id_kosong_p(lama) maka
+        kembalikan Permintaan(tujuan: lama, tanda: y.a, agregat: agregat)
     selesai
     var s = sm.bernama_simbol(bn, sim)
-    var tujuan = bg.bangun_deklarasi(b, s.nama, hasil.tipe)
+    var tujuan = bg.bangun_deklarasi(b, s.nama, hasil)
     bg.bangun_nomor(b, tujuan, dft.panjang<Antrean>(x.antre) + 1)
     peta.taruh<bulat, Id>(&x.fungsi_ir, indeks(kunci), tujuan)
     dft.tambah<Antrean>(
         &x.antre,
-        Antrean(kunci: kunci, dasar: dasar, simpul: simpul, tujuan: tujuan, hasil: hasil.tipe),
+        Antrean(
+            kunci: kunci,
+            dasar: dasar,
+            simpul: simpul,
+            tujuan: tujuan,
+            hasil: hasil,
+            agregat: agregat,
+        ),
     )
-    kembalikan tujuan
+    kembalikan Permintaan(tujuan: tujuan, tanda: y.a, agregat: agregat)
 selesai
 
 # Menjadikan entri `a` instansi aktif.

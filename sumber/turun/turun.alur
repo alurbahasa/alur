@@ -1,5 +1,5 @@
 # Urutan penurunan (Desain Turun): semua fungsi dideklarasikan dulu, lalu badannya.
-# Keterbatasan 8.3b: `luar`, generik agregat (8.6b-2) dan bersarang (8.6b-3) = `I0001`.
+# Keterbatasan 8.3b: `luar`, generik bersarang (8.6b-3) = `I0001`.
 impor inti_alur.sumber sebagai sb
 impor daftar sebagai dft
 impor hash
@@ -212,7 +212,7 @@ ekspor fungsi turun_modul(
     selama k < dft.panjang<Antrean>(p.inst.antre) dan id_kosong_p(p.gagal) lakukan
         var a = dft.ambil<Antrean>(p.inst.antre, k)
         instansi_masuk(t, &p.inst, a)
-        var f = Fungsinya(simpul: a.simpul, tujuan: a.tujuan, hasil: a.hasil, agregat: id_kosong())
+        var f = Fungsinya(simpul: a.simpul, tujuan: a.tujuan, hasil: a.hasil, agregat: a.agregat)
         badan_fungsi(t, bn, &p, inti, f)
         instansi_keluar(t, &p.inst)
         k = k + 1

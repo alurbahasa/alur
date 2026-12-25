@@ -11,7 +11,7 @@ impor depan_alur.tipe_deklarasi ambil terikat
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil TipeIr
 impor tata_letak ambil agregat_p, tata, tipe_skalar
-impor ekspresi ambil Penurun, alamat_geser, muatan_alamat, nomor_ekspresi, salin, slot_baru, tandai_gagal, tipe_kini, tipe_sim, tipe_tempat, turun_ekspresi, turun_isi, turun_tempat
+impor ekspresi ambil Penurun, alamat_geser, muatan_alamat, nomor_ekspresi, permintaan_panggilan, salin, slot_baru, tandai_gagal, tipe_kini, tipe_sim, tipe_tempat, turun_ekspresi, turun_isi, turun_tempat
 
 # `kembalikan` pada fungsi `T!G`: tag di offset 0, muatan sesudahnya; salah = bukan `T!G`.
 ekspor fungsi kembalikan_hasil(
@@ -85,7 +85,8 @@ ekspor fungsi panggilan_agregat(
     jika id_kosong_p(sim) maka
         kembalikan salah
     selesai
-    var tipe = nilai_atau(peta.cari<bulat, Id>(p.fungsi_hasil, indeks(sim)), id_kosong())
+    var minta_ = permintaan_panggilan(t, bn, p, sim, n.a)
+    var tipe = minta_.agregat
     jika id_kosong_p(tipe) maka
         kembalikan salah
     selesai

@@ -1,0 +1,31 @@
+fungsi pakai -> i64
+b0(v0: i64):
+  v1 = slot ptr 16, 8
+  v2 = konstan i64 0
+  v3 = tambah_ptr ptr v1, v2
+  simpan v3, v0
+  v4 = konstan i64 8
+  v5 = tambah_ptr ptr v1, v4
+  simpan v5, v0
+  v6 = slot ptr 16, 8
+  v7 = slot ptr 16, 8
+  salin 16, 8 v7, v1
+  panggil @sama.1(v6, v7)
+  v8 = slot ptr 16, 8
+  v9 = slot ptr 16, 8
+  salin 16, 8 v9, v6
+  panggil @sama.1(v8, v9)
+  v10 = slot ptr 16, 8
+  v11 = slot ptr 16, 8
+  salin 16, 8 v11, v6
+  panggil @sama.1(v10, v11)
+  v12 = konstan i64 0
+  v13 = tambah_ptr ptr v10, v12
+  v14 = muat i64 v13
+  kembalikan v14
+fungsi sama.1 -> nihil
+b0(v0: ptr, v1: ptr):
+  v2 = slot ptr 16, 8
+  salin 16, 8 v2, v1
+  salin 16, 8 v0, v2
+  kembalikan

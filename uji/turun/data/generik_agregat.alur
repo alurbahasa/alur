@@ -1,0 +1,17 @@
+rekaman Titik
+    x: bulat
+    y: bulat
+selesai
+
+fungsi sama<T>(a: T): T
+    var x = a
+    kembalikan x
+selesai
+
+fungsi pakai(a: bulat): bulat
+    var t = Titik(x: a, y: a)
+    var u = sama(t)
+    sama(u)
+    var v = sama(u)
+    kembalikan v.x
+selesai
