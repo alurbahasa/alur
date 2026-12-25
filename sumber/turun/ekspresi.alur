@@ -6,14 +6,14 @@ impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 impor depan_alur.inti_pohon ambil PohonInti
 impor depan_alur.pohon sebagai ph ambil JenisSimpul
 impor depan_alur.simbol sebagai sm ambil Bernama, MacamSimbol
-impor depan_alur.tipe ambil Bertipe, tipe_ambil, tipe_simpul
+impor depan_alur.tipe ambil Bertipe, MacamTipe, Medan, tipe_ambil, tipe_simpul
 impor depan_alur.tipe_deklarasi ambil Kerja, terikat
 impor depan_alur.token ambil JenisToken
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil Kondisi, Op, TipeIr
 impor inti_alur.sumber sebagai sb
 impor depan_alur.tipe_akses ambil cari_medan
-impor tata_letak ambil TataLarik, TataRekaman, TipeSkalar, tata_larik, tata_rekaman, tipe_skalar
+impor tata_letak ambil Letak, TipeSkalar, geser_medan, tata, tipe_skalar
 
 # `peubah`: simbol -> variabel SSA. `fungsi_ir`: simbol -> fungsi IR.
 # `gagal` = simpul pertama yang belum diturunkan (`I0001`).
@@ -22,6 +22,7 @@ ekspor rekaman Penurun
     peubah: peta.Peta<bulat, bulat>
     fungsi_ir: peta.Peta<bulat, Id>
     slot: peta.Peta<bulat, Id> # simbol agregat -> instruksi `slot`
+    letak: Letak # tipe -> tata letak
     sumber: sb.DaftarSumber
     kerja: Kerja
     mi: bulat
@@ -43,15 +44,36 @@ rekaman Bingkai
     tahap: bulat
     peubah: bulat
     akhir: Id
+    alamat: boolan # diminta sebagai tempat, bukan nilai
+selesai
+
+# Variabel, medan, atau elemen agregat; `alamat` kosong = belum diturunkan.
+ekspor rekaman Tempat
+    alamat: Id
+    tipe: Id
 selesai
 
 rekaman Tumpukan
     bingkai: dft.Daftar<Bingkai>
     nilai: dft.Daftar<Id>
+    tempat: dft.Daftar<Tempat>
 selesai
 
 fungsi minta(s: *Tumpukan, id: Id)
-    dft.tambah<Bingkai>(&s.bingkai, Bingkai(simpul: id, tahap: 0, peubah: 0, akhir: id_kosong()))
+    var f = Bingkai(simpul: id, tahap: 0, peubah: 0, akhir: id_kosong(), alamat: salah)
+    dft.tambah<Bingkai>(&s.bingkai, f)
+selesai
+
+fungsi minta_tempat(s: *Tumpukan, id: Id)
+    var f = Bingkai(simpul: id, tahap: 0, peubah: 0, akhir: id_kosong(), alamat: benar)
+    dft.tambah<Bingkai>(&s.bingkai, f)
+selesai
+
+fungsi ambil_tempat(s: *Tumpukan): Tempat
+    var i = dft.panjang<Tempat>(s.tempat) - 1
+    var v = dft.ambil<Tempat>(s.tempat, i)
+    dft.hapus_di(&s.tempat, i)
+    kembalikan v
 selesai
 
 fungsi ambil_nilai(s: *Tumpukan): Id
@@ -162,24 +184,47 @@ fungsi kondisi_dari(o: bulat, bertanda: boolan): Kondisi
     kembalikan Kondisi.LebihSamaT
 selesai
 
-ekspor rekaman Larik_
-    sah: boolan
-    slot: Id
-    tata: TataLarik
+# Alamat `dasar` + `geser` byte.
+ekspor fungsi alamat_geser(p: *Penurun, dasar: Id, geser: bulat): Id
+    var g = bg.bangun_konstan(&p.b, TipeIr.I64, geser)
+    kembalikan bg.bangun_tambah_ptr(&p.b, dasar, g)
 selesai
 
-ekspor rekaman Agregat
-    slot: Id
-    tipe: Id
-selesai
-
-# Variabel agregat lokal di balik simpul nama `id`; `slot` kosong = bukan.
-ekspor fungsi agregat_nama(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Agregat
-    var gagal = Agregat(slot: id_kosong(), tipe: id_kosong())
-    var n = ph.pohon_simpul(inti.pohon, id)
-    jika bulat(n.macam) != bulat(JenisSimpul.Nama) maka
-        kembalikan gagal
+# Indeks `Bertipe.medan` bernama teks `n.nama` pada rekaman `tipe`; -1 = bukan medan.
+ekspor fungsi medan_dari(t: *Bertipe, p: *Penurun, tipe: Id, n: ph.Simpul): bulat
+    jika id_kosong_p(tipe) maka
+        kembalikan -1
     selesai
+    var x = tipe_ambil(t, tipe)
+    jika bulat(x.macam) != bulat(MacamTipe.Rekaman) maka
+        kembalikan -1
+    selesai
+    kembalikan cari_medan(t, p.sumber, x, sb.daftar_sumber_teks(p.sumber, n.nama))
+selesai
+
+# Tipe satu langkah `.medan` atau `[i]` dari `dasar`; kosong = tidak sah.
+fungsi tipe_langkah(t: *Bertipe, p: *Penurun, dasar: Id, n: ph.Simpul): Id
+    jika id_kosong_p(dasar) maka
+        kembalikan id_kosong()
+    selesai
+    jika bulat(n.macam) == bulat(JenisSimpul.Medan) maka
+        var i = medan_dari(t, p, dasar, n)
+        jika i < 0 maka
+            kembalikan id_kosong()
+        selesai
+        var md = dft.ambil<Medan>(t.medan, i)
+        kembalikan md.tipe
+    selesai
+    var x = tipe_ambil(t, dasar)
+    jika bulat(x.macam) != bulat(MacamTipe.Larik) maka
+        kembalikan id_kosong()
+    selesai
+    kembalikan x.a
+selesai
+
+# Variabel agregat di balik simpul nama `id`.
+fungsi akar_tempat(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Tempat
+    var gagal = Tempat(alamat: id_kosong(), tipe: id_kosong())
     var sim = terikat(&p.kerja, inti, id)
     jika id_kosong_p(sim) maka
         kembalikan gagal
@@ -188,75 +233,66 @@ ekspor fungsi agregat_nama(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): A
     jika id_kosong_p(sl) maka
         kembalikan gagal
     selesai
-    kembalikan Agregat(slot: sl, tipe: dft.ambil<Id>(t.simbol, indeks(sim)))
+    kembalikan Tempat(alamat: sl, tipe: dft.ambil<Id>(t.simbol, indeks(sim)))
 selesai
 
-# Tata letak medan bernama `n.nama` pada rekaman `tipe`.
-ekspor fungsi tata_medan(t: *Bertipe, p: *Penurun, tipe: Id, n: ph.Simpul): TataRekaman
-    var w = tata_rekaman(t, tipe, -1)
-    jika tidak w.sah maka
-        kembalikan w
+# Tipe tempat `id` tanpa menerbitkan IR; kosong = bukan tempat.
+ekspor fungsi tipe_tempat(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Id
+    var jalur = dft.baru<Id>()
+    var kini = id
+    var n = ph.pohon_simpul(inti.pohon, kini)
+    selama bulat(
+        n.macam,
+    ) == bulat(JenisSimpul.Medan) atau bulat(n.macam) == bulat(JenisSimpul.Indeks) lakukan
+        dft.tambah<Id>(&jalur, kini)
+        kini = n.a
+        n = ph.pohon_simpul(inti.pohon, kini)
     selesai
-    var i = cari_medan(t, p.sumber, tipe_ambil(t, tipe), sb.daftar_sumber_teks(p.sumber, n.nama))
-    jika i < 0 maka
-        w.sah = salah
-        kembalikan w
+    var tipe = id_kosong()
+    jika bulat(n.macam) == bulat(JenisSimpul.Nama) maka
+        var akar = akar_tempat(t, p, inti, kini)
+        tipe = akar.tipe
     selesai
-    kembalikan tata_rekaman(t, tipe, i)
-selesai
-
-# Alamat `slot` + `geser` byte.
-ekspor fungsi alamat_geser(p: *Penurun, slot: Id, geser: bulat): Id
-    var g = bg.bangun_konstan(&p.b, TipeIr.I64, geser)
-    kembalikan bg.bangun_tambah_ptr(&p.b, slot, g)
-selesai
-
-fungsi medan_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai, n: ph.Simpul)
-    var a = agregat_nama(t, p, inti, n.a)
-    var w = tata_medan(t, p, a.tipe, n)
-    jika id_kosong_p(a.slot) atau tidak w.sah maka
-        tandai_gagal(p, f.simpul)
-        kembalikan
+    var i = dft.panjang<Id>(jalur)
+    selama i > 0 lakukan
+        i = i - 1
+        var langkah = ph.pohon_simpul(inti.pohon, dft.ambil<Id>(jalur, i))
+        tipe = tipe_langkah(t, p, tipe, langkah)
     selesai
-    var alamat = alamat_geser(p, a.slot, w.geser)
-    taruh_nilai(s, bg.bangun_muat(&p.b, w.medan.tipe, alamat))
-selesai
-
-# Larik lokal di balik simpul nama `id`.
-ekspor fungsi larik_nama(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Larik_
-    var tata = tata_larik(t, id_kosong())
-    var gagal = Larik_(sah: salah, slot: id_kosong(), tata: tata)
-    var a = agregat_nama(t, p, inti, id)
-    jika id_kosong_p(a.slot) maka
-        kembalikan gagal
-    selesai
-    var w = tata_larik(t, a.tipe)
-    kembalikan Larik_(sah: w.sah, slot: a.slot, tata: w)
+    dft.lepas<Id>(jalur)
+    kembalikan tipe
 selesai
 
 # Alamat elemen `i` sesudah pemeriksaan batas; indeks wajib 64 bit (`I0001`).
-ekspor fungsi alamat_elemen(
-    t: *Bertipe,
-    p: *Penurun,
-    l: Larik_,
-    simpul_i: Id,
-    i: Id,
-): Id
+fungsi alamat_elemen(t: *Bertipe, p: *Penurun, dasar: Tempat, simpul_i: Id, i: Id): Id
     var ti = skalar_simpul(t, p, simpul_i)
-    jika tidak ti.sah atau bulat(ti.tipe) != bulat(TipeIr.I64) maka
+    var w = tata(t, &p.letak, dasar.tipe)
+    jika tidak ti.sah atau bulat(ti.tipe) != bulat(TipeIr.I64) atau tidak w.sah maka
         tandai_gagal(p, simpul_i)
         kembalikan id_kosong()
     selesai
-    var n = bg.bangun_konstan(&p.b, TipeIr.I64, l.tata.jumlah)
+    var x = tipe_ambil(t, dasar.tipe)
+    var e = tata(t, &p.letak, x.a)
+    var n = bg.bangun_konstan(&p.b, TipeIr.I64, bulat(x.n))
     panik_jika(p, bg.bangun_banding(&p.b, Kondisi.LebihSamaT, i, n), 7)
-    var lebar = bg.bangun_konstan(&p.b, TipeIr.I64, l.tata.lebar)
+    var lebar = bg.bangun_konstan(&p.b, TipeIr.I64, e.ukuran)
     var geser = bg.bangun_biner(&p.b, Op.Kali, TipeIr.I64, i, lebar)
-    kembalikan bg.bangun_tambah_ptr(&p.b, l.slot, geser)
+    kembalikan bg.bangun_tambah_ptr(&p.b, dasar.alamat, geser)
 selesai
 
-fungsi indeks_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai, n: ph.Simpul)
-    var l = larik_nama(t, p, inti, n.a)
-    jika tidak l.sah maka
+# Bingkai tempat: dasar dinilai lebih dulu, lalu indeks.
+fungsi tempat_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai, n: ph.Simpul)
+    var m = bulat(n.macam)
+    jika m == bulat(JenisSimpul.Nama) maka
+        var akar = akar_tempat(t, p, inti, f.simpul)
+        jika id_kosong_p(akar.alamat) maka
+            tandai_gagal(p, f.simpul)
+            kembalikan
+        selesai
+        dft.tambah<Tempat>(&s.tempat, akar)
+        kembalikan
+    selesai
+    jika m != bulat(JenisSimpul.Medan) dan m != bulat(JenisSimpul.Indeks) maka
         tandai_gagal(p, f.simpul)
         kembalikan
     selesai
@@ -264,13 +300,53 @@ fungsi indeks_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingk
         var lagi = f
         lagi.tahap = 1
         dft.tambah<Bingkai>(&s.bingkai, lagi)
-        minta(s, n.b)
+        jika m == bulat(JenisSimpul.Indeks) maka
+            minta(s, n.b)
+        selesai
+        minta_tempat(s, n.a)
         kembalikan
     selesai
-    var alamat = alamat_elemen(t, p, l, n.b, ambil_nilai(s))
-    jika tidak id_kosong_p(alamat) maka
-        taruh_nilai(s, bg.bangun_muat(&p.b, l.tata.elemen.tipe, alamat))
+    var i = id_kosong()
+    jika m == bulat(JenisSimpul.Indeks) maka
+        i = ambil_nilai(s)
     selesai
+    var dasar = ambil_tempat(s)
+    var tipe = tipe_langkah(t, p, dasar.tipe, n)
+    jika id_kosong_p(tipe) maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    var alamat = id_kosong()
+    jika m == bulat(JenisSimpul.Indeks) maka
+        alamat = alamat_elemen(t, p, dasar, n.b, i)
+    lainnya
+        var w = tata(t, &p.letak, dasar.tipe)
+        jika w.sah maka
+            var geser = geser_medan(t, &p.letak, dasar.tipe, medan_dari(t, p, dasar.tipe, n))
+            alamat = alamat_geser(p, dasar.alamat, geser)
+        lainnya
+            tandai_gagal(p, f.simpul)
+        selesai
+    selesai
+    dft.tambah<Tempat>(&s.tempat, Tempat(alamat: alamat, tipe: tipe))
+selesai
+
+# Nilai skalar medan atau elemen = `muat` dari tempatnya.
+fungsi muat_(t: *Bertipe, p: *Penurun, s: *Tumpukan, f: Bingkai)
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta_tempat(s, f.simpul)
+        kembalikan
+    selesai
+    var w = ambil_tempat(s)
+    var ts = tipe_skalar(t, w.tipe)
+    jika tidak ts.sah maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    taruh_nilai(s, bg.bangun_muat(&p.b, ts.tipe, w.alamat))
 selesai
 
 fungsi literal(t: *Bertipe, p: *Penurun, s: *Tumpukan, id: Id, n: ph.Simpul)
@@ -462,6 +538,53 @@ fungsi panggilan(p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai, n: ph.S
     dft.lepas<Id>(arg)
 selesai
 
+# Menjalankan tumpukan sampai habis atau `p.gagal` terisi.
+fungsi jalankan(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, s: *Tumpukan)
+    selama dft.panjang<Bingkai>(s.bingkai) > 0 dan id_kosong_p(p.gagal) lakukan
+        var atas = dft.panjang<Bingkai>(s.bingkai) - 1
+        var f = dft.ambil<Bingkai>(s.bingkai, atas)
+        dft.hapus_di(&s.bingkai, atas)
+        var n = ph.pohon_simpul(inti.pohon, f.simpul)
+        var m = bulat(n.macam)
+        bg.bangun_posisi(&p.b, n.rentang)
+        jika f.alamat maka
+            tempat_(t, p, s, inti, f, n)
+            lainnya jika m == bulat(
+                JenisSimpul.Bulat,
+            ) atau m == bulat(JenisSimpul.Benar) atau m == bulat(JenisSimpul.Salah) maka
+                literal(t, p, s, f.simpul, n)
+                lainnya jika m == bulat(JenisSimpul.Nama) maka
+                    nama(bn, p, s, inti, f.simpul)
+                    lainnya jika m == bulat(JenisSimpul.Uner) maka
+                        uner(t, p, s, f, n)
+                        lainnya jika m == bulat(JenisSimpul.Biner) maka
+                            biner(t, p, s, f, n)
+                            lainnya jika m == bulat(JenisSimpul.Panggilan) maka
+                                panggilan(p, s, inti, f, n)
+                                lainnya jika m == bulat(
+                                    JenisSimpul.Indeks,
+                                ) atau m == bulat(JenisSimpul.Medan) maka
+                                    muat_(t, p, s, f)
+                                lainnya
+                                    tandai_gagal(p, f.simpul)
+        selesai
+    selesai
+selesai
+
+fungsi tumpukan_baru(): Tumpukan
+    kembalikan Tumpukan(
+        bingkai: dft.baru<Bingkai>(),
+        nilai: dft.baru<Id>(),
+        tempat: dft.baru<Tempat>(),
+    )
+selesai
+
+fungsi tumpukan_lepas(s: Tumpukan)
+    dft.lepas<Bingkai>(s.bingkai)
+    dft.lepas<Id>(s.nilai)
+    dft.lepas<Tempat>(s.tempat)
+selesai
+
 # Nilai IR ekspresi `akar`; kosong bila `p.gagal` terisi.
 ekspor fungsi turun_ekspresi(
     t: *Bertipe,
@@ -470,40 +593,32 @@ ekspor fungsi turun_ekspresi(
     inti: PohonInti,
     akar: Id,
 ): Id
-    var s = Tumpukan(bingkai: dft.baru<Bingkai>(), nilai: dft.baru<Id>())
+    var s = tumpukan_baru()
     minta(&s, akar)
-    selama dft.panjang<Bingkai>(s.bingkai) > 0 dan id_kosong_p(p.gagal) lakukan
-        var atas = dft.panjang<Bingkai>(s.bingkai) - 1
-        var f = dft.ambil<Bingkai>(s.bingkai, atas)
-        dft.hapus_di(&s.bingkai, atas)
-        var n = ph.pohon_simpul(inti.pohon, f.simpul)
-        var m = bulat(n.macam)
-        bg.bangun_posisi(&p.b, n.rentang)
-        jika m == bulat(
-            JenisSimpul.Bulat,
-        ) atau m == bulat(JenisSimpul.Benar) atau m == bulat(JenisSimpul.Salah) maka
-            literal(t, p, &s, f.simpul, n)
-            lainnya jika m == bulat(JenisSimpul.Nama) maka
-                nama(bn, p, &s, inti, f.simpul)
-                lainnya jika m == bulat(JenisSimpul.Uner) maka
-                    uner(t, p, &s, f, n)
-                    lainnya jika m == bulat(JenisSimpul.Biner) maka
-                        biner(t, p, &s, f, n)
-                        lainnya jika m == bulat(JenisSimpul.Panggilan) maka
-                            panggilan(p, &s, inti, f, n)
-                            lainnya jika m == bulat(JenisSimpul.Indeks) maka
-                                indeks_(t, p, &s, inti, f, n)
-                                lainnya jika m == bulat(JenisSimpul.Medan) maka
-                                    medan_(t, p, &s, inti, f, n)
-                                lainnya
-                                    tandai_gagal(p, f.simpul)
-        selesai
-    selesai
+    jalankan(t, bn, p, inti, &s)
     var hasil = id_kosong()
     jika id_kosong_p(p.gagal) maka
         hasil = ambil_nilai(&s)
     selesai
-    dft.lepas<Bingkai>(s.bingkai)
-    dft.lepas<Id>(s.nilai)
+    tumpukan_lepas(s)
+    kembalikan hasil
+selesai
+
+# Alamat dan tipe tempat `akar`; alamat kosong bila `p.gagal` terisi.
+ekspor fungsi turun_tempat(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    inti: PohonInti,
+    akar: Id,
+): Tempat
+    var s = tumpukan_baru()
+    minta_tempat(&s, akar)
+    jalankan(t, bn, p, inti, &s)
+    var hasil = Tempat(alamat: id_kosong(), tipe: id_kosong())
+    jika id_kosong_p(p.gagal) maka
+        hasil = ambil_tempat(&s)
+    selesai
+    tumpukan_lepas(s)
     kembalikan hasil
 selesai

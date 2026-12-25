@@ -14,7 +14,7 @@ impor depan_alur.tipe ambil Bertipe
 impor depan_alur.tipe_deklarasi ambil kerja_awal, kerja_lepas, terikat, tipe_dari_simpul
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil TipeIr
-impor tata_letak ambil TipeSkalar, tipe_skalar
+impor tata_letak ambil Letak, Tata, TipeSkalar, tipe_skalar
 impor ekspresi ambil Penurun, tandai_gagal
 impor pernyataan ambil peubah_baru, turun_badan
 
@@ -111,6 +111,7 @@ ekspor fungsi turun_modul(
         Id>(hash.hash_bulat, hash.sama_bulat, t.benih),
         slot: peta.baru<bulat,
         Id>(hash.hash_bulat, hash.sama_bulat, t.benih),
+        letak: Letak(isi: peta.baru<bulat, Tata>(hash.hash_bulat, hash.sama_bulat, t.benih)),
         sumber: sumber,
         kerja: kerja_awal(t.benih, bn, mi),
         mi: mi,
@@ -145,6 +146,7 @@ ekspor fungsi turun_modul(
     peta.lepas<bulat, bulat>(p.peubah)
     peta.lepas<bulat, Id>(p.fungsi_ir)
     peta.lepas<bulat, Id>(p.slot)
+    peta.lepas<bulat, Tata>(p.letak.isi)
     kerja_lepas(p.kerja)
     kembalikan HasilTurun(sah: sah, b: p.b)
 selesai

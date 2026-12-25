@@ -12,8 +12,8 @@ impor depan_alur.tipe_deklarasi ambil terikat
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil TipeIr
 impor tata_letak ambil tipe_skalar
-impor agregat ambil deklarasi_agregat, tata_agregat, tugaskan_agregat
-impor ekspresi ambil Penurun, agregat_nama, alamat_elemen, alamat_geser, larik_nama, tandai_gagal, tata_medan, turun_ekspresi
+impor agregat ambil agregat_p, deklarasi_agregat, tugaskan
+impor ekspresi ambil Penurun, tandai_gagal, turun_ekspresi
 
 jenis Aksi
     Pernyataan
@@ -71,9 +71,8 @@ selesai
 fungsi deklarasi(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, id: Id, n: ph.Simpul)
     var sim = terikat(&p.kerja, inti, id)
     jika tidak id_kosong_p(sim) maka
-        var a = tata_agregat(t, dft.ambil<Id>(t.simbol, indeks(sim)))
-        jika a.sah maka
-            deklarasi_agregat(t, bn, p, inti, id, sim, n, a)
+        jika agregat_p(t, p, dft.ambil<Id>(t.simbol, indeks(sim))) maka
+            deklarasi_agregat(t, bn, p, inti, id, sim, n)
             kembalikan
         selesai
     selesai
@@ -87,82 +86,15 @@ fungsi deklarasi(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, id: Id
     selesai
 selesai
 
-fungsi simpan_elemen(
-    t: *Bertipe,
-    bn: *Bernama,
-    p: *Penurun,
-    inti: PohonInti,
-    id: Id,
-    n: ph.Simpul,
-    sasaran: ph.Simpul,
-)
-    var l = larik_nama(t, p, inti, sasaran.a)
-    jika tidak l.sah maka
-        tandai_gagal(p, id)
-        kembalikan
-    selesai
-    var nilai = turun_ekspresi(t, bn, p, inti, n.b)
-    jika id_kosong_p(nilai) maka
-        kembalikan
-    selesai
-    var i = turun_ekspresi(t, bn, p, inti, sasaran.b)
-    jika id_kosong_p(i) maka
-        kembalikan
-    selesai
-    var alamat = alamat_elemen(t, p, l, sasaran.b, i)
-    jika tidak id_kosong_p(alamat) maka
-        bg.bangun_simpan(&p.b, alamat, nilai)
-    selesai
-selesai
-
-fungsi simpan_medan(
-    t: *Bertipe,
-    bn: *Bernama,
-    p: *Penurun,
-    inti: PohonInti,
-    id: Id,
-    n: ph.Simpul,
-    sasaran: ph.Simpul,
-)
-    var a = agregat_nama(t, p, inti, sasaran.a)
-    var md = tata_medan(t, p, a.tipe, sasaran)
-    jika id_kosong_p(a.slot) atau tidak md.sah maka
-        tandai_gagal(p, id)
-        kembalikan
-    selesai
-    var nilai = turun_ekspresi(t, bn, p, inti, n.b)
-    jika tidak id_kosong_p(nilai) maka
-        var alamat = alamat_geser(p, a.slot, md.geser)
-        bg.bangun_simpan(&p.b, alamat, nilai)
-    selesai
-selesai
-
 fungsi penugasan(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, id: Id, n: ph.Simpul)
-    var sasaran = ph.pohon_simpul(inti.pohon, n.a)
-    jika bulat(sasaran.macam) == bulat(JenisSimpul.Indeks) maka
-        simpan_elemen(t, bn, p, inti, id, n, sasaran)
-        kembalikan
-    selesai
-    jika bulat(sasaran.macam) == bulat(JenisSimpul.Medan) maka
-        simpan_medan(t, bn, p, inti, id, n, sasaran)
-        kembalikan
-    selesai
-    jika bulat(sasaran.macam) != bulat(JenisSimpul.Nama) maka
-        tandai_gagal(p, id)
-        kembalikan
-    selesai
-    var tujuan = agregat_nama(t, p, inti, n.a)
-    jika tidak id_kosong_p(tujuan.slot) maka
-        tugaskan_agregat(t, bn, p, inti, id, n, tujuan)
-        kembalikan
-    selesai
     var sim = terikat(&p.kerja, inti, n.a)
     var v = -1
     jika tidak id_kosong_p(sim) maka
         v = nilai_atau(peta.cari<bulat, bulat>(p.peubah, indeks(sim)), -1)
     selesai
-    jika v < 0 maka
-        tandai_gagal(p, id)
+    var sasaran = ph.pohon_simpul(inti.pohon, n.a)
+    jika bulat(sasaran.macam) != bulat(JenisSimpul.Nama) atau v < 0 maka
+        tugaskan(t, bn, p, inti, id, n)
         kembalikan
     selesai
     var nilai = turun_ekspresi(t, bn, p, inti, n.b)

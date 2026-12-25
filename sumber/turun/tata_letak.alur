@@ -1,6 +1,8 @@
-# Tata letak (Desain Turun): tipe Alur ke `TipeIr`. Larik dan rekaman berelemen skalar.
-impor inti_alur.tabel ambil Id, id_kosong_p, indeks
+# Tata letak (Desain Turun): tipe Alur ke `TipeIr`, ukuran dan selaras agregat bersarang.
+impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 impor daftar sebagai dft
+impor opsi ambil nilai_atau
+impor peta
 impor depan_alur.tipe ambil Bertipe, MacamTipe, Medan, tipe_ambil, tipe_tanpa
 impor tengah_alur.ir ambil TipeIr
 
@@ -59,76 +61,136 @@ fungsi lebar_skalar(t: TipeIr): bulat
     kembalikan 8
 selesai
 
-ekspor rekaman TataLarik
-    sah: boolan
-    elemen: TipeSkalar
-    jumlah: bulat
-    lebar: bulat # byte per elemen
-selesai
-
-# Larik berelemen skalar; ukuran total dibatasi INT32_MAX.
-ekspor fungsi tata_larik(t: *Bertipe, id: Id): TataLarik
-    var kosong_ = TipeSkalar(sah: salah, tipe: TipeIr.Nihil, bertanda: salah)
-    var gagal = TataLarik(sah: salah, elemen: kosong_, jumlah: 0, lebar: 0)
-    jika id_kosong_p(id) atau indeks(id) == indeks(tipe_tanpa()) maka
-        kembalikan gagal
-    selesai
-    var x = tipe_ambil(t, id)
-    jika bulat(x.macam) != bulat(MacamTipe.Larik) maka
-        kembalikan gagal
-    selesai
-    var e = tipe_skalar(t, x.a)
-    jika tidak e.sah atau bulat(e.tipe) == bulat(TipeIr.Nihil) maka
-        kembalikan gagal
-    selesai
-    var lebar = lebar_skalar(e.tipe)
-    jika x.n == taktanda64(0) atau x.n > taktanda64(2147483647 / lebar) maka
-        kembalikan gagal
-    selesai
-    kembalikan TataLarik(sah: benar, elemen: e, jumlah: bulat(x.n), lebar: lebar)
-selesai
-
-ekspor rekaman TataRekaman
+ekspor rekaman Tata
     sah: boolan
     ukuran: bulat
     selaras: bulat
-    geser: bulat # offset medan yang diminta
-    medan: TipeSkalar
+selesai
+
+# Cache tata letak per tipe; rekaman agar bisa diubah lewat penunjuk (batas `alurc`).
+ekspor rekaman Letak
+    isi: peta.Peta<bulat, Tata>
+selesai
+
+fungsi tak_sah(): Tata
+    kembalikan Tata(sah: salah, ukuran: 0, selaras: 1)
 selesai
 
 fungsi bulatkan(n: bulat, selaras: bulat): bulat
     kembalikan (n + selaras - 1) / selaras * selaras
 selesai
 
-# Rekaman bermedan skalar; `minta` = indeks medan di `Bertipe.medan`, -1 = hanya ukuran.
-ekspor fungsi tata_rekaman(t: *Bertipe, id: Id, minta: bulat): TataRekaman
-    var kosong_ = TipeSkalar(sah: salah, tipe: TipeIr.Nihil, bertanda: salah)
-    var h = TataRekaman(sah: salah, ukuran: 0, selaras: 1, geser: 0, medan: kosong_)
-    jika id_kosong_p(id) atau indeks(id) == indeks(tipe_tanpa()) maka
-        kembalikan h
+fungsi tersimpan(c: *Letak, id: Id): boolan
+    var w = nilai_atau(
+        peta.cari<bulat,
+        Tata>(c.isi, indeks(id)),
+        Tata(sah: salah, ukuran: 0, selaras: 0),
+    )
+    kembalikan w.selaras > 0
+selesai
+
+fungsi simpan_tata(c: *Letak, id: Id, w: Tata)
+    peta.taruh<bulat, Tata>(&c.isi, indeks(id), w)
+selesai
+
+# Anak pertama `id` yang belum punya tata letak; kosong = semua siap.
+fungsi anak_belum(t: *Bertipe, c: *Letak, id: Id): Id
+    var x = tipe_ambil(t, id)
+    jika bulat(x.macam) == bulat(MacamTipe.Larik) maka
+        jika tidak tersimpan(c, x.a) maka
+            kembalikan x.a
+        selesai
+        lainnya jika bulat(x.macam) == bulat(MacamTipe.Rekaman) maka
+            untuk i dalam x.medan_mulai .. x.medan_mulai + x.medan_jumlah lakukan
+                var md = dft.ambil<Medan>(t.medan, i)
+                jika tidak tersimpan(c, md.tipe) maka
+                    kembalikan md.tipe
+                selesai
+            selesai
+    selesai
+    kembalikan id_kosong()
+selesai
+
+fungsi ambil_tata(c: *Letak, id: Id): Tata
+    kembalikan nilai_atau(peta.cari<bulat, Tata>(c.isi, indeks(id)), tak_sah())
+selesai
+
+# Tata letak `id` bila semua anaknya sudah dihitung; ukuran dibatasi INT32_MAX.
+fungsi hitung(t: *Bertipe, c: *Letak, id: Id): Tata
+    var s = tipe_skalar(t, id)
+    jika s.sah maka
+        jika bulat(s.tipe) == bulat(TipeIr.Nihil) maka
+            kembalikan tak_sah()
+        selesai
+        var lebar = lebar_skalar(s.tipe)
+        kembalikan Tata(sah: benar, ukuran: lebar, selaras: lebar)
     selesai
     var x = tipe_ambil(t, id)
-    jika bulat(x.macam) != bulat(MacamTipe.Rekaman) atau x.medan_jumlah == 0 maka
-        kembalikan h
+    jika bulat(x.macam) == bulat(MacamTipe.Larik) maka
+        var e = ambil_tata(c, x.a)
+        jika tidak e.sah atau x.n == taktanda64(0) atau x.n > taktanda64(2147483647 / e.ukuran) maka
+            kembalikan tak_sah()
+        selesai
+        kembalikan Tata(sah: benar, ukuran: bulat(x.n) * e.ukuran, selaras: e.selaras)
     selesai
+    jika bulat(x.macam) != bulat(MacamTipe.Rekaman) atau x.medan_jumlah == 0 maka
+        kembalikan tak_sah()
+    selesai
+    var h = Tata(sah: benar, ukuran: 0, selaras: 1)
     untuk i dalam x.medan_mulai .. x.medan_mulai + x.medan_jumlah lakukan
         var md = dft.ambil<Medan>(t.medan, i)
-        var e = tipe_skalar(t, md.tipe)
-        jika tidak e.sah atau bulat(e.tipe) == bulat(TipeIr.Nihil) maka
-            kembalikan h
+        var e = ambil_tata(c, md.tipe)
+        jika tidak e.sah atau bulatkan(h.ukuran, e.selaras) > 2147483640 - e.ukuran maka
+            kembalikan tak_sah()
         selesai
-        var lebar = lebar_skalar(e.tipe)
-        h.ukuran = bulatkan(h.ukuran, lebar)
-        jika i == minta maka
-            h.geser = h.ukuran
-            h.medan = e
-        selesai
-        h.ukuran = h.ukuran + lebar
-        jika lebar > h.selaras maka
-            h.selaras = lebar
+        h.ukuran = bulatkan(h.ukuran, e.selaras) + e.ukuran
+        jika e.selaras > h.selaras maka
+            h.selaras = e.selaras
         selesai
     selesai
     h.ukuran = bulatkan(h.ukuran, h.selaras)
-    h.sah = benar
     kembalikan h
+selesai
+
+# Tata letak tipe apa pun; tumpukan sendiri (CWE-674), rekursi menurut nilai sudah ditolak `T0008`.
+ekspor fungsi tata(t: *Bertipe, c: *Letak, id: Id): Tata
+    jika id_kosong_p(id) atau indeks(id) == indeks(tipe_tanpa()) maka
+        kembalikan tak_sah()
+    selesai
+    var antre = dft.baru<Id>()
+    dft.tambah<Id>(&antre, id)
+    selama dft.panjang<Id>(antre) > 0 lakukan
+        var atas = dft.panjang<Id>(antre) - 1
+        var kini = dft.ambil<Id>(antre, atas)
+        var anak = id_kosong()
+        jika tidak tersimpan(c, kini) maka
+            anak = anak_belum(t, c, kini)
+        selesai
+        jika id_kosong_p(anak) maka
+            jika tidak tersimpan(c, kini) maka
+                simpan_tata(c, kini, hitung(t, c, kini))
+            selesai
+            dft.hapus_di(&antre, atas)
+        lainnya
+            dft.tambah<Id>(&antre, anak)
+        selesai
+    selesai
+    dft.lepas<Id>(antre)
+    kembalikan ambil_tata(c, id)
+selesai
+
+# Offset medan `minta` (indeks `Bertipe.medan`) pada rekaman `id` yang tata letaknya sah.
+ekspor fungsi geser_medan(t: *Bertipe, c: *Letak, id: Id, minta: bulat): bulat
+    var x = tipe_ambil(t, id)
+    var geser = 0
+    untuk i dalam x.medan_mulai .. x.medan_mulai + x.medan_jumlah lakukan
+        var md = dft.ambil<Medan>(t.medan, i)
+        var e = tata(t, c, md.tipe)
+        geser = bulatkan(geser, e.selaras)
+        jika i == minta maka
+            kembalikan geser
+        selesai
+        geser = geser + e.ukuran
+    selesai
+    kembalikan geser
 selesai

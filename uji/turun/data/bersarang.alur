@@ -1,0 +1,24 @@
+rekaman Titik
+    x: bulat
+    y: bulat
+selesai
+
+rekaman Kotak
+    tanda: boolan
+    sudut: Titik
+    isi: [2]bulat
+selesai
+
+fungsi f(i: bulat, j: bulat): bulat
+    var k = Kotak(tanda: benar, sudut: Titik(x: 1, y: 2), isi: [3, 4])
+    var t = k.sudut
+    k.sudut.y = k.isi[i]
+    var d = [Titik(x: 5, y: 6), t]
+    d[i] = d[j]
+    d[j] = Titik(x: d[i].y, y: 7)
+    k.sudut = d[i]
+    var m = [[1, 2], [3, 4]]
+    m[i][j] = m[j][i]
+    m[i] = m[j]
+    kembalikan d[i].x + m[i][j] + k.sudut.y
+selesai
