@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: `/` dan `%` diturunkan; limpah, bagi nol, dan negasi limpah menjadi panik di IR.
 - Kompilator: penurunan ke IR untuk bilangan bulat, boolean, `jika`, `selama`, dan panggilan; fitur lain ditolak `I0001`.
 - Kompilator: IR mendukung panggilan dan perbandingan berkondisi (bertanda dan tak bertanda).
 - Kompilator: dominasi blok (Lengauer-Tarjan) dan pemeriksa IR beserta uji.

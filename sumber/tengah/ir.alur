@@ -21,12 +21,18 @@ ekspor jenis Op
     Tambah
     Kurang
     Kali
+    Bagi
+    Sisa
+    LimpahTambah
+    LimpahKurang
+    LimpahKali
     Banding
     Panggil
     Lompat
     Cabang
     Kembalikan
     TakTerjangkau
+    Panik
 selesai
 
 # Kondisi `Banding` (Alur C); akhiran `T` = tak bertanda. Urutan dipakai pemeriksa.
@@ -51,6 +57,7 @@ ekspor jenis AturanTipe
     Syarat
     Hasil
     Panggil
+    Limpah
 selesai
 
 # Satu baris per instruksi: sumber pencetak dan pemeriksa.
@@ -74,7 +81,7 @@ ekspor rekaman Rangkai
     ekor: Id
 selesai
 
-# `imm`: konstanta; `Kondisi` (`Banding`); indeks fungsi (`Panggil`); variabel sumber `ParamBlok` (-1 = parameter fungsi).
+# `imm`: konstanta; `Kondisi` (`Banding`); indeks fungsi (`Panggil`); 1 = bertanda (`Bagi`, `Sisa`, `Limpah*`); kode (`Panik`); variabel sumber `ParamBlok` (-1 = parameter fungsi).
 # `ganti`: nilai pengganti parameter blok redundan.
 ekspor rekaman Instr
     op: Op
@@ -154,6 +161,24 @@ ekspor fungsi op_info(op: Op): InfoOp
     jika k == bulat(Op.Kali) maka
         kembalikan info("kali", 2, 0, benar, salah, AturanTipe.Aritmetika)
     selesai
+    jika k == bulat(Op.Bagi) maka
+        kembalikan info("bagi", 2, 0, benar, salah, AturanTipe.Aritmetika)
+    selesai
+    jika k == bulat(Op.Sisa) maka
+        kembalikan info("sisa", 2, 0, benar, salah, AturanTipe.Aritmetika)
+    selesai
+    jika k == bulat(Op.LimpahTambah) maka
+        kembalikan info("limpah_tambah", 2, 0, benar, salah, AturanTipe.Limpah)
+    selesai
+    jika k == bulat(Op.LimpahKurang) maka
+        kembalikan info("limpah_kurang", 2, 0, benar, salah, AturanTipe.Limpah)
+    selesai
+    jika k == bulat(Op.LimpahKali) maka
+        kembalikan info("limpah_kali", 2, 0, benar, salah, AturanTipe.Limpah)
+    selesai
+    jika k == bulat(Op.Panik) maka
+        kembalikan info("panik", 0, 0, salah, benar, AturanTipe.Tanpa)
+    selesai
     jika k == bulat(Op.Banding) maka
         kembalikan info("banding", 2, 0, benar, salah, AturanTipe.Banding)
     selesai
@@ -170,6 +195,12 @@ ekspor fungsi op_info(op: Op): InfoOp
         kembalikan info("kembalikan", -1, 0, salah, benar, AturanTipe.Hasil)
     selesai
     kembalikan info("tak_terjangkau", 0, 0, salah, benar, AturanTipe.Tanpa)
+selesai
+
+# `imm` = tanda; dicetak berakhiran `_b` atau `_t`.
+ekspor fungsi op_bertanda(op: Op): boolan
+    var k = bulat(op)
+    kembalikan k >= bulat(Op.Bagi) dan k <= bulat(Op.LimpahKali)
 selesai
 
 # Instruksi mendefinisikan nilai; `panggil` bertipe `Nihil` tidak.

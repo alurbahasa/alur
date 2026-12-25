@@ -61,7 +61,58 @@ fungsi taruh_nilai(s: *Tumpukan, v: Id)
     dft.tambah<Id>(&s.nilai, v)
 selesai
 
+# `syarat` benar = panik `kode`; blok aktif menjadi blok lanjutan.
+fungsi panik_jika(p: *Penurun, syarat: Id, kode: bulat)
+    var gagal = bg.bangun_blok(&p.b)
+    var lanjutan = bg.bangun_blok(&p.b)
+    bg.bangun_cabang(&p.b, syarat, gagal, lanjutan)
+    bg.bangun_segel(&p.b, gagal)
+    bg.bangun_segel(&p.b, lanjutan)
+    bg.bangun_pilih(&p.b, gagal)
+    bg.bangun_panik(&p.b, kode)
+    bg.bangun_pilih(&p.b, lanjutan)
+selesai
+
+fungsi terkecil(t: TipeIr): bulat
+    jika bulat(t) == bulat(TipeIr.I8) maka
+        kembalikan 0 - 128
+    selesai
+    jika bulat(t) == bulat(TipeIr.I16) maka
+        kembalikan 0 - 32768
+    selesai
+    jika bulat(t) == bulat(TipeIr.I32) maka
+        kembalikan 0 - 2147483648
+    selesai
+    kembalikan 0 - 9223372036854775807 - 1
+selesai
+
+# Bagi nol (kode 4); bertanda: terkecil dibagi -1 (kode 5).
+fungsi pembagian(p: *Penurun, op: Op, ts: TipeSkalar, kiri: Id, kanan: Id): Id
+    var nol = bg.bangun_konstan(&p.b, ts.tipe, 0)
+    panik_jika(p, bg.bangun_banding(&p.b, Kondisi.Sama, kanan, nol), 4)
+    jika ts.bertanda maka
+        var satu = bg.bangun_konstan(&p.b, ts.tipe, 0 - 1)
+        var cek = bg.bangun_blok(&p.b)
+        var gagal = bg.bangun_blok(&p.b)
+        var lanjutan = bg.bangun_blok(&p.b)
+        bg.bangun_cabang(&p.b, bg.bangun_banding(&p.b, Kondisi.Sama, kanan, satu), cek, lanjutan)
+        bg.bangun_segel(&p.b, cek)
+        bg.bangun_pilih(&p.b, cek)
+        var min = bg.bangun_konstan(&p.b, ts.tipe, terkecil(ts.tipe))
+        bg.bangun_cabang(&p.b, bg.bangun_banding(&p.b, Kondisi.Sama, kiri, min), gagal, lanjutan)
+        bg.bangun_segel(&p.b, gagal)
+        bg.bangun_segel(&p.b, lanjutan)
+        bg.bangun_pilih(&p.b, gagal)
+        bg.bangun_panik(&p.b, 5)
+        bg.bangun_pilih(&p.b, lanjutan)
+    selesai
+    kembalikan bg.bangun_bertanda(&p.b, op, ts.tipe, ts.bertanda, kiri, kanan)
+selesai
+
 fungsi op_aritmetika(o: bulat): boolan
+    jika o == bulat(JenisToken.Miring) atau o == bulat(JenisToken.Persen) maka
+        kembalikan benar
+    selesai
     kembalikan o == bulat(
         JenisToken.Plus,
     ) atau o == bulat(JenisToken.Min) atau o == bulat(JenisToken.Bintang)
@@ -161,6 +212,8 @@ fungsi uner(t: *Bertipe, p: *Penurun, s: *Tumpukan, f: Bingkai, n: ph.Simpul)
     var x = ambil_nilai(s)
     var nol = bg.bangun_konstan(&p.b, ts.tipe, 0)
     jika o == bulat(JenisToken.Min) maka
+        var lewat = bg.bangun_bertanda(&p.b, Op.LimpahKurang, TipeIr.I1, ts.bertanda, nol, x)
+        panik_jika(p, lewat, 6)
         taruh_nilai(s, bg.bangun_biner(&p.b, Op.Kurang, ts.tipe, nol, x))
     lainnya
         taruh_nilai(s, bg.bangun_banding(&p.b, Kondisi.Sama, x, nol))
@@ -235,12 +288,27 @@ fungsi biner(t: *Bertipe, p: *Penurun, s: *Tumpukan, f: Bingkai, n: ph.Simpul)
         tandai_gagal(p, f.simpul)
         kembalikan
     selesai
+    jika o == bulat(JenisToken.Miring) maka
+        taruh_nilai(s, pembagian(p, Op.Bagi, ts, kiri, kanan))
+        kembalikan
+    selesai
+    jika o == bulat(JenisToken.Persen) maka
+        taruh_nilai(s, pembagian(p, Op.Sisa, ts, kiri, kanan))
+        kembalikan
+    selesai
     var op = Op.Kali
+    var cek = Op.LimpahKali
+    var kode = 3
     jika o == bulat(JenisToken.Plus) maka
         op = Op.Tambah
+        cek = Op.LimpahTambah
+        kode = 1
         lainnya jika o == bulat(JenisToken.Min) maka
             op = Op.Kurang
+            cek = Op.LimpahKurang
+            kode = 2
     selesai
+    panik_jika(p, bg.bangun_bertanda(&p.b, cek, TipeIr.I1, ts.bertanda, kiri, kanan), kode)
     taruh_nilai(s, bg.bangun_biner(&p.b, op, ts.tipe, kiri, kanan))
 selesai
 
@@ -295,6 +363,7 @@ ekspor fungsi turun_ekspresi(
         dft.hapus_di(&s.bingkai, atas)
         var n = ph.pohon_simpul(inti.pohon, f.simpul)
         var m = bulat(n.macam)
+        bg.bangun_posisi(&p.b, n.rentang)
         jika m == bulat(
             JenisSimpul.Bulat,
         ) atau m == bulat(JenisSimpul.Benar) atau m == bulat(JenisSimpul.Salah) maka

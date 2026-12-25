@@ -216,3 +216,20 @@ uji "periksa: kondisi banding"
     harap(&b, Langgar.TipeOperan)
     bg.bangun_lepas(b)
 selesai
+
+uji "periksa: limpah dan panik"
+    var b = baru(TipeIr.I1)
+    var x = bg.bangun_param(&b, TipeIr.I64)
+    var j = bg.bangun_bertanda(&b, Op.LimpahTambah, TipeIr.I1, benar, x, x)
+    bg.bangun_kembalikan(&b, j)
+    bg.bangun_selesai(&b)
+    harap(&b, Langgar.Sah)
+    var i = dft.ambil<Instr>(b.p.instr, 1)
+    i.tipe = TipeIr.I64
+    dft.pasang<Instr>(b.p.instr, 1, i)
+    harap(&b, Langgar.TipeOperan)
+    ganti_op(&b, 2, Op.Panik)
+    ganti_op(&b, 1, Op.Panik)
+    harap(&b, Langgar.PenutupDiTengah)
+    bg.bangun_lepas(b)
+selesai

@@ -5,7 +5,7 @@ impor hash
 impor opsi ambil nilai_atau
 impor peta
 impor inti_alur.fatal ambil galat_internal
-impor inti_alur.posisi ambil rentang_tanpa
+impor inti_alur.posisi ambil Rentang, rentang_tanpa
 impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
 impor ir ambil Blok, Fungsi, Instr, Kondisi, Op, Operan, Program, Rangkai, TipeIr, op_info, program_awal, program_lepas, rangkai_kosong, rangkai_tambah
 
@@ -19,6 +19,7 @@ ekspor rekaman PembangunIr
     antre: dft.Daftar<Id>
     kepala: bulat
     ukuran_penunjuk: taktanda32
+    rentang: Rentang # posisi sumber instruksi baru
 selesai
 
 ekspor fungsi bangun_awal(benih: taktanda64, ukuran_penunjuk: taktanda32): PembangunIr
@@ -32,6 +33,7 @@ ekspor fungsi bangun_awal(benih: taktanda64, ukuran_penunjuk: taktanda32): Pemba
         antre: dft.baru<Id>(),
         kepala: 0,
         ukuran_penunjuk: ukuran_penunjuk,
+        rentang: rentang_tanpa(),
     )
 selesai
 
@@ -93,7 +95,7 @@ fungsi instr_baru(b: *PembangunIr, op: Op, t: TipeIr, blok: Id): Id
             tipe: t,
             ukuran: u,
             selaras: u,
-            rentang: rentang_tanpa(),
+            rentang: b.rentang,
             imm: 0,
             arg: rangkai_kosong(),
             s1: id_kosong(),
@@ -389,6 +391,35 @@ ekspor fungsi bangun_cabang(b: *PembangunIr, syarat: Id, benar_ke: Id, salah_ke:
     instr_pasang(b, id, x)
     sambung(b, benar_ke, id, 0)
     sambung(b, salah_ke, id, 1)
+selesai
+
+ekspor fungsi bangun_posisi(b: *PembangunIr, rentang: Rentang)
+    b.rentang = rentang
+selesai
+
+# `Bagi`, `Sisa` bertipe `t`; `Limpah*` bertipe `I1`.
+ekspor fungsi bangun_bertanda(
+    b: *PembangunIr,
+    op: Op,
+    t: TipeIr,
+    bertanda: boolan,
+    kiri: Id,
+    kanan: Id,
+): Id
+    var id = bangun_biner(b, op, t, kiri, kanan)
+    jika bertanda maka
+        var x = instr_ambil(b, id)
+        x.imm = 1
+        instr_pasang(b, id, x)
+    selesai
+    kembalikan id
+selesai
+
+ekspor fungsi bangun_panik(b: *PembangunIr, kode: bulat)
+    var id = sisip(b, Op.Panik, TipeIr.Nihil)
+    var x = instr_ambil(b, id)
+    x.imm = kode
+    instr_pasang(b, id, x)
 selesai
 
 # Penutup blok yang tidak boleh tercapai saat jalan.

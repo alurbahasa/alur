@@ -2,7 +2,7 @@
 impor daftar sebagai dft
 impor teks.pembangun sebagai bgn
 impor inti_alur.tabel ambil Id, id_kosong_p, indeks
-impor ir ambil Blok, Fungsi, Instr, Op, Program, Rangkai, TipeIr, instr_hasil, kondisi_nama, op_info, tipe_nama
+impor ir ambil Blok, Fungsi, Instr, Op, Program, Rangkai, TipeIr, instr_hasil, kondisi_nama, op_bertanda, op_info, tipe_nama
 
 rekaman Nomor
     nilai: dft.Daftar<bulat> # per `Id` instruksi
@@ -75,6 +75,13 @@ fungsi tulis_instr(k: *bgn.Pembangun, p: *Program, n: *Nomor, id: Id, x: Instr)
         bgn.tambah(k, " = ")
     selesai
     bgn.tambah(k, inf.nama)
+    jika op_bertanda(x.op) maka
+        jika x.imm == 1 maka
+            bgn.tambah(k, "_b")
+        lainnya
+            bgn.tambah(k, "_t")
+        selesai
+    selesai
     jika bulat(x.op) == bulat(Op.Banding) maka
         bgn.tambah(k, " ")
         bgn.tambah(k, kondisi_nama(x.imm))
@@ -92,7 +99,7 @@ fungsi tulis_instr(k: *bgn.Pembangun, p: *Program, n: *Nomor, id: Id, x: Instr)
         bgn.tambah(k, ")\n")
         kembalikan
     selesai
-    jika bulat(x.op) == bulat(Op.Konstan) maka
+    jika bulat(x.op) == bulat(Op.Konstan) atau bulat(x.op) == bulat(Op.Panik) maka
         bgn.tambah(k, " ")
         bgn.tambah_bulat(k, x.imm)
     selesai

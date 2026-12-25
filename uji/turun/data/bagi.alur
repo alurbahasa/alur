@@ -1,0 +1,3 @@
+fungsi f(a: bulat, b: bulat): bulat
+    kembalikan a / b % 3
+selesai

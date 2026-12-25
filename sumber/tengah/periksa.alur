@@ -138,6 +138,11 @@ fungsi aritmetika_p(t: TipeIr): boolan
     kembalikan k != bulat(TipeIr.Nihil) dan k != bulat(TipeIr.I1) dan k != bulat(TipeIr.Ptr)
 selesai
 
+fungsi bukan_bulat(t: TipeIr): boolan
+    var k = bulat(t)
+    kembalikan k < bulat(TipeIr.I8) atau k > bulat(TipeIr.I64)
+selesai
+
 # `Banding`: urutan hanya untuk angka, varian tak bertanda hanya untuk bulat.
 fungsi kondisi_sah(kondisi: bulat, t: TipeIr): boolan
     jika kondisi < 0 atau kondisi > bulat(Kondisi.LebihSamaT) maka
@@ -213,6 +218,11 @@ fungsi periksa_operan(
     selesai
     jika a == bulat(AturanTipe.Aritmetika) maka
         jika tidak sama_tipe(pertama, x.tipe) atau tidak aritmetika_p(x.tipe) maka
+            kembalikan Langgar.TipeOperan
+        selesai
+    selesai
+    jika a == bulat(AturanTipe.Limpah) maka
+        jika bukan_bulat(pertama) atau tidak sama_tipe(x.tipe, TipeIr.I1) maka
             kembalikan Langgar.TipeOperan
         selesai
     selesai
