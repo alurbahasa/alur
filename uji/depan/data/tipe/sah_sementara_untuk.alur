@@ -14,3 +14,10 @@ fungsi f()
 selesai
 fungsi utama()
 selesai
+fungsi huruf_teks(s: teks): byte
+    var k = s[0]
+    untuk c dalam s lakukan
+        k = c
+    selesai
+    kembalikan k
+selesai

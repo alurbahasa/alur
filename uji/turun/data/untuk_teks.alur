@@ -1,0 +1,9 @@
+fungsi jumlah(s: teks): bulat
+    var n = 0
+    untuk c dalam s lakukan
+        jika c == s[0] maka
+            n = n + 1
+        selesai
+    selesai
+    kembalikan n
+selesai

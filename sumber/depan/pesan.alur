@@ -478,7 +478,7 @@ ekspor fungsi pesan_teks(p: Pesan): teks
         kasus Pesan.RentangBukanBulat maka
             kembalikan "rentang `..` hanya untuk bilangan bulat, ditemukan `{}`"
         kasus Pesan.UntukBukanIrisan maka
-            kembalikan "`untuk` hanya untuk irisan `[]T` atau rentang `a..b`, ditemukan `{}`"
+            kembalikan "`untuk` hanya untuk irisan `[]T`, `teks`, atau rentang `a..b`, ditemukan `{}`"
         kasus Pesan.KembalikanDalamTunda maka
             kembalikan "`kembalikan` tidak boleh ada di dalam `tunda`"
         kasus Pesan.HarusKembalikan maka

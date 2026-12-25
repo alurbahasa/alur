@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: `untuk` atas `teks` (per `byte`).
 - Kompilator: instruksi IR `lepas`.
 - Kompilator: `^T` tanpa isi milik dilepas di akhir lingkup dan `kembalikan`.
 - Kompilator: `coba` (termasuk dengan `tunda`) dan `jika ... galat` diturunkan.

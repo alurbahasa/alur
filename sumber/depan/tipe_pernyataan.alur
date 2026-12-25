@@ -6,7 +6,7 @@ impor pesan ambil Pesan
 impor simbol ambil Bernama, MacamSimbol, Simbol
 impor milik_sifat ambil tipe_memuat_milik
 impor tipe ambil Bertipe, MacamTipe, Tipe, tipe_ambil, tipe_bawaan_ke, tipe_rusak, tipe_satu, tipe_tanpa, tipe_intern
-impor tipe_akses ambil bisa_ditugasi
+impor tipe_akses ambil bisa_ditugasi, tipe_elemen
 impor tipe_nama ambil tipe_nama
 impor teks ambil lepas, lihat
 impor tipe_deklarasi ambil terikat, tipe_dari_simpul
@@ -455,9 +455,9 @@ ekspor fungsi irisan_selesai(
     var n = ph.pohon_simpul(inti.pohon, id)
     var elemen = tipe_rusak()
     jika tidak rusak_p(sumber) maka
-        jika macam_dari(t, sumber) == bulat(MacamTipe.Irisan) maka
-            var s = tipe_ambil(t, sumber)
-            elemen = s.a
+        var m = macam_dari(t, sumber)
+        jika m == bulat(MacamTipe.Irisan) atau m == bulat(MacamTipe.Teks) maka
+            elemen = tipe_elemen(t, sumber)
             jika tipe_memuat_milik(t, elemen) maka
                 elemen = tipe_satu(t, MacamTipe.PenunjukBaca, elemen, taktanda64(0))
             selesai
