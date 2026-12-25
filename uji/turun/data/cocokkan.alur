@@ -1,0 +1,30 @@
+jenis Warna
+    Merah
+    Hijau
+    Biru
+selesai
+
+fungsi pilih(n: bulat): Warna
+    cocokkan n
+        kasus 0 maka
+            kembalikan Warna.Merah
+        kasus -1 maka
+            kembalikan Warna.Hijau
+        kasus _ maka
+            kembalikan Warna.Biru
+    selesai
+selesai
+
+fungsi f(n: bulat): bulat
+    var w = pilih(n)
+    var x = 0
+    cocokkan w
+        kasus Warna.Merah maka
+            x = 1
+        kasus Warna.Hijau maka
+            x = 2
+        kasus Warna.Biru maka
+            x = 3
+    selesai
+    kembalikan x
+selesai

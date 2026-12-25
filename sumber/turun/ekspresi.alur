@@ -233,6 +233,48 @@ ekspor fungsi medan_dari(t: *Bertipe, p: *Penurun, tipe: Id, n: ph.Simpul): bula
     kembalikan cari_medan(t, p.sumber, x, sb.daftar_sumber_teks(p.sumber, n.nama))
 selesai
 
+# Nomor varian yang disebut simpul `Jenis.Varian` pada `jenis` bertipe `tipe`; -1 = bukan.
+ekspor fungsi nomor_varian(t: *Bertipe, p: *Penurun, tipe: Id, n: ph.Simpul): bulat
+    jika id_kosong_p(tipe) maka
+        kembalikan -1
+    selesai
+    var x = tipe_ambil(t, tipe)
+    jika bulat(x.macam) != bulat(MacamTipe.Jenis) maka
+        kembalikan -1
+    selesai
+    var i = cari_medan(t, p.sumber, x, sb.daftar_sumber_teks(p.sumber, n.nama))
+    jika i < 0 maka
+        kembalikan -1
+    selesai
+    kembalikan i - x.medan_mulai
+selesai
+
+# `Jenis.Varian` tanpa muatan = konstanta nomor varian; salah = bukan bentuk ini.
+fungsi varian_(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    id: Id,
+    n: ph.Simpul,
+): boolan
+    var a = ph.pohon_simpul(inti.pohon, n.a)
+    jika bulat(a.macam) != bulat(JenisSimpul.Nama) maka
+        kembalikan salah
+    selesai
+    var sim = terikat(&p.kerja, inti, n.a)
+    jika id_kosong_p(sim) maka
+        kembalikan salah
+    selesai
+    var ts = skalar_simpul(t, p, id)
+    var v = nomor_varian(t, p, tipe_simpul(t, p.mi, id), n)
+    jika v < 0 atau tidak ts.sah maka
+        kembalikan salah
+    selesai
+    taruh_nilai(s, bg.bangun_konstan(&p.b, ts.tipe, v))
+    kembalikan benar
+selesai
+
 # Tipe satu langkah `.medan` atau `[i]` dari `dasar`; kosong = tidak sah.
 fungsi tipe_langkah(t: *Bertipe, p: *Penurun, dasar: Id, n: ph.Simpul): Id
     jika id_kosong_p(dasar) maka
@@ -888,7 +930,16 @@ fungsi nilai_(
                         lainnya jika m == bulat(
                             JenisSimpul.Indeks,
                         ) atau m == bulat(JenisSimpul.Medan) maka
-                            muat_(t, p, s, f)
+                            jika m == bulat(JenisSimpul.Indeks) atau tidak varian_(
+                                t,
+                                p,
+                                s,
+                                inti,
+                                f.simpul,
+                                n,
+                            ) maka
+                                muat_(t, p, s, f)
+                            selesai
                         lainnya
                             tandai_gagal(p, f.simpul)
     selesai

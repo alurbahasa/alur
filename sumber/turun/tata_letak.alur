@@ -30,6 +30,9 @@ ekspor fungsi tipe_skalar(t: *Bertipe, id: Id): TipeSkalar
     jika m == bulat(MacamTipe.Boolan) maka
         kembalikan skalar(TipeIr.I1, salah)
     selesai
+    jika m == bulat(MacamTipe.Jenis) dan tanpa_muatan_semua(t, x.medan_mulai, x.medan_jumlah) maka
+        kembalikan skalar(TipeIr.I32, salah)
+    selesai
     jika m != bulat(MacamTipe.Bulat) atau x.selang maka
         kembalikan gagal
     selesai
@@ -46,6 +49,18 @@ ekspor fungsi tipe_skalar(t: *Bertipe, id: Id): TipeSkalar
         kembalikan skalar(TipeIr.I64, x.bertanda)
     selesai
     kembalikan gagal
+selesai
+
+# Semua varian tanpa muatan; `jenis` tanpa varian terisi = salah.
+fungsi tanpa_muatan_semua(t: *Bertipe, mulai: bulat, jumlah: bulat): boolan
+    untuk i dalam mulai .. mulai + jumlah lakukan
+        var md = dft.ambil<Medan>(t.medan, i)
+        var x = tipe_ambil(t, md.tipe)
+        jika bulat(x.macam) != bulat(MacamTipe.Tanpa) maka
+            kembalikan salah
+        selesai
+    selesai
+    kembalikan jumlah > 0
 selesai
 
 fungsi lebar_skalar(t: TipeIr): bulat

@@ -1,4 +1,4 @@
-# Pernyataan badan fungsi ke IR (Desain Turun 8.3b): `jika`, `selama`, `hentikan`, `lanjut`.
+# Pernyataan badan fungsi ke IR (Desain Turun 8.3b, 8.5a): `jika`, `selama`, `cocokkan`.
 # Tumpukan sendiri (CWE-674); sesudah penutup blok, pernyataan sisanya dilewati.
 impor daftar sebagai dft
 impor opsi ambil nilai_atau
@@ -7,19 +7,22 @@ impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 impor depan_alur.inti_pohon ambil PohonInti
 impor depan_alur.pohon sebagai ph ambil JenisSimpul
 impor depan_alur.simbol sebagai sm ambil Bernama
-impor depan_alur.tipe ambil Bertipe
+impor depan_alur.tipe ambil Bertipe, tipe_simpul
+impor depan_alur.token ambil JenisToken
+impor inti_alur.sumber sebagai sb
 impor depan_alur.tipe_deklarasi ambil terikat
 impor tengah_alur.bangun sebagai bg
-impor tengah_alur.ir ambil TipeIr
+impor tengah_alur.ir ambil Kondisi, TipeIr
 impor tata_letak ambil agregat_p, tipe_skalar
 impor agregat ambil deklarasi_agregat, panggilan_agregat, tugaskan
-impor ekspresi ambil Penurun, tandai_gagal, turun_ekspresi, turun_isi
+impor ekspresi ambil Penurun, nomor_varian, skalar_simpul, tandai_gagal, turun_ekspresi, turun_isi
 
 jenis Aksi
     Pernyataan
     SesudahMaka
     SesudahLain
     SesudahUlang
+    SesudahKasus
 selesai
 
 # `a`, `b` = blok lain dan gabung (`jika`) atau kepala dan keluar (`selama`).
@@ -35,7 +38,16 @@ rekaman Ulang
     keluar: Id
 selesai
 
+# `cocokkan` aktif: `ke` = kasus kini, `lain` = blok uji berikut (kosong = kasus terakhir).
+rekaman Cocok
+    nilai: Id
+    ke: bulat
+    lain: Id
+    gabung: Id
+selesai
+
 rekaman Keadaan
+    cocok: dft.Daftar<Cocok>
     langkah: dft.Daftar<Langkah>
     ulang: dft.Daftar<Ulang>
     mati: boolan
@@ -181,6 +193,112 @@ fungsi selama_(
     badan(k, n.b)
 selesai
 
+# Nilai pola: nomor varian atau literal bulat; `sah` = salah bila belum diturunkan.
+rekaman Pola
+    sah: boolan
+    buang: boolan
+    nilai: bulat
+selesai
+
+fungsi pola_dari(t: *Bertipe, p: *Penurun, inti: PohonInti, tipe: Id, pid: Id): Pola
+    var n = ph.pohon_simpul(inti.pohon, pid)
+    var m = bulat(n.macam)
+    var hasil = Pola(sah: benar, buang: salah, nilai: 0)
+    jika m == bulat(JenisSimpul.Nama) maka
+        hasil.buang = sb.daftar_sumber_teks(p.sumber, n.nama) == "_"
+        hasil.sah = hasil.buang
+        kembalikan hasil
+    selesai
+    jika m == bulat(JenisSimpul.Medan) maka
+        hasil.nilai = nomor_varian(t, p, tipe, n)
+        hasil.sah = hasil.nilai >= 0
+        kembalikan hasil
+    selesai
+    var minus = m == bulat(JenisSimpul.Uner) dan bulat(n.nilai_op) == bulat(JenisToken.Min)
+    jika minus maka
+        n = ph.pohon_simpul(inti.pohon, n.a)
+    selesai
+    jika bulat(n.macam) != bulat(JenisSimpul.Bulat) atau n.nilai_bulat > taktanda64(
+        9223372036854775807,
+    ) maka
+        hasil.sah = salah
+        kembalikan hasil
+    selesai
+    hasil.nilai = bulat(n.nilai_bulat)
+    jika minus maka
+        hasil.nilai = 0 - hasil.nilai
+    selesai
+    kembalikan hasil
+selesai
+
+# Uji kasus kini lalu jadwalkan badannya; kasus terakhir dan `_` tanpa uji.
+fungsi kasus_(t: *Bertipe, p: *Penurun, k: *Keadaan, inti: PohonInti, id: Id)
+    var atas = dft.panjang<Cocok>(k.cocok) - 1
+    var c = dft.ambil<Cocok>(k.cocok, atas)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var ks = ph.pohon_simpul(inti.pohon, ph.pohon_anak(inti.pohon, n, c.ke))
+    var tipe = tipe_simpul(t, p.mi, n.a)
+    var pola = pola_dari(t, p, inti, tipe, ks.a)
+    jika tidak pola.sah maka
+        tandai_gagal(p, ks.a)
+        kembalikan
+    selesai
+    c.lain = id_kosong()
+    jika tidak pola.buang dan c.ke + 1 < bulat(n.daftar_jumlah) maka
+        var ts = skalar_simpul(t, p, n.a)
+        var isi = bg.bangun_blok(&p.b)
+        c.lain = bg.bangun_blok(&p.b)
+        var nilai = bg.bangun_konstan(&p.b, ts.tipe, pola.nilai)
+        var sama = bg.bangun_banding(&p.b, Kondisi.Sama, c.nilai, nilai)
+        bg.bangun_cabang(&p.b, sama, isi, c.lain)
+        bg.bangun_segel(&p.b, isi)
+        bg.bangun_segel(&p.b, c.lain)
+        bg.bangun_pilih(&p.b, isi)
+    selesai
+    dft.pasang<Cocok>(k.cocok, atas, c)
+    jadwal(k, Aksi.SesudahKasus, id, id_kosong(), id_kosong())
+    badan(k, ks.b)
+selesai
+
+fungsi sesudah_kasus(t: *Bertipe, p: *Penurun, k: *Keadaan, inti: PohonInti, id: Id)
+    var atas = dft.panjang<Cocok>(k.cocok) - 1
+    var c = dft.ambil<Cocok>(k.cocok, atas)
+    c.gabung = ke_gabung(p, k, c.gabung)
+    jika id_kosong_p(c.lain) maka
+        tutup_gabung(p, k, c.gabung)
+        dft.hapus_di(&k.cocok, atas)
+        kembalikan
+    selesai
+    c.ke = c.ke + 1
+    dft.pasang<Cocok>(k.cocok, atas, c)
+    bg.bangun_pilih(&p.b, c.lain)
+    k.mati = salah
+    kasus_(t, p, k, inti, id)
+selesai
+
+fungsi cocokkan_(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    k: *Keadaan,
+    inti: PohonInti,
+    id: Id,
+    n: ph.Simpul,
+)
+    var ts = skalar_simpul(t, p, n.a)
+    jika tidak ts.sah atau n.daftar_jumlah == 0 maka
+        tandai_gagal(p, id)
+        kembalikan
+    selesai
+    var nilai = turun_ekspresi(t, bn, p, inti, n.a)
+    jika id_kosong_p(nilai) maka
+        kembalikan
+    selesai
+    var c = Cocok(nilai: nilai, ke: 0, lain: id_kosong(), gabung: id_kosong())
+    dft.tambah<Cocok>(&k.cocok, c)
+    kasus_(t, p, k, inti, id)
+selesai
+
 fungsi satu(t: *Bertipe, bn: *Bernama, p: *Penurun, k: *Keadaan, inti: PohonInti, id: Id)
     var n = ph.pohon_simpul(inti.pohon, id)
     var m = bulat(n.macam)
@@ -230,8 +348,10 @@ fungsi satu(t: *Bertipe, bn: *Bernama, p: *Penurun, k: *Keadaan, inti: PohonInti
                                         selesai
                                         k.mati = benar
                                     selesai
-                                lainnya
-                                    tandai_gagal(p, id)
+                                    lainnya jika m == bulat(JenisSimpul.Cocokkan) maka
+                                        cocokkan_(t, bn, p, k, inti, id, n)
+                                    lainnya
+                                        tandai_gagal(p, id)
     selesai
 selesai
 
@@ -243,7 +363,12 @@ ekspor fungsi turun_badan(
     inti: PohonInti,
     akar: Id,
 ): boolan
-    var k = Keadaan(langkah: dft.baru<Langkah>(), ulang: dft.baru<Ulang>(), mati: salah)
+    var k = Keadaan(
+        cocok: dft.baru<Cocok>(),
+        langkah: dft.baru<Langkah>(),
+        ulang: dft.baru<Ulang>(),
+        mati: salah,
+    )
     badan(&k, akar)
     selama dft.panjang<Langkah>(k.langkah) > 0 dan id_kosong_p(p.gagal) lakukan
         var atas = dft.panjang<Langkah>(k.langkah) - 1
@@ -268,20 +393,23 @@ ekspor fungsi turun_badan(
                 lainnya jika aksi == bulat(Aksi.SesudahLain) maka
                     var g = ke_gabung(p, &k, l.b)
                     tutup_gabung(p, &k, g)
-                lainnya
-                    jika tidak k.mati maka
-                        bg.bangun_lompat(&p.b, l.a)
-                    selesai
-                    bg.bangun_segel(&p.b, l.a)
-                    bg.bangun_segel(&p.b, l.b)
-                    bg.bangun_pilih(&p.b, l.b)
-                    k.mati = salah
-                    var u = dft.panjang<Ulang>(k.ulang) - 1
-                    dft.hapus_di(&k.ulang, u)
+                    lainnya jika aksi == bulat(Aksi.SesudahKasus) maka
+                        sesudah_kasus(t, p, &k, inti, l.simpul)
+                    lainnya
+                        jika tidak k.mati maka
+                            bg.bangun_lompat(&p.b, l.a)
+                        selesai
+                        bg.bangun_segel(&p.b, l.a)
+                        bg.bangun_segel(&p.b, l.b)
+                        bg.bangun_pilih(&p.b, l.b)
+                        k.mati = salah
+                        var u = dft.panjang<Ulang>(k.ulang) - 1
+                        dft.hapus_di(&k.ulang, u)
         selesai
     selesai
     var hidup = tidak k.mati
     dft.lepas<Langkah>(k.langkah)
     dft.lepas<Ulang>(k.ulang)
+    dft.lepas<Cocok>(k.cocok)
     kembalikan hidup
 selesai
