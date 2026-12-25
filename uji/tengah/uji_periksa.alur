@@ -1,0 +1,173 @@
+# Uji Desain Turun 8.2: dominasi dan tiap aturan pemeriksa IR.
+impor daftar sebagai dft
+impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong
+impor tengah_alur.ir ambil Instr, Op, TipeIr, rangkai_kosong, rangkai_tambah
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.dominasi ambil dominasi_hitung, dominasi_lepas, mendominasi
+impor tengah_alur.periksa ambil Langgar, periksa_ir
+
+fungsi baru(hasil: TipeIr): bg.PembangunIr
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "f", hasil)
+    kembalikan b
+selesai
+
+fungsi harap(b: *bg.PembangunIr, l: Langgar)
+    var h = periksa_ir(&b.p)
+    pastikan(bulat(h) == bulat(l), "hasil pemeriksa")
+selesai
+
+# Instruksi ke-`i` diganti operasinya, meniru pass yang rusak.
+fungsi ganti_op(b: *bg.PembangunIr, i: bulat, op: Op)
+    var x = dft.ambil<Instr>(b.p.instr, i)
+    x.op = op
+    dft.pasang<Instr>(b.p.instr, i, x)
+selesai
+
+fungsi ganti_sasaran(b: *bg.PembangunIr, i: bulat, sasaran: Id)
+    var x = dft.ambil<Instr>(b.p.instr, i)
+    x.s1 = sasaran
+    dft.pasang<Instr>(b.p.instr, i, x)
+selesai
+
+uji "periksa: sah"
+    var b = baru(TipeIr.I64)
+    var n = bg.bangun_param(&b, TipeIr.I64)
+    var k = bg.bangun_konstan(&b, TipeIr.I64, 1)
+    var j = bg.bangun_biner(&b, Op.Tambah, TipeIr.I64, n, k)
+    bg.bangun_kembalikan(&b, j)
+    bg.bangun_selesai(&b)
+    harap(&b, Langgar.Sah)
+    bg.bangun_lepas(b)
+selesai
+
+uji "periksa: blok tanpa penutup"
+    var b = baru(TipeIr.Nihil)
+    bg.bangun_selesai(&b)
+    harap(&b, Langgar.BlokTanpaPenutup)
+    var k = bg.bangun_konstan(&b, TipeIr.I64, 1)
+    harap(&b, Langgar.BlokTanpaPenutup)
+    bg.bangun_lepas(b)
+selesai
+
+uji "periksa: penutup di tengah"
+    var b = baru(TipeIr.Nihil)
+    var k = bg.bangun_konstan(&b, TipeIr.I64, 1)
+    bg.bangun_kembalikan(&b, id_kosong())
+    bg.bangun_selesai(&b)
+    ganti_op(&b, 0, Op.TakTerjangkau)
+    harap(&b, Langgar.PenutupDiTengah)
+    bg.bangun_lepas(b)
+selesai
+
+uji "periksa: sasaran"
+    var b = baru(TipeIr.Nihil)
+    var b1 = bg.bangun_blok(&b)
+    bg.bangun_lompat(&b, b1)
+    bg.bangun_segel(&b, b1)
+    bg.bangun_pilih(&b, b1)
+    bg.bangun_kembalikan(&b, id_kosong())
+    bg.bangun_selesai(&b)
+    harap(&b, Langgar.Sah)
+    ganti_sasaran(&b, 0, id_dari_indeks(0))
+    harap(&b, Langgar.Sasaran)
+    ganti_sasaran(&b, 0, id_kosong())
+    harap(&b, Langgar.Sasaran)
+    bg.bangun_lepas(b)
+selesai
+
+uji "periksa: tak terjangkau"
+    var b = baru(TipeIr.Nihil)
+    bg.bangun_kembalikan(&b, id_kosong())
+    var b1 = bg.bangun_blok(&b)
+    bg.bangun_segel(&b, b1)
+    bg.bangun_pilih(&b, b1)
+    bg.bangun_kembalikan(&b, id_kosong())
+    bg.bangun_selesai(&b)
+    harap(&b, Langgar.TakTerjangkau)
+    bg.bangun_lepas(b)
+selesai
+
+uji "periksa: jumlah operan"
+    var b = baru(TipeIr.I64)
+    bg.bangun_kembalikan(&b, id_kosong())
+    bg.bangun_selesai(&b)
+    harap(&b, Langgar.JumlahOperan)
+    bg.bangun_lepas(b)
+selesai
+
+uji "periksa: tipe operan"
+    var b = baru(TipeIr.I64)
+    var x = bg.bangun_konstan(&b, TipeIr.I64, 1)
+    var y = bg.bangun_konstan(&b, TipeIr.I32, 1)
+    var j = bg.bangun_biner(&b, Op.Tambah, TipeIr.I64, x, y)
+    bg.bangun_kembalikan(&b, j)
+    bg.bangun_selesai(&b)
+    harap(&b, Langgar.TipeOperan)
+    bg.bangun_lepas(b)
+selesai
+
+uji "periksa: argumen blok"
+    var b = baru(TipeIr.Nihil)
+    var k = bg.bangun_konstan(&b, TipeIr.I32, 1)
+    var b1 = bg.bangun_blok(&b)
+    bg.bangun_lompat(&b, b1)
+    bg.bangun_segel(&b, b1)
+    bg.bangun_pilih(&b, b1)
+    var q = bg.bangun_param(&b, TipeIr.I64)
+    bg.bangun_kembalikan(&b, id_kosong())
+    bg.bangun_selesai(&b)
+    harap(&b, Langgar.JumlahArgumen)
+    var x = dft.ambil<Instr>(b.p.instr, 1)
+    x.arg1 = rangkai_tambah(&b.p, rangkai_kosong(), k)
+    dft.pasang<Instr>(b.p.instr, 1, x)
+    harap(&b, Langgar.TipeArgumen)
+    bg.bangun_lepas(b)
+selesai
+
+uji "periksa: tidak mendominasi"
+    var b = baru(TipeIr.I64)
+    var c = bg.bangun_param(&b, TipeIr.I1)
+    var b1 = bg.bangun_blok(&b)
+    var b2 = bg.bangun_blok(&b)
+    bg.bangun_cabang(&b, c, b1, b2)
+    bg.bangun_segel(&b, b1)
+    bg.bangun_segel(&b, b2)
+    bg.bangun_pilih(&b, b1)
+    var v = bg.bangun_konstan(&b, TipeIr.I64, 1)
+    bg.bangun_kembalikan(&b, v)
+    bg.bangun_pilih(&b, b2)
+    bg.bangun_kembalikan(&b, v)
+    bg.bangun_selesai(&b)
+    harap(&b, Langgar.TidakMendominasi)
+    bg.bangun_lepas(b)
+selesai
+
+# Graf tak reducible: b1 dan b2 saling lompat, keduanya hanya didominasi b0.
+uji "dominasi: tak reducible"
+    var b = baru(TipeIr.Nihil)
+    var c = bg.bangun_param(&b, TipeIr.I1)
+    var b1 = bg.bangun_blok(&b)
+    var b2 = bg.bangun_blok(&b)
+    var b3 = bg.bangun_blok(&b)
+    bg.bangun_cabang(&b, c, b1, b2)
+    bg.bangun_pilih(&b, b1)
+    bg.bangun_cabang(&b, c, b2, b3)
+    bg.bangun_pilih(&b, b2)
+    bg.bangun_cabang(&b, c, b1, b3)
+    bg.bangun_segel(&b, b1)
+    bg.bangun_segel(&b, b2)
+    bg.bangun_segel(&b, b3)
+    bg.bangun_pilih(&b, b3)
+    bg.bangun_kembalikan(&b, id_kosong())
+    bg.bangun_selesai(&b)
+    harap(&b, Langgar.Sah)
+    var d = dominasi_hitung(&b.p)
+    pastikan(mendominasi(&d, 0, 3), "masuk mendominasi keluar")
+    pastikan(tidak mendominasi(&d, 1, 2), "b1 bukan dominator b2")
+    pastikan(tidak mendominasi(&d, 2, 1), "b2 bukan dominator b1")
+    pastikan(tidak mendominasi(&d, 1, 3), "b1 bukan dominator b3")
+    pastikan(mendominasi(&d, 3, 3), "refleksif")
+    dominasi_lepas(d)
+    bg.bangun_lepas(b)
+selesai

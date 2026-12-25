@@ -29,6 +29,15 @@ ekspor jenis Op
     TakTerjangkau
 selesai
 
+# Aturan tipe yang ditegakkan pemeriksa.
+ekspor jenis AturanTipe
+    Tanpa
+    Aritmetika
+    Banding
+    Syarat
+    Hasil
+selesai
+
 # Satu baris per instruksi: sumber pencetak dan pemeriksa.
 ekspor rekaman InfoOp
     nama: teks
@@ -36,6 +45,7 @@ ekspor rekaman InfoOp
     sasaran: bulat
     hasil: boolan
     penutup: boolan
+    aturan: AturanTipe
 selesai
 
 # Simpul daftar berantai; `berikut` = kosong di ekor.
@@ -94,43 +104,57 @@ ekspor rekaman Program
     daftar_fungsi: dft.Daftar<Fungsi>
 selesai
 
-fungsi info(nama: teks, operan: bulat, sasaran: bulat, hasil: boolan, penutup: boolan): InfoOp
-    kembalikan InfoOp(nama: nama, operan: operan, sasaran: sasaran, hasil: hasil, penutup: penutup)
+fungsi info(
+    nama: teks,
+    operan: bulat,
+    sasaran: bulat,
+    hasil: boolan,
+    penutup: boolan,
+    aturan: AturanTipe,
+): InfoOp
+    kembalikan InfoOp(
+        nama: nama,
+        operan: operan,
+        sasaran: sasaran,
+        hasil: hasil,
+        penutup: penutup,
+        aturan: aturan,
+    )
 selesai
 
 ekspor fungsi op_info(op: Op): InfoOp
     var k = bulat(op)
     jika k == bulat(Op.ParamBlok) maka
-        kembalikan info("param", 0, 0, benar, salah)
+        kembalikan info("param", 0, 0, benar, salah, AturanTipe.Tanpa)
     selesai
     jika k == bulat(Op.Konstan) maka
-        kembalikan info("konstan", 0, 0, benar, salah)
+        kembalikan info("konstan", 0, 0, benar, salah, AturanTipe.Tanpa)
     selesai
     jika k == bulat(Op.Tambah) maka
-        kembalikan info("tambah", 2, 0, benar, salah)
+        kembalikan info("tambah", 2, 0, benar, salah, AturanTipe.Aritmetika)
     selesai
     jika k == bulat(Op.Kurang) maka
-        kembalikan info("kurang", 2, 0, benar, salah)
+        kembalikan info("kurang", 2, 0, benar, salah, AturanTipe.Aritmetika)
     selesai
     jika k == bulat(Op.Kali) maka
-        kembalikan info("kali", 2, 0, benar, salah)
+        kembalikan info("kali", 2, 0, benar, salah, AturanTipe.Aritmetika)
     selesai
     jika k == bulat(Op.BandingSama) maka
-        kembalikan info("banding_sama", 2, 0, benar, salah)
+        kembalikan info("banding_sama", 2, 0, benar, salah, AturanTipe.Banding)
     selesai
     jika k == bulat(Op.BandingKurang) maka
-        kembalikan info("banding_kurang", 2, 0, benar, salah)
+        kembalikan info("banding_kurang", 2, 0, benar, salah, AturanTipe.Banding)
     selesai
     jika k == bulat(Op.Lompat) maka
-        kembalikan info("lompat", 0, 1, salah, benar)
+        kembalikan info("lompat", 0, 1, salah, benar, AturanTipe.Tanpa)
     selesai
     jika k == bulat(Op.Cabang) maka
-        kembalikan info("cabang", 1, 2, salah, benar)
+        kembalikan info("cabang", 1, 2, salah, benar, AturanTipe.Syarat)
     selesai
     jika k == bulat(Op.Kembalikan) maka
-        kembalikan info("kembalikan", -1, 0, salah, benar)
+        kembalikan info("kembalikan", -1, 0, salah, benar, AturanTipe.Hasil)
     selesai
-    kembalikan info("tak_terjangkau", 0, 0, salah, benar)
+    kembalikan info("tak_terjangkau", 0, 0, salah, benar, AturanTipe.Tanpa)
 selesai
 
 ekspor fungsi tipe_nama(t: TipeIr): teks

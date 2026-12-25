@@ -103,3 +103,5 @@ Istilah baku untuk nama berkas, folder, tipe, fungsi, dan variabel. Tambahkan is
 | `parameter blok` | Nilai masuk blok dasar, pengganti `phi` | block parameter |
 | `penutup` | Instruksi terakhir blok yang memindah kendali | terminator |
 | `segel` | Menyatakan semua pendahulu blok sudah diketahui | seal |
+| `dominator` | Blok yang dilewati semua jalur dari blok masuk ke suatu blok | dominator |
+| `pemeriksa IR` | Pemeriksa aturan bentuk, tipe, dan dominasi pada IR | IR verifier |

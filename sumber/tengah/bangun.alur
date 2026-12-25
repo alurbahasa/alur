@@ -7,7 +7,7 @@ impor peta
 impor inti_alur.fatal ambil galat_internal
 impor inti_alur.posisi ambil rentang_tanpa
 impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
-impor ir ambil Blok, Fungsi, Instr, Op, Operan, Program, Rangkai, TipeIr, program_awal, program_lepas, rangkai_kosong, rangkai_tambah
+impor ir ambil Blok, Fungsi, Instr, Op, Operan, Program, Rangkai, TipeIr, op_info, program_awal, program_lepas, rangkai_kosong, rangkai_tambah
 
 # `def`: (blok, variabel) ke nilai di akhir blok.
 ekspor rekaman PembangunIr
@@ -113,12 +113,8 @@ fungsi sisip(b: *PembangunIr, op: Op, t: TipeIr): Id
     var bl = blok_ambil(b, b.blok)
     jika tidak id_kosong_p(bl.terakhir) maka
         var akhir = instr_ambil(b, bl.terakhir)
-        var k = bulat(akhir.op)
-        jika k == bulat(
-            Op.Lompat,
-        ) atau k == bulat(Op.Cabang) atau k == bulat(Op.Kembalikan) atau k == bulat(
-            Op.TakTerjangkau,
-        ) maka
+        var inf = op_info(akhir.op)
+        jika inf.penutup maka
             galat_internal("tengah", "instruksi sesudah penutup blok")
         selesai
     selesai

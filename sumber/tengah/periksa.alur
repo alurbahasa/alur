@@ -1,0 +1,304 @@
+# Pemeriksa IR (Desain Turun; aturan Riset Tengah Alur C butir 10). Melapor pelanggaran pertama;
+# pemanggil menjadikannya galat internal.
+impor daftar sebagai dft
+impor inti_alur.tabel ambil Id, id_kosong_p, indeks
+impor ir ambil AturanTipe, Blok, Fungsi, InfoOp, Instr, Program, Rangkai, TipeIr, op_info
+impor dominasi ambil Dominasi, dominasi_hitung, dominasi_lepas, mendominasi
+
+ekspor jenis Langgar
+    Sah
+    BlokTanpaPenutup
+    PenutupDiTengah
+    Sasaran
+    TakTerjangkau
+    JumlahOperan
+    TipeOperan
+    JumlahArgumen
+    TipeArgumen
+    TidakMendominasi
+selesai
+
+rekaman Periksa
+    hadir: dft.Daftar<bulat> # per instruksi: 1 = ada di blok fungsi ini
+    terlihat: dft.Daftar<bulat> # per instruksi: 1 = sudah didefinisikan
+    milik: dft.Daftar<bulat> # per blok: nomor fungsi
+selesai
+
+fungsi isi(n: bulat, x: bulat): dft.Daftar<bulat>
+    var d = dft.baru<bulat>()
+    untuk i dalam 0 .. n lakukan
+        dft.tambah<bulat>(&d, x)
+    selesai
+    kembalikan d
+selesai
+
+fungsi instr_di(p: *Program, i: bulat): Instr
+    kembalikan dft.ambil<Instr>(p.instr, i)
+selesai
+
+fungsi blok_di(p: *Program, i: bulat): Blok
+    kembalikan dft.ambil<Blok>(p.blok, i)
+selesai
+
+# Penutup tepat di ekor, sasaran sah, dan parameter serta instruksi ditandai hadir.
+fungsi periksa_bentuk(p: *Program, k: *Periksa, f: Fungsi, nf: bulat): Langgar
+    var bi = f.masuk
+    selama tidak id_kosong_p(bi) lakukan
+        var bl = blok_di(p, indeks(bi))
+        dft.pasang<bulat>(k.milik, indeks(bi), nf)
+        var q = bl.param.kepala
+        selama tidak id_kosong_p(q) lakukan
+            var o = dft.ambil(p.operan, indeks(q))
+            dft.pasang<bulat>(k.hadir, indeks(o.nilai), 1)
+            q = o.berikut
+        selesai
+        jika id_kosong_p(bl.pertama) maka
+            kembalikan Langgar.BlokTanpaPenutup
+        selesai
+        var i = bl.pertama
+        selama tidak id_kosong_p(i) lakukan
+            var x = instr_di(p, indeks(i))
+            var inf = op_info(x.op)
+            dft.pasang<bulat>(k.hadir, indeks(i), 1)
+            jika id_kosong_p(x.berikut) maka
+                jika tidak inf.penutup maka
+                    kembalikan Langgar.BlokTanpaPenutup
+                selesai
+            lainnya
+                jika inf.penutup maka
+                    kembalikan Langgar.PenutupDiTengah
+                selesai
+            selesai
+            i = x.berikut
+        selesai
+        bi = bl.berikut
+    selesai
+    kembalikan Langgar.Sah
+selesai
+
+fungsi sasaran_sah(p: *Program, k: *Periksa, f: Fungsi, nf: bulat, t: Id, wajib: boolan): boolan
+    jika id_kosong_p(t) maka
+        kembalikan tidak wajib
+    selesai
+    kembalikan wajib dan indeks(t) != indeks(f.masuk) dan dft.ambil<bulat>(k.milik, indeks(t)) == nf
+selesai
+
+fungsi periksa_sasaran(p: *Program, k: *Periksa, f: Fungsi, nf: bulat): Langgar
+    var bi = f.masuk
+    selama tidak id_kosong_p(bi) lakukan
+        var bl = blok_di(p, indeks(bi))
+        var x = instr_di(p, indeks(bl.terakhir))
+        var inf = op_info(x.op)
+        jika tidak sasaran_sah(p, k, f, nf, x.s1, inf.sasaran >= 1) atau tidak sasaran_sah(
+            p,
+            k,
+            f,
+            nf,
+            x.s2,
+            inf.sasaran >= 2,
+        ) maka
+            kembalikan Langgar.Sasaran
+        selesai
+        bi = bl.berikut
+    selesai
+    kembalikan Langgar.Sah
+selesai
+
+# Nilai `v` boleh dipakai di blok `blok`: hasil, hadir, dan definisinya mendominasi pakai.
+fungsi periksa_pakai(p: *Program, k: *Periksa, d: *Dominasi, v: Id, blok: bulat): Langgar
+    var x = instr_di(p, indeks(v))
+    var inf = op_info(x.op)
+    jika tidak inf.hasil maka
+        kembalikan Langgar.TipeOperan
+    selesai
+    jika dft.ambil<bulat>(k.hadir, indeks(v)) == 0 maka
+        kembalikan Langgar.TidakMendominasi
+    selesai
+    jika indeks(x.blok) == blok maka
+        jika dft.ambil<bulat>(k.terlihat, indeks(v)) == 0 maka
+            kembalikan Langgar.TidakMendominasi
+        selesai
+    lainnya
+        jika tidak mendominasi(d, indeks(x.blok), blok) maka
+            kembalikan Langgar.TidakMendominasi
+        selesai
+    selesai
+    kembalikan Langgar.Sah
+selesai
+
+fungsi sama_tipe(x: TipeIr, y: TipeIr): boolan
+    kembalikan bulat(x) == bulat(y)
+selesai
+
+fungsi aritmetika_p(t: TipeIr): boolan
+    var k = bulat(t)
+    kembalikan k != bulat(TipeIr.Nihil) dan k != bulat(TipeIr.I1) dan k != bulat(TipeIr.Ptr)
+selesai
+
+fungsi periksa_operan(
+    p: *Program,
+    k: *Periksa,
+    d: *Dominasi,
+    f: Fungsi,
+    x: Instr,
+    inf: InfoOp,
+): Langgar
+    var jumlah = 0
+    var pertama = TipeIr.Nihil
+    var q = x.arg.kepala
+    selama tidak id_kosong_p(q) lakukan
+        var o = dft.ambil(p.operan, indeks(q))
+        var r = periksa_pakai(p, k, d, o.nilai, indeks(x.blok))
+        jika bulat(r) != bulat(Langgar.Sah) maka
+            kembalikan r
+        selesai
+        var y = instr_di(p, indeks(o.nilai))
+        jika jumlah == 0 maka
+            pertama = y.tipe
+        lainnya
+            jika tidak sama_tipe(pertama, y.tipe) maka
+                kembalikan Langgar.TipeOperan
+            selesai
+        selesai
+        jumlah = jumlah + 1
+        q = o.berikut
+    selesai
+    var a = bulat(inf.aturan)
+    jika a == bulat(AturanTipe.Hasil) maka
+        var harap = 1
+        jika sama_tipe(f.hasil, TipeIr.Nihil) maka
+            harap = 0
+        selesai
+        jika jumlah != harap maka
+            kembalikan Langgar.JumlahOperan
+        selesai
+        jika jumlah == 1 dan tidak sama_tipe(pertama, f.hasil) maka
+            kembalikan Langgar.TipeOperan
+        selesai
+        kembalikan Langgar.Sah
+    selesai
+    jika jumlah != inf.operan maka
+        kembalikan Langgar.JumlahOperan
+    selesai
+    jika a == bulat(AturanTipe.Aritmetika) maka
+        jika tidak sama_tipe(pertama, x.tipe) atau tidak aritmetika_p(x.tipe) maka
+            kembalikan Langgar.TipeOperan
+        selesai
+    selesai
+    jika a == bulat(AturanTipe.Banding) dan tidak sama_tipe(x.tipe, TipeIr.I1) maka
+        kembalikan Langgar.TipeOperan
+    selesai
+    jika a == bulat(AturanTipe.Syarat) dan tidak sama_tipe(pertama, TipeIr.I1) maka
+        kembalikan Langgar.TipeOperan
+    selesai
+    kembalikan Langgar.Sah
+selesai
+
+# Argumen cabang cocok jumlah dan tipe dengan parameter blok sasaran.
+fungsi periksa_argumen(
+    p: *Program,
+    k: *Periksa,
+    d: *Dominasi,
+    arg: Rangkai,
+    t: Id,
+    blok: bulat,
+): Langgar
+    jika id_kosong_p(t) maka
+        kembalikan Langgar.Sah
+    selesai
+    var bl = blok_di(p, indeks(t))
+    var q = arg.kepala
+    var r = bl.param.kepala
+    selama tidak id_kosong_p(q) dan tidak id_kosong_p(r) lakukan
+        var oq = dft.ambil(p.operan, indeks(q))
+        var or_ = dft.ambil(p.operan, indeks(r))
+        var h = periksa_pakai(p, k, d, oq.nilai, blok)
+        jika bulat(h) != bulat(Langgar.Sah) maka
+            kembalikan h
+        selesai
+        var x = instr_di(p, indeks(oq.nilai))
+        var y = instr_di(p, indeks(or_.nilai))
+        jika tidak sama_tipe(x.tipe, y.tipe) maka
+            kembalikan Langgar.TipeArgumen
+        selesai
+        q = oq.berikut
+        r = or_.berikut
+    selesai
+    jika id_kosong_p(q) dan id_kosong_p(r) maka
+        kembalikan Langgar.Sah
+    selesai
+    kembalikan Langgar.JumlahArgumen
+selesai
+
+fungsi periksa_nilai(p: *Program, k: *Periksa, d: *Dominasi, f: Fungsi): Langgar
+    var bi = f.masuk
+    selama tidak id_kosong_p(bi) lakukan
+        var b = indeks(bi)
+        var bl = blok_di(p, b)
+        jika dft.ambil<bulat>(d.awal, b) < 0 maka
+            kembalikan Langgar.TakTerjangkau
+        selesai
+        var q = bl.param.kepala
+        selama tidak id_kosong_p(q) lakukan
+            var o = dft.ambil(p.operan, indeks(q))
+            dft.pasang<bulat>(k.terlihat, indeks(o.nilai), 1)
+            q = o.berikut
+        selesai
+        var i = bl.pertama
+        selama tidak id_kosong_p(i) lakukan
+            var x = instr_di(p, indeks(i))
+            var inf = op_info(x.op)
+            var h = periksa_operan(p, k, d, f, x, inf)
+            jika bulat(h) != bulat(Langgar.Sah) maka
+                kembalikan h
+            selesai
+            var h1 = periksa_argumen(p, k, d, x.arg1, x.s1, b)
+            jika bulat(h1) != bulat(Langgar.Sah) maka
+                kembalikan h1
+            selesai
+            var h2 = periksa_argumen(p, k, d, x.arg2, x.s2, b)
+            jika bulat(h2) != bulat(Langgar.Sah) maka
+                kembalikan h2
+            selesai
+            dft.pasang<bulat>(k.terlihat, indeks(i), 1)
+            i = x.berikut
+        selesai
+        bi = bl.berikut
+    selesai
+    kembalikan Langgar.Sah
+selesai
+
+# Bentuk dan sasaran seluruh program diperiksa lebih dulu karena dominasi bergantung padanya.
+ekspor fungsi periksa_ir(p: *Program): Langgar
+    var ni = dft.panjang<Instr>(p.instr)
+    var k = Periksa(
+        hadir: isi(ni, 0),
+        terlihat: isi(ni, 0),
+        milik: isi(dft.panjang<Blok>(p.blok), -1),
+    )
+    var hasil = Langgar.Sah
+    var n = dft.panjang<Fungsi>(p.daftar_fungsi)
+    var i = 0
+    selama i < n dan bulat(hasil) == bulat(Langgar.Sah) lakukan
+        var f = dft.ambil<Fungsi>(p.daftar_fungsi, i)
+        hasil = periksa_bentuk(p, &k, f, i)
+        jika bulat(hasil) == bulat(Langgar.Sah) maka
+            hasil = periksa_sasaran(p, &k, f, i)
+        selesai
+        i = i + 1
+    selesai
+    jika bulat(hasil) == bulat(Langgar.Sah) maka
+        var d = dominasi_hitung(p)
+        i = 0
+        selama i < n dan bulat(hasil) == bulat(Langgar.Sah) lakukan
+            var f = dft.ambil<Fungsi>(p.daftar_fungsi, i)
+            hasil = periksa_nilai(p, &k, &d, f)
+            i = i + 1
+        selesai
+        dominasi_lepas(d)
+    selesai
+    dft.lepas<bulat>(k.hadir)
+    dft.lepas<bulat>(k.terlihat)
+    dft.lepas<bulat>(k.milik)
+    kembalikan hasil
+selesai

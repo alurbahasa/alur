@@ -1,0 +1,288 @@
+# Dominasi blok: Lengauer-Tarjan (seperti GCC) dengan pemampatan jalur, tanpa rekursi (CWE-674).
+# Pendahulu dihitung dari terminator, bukan dari `Blok.pred`, agar tetap benar sesudah pass.
+impor daftar sebagai dft
+impor inti_alur.tabel ambil Id, id_kosong_p, indeks
+impor ir ambil Blok, Fungsi, Instr, Program
+
+# Per `Id` blok, seluruh program: `idom` (-1 = blok masuk atau tak terjangkau) dan selang pra/pasca
+# pohon dominator (`awal` -1 = tak terjangkau). Selang antarfungsi tidak beririsan.
+ekspor rekaman Dominasi
+    idom: dft.Daftar<bulat>
+    awal: dft.Daftar<bulat>
+    akhir: dft.Daftar<bulat>
+selesai
+
+# Keadaan kerja satu program; semua daftar selain `nomor` berindeks nomor DFS.
+rekaman Kerja
+    nomor: dft.Daftar<bulat> # per blok; -1 = belum dikunjungi
+    simpul: dft.Daftar<bulat>
+    induk: dft.Daftar<bulat>
+    semi: dft.Daftar<bulat>
+    idom: dft.Daftar<bulat>
+    leluhur: dft.Daftar<bulat>
+    cap: dft.Daftar<bulat>
+    ember: dft.Daftar<bulat>
+    ember_lanjut: dft.Daftar<bulat>
+    pred: dft.Daftar<bulat> # kepala daftar pendahulu
+    pred_asal: dft.Daftar<bulat>
+    pred_lanjut: dft.Daftar<bulat>
+    tumpukan: dft.Daftar<bulat>
+selesai
+
+fungsi isi(n: bulat, x: bulat): dft.Daftar<bulat>
+    var d = dft.baru<bulat>()
+    untuk i dalam 0 .. n lakukan
+        dft.tambah<bulat>(&d, x)
+    selesai
+    kembalikan d
+selesai
+
+fungsi a(d: dft.Daftar<bulat>, i: bulat): bulat
+    kembalikan dft.ambil<bulat>(d, i)
+selesai
+
+fungsi s(d: dft.Daftar<bulat>, i: bulat, x: bulat)
+    dft.pasang<bulat>(d, i, x)
+selesai
+
+fungsi ambil_atas(k: *Kerja): bulat
+    var i = dft.panjang<bulat>(k.tumpukan) - 1
+    var x = dft.ambil<bulat>(k.tumpukan, i)
+    dft.hapus_di<bulat>(&k.tumpukan, i)
+    kembalikan x
+selesai
+
+fungsi sasaran(p: *Program, blok: bulat, sisi: bulat): bulat
+    var bl = dft.ambil<Blok>(p.blok, blok)
+    jika id_kosong_p(bl.terakhir) maka
+        kembalikan -1
+    selesai
+    var x = dft.ambil<Instr>(p.instr, indeks(bl.terakhir))
+    var t = x.s1
+    jika sisi == 1 maka
+        t = x.s2
+    selesai
+    jika id_kosong_p(t) maka
+        kembalikan -1
+    selesai
+    kembalikan indeks(t)
+selesai
+
+fungsi kunjungi(k: *Kerja, blok: bulat, induk: bulat)
+    var n = dft.panjang<bulat>(k.simpul)
+    s(k.nomor, blok, n)
+    dft.tambah<bulat>(&k.simpul, blok)
+    dft.tambah<bulat>(&k.induk, induk)
+    dft.tambah<bulat>(&k.semi, n)
+    dft.tambah<bulat>(&k.idom, 0)
+    dft.tambah<bulat>(&k.leluhur, -1)
+    dft.tambah<bulat>(&k.cap, n)
+    dft.tambah<bulat>(&k.ember, -1)
+    dft.tambah<bulat>(&k.ember_lanjut, -1)
+    dft.tambah<bulat>(&k.pred, -1)
+selesai
+
+fungsi catat_pred(k: *Kerja, ke: bulat, asal: bulat)
+    var e = dft.panjang<bulat>(k.pred_asal)
+    dft.tambah<bulat>(&k.pred_asal, asal)
+    dft.tambah<bulat>(&k.pred_lanjut, a(k.pred, ke))
+    s(k.pred, ke, e)
+selesai
+
+# Penomoran DFS praurut dari `masuk`; tumpukan berisi pasangan (nomor, sisi berikut).
+fungsi telusur(p: *Program, k: *Kerja, masuk: bulat)
+    kunjungi(k, masuk, -1)
+    dft.tambah<bulat>(&k.tumpukan, 0)
+    dft.tambah<bulat>(&k.tumpukan, 0)
+    selama dft.panjang<bulat>(k.tumpukan) > 0 lakukan
+        var sisi = ambil_atas(k)
+        var v = ambil_atas(k)
+        jika sisi < 2 maka
+            dft.tambah<bulat>(&k.tumpukan, v)
+            dft.tambah<bulat>(&k.tumpukan, sisi + 1)
+            var t = sasaran(p, a(k.simpul, v), sisi)
+            jika t >= 0 maka
+                var w = a(k.nomor, t)
+                jika w < 0 maka
+                    w = dft.panjang<bulat>(k.simpul)
+                    kunjungi(k, t, v)
+                    dft.tambah<bulat>(&k.tumpukan, w)
+                    dft.tambah<bulat>(&k.tumpukan, 0)
+                selesai
+                catat_pred(k, w, v)
+            selesai
+        selesai
+    selesai
+selesai
+
+fungsi nilai_cap(k: *Kerja, v: bulat): bulat
+    jika a(k.leluhur, v) < 0 maka
+        kembalikan v
+    selesai
+    var x = v
+    selama a(k.leluhur, a(k.leluhur, x)) >= 0 lakukan
+        dft.tambah<bulat>(&k.tumpukan, x)
+        x = a(k.leluhur, x)
+    selesai
+    selama dft.panjang<bulat>(k.tumpukan) > 0 lakukan
+        var y = ambil_atas(k)
+        var l = a(k.leluhur, y)
+        jika a(k.semi, a(k.cap, l)) < a(k.semi, a(k.cap, y)) maka
+            s(k.cap, y, a(k.cap, l))
+        selesai
+        s(k.leluhur, y, a(k.leluhur, l))
+    selesai
+    kembalikan a(k.cap, v)
+selesai
+
+fungsi hitung_idom(k: *Kerja)
+    var w = dft.panjang<bulat>(k.simpul) - 1
+    selama w > 0 lakukan
+        var e = a(k.pred, w)
+        selama e >= 0 lakukan
+            var u = nilai_cap(k, a(k.pred_asal, e))
+            jika a(k.semi, u) < a(k.semi, w) maka
+                s(k.semi, w, a(k.semi, u))
+            selesai
+            e = a(k.pred_lanjut, e)
+        selesai
+        var sm = a(k.semi, w)
+        s(k.ember_lanjut, w, a(k.ember, sm))
+        s(k.ember, sm, w)
+        var ind = a(k.induk, w)
+        s(k.leluhur, w, ind)
+        var v = a(k.ember, ind)
+        selama v >= 0 lakukan
+            var u = nilai_cap(k, v)
+            jika a(k.semi, u) < a(k.semi, v) maka
+                s(k.idom, v, u)
+            lainnya
+                s(k.idom, v, ind)
+            selesai
+            v = a(k.ember_lanjut, v)
+        selesai
+        s(k.ember, ind, -1)
+        w = w - 1
+    selesai
+    untuk i dalam 1 .. dft.panjang<bulat>(k.simpul) lakukan
+        jika a(k.idom, i) != a(k.semi, i) maka
+            s(k.idom, i, a(k.idom, a(k.idom, i)))
+        selesai
+    selesai
+selesai
+
+# Selang pra/pasca pohon dominator; `waktu` berlanjut antarfungsi.
+fungsi beri_selang(k: *Kerja, d: *Dominasi, waktu: bulat): bulat
+    var n = dft.panjang<bulat>(k.simpul)
+    var anak = isi(n, -1)
+    var saudara = isi(n, -1)
+    var i = n - 1
+    selama i > 0 lakukan
+        var ind = a(k.idom, i)
+        s(saudara, i, a(anak, ind))
+        s(anak, ind, i)
+        s(d.idom, a(k.simpul, i), a(k.simpul, ind))
+        i = i - 1
+    selesai
+    var t = waktu
+    s(d.awal, a(k.simpul, 0), t)
+    t = t + 1
+    dft.tambah<bulat>(&k.tumpukan, 0)
+    selama dft.panjang<bulat>(k.tumpukan) > 0 lakukan
+        var v = a(k.tumpukan, dft.panjang<bulat>(k.tumpukan) - 1)
+        var c = a(anak, v)
+        jika c >= 0 maka
+            s(anak, v, a(saudara, c))
+            s(d.awal, a(k.simpul, c), t)
+            dft.tambah<bulat>(&k.tumpukan, c)
+        lainnya
+            s(d.akhir, a(k.simpul, v), t)
+            var buang = ambil_atas(k)
+        selesai
+        t = t + 1
+    selesai
+    dft.lepas<bulat>(anak)
+    dft.lepas<bulat>(saudara)
+    kembalikan t
+selesai
+
+fungsi kerja_awal(jumlah_blok: bulat): Kerja
+    kembalikan Kerja(
+        nomor: isi(jumlah_blok, -1),
+        simpul: dft.baru<bulat>(),
+        induk: dft.baru<bulat>(),
+        semi: dft.baru<bulat>(),
+        idom: dft.baru<bulat>(),
+        leluhur: dft.baru<bulat>(),
+        cap: dft.baru<bulat>(),
+        ember: dft.baru<bulat>(),
+        ember_lanjut: dft.baru<bulat>(),
+        pred: dft.baru<bulat>(),
+        pred_asal: dft.baru<bulat>(),
+        pred_lanjut: dft.baru<bulat>(),
+        tumpukan: dft.baru<bulat>(),
+    )
+selesai
+
+# Mengosongkan daftar per fungsi; `nomor` tetap karena blok tidak dibagi antarfungsi.
+fungsi kerja_bersihkan(k: *Kerja)
+    dft.kosongkan<bulat>(&k.simpul)
+    dft.kosongkan<bulat>(&k.induk)
+    dft.kosongkan<bulat>(&k.semi)
+    dft.kosongkan<bulat>(&k.idom)
+    dft.kosongkan<bulat>(&k.leluhur)
+    dft.kosongkan<bulat>(&k.cap)
+    dft.kosongkan<bulat>(&k.ember)
+    dft.kosongkan<bulat>(&k.ember_lanjut)
+    dft.kosongkan<bulat>(&k.pred)
+    dft.kosongkan<bulat>(&k.pred_asal)
+    dft.kosongkan<bulat>(&k.pred_lanjut)
+selesai
+
+fungsi kerja_lepas(k: Kerja)
+    dft.lepas<bulat>(k.nomor)
+    dft.lepas<bulat>(k.simpul)
+    dft.lepas<bulat>(k.induk)
+    dft.lepas<bulat>(k.semi)
+    dft.lepas<bulat>(k.idom)
+    dft.lepas<bulat>(k.leluhur)
+    dft.lepas<bulat>(k.cap)
+    dft.lepas<bulat>(k.ember)
+    dft.lepas<bulat>(k.ember_lanjut)
+    dft.lepas<bulat>(k.pred)
+    dft.lepas<bulat>(k.pred_asal)
+    dft.lepas<bulat>(k.pred_lanjut)
+    dft.lepas<bulat>(k.tumpukan)
+selesai
+
+# Sasaran terminator wajib blok fungsi yang sama.
+ekspor fungsi dominasi_hitung(p: *Program): Dominasi
+    var n = dft.panjang<Blok>(p.blok)
+    var d = Dominasi(idom: isi(n, -1), awal: isi(n, -1), akhir: isi(n, -1))
+    var k = kerja_awal(n)
+    var waktu = 0
+    untuk i dalam 0 .. dft.panjang<Fungsi>(p.daftar_fungsi) lakukan
+        var f = dft.ambil<Fungsi>(p.daftar_fungsi, i)
+        jika tidak id_kosong_p(f.masuk) maka
+            kerja_bersihkan(&k)
+            telusur(p, &k, indeks(f.masuk))
+            hitung_idom(&k)
+            waktu = beri_selang(&k, &d, waktu)
+        selesai
+    selesai
+    kerja_lepas(k)
+    kembalikan d
+selesai
+
+ekspor fungsi dominasi_lepas(d: Dominasi)
+    dft.lepas<bulat>(d.idom)
+    dft.lepas<bulat>(d.awal)
+    dft.lepas<bulat>(d.akhir)
+selesai
+
+# `x` mendominasi `y` (refleksif); salah bila salah satu tak terjangkau.
+ekspor fungsi mendominasi(d: *Dominasi, x: bulat, y: bulat): boolan
+    var ax = a(d.awal, x)
+    var ay = a(d.awal, y)
+    kembalikan ax >= 0 dan ay >= 0 dan ax <= ay dan a(d.akhir, y) <= a(d.akhir, x)
+selesai
