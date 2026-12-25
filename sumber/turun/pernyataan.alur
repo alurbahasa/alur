@@ -2,6 +2,7 @@
 # Tumpukan sendiri (CWE-674); sesudah penutup blok, pernyataan sisanya dilewati.
 impor daftar sebagai dft
 impor opsi ambil nilai_atau
+impor teks ambil lihat
 impor peta
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 impor depan_alur.inti_pohon ambil PohonInti
@@ -491,10 +492,33 @@ fungsi cocokkan_(
     kasus_(t, p, k, inti, id)
 selesai
 
+# `pastikan(k, "pesan")`: `k` salah = `panik 10` berpesan data baca-saja (Alur C butir 56).
+fungsi periksa_pastikan(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, n: ph.Simpul)
+    var syarat = turun_ekspresi(t, bn, p, inti, n.a)
+    jika id_kosong_p(syarat) atau tidak id_kosong_p(p.gagal) maka
+        kembalikan
+    selesai
+    var pesan = ph.pohon_simpul(inti.pohon, n.b)
+    var gagal = bg.bangun_blok(&p.b)
+    var lanjutan = bg.bangun_blok(&p.b)
+    bg.bangun_posisi(&p.b, n.rentang)
+    bg.bangun_cabang(&p.b, syarat, lanjutan, gagal)
+    bg.bangun_segel(&p.b, gagal)
+    bg.bangun_segel(&p.b, lanjutan)
+    bg.bangun_pilih(&p.b, gagal)
+    var data = bg.bangun_alamat_data(&p.b, lihat(pesan.nilai_teks))
+    bg.bangun_panik_pesan(&p.b, 10, data)
+    bg.bangun_pilih(&p.b, lanjutan)
+selesai
+
 fungsi satu(t: *Bertipe, bn: *Bernama, p: *Penurun, k: *Keadaan, inti: PohonInti, id: Id)
     var n = ph.pohon_simpul(inti.pohon, id)
     var m = bulat(n.macam)
     jika perulangan_sintetis(t, bn, p, inti, id, n) maka
+        kembalikan
+    selesai
+    jika m == bulat(JenisSimpul.Pastikan) maka
+        periksa_pastikan(t, bn, p, inti, n)
         kembalikan
     selesai
     # Nilai milik yang dibuang tidak punya titik `lepas`.

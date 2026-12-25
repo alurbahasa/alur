@@ -557,6 +557,15 @@ ekspor fungsi bangun_panik(b: *PembangunIr, kode: bulat)
     instr_pasang(b, id, x)
 selesai
 
+# Panik berpesan; `data` = hasil `alamat_data`.
+ekspor fungsi bangun_panik_pesan(b: *PembangunIr, kode: bulat, data: Id)
+    var id = sisip(b, Op.Panik, TipeIr.Nihil)
+    var x = instr_ambil(b, id)
+    x.imm = kode
+    x.arg = rangkai_tambah(&b.p, x.arg, data)
+    instr_pasang(b, id, x)
+selesai
+
 # Penutup blok yang tidak boleh tercapai saat jalan.
 ekspor fungsi bangun_tak_terjangkau(b: *PembangunIr)
     var id = sisip(b, Op.TakTerjangkau, TipeIr.Nihil)

@@ -307,3 +307,14 @@ uji "periksa: alamat data"
     harap(&b, Langgar.Sasaran)
     bg.bangun_lepas(b)
 selesai
+
+uji "periksa: pesan panik"
+    var b = baru(TipeIr.Nihil)
+    var d = bg.bangun_alamat_data(&b, "a")
+    bg.bangun_panik_pesan(&b, 10, d)
+    bg.bangun_selesai(&b)
+    harap(&b, Langgar.Sah)
+    ganti_op(&b, 0, Op.Konstan)
+    harap(&b, Langgar.TipeOperan)
+    bg.bangun_lepas(b)
+selesai

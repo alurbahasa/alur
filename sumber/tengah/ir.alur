@@ -77,6 +77,7 @@ ekspor jenis AturanTipe
     LepasUkur
     Perluas
     AlamatData
+    Panik
 selesai
 
 # Satu baris per instruksi: sumber pencetak dan pemeriksa.
@@ -204,7 +205,7 @@ ekspor fungsi op_info(op: Op): InfoOp
         kembalikan info("limpah_kali", 2, 0, benar, salah, AturanTipe.Limpah)
     selesai
     jika k == bulat(Op.Panik) maka
-        kembalikan info("panik", 0, 0, salah, benar, AturanTipe.Tanpa)
+        kembalikan info("panik", -1, 0, salah, benar, AturanTipe.Panik)
     selesai
     jika k == bulat(Op.Slot) maka
         kembalikan info("slot", 0, 0, benar, salah, AturanTipe.Slot)

@@ -1,0 +1,9 @@
+fungsi bagi_(a: bulat, b: bulat): bulat
+    pastikan(b != 0, "pembagi nol")
+    pastikan(a >= 0 dan b > 0, "negatif")
+    kembalikan a / b
+selesai
+
+fungsi buntu(): bulat
+    pastikan(salah, "negatif")
+selesai

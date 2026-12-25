@@ -203,7 +203,8 @@ fungsi periksa_pernyataan(
         jika_ada_selesai(t, bn, x, dg, inti, id, nilai)
     selesai
     # Kondisi diketik di sini; badan tetap ditelusuri pemanggil.
-    jika m == bulat(JenisSimpul.Jika) atau m == bulat(JenisSimpul.Selama) maka
+    var berkondisi = m == bulat(JenisSimpul.Jika) atau m == bulat(JenisSimpul.Selama)
+    jika berkondisi atau m == bulat(JenisSimpul.Pastikan) maka
         var kondisi = periksa_ekspresi(t, bn, x, dg, inti, n.a, tipe_boolan(t))
         kondisi_selesai(t, bn, x, dg, inti, n.a, kondisi)
     selesai
