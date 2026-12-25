@@ -22,6 +22,9 @@ selesai
 # `perulangan` = kedalaman `selama` di fungsi sekarang.
 ekspor rekaman Lingkup
     lokal: dft.Daftar<Id>
+    nama_lokal: dft.Daftar<teks> # sejajar `lokal`
+    sebelum: dft.Daftar<bulat> # entri `lokal` senama sebelumnya; -1 = tiada
+    kepala: peta.Peta<teks, bulat> # nama -> entri `lokal` terbaru
     bingkai: dft.Daftar<Bingkai>
     atas: peta.Peta<teks, Id>
     pilih: peta.Peta<teks, Id>
@@ -39,6 +42,15 @@ selesai
 
 fungsi peta_nama(benih: taktanda64): peta.Peta<teks, Id>
     kembalikan peta.baru<teks, Id>(hash.hash_teks, hash.sama_teks, benih)
+selesai
+
+fungsi peta_kepala(benih: taktanda64): peta.Peta<teks, bulat>
+    kembalikan peta.baru<teks, bulat>(hash.hash_teks, hash.sama_teks, benih)
+selesai
+
+# Entri `lokal` terbaru bernama `nama`; -1 = tiada.
+fungsi cari_lokal(l: *Lingkup, nama: teks): bulat
+    kembalikan nilai_atau(peta.cari<teks, bulat>(l.kepala, nama), -1)
 selesai
 
 fungsi tambah_bawaan(l: *Lingkup, b: *Bernama, nama: teks, macam: MacamSimbol)
@@ -60,6 +72,9 @@ selesai
 ekspor fungsi lingkup_awal(b: *Bernama, benih: taktanda64): Lingkup
     var l = Lingkup(
         lokal: dft.baru<Id>(),
+        nama_lokal: dft.baru<teks>(),
+        sebelum: dft.baru<bulat>(),
+        kepala: peta_kepala(benih),
         bingkai: dft.baru<Bingkai>(),
         atas: peta_nama(benih),
         pilih: peta_nama(benih),
@@ -79,6 +94,9 @@ selesai
 
 ekspor fungsi lingkup_lepas(l: Lingkup)
     dft.lepas<Id>(l.lokal)
+    dft.lepas<teks>(l.nama_lokal)
+    dft.lepas<bulat>(l.sebelum)
+    peta.lepas<teks, bulat>(l.kepala)
     dft.lepas<Bingkai>(l.bingkai)
     peta.lepas<teks, Id>(l.atas)
     peta.lepas<teks, Id>(l.pilih)
@@ -92,6 +110,10 @@ ekspor fungsi lingkup_mulai_modul(l: *Lingkup, modul: Id)
     l.atas = peta_nama(l.benih)
     l.pilih = peta_nama(l.benih)
     dft.kosongkan<Id>(&l.lokal)
+    dft.kosongkan<teks>(&l.nama_lokal)
+    dft.kosongkan<bulat>(&l.sebelum)
+    peta.lepas<teks, bulat>(l.kepala)
+    l.kepala = peta_kepala(l.benih)
     dft.kosongkan<Bingkai>(&l.bingkai)
     l.modul = modul
     l.perulangan = 0
@@ -111,7 +133,12 @@ ekspor fungsi lingkup_tutup(l: *Lingkup)
     var akhir = dft.panjang<Bingkai>(l.bingkai) - 1
     var f = dft.ambil<Bingkai>(l.bingkai, akhir)
     selama dft.panjang<Id>(l.lokal) > f.awal lakukan
-        dft.hapus_di<Id>(&l.lokal, dft.panjang<Id>(l.lokal) - 1)
+        var i = dft.panjang<Id>(l.lokal) - 1
+        var nama = dft.ambil<teks>(l.nama_lokal, i)
+        peta.taruh<teks, bulat>(&l.kepala, nama, dft.ambil<bulat>(l.sebelum, i))
+        dft.hapus_di<Id>(&l.lokal, i)
+        dft.hapus_di<teks>(&l.nama_lokal, i)
+        dft.hapus_di<bulat>(&l.sebelum, i)
     selesai
     l.perulangan = f.perulangan
     dft.hapus_di<Bingkai>(&l.bingkai, akhir)
@@ -136,7 +163,7 @@ selesai
 
 ekspor fungsi lingkup_cari(l: *Lingkup, b: *Bernama, nama: teks): HasilCari
     var f = dft.panjang<Bingkai>(l.bingkai)
-    var i = dft.panjang<Id>(l.lokal) - 1
+    var i = cari_lokal(l, nama)
     var lewat_pagar = salah
     var terhalang = salah
     selama i >= 0 lakukan
@@ -150,19 +177,17 @@ ekspor fungsi lingkup_cari(l: *Lingkup, b: *Bernama, nama: teks): HasilCari
         selesai
         var id = dft.ambil<Id>(l.lokal, i)
         var s = bernama_simbol(b, id)
-        jika hash.sama_teks(s.nama, nama) maka
-            var k = bulat(s.macam)
-            jika lewat_pagar dan (k == bulat(
-                    MacamSimbol.Var,
-                ) atau k == bulat(
-                    MacamSimbol.Parameter,
-                ) atau k == bulat(MacamSimbol.ParamTipe)) maka
-                terhalang = benar
-            lainnya
-                kembalikan HasilCari(simbol: id, terhalang: salah)
-            selesai
+        var k = bulat(s.macam)
+        jika lewat_pagar dan (k == bulat(
+                MacamSimbol.Var,
+            ) atau k == bulat(
+                MacamSimbol.Parameter,
+            ) atau k == bulat(MacamSimbol.ParamTipe)) maka
+            terhalang = benar
+        lainnya
+            kembalikan HasilCari(simbol: id, terhalang: salah)
         selesai
-        i = i - 1
+        i = dft.ambil<bulat>(l.sebelum, i)
     selesai
     var id = lingkup_cari_berkas(l, nama)
     jika id_kosong_p(id) maka
@@ -186,14 +211,9 @@ fungsi cari_sekarang(l: *Lingkup, b: *Bernama, nama: teks): Id
     selesai
     var bk = dft.ambil<Bingkai>(l.bingkai, n - 1)
     var dasar = bk.awal
-    var i = dft.panjang<Id>(l.lokal) - 1
-    selama i >= dasar lakukan
-        var id = dft.ambil<Id>(l.lokal, i)
-        var s = bernama_simbol(b, id)
-        jika hash.sama_teks(s.nama, nama) maka
-            kembalikan id
-        selesai
-        i = i - 1
+    var i = cari_lokal(l, nama)
+    jika i >= dasar maka
+        kembalikan dft.ambil<Id>(l.lokal, i)
     selesai
     kembalikan id_kosong()
 selesai
@@ -232,7 +252,11 @@ ekspor fungsi lingkup_deklarasi(l: *Lingkup, b: *Bernama, dg: *DaftarDiagnostik,
         dft.tambah<Id>(&b.atas, id)
         peta.taruh<teks, Id>(&l.atas, baru.nama, id)
     lainnya
+        var i = dft.panjang<Id>(l.lokal)
+        dft.tambah<bulat>(&l.sebelum, cari_lokal(l, baru.nama))
+        dft.tambah<teks>(&l.nama_lokal, baru.nama)
         dft.tambah<Id>(&l.lokal, id)
+        peta.taruh<teks, bulat>(&l.kepala, baru.nama, i)
     selesai
     kembalikan id
 selesai
