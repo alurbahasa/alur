@@ -444,7 +444,16 @@ selesai
 
 fungsi indeks_sah(t: *Bertipe, p: *Penurun, simpul_i: Id): boolan
     var ti = skalar_simpul(t, p, simpul_i)
-    kembalikan ti.sah dan bulat(ti.tipe) == bulat(TipeIr.I64)
+    kembalikan ti.sah dan bulat(ti.tipe) >= bulat(TipeIr.I8) dan bulat(ti.tipe) <= bulat(TipeIr.I64)
+selesai
+
+# Indeks sah selebar `i64`.
+fungsi lebarkan(t: *Bertipe, p: *Penurun, simpul_i: Id, i: Id): Id
+    var ti = skalar_simpul(t, p, simpul_i)
+    jika bulat(ti.tipe) == bulat(TipeIr.I64) maka
+        kembalikan i
+    selesai
+    kembalikan bg.bangun_perluas(&p.b, i, ti.bertanda)
 selesai
 
 # Nilai simpul sintetis `untuk`: sementara, atau elemen irisan ke-`m` dari data `m+2`.
@@ -479,7 +488,7 @@ fungsi elemen(p: *Penurun, data: Id, i: Id, lebar: bulat): Id
     kembalikan bg.bangun_tambah_ptr(&p.b, data, geser)
 selesai
 
-# Alamat elemen `i` sesudah pemeriksaan batas; indeks wajib 64 bit (`I0001`).
+# Alamat elemen `i` sesudah pemeriksaan batas; indeks wajib bulat (`I0001`).
 fungsi alamat_elemen(t: *Bertipe, p: *Penurun, dasar: Tempat, simpul_i: Id, i: Id): Id
     var w = tata(t, &p.letak, dasar.tipe)
     jika tidak indeks_sah(t, p, simpul_i) atau tidak w.sah maka
@@ -493,8 +502,9 @@ fungsi alamat_elemen(t: *Bertipe, p: *Penurun, dasar: Tempat, simpul_i: Id, i: I
         kembalikan id_kosong()
     selesai
     var v = pandang(t, p, dasar)
-    panik_jika(p, bg.bangun_banding(&p.b, Kondisi.LebihSamaT, i, v.jumlah), 7)
-    kembalikan elemen(p, v.data, i, e.ukuran)
+    var j = lebarkan(t, p, simpul_i, i)
+    panik_jika(p, bg.bangun_banding(&p.b, Kondisi.LebihSamaT, j, v.jumlah), 7)
+    kembalikan elemen(p, v.data, j, e.ukuran)
 selesai
 
 # `x[a:b]` ke irisan di tujuan: sumber, `a`, `b` dinilai berurutan.
@@ -524,11 +534,11 @@ fungsi iris_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai
     selesai
     var b = id_kosong()
     jika ada_b maka
-        b = ambil_nilai(s)
+        b = lebarkan(t, p, n.c, ambil_nilai(s))
     selesai
     var a = id_kosong()
     jika ada_a maka
-        a = ambil_nilai(s)
+        a = lebarkan(t, p, n.b, ambil_nilai(s))
     selesai
     var dasar = ambil_tempat(s)
     # `teks` belum diturunkan.

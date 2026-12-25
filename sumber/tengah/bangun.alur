@@ -462,6 +462,18 @@ ekspor fungsi bangun_tambah_ptr(b: *PembangunIr, dasar: Id, geser: Id): Id
     kembalikan bangun_biner(b, Op.TambahPtr, TipeIr.Ptr, dasar, geser)
 selesai
 
+# Memperlebar bulat ke `i64`; `bertanda` = sign, selain itu zero.
+ekspor fungsi bangun_perluas(b: *PembangunIr, nilai: Id, bertanda: boolan): Id
+    var id = sisip(b, Op.Perluas, TipeIr.I64)
+    var x = instr_ambil(b, id)
+    x.arg = rangkai_tambah(&b.p, x.arg, nilai)
+    jika bertanda maka
+        x.imm = 1
+    selesai
+    instr_pasang(b, id, x)
+    kembalikan id
+selesai
+
 ekspor fungsi bangun_muat(b: *PembangunIr, t: TipeIr, alamat: Id): Id
     var id = sisip(b, Op.Muat, t)
     var x = instr_ambil(b, id)

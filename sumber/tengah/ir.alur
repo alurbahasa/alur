@@ -40,6 +40,7 @@ ekspor jenis Op
     Salin
     Lepas
     LepasUkur
+    Perluas
 selesai
 
 # Kondisi `Banding` (Alur C); akhiran `T` = tak bertanda. Urutan dipakai pemeriksa.
@@ -72,6 +73,7 @@ ekspor jenis AturanTipe
     Salin
     Lepas
     LepasUkur
+    Perluas
 selesai
 
 # Satu baris per instruksi: sumber pencetak dan pemeriksa.
@@ -95,7 +97,7 @@ ekspor rekaman Rangkai
     ekor: Id
 selesai
 
-# `imm`: konstanta; `Kondisi` (`Banding`); indeks fungsi (`Panggil`); 1 = bertanda (`Bagi`, `Sisa`, `Limpah*`); kode (`Panik`); byte (`Slot`, `Salin`, `Lepas`); variabel sumber `ParamBlok` (-1 = parameter fungsi).
+# `imm`: konstanta; `Kondisi` (`Banding`); indeks fungsi (`Panggil`); 1 = bertanda (`Bagi`, `Sisa`, `Limpah*`, `Perluas`); kode (`Panik`); byte (`Slot`, `Salin`, `Lepas`); variabel sumber `ParamBlok` (-1 = parameter fungsi).
 # `ganti`: nilai pengganti parameter blok redundan.
 ekspor rekaman Instr
     op: Op
@@ -213,6 +215,9 @@ ekspor fungsi op_info(op: Op): InfoOp
     jika k == bulat(Op.Lepas) maka
         kembalikan info("lepas", 1, 0, salah, salah, AturanTipe.Lepas)
     selesai
+    jika k == bulat(Op.Perluas) maka
+        kembalikan info("perluas", 1, 0, benar, salah, AturanTipe.Perluas)
+    selesai
     jika k == bulat(Op.LepasUkur) maka
         kembalikan info("lepas_ukur", 2, 0, salah, salah, AturanTipe.LepasUkur)
     selesai
@@ -237,7 +242,7 @@ selesai
 # `imm` = tanda; dicetak berakhiran `_b` atau `_t`.
 ekspor fungsi op_bertanda(op: Op): boolan
     var k = bulat(op)
-    kembalikan k >= bulat(Op.Bagi) dan k <= bulat(Op.LimpahKali)
+    kembalikan (k >= bulat(Op.Bagi) dan k <= bulat(Op.LimpahKali)) atau k == bulat(Op.Perluas)
 selesai
 
 # Instruksi mendefinisikan nilai; `panggil` bertipe `Nihil` tidak.

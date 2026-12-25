@@ -1,0 +1,6 @@
+fungsi ambil_(a: []bulat, i: bulat32, j: taktanda8): bulat
+    var x = a[i]
+    var y = a[j]
+    var z = a[j:i]
+    kembalikan x + y + z[0]
+selesai

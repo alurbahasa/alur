@@ -254,6 +254,15 @@ fungsi periksa_operan(
             kembalikan Langgar.TipeOperan
         selesai
     selesai
+    jika a == bulat(AturanTipe.Perluas) maka
+        # Sumber bulat lebih sempit dari hasil `i64`.
+        jika bukan_bulat(
+            pertama,
+        ) atau sama_tipe(pertama, TipeIr.I64) atau tidak sama_tipe(x.tipe, TipeIr.I64) maka
+            kembalikan Langgar.TipeOperan
+        selesai
+        kembalikan Langgar.Sah
+    selesai
     jika a >= bulat(AturanTipe.Slot) maka
         jika memori_sah(a, x, pertama, kedua) maka
             kembalikan Langgar.Sah
