@@ -6,12 +6,12 @@ impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 impor depan_alur.inti_pohon ambil PohonInti
 impor depan_alur.pohon sebagai ph ambil JenisSimpul
 impor depan_alur.simbol sebagai sm ambil Bernama
-impor depan_alur.tipe ambil Bertipe, MacamTipe, tipe_ambil, tipe_simpul
+impor depan_alur.tipe ambil Bertipe, MacamTipe, tipe_ambil
 impor depan_alur.tipe_deklarasi ambil terikat
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil TipeIr
 impor tata_letak ambil agregat_p, tata, tipe_skalar
-impor ekspresi ambil Penurun, alamat_geser, muatan_alamat, nomor_ekspresi, salin, slot_baru, tandai_gagal, tipe_tempat, turun_ekspresi, turun_isi, turun_tempat
+impor ekspresi ambil Penurun, alamat_geser, muatan_alamat, nomor_ekspresi, salin, slot_baru, tandai_gagal, tipe_kini, tipe_sim, tipe_tempat, turun_ekspresi, turun_isi, turun_tempat
 
 # `kembalikan` pada fungsi `T!G`: tag di offset 0, muatan sesudahnya; salah = bukan `T!G`.
 ekspor fungsi kembalikan_hasil(
@@ -31,7 +31,7 @@ ekspor fungsi kembalikan_hasil(
     var bernilai = tidak id_kosong_p(n.a)
     var gagal = salah
     jika bernilai maka
-        gagal = indeks(tipe_simpul(t, p.mi, n.a)) == indeks(x.b)
+        gagal = indeks(tipe_kini(t, p, n.a)) == indeks(x.b)
     selesai
     var himpunan = tipe_ambil(t, x.b)
     jika gagal dan bulat(himpunan.macam) == bulat(MacamTipe.Jenis) maka
@@ -66,7 +66,7 @@ ekspor fungsi deklarasi_agregat(
     sim: Id,
     n: ph.Simpul,
 )
-    var tipe = dft.ambil<Id>(t.simbol, indeks(sim))
+    var tipe = tipe_sim(t, p, sim)
     var sl = slot_baru(t, p, tipe)
     turun_isi(t, bn, p, inti, n.a, sl, tipe)
     peta.taruh<bulat, Id>(&p.slot, indeks(sim), sl)

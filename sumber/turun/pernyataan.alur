@@ -9,7 +9,7 @@ impor depan_alur.milik_sifat ambil tipe_memuat_milik
 impor lepas ambil lepas_amatan, lepas_di, lepas_muatan
 impor depan_alur.pohon sebagai ph ambil JenisSimpul
 impor depan_alur.simbol sebagai sm ambil Bernama
-impor depan_alur.tipe ambil Bertipe, MacamTipe, tipe_ambil, tipe_simpul
+impor depan_alur.tipe ambil Bertipe, MacamTipe, tipe_ambil
 impor depan_alur.token ambil JenisToken
 impor inti_alur.sumber sebagai sb
 impor depan_alur.tipe_deklarasi ambil terikat
@@ -17,7 +17,7 @@ impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil Kondisi, TipeIr
 impor tata_letak ambil agregat_p, tata, tipe_skalar
 impor agregat ambil deklarasi_agregat, kembalikan_hasil, panggilan_agregat, tugaskan
-impor ekspresi ambil Penurun, Tag, Tertunda, alamat_geser, hasil_sah, muatan_alamat, tag_muat, nomor_ekspresi, nomor_varian, salin, skalar_simpul, slot_baru, tandai_gagal, turun_buang, turun_ekspresi, turun_isi, turun_tempat
+impor ekspresi ambil Penurun, Tag, Tertunda, alamat_geser, hasil_sah, muatan_alamat, tag_muat, nomor_ekspresi, nomor_varian, salin, skalar_simpul, slot_baru, tandai_gagal, tipe_kini, tipe_sim, turun_buang, turun_ekspresi, turun_isi, turun_tempat
 
 jenis Aksi
     Pernyataan
@@ -74,7 +74,7 @@ ekspor fungsi peubah_baru(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): bu
         tandai_gagal(p, id)
         kembalikan -1
     selesai
-    var ts = tipe_skalar(t, dft.ambil<Id>(t.simbol, indeks(sim)))
+    var ts = tipe_skalar(t, tipe_sim(t, p, sim))
     jika tidak ts.sah atau bulat(ts.tipe) == bulat(TipeIr.Nihil) maka
         tandai_gagal(p, id)
         kembalikan -1
@@ -87,7 +87,7 @@ selesai
 fungsi deklarasi(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, id: Id, n: ph.Simpul)
     var sim = terikat(&p.kerja, inti, id)
     jika tidak id_kosong_p(sim) maka
-        jika agregat_p(t, &p.letak, dft.ambil<Id>(t.simbol, indeks(sim))) maka
+        jika agregat_p(t, &p.letak, tipe_sim(t, p, sim)) maka
             deklarasi_agregat(t, bn, p, inti, id, sim, n)
             kembalikan
         selesai
@@ -161,7 +161,7 @@ selesai
 # `lainnya v`: muatan skalar menjadi nilai; muatan agregat disalin ke slot.
 fungsi ikat_muatan(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id, hasil: Id, tipe: Id)
     var sim = terikat(&p.kerja, inti, id)
-    var muatan = dft.ambil<Id>(t.simbol, indeks(sim))
+    var muatan = tipe_sim(t, p, sim)
     jika agregat_p(t, &p.letak, muatan) maka
         var sl = slot_baru(t, p, muatan)
         salin(t, p, sl, muatan_alamat(t, p, hasil, tipe), muatan)
@@ -194,7 +194,7 @@ fungsi jika_galat_(
     id: Id,
     n: ph.Simpul,
 )
-    var tipe = tipe_simpul(t, p.mi, n.a)
+    var tipe = tipe_kini(t, p, n.a)
     jika tidak hasil_sah(t, p, tipe) maka
         tandai_gagal(p, id)
         kembalikan
@@ -336,7 +336,7 @@ fungsi ikat_(t: *Bertipe, p: *Penurun, inti: PohonInti, sumber_: Id, tipe: Id, i
         tandai_gagal(p, ikat)
         kembalikan
     selesai
-    var muatan = dft.ambil<Id>(t.simbol, indeks(sim))
+    var muatan = tipe_sim(t, p, sim)
     var w = tata(t, &p.letak, tipe)
     var alamat = alamat_geser(p, sumber_, w.selaras)
     jika agregat_p(t, &p.letak, muatan) maka
@@ -373,7 +373,7 @@ fungsi muatan_buang(
         tandai_gagal(p, titik)
         kembalikan
     selesai
-    lepas_muatan(t, p, titik, alamat, tipe, tipe_simpul(t, p.mi, n.a))
+    lepas_muatan(t, p, titik, alamat, tipe, tipe_kini(t, p, n.a))
 selesai
 
 # Uji kasus kini lalu jadwalkan badannya; kasus terakhir dan `_` tanpa uji.
@@ -382,7 +382,7 @@ fungsi kasus_(t: *Bertipe, p: *Penurun, k: *Keadaan, inti: PohonInti, id: Id)
     var c = dft.ambil<Cocok>(k.cocok, atas)
     var n = ph.pohon_simpul(inti.pohon, id)
     var ks = ph.pohon_simpul(inti.pohon, ph.pohon_anak(inti.pohon, n, c.ke))
-    var tipe = tipe_simpul(t, p.mi, n.a)
+    var tipe = tipe_kini(t, p, n.a)
     var pola = pola_dari(t, p, inti, tipe, ks.a)
     jika tidak pola.sah maka
         tandai_gagal(p, ks.a)
@@ -465,7 +465,7 @@ fungsi cocokkan_(
         tandai_gagal(p, id)
         kembalikan
     selesai
-    var tipe = tipe_simpul(t, p.mi, n.a)
+    var tipe = tipe_kini(t, p, n.a)
     var nilai = id_kosong()
     var alamat = id_kosong()
     jika agregat_p(t, &p.letak, tipe) maka
@@ -497,7 +497,7 @@ fungsi satu(t: *Bertipe, bn: *Bernama, p: *Penurun, k: *Keadaan, inti: PohonInti
     var buang = m == bulat(JenisSimpul.Panggilan) atau m == bulat(
         JenisSimpul.Coba,
     ) atau m == bulat(JenisSimpul.Uner)
-    jika buang dan tipe_memuat_milik(t, tipe_simpul(t, p.mi, id)) maka
+    jika buang dan tipe_memuat_milik(t, tipe_kini(t, p, id)) maka
         tandai_gagal(p, id)
         kembalikan
     selesai

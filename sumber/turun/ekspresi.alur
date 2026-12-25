@@ -62,7 +62,7 @@ ekspor fungsi tandai_gagal(p: *Penurun, id: Id)
 selesai
 
 ekspor fungsi skalar_simpul(t: *Bertipe, p: *Penurun, id: Id): TipeSkalar
-    kembalikan tipe_skalar(t, tipe_simpul(t, p.mi, id))
+    kembalikan tipe_skalar(t, tipe_kini(t, p, id))
 selesai
 
 jenis Mode
@@ -285,7 +285,7 @@ fungsi nomor_bentuk(t: *Bertipe, p: *Penurun, inti: PohonInti, mid: Id, tipe: Id
     jika id_kosong_p(sim) maka
         kembalikan -1
     selesai
-    var dasar = dft.ambil<Id>(t.simbol, indeks(sim))
+    var dasar = tipe_sim(t, p, sim)
     jika id_kosong_p(dasar) maka
         kembalikan -1
     selesai
@@ -311,12 +311,12 @@ ekspor fungsi nomor_ekspresi(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id):
     jika bulat(n.macam) == bulat(JenisSimpul.Panggilan) maka
         mid = n.a
     selesai
-    kembalikan nomor_bentuk(t, p, inti, mid, tipe_simpul(t, p.mi, id))
+    kembalikan nomor_bentuk(t, p, inti, mid, tipe_kini(t, p, id))
 selesai
 
 # `Jenis.Varian` tanpa muatan = konstanta nomor varian; salah = bukan bentuk ini.
 fungsi varian_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, id: Id): boolan
-    var v = nomor_bentuk(t, p, inti, id, tipe_simpul(t, p.mi, id))
+    var v = nomor_bentuk(t, p, inti, id, tipe_kini(t, p, id))
     var ts = skalar_simpul(t, p, id)
     jika v < 0 atau tidak ts.sah maka
         kembalikan salah
@@ -378,10 +378,19 @@ fungsi akar_tempat(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Tempat
     jika id_kosong_p(sl) maka
         kembalikan gagal
     selesai
-    kembalikan Tempat(alamat: sl, tipe: dft.ambil<Id>(t.simbol, indeks(sim)))
+    kembalikan Tempat(alamat: sl, tipe: tipe_sim(t, p, sim))
 selesai
 
 # Tipe tempat `id` tanpa menerbitkan IR; kosong = bukan tempat.
+# Satu pintu baca tipe saat turun (8.6a); substitusi instansi masuk di sini.
+ekspor fungsi tipe_kini(t: *Bertipe, p: *Penurun, id: Id): Id
+    kembalikan tipe_simpul(t, p.mi, id)
+selesai
+
+ekspor fungsi tipe_sim(t: *Bertipe, p: *Penurun, sim: Id): Id
+    kembalikan dft.ambil<Id>(t.simbol, indeks(sim))
+selesai
+
 ekspor fungsi tipe_tempat(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Id
     var jalur = dft.baru<Id>()
     var kini = id
@@ -738,7 +747,7 @@ fungsi buka_(
     f: Bingkai,
     n: ph.Simpul,
 )
-    var tipe = tipe_simpul(t, p.mi, n.a)
+    var tipe = tipe_kini(t, p, n.a)
     var meneruskan = bulat(n.macam) == bulat(JenisSimpul.Coba)
     jika f.tahap == 0 maka
         jika tidak hasil_sah(t, p, tipe) maka
@@ -1050,7 +1059,7 @@ fungsi tipe_param(t: *Bertipe, p: *Penurun, inti: PohonInti, fungsi_: ph.Simpul,
     jika id_kosong_p(sim) maka
         kembalikan id_kosong()
     selesai
-    kembalikan dft.ambil<Id>(t.simbol, indeks(sim))
+    kembalikan tipe_sim(t, p, sim)
 selesai
 
 # Panggilan fungsi Alur non-generik menurut nama; argumen dinilai kiri ke kanan.
