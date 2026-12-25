@@ -318,3 +318,23 @@ uji "periksa: pesan panik"
     harap(&b, Langgar.TipeOperan)
     bg.bangun_lepas(b)
 selesai
+
+uji "periksa: potong"
+    var b = baru(TipeIr.I8)
+    var n = bg.bangun_param(&b, TipeIr.I64)
+    var k = bg.bangun_potong(&b, n, TipeIr.I8)
+    bg.bangun_kembalikan(&b, k)
+    bg.bangun_selesai(&b)
+    harap(&b, Langgar.Sah)
+    bg.bangun_lepas(b)
+selesai
+
+uji "periksa: potong tidak menyempit"
+    var b = baru(TipeIr.I64)
+    var n = bg.bangun_param(&b, TipeIr.I64)
+    var k = bg.bangun_potong(&b, n, TipeIr.I64)
+    bg.bangun_kembalikan(&b, k)
+    bg.bangun_selesai(&b)
+    harap(&b, Langgar.TipeOperan)
+    bg.bangun_lepas(b)
+selesai

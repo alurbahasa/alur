@@ -7,7 +7,7 @@ impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 impor depan_alur.inti_pohon ambil PohonInti
 impor depan_alur.milik_keadaan ambil Lepas
 impor depan_alur.pohon sebagai ph ambil JenisSimpul
-impor depan_alur.simbol sebagai sm ambil Bernama, MacamSimbol
+impor depan_alur.simbol sebagai sm ambil Bernama, MacamSimbol, Simbol
 impor depan_alur.tipe ambil Bertipe, MacamTipe, Medan, tipe_ambil, tipe_simpul, tipe_tanpa
 impor depan_alur.tipe_deklarasi ambil Kerja, terikat
 impor depan_alur.token ambil JenisToken
@@ -579,6 +579,58 @@ fungsi iris_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai
 selesai
 
 # `panjang(x)` atas irisan atau `teks` (panjang di offset 8).
+# Sasaran panggilan berupa tipe: konversi `T(x)`.
+fungsi konversi_p(bn: *Bernama, sim: Id): boolan
+    jika id_kosong_p(sim) maka
+        kembalikan salah
+    selesai
+    var x = dft.ambil<Simbol>(bn.simbol, indeks(sim))
+    var m = bulat(x.macam)
+    kembalikan m == bulat(MacamSimbol.BawaanTipe) atau m == bulat(MacamSimbol.TipeBaru)
+selesai
+
+# Bulat ke bulat: melebar menurut tanda sumber, menyempit memotong (Alur C butir 28).
+fungsi konversi_(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+)
+    var arg = ph.pohon_anak(inti.pohon, n, 0)
+    var asal = skalar_simpul(t, p, arg)
+    var hasil = skalar_simpul(t, p, f.simpul)
+    jika tidak bulat_ir(asal) atau tidak bulat_ir(hasil) maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta(s, arg)
+        kembalikan
+    selesai
+    var v = ambil_nilai(s)
+    var lebar = asal.tipe
+    jika bulat(hasil.tipe) > bulat(lebar) maka
+        v = bg.bangun_perluas(&p.b, v, asal.bertanda)
+        lebar = TipeIr.I64
+    selesai
+    jika bulat(hasil.tipe) < bulat(lebar) maka
+        v = bg.bangun_potong(&p.b, v, hasil.tipe)
+    selesai
+    jika bulat(f.mode) == bulat(Mode.Nilai) maka
+        taruh_nilai(s, v)
+    selesai
+selesai
+
+fungsi bulat_ir(x: TipeSkalar): boolan
+    var k = bulat(x.tipe)
+    kembalikan x.sah dan k >= bulat(TipeIr.I8) dan k <= bulat(TipeIr.I64)
+selesai
+
 fungsi panjang_(
     t: *Bertipe,
     p: *Penurun,
@@ -1213,6 +1265,10 @@ fungsi panggilan(
     n: ph.Simpul,
 )
     var sim = terikat(&p.kerja, inti, n.a)
+    jika konversi_p(bn, sim) maka
+        konversi_(t, p, s, inti, f, n)
+        kembalikan
+    selesai
     var minta_ = permintaan_panggilan(t, bn, p, sim, n.a)
     var tujuan = minta_.tujuan
     var hasil = minta_.agregat

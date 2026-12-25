@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: konversi bulat `T(x)` diturunkan (instruksi IR `potong`).
 - Kompilator: literal karakter diturunkan, termasuk sebagai pola `cocokkan`.
 - Kompilator: `untuk` atas `teks` (per `byte`).
 - Kompilator: instruksi IR `lepas`.

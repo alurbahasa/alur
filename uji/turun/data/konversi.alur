@@ -1,0 +1,15 @@
+fungsi lebar(a: byte, b: bulat8): bulat
+    kembalikan bulat(a) + bulat(b)
+selesai
+
+fungsi sempit(a: bulat): byte
+    kembalikan byte(a)
+selesai
+
+fungsi antara(a: byte): bulat16
+    kembalikan bulat16(a)
+selesai
+
+fungsi sama(a: byte): bulat8
+    kembalikan bulat8(a)
+selesai

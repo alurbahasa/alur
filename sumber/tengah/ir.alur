@@ -43,6 +43,7 @@ ekspor jenis Op
     LepasUkur
     Perluas
     AlamatData
+    Potong
 selesai
 
 # Kondisi `Banding` (Alur C); akhiran `T` = tak bertanda. Urutan dipakai pemeriksa.
@@ -78,6 +79,7 @@ ekspor jenis AturanTipe
     Perluas
     AlamatData
     Panik
+    Potong
 selesai
 
 # Satu baris per instruksi: sumber pencetak dan pemeriksa.
@@ -227,6 +229,9 @@ ekspor fungsi op_info(op: Op): InfoOp
     selesai
     jika k == bulat(Op.Perluas) maka
         kembalikan info("perluas", 1, 0, benar, salah, AturanTipe.Perluas)
+    selesai
+    jika k == bulat(Op.Potong) maka
+        kembalikan info("potong", 1, 0, benar, salah, AturanTipe.Potong)
     selesai
     jika k == bulat(Op.AlamatData) maka
         kembalikan info("alamat_data", 0, 0, benar, salah, AturanTipe.AlamatData)

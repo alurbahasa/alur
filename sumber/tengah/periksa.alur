@@ -288,6 +288,14 @@ fungsi periksa_operan(
         selesai
         kembalikan Langgar.Sah
     selesai
+    jika a == bulat(AturanTipe.Potong) maka
+        # Hasil bulat lebih sempit dari sumber.
+        var bukan = bukan_bulat(pertama) atau bukan_bulat(x.tipe)
+        jika bukan atau bulat(x.tipe) >= bulat(pertama) maka
+            kembalikan Langgar.TipeOperan
+        selesai
+        kembalikan Langgar.Sah
+    selesai
     jika a >= bulat(AturanTipe.Slot) maka
         jika memori_sah(a, x, pertama, kedua) maka
             kembalikan Langgar.Sah
