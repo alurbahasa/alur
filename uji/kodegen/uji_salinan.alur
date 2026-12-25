@@ -1,6 +1,7 @@
 # Uji salinan paralel: hasil berurutan disimulasikan atas register.
 impor daftar sebagai dft
-impor kodegen_alur.salinan sebagai sl ambil Salinan
+impor kodegen_alur.mir ambil Salinan
+impor kodegen_alur.salinan sebagai sl
 
 tetap SEMENTARA = 11
 

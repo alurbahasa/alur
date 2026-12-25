@@ -3,10 +3,11 @@
 # Cabang, panggilan, probe, dan bingkai menyusul 10.3 dan 10.4.
 impor daftar sebagai dft
 impor inti_alur.serial sebagai srl ambil Penulis
+impor inti_alur.fatal ambil galat_internal
 impor mir sebagai mr ambil MirFungsi, MirInstr, MirOp, MAYA_AWAL
 impor alokasi sebagai al ambil Alokasi
 impor objek sebagai ob ambil ModelObjek, Simbol, Pelepasan, JenisSimbol, Seksi
-impor x86 sebagai x86 ambil Alu, Geser, Unari
+impor x86 sebagai x86 ambil Alu, Geser, Unari, Syarat
 
 tetap RDX = 2
 
@@ -40,6 +41,37 @@ fungsi geser_dari(v: bulat): Geser
         kembalikan Geser.Kanan
     selesai
     kembalikan Geser.KananTanda
+selesai
+
+fungsi syarat_dari(v: bulat): Syarat
+    jika v == bulat(Syarat.Sama) maka
+        kembalikan Syarat.Sama
+    selesai
+    jika v == bulat(Syarat.TakSama) maka
+        kembalikan Syarat.TakSama
+    selesai
+    jika v == bulat(Syarat.Kurang) maka
+        kembalikan Syarat.Kurang
+    selesai
+    jika v == bulat(Syarat.KurangSama) maka
+        kembalikan Syarat.KurangSama
+    selesai
+    jika v == bulat(Syarat.Lebih) maka
+        kembalikan Syarat.Lebih
+    selesai
+    jika v == bulat(Syarat.LebihSama) maka
+        kembalikan Syarat.LebihSama
+    selesai
+    jika v == bulat(Syarat.Bawah) maka
+        kembalikan Syarat.Bawah
+    selesai
+    jika v == bulat(Syarat.BawahSama) maka
+        kembalikan Syarat.BawahSama
+    selesai
+    jika v == bulat(Syarat.Atas) maka
+        kembalikan Syarat.Atas
+    selesai
+    kembalikan Syarat.AtasSama
 selesai
 
 fungsi tempat(a: *Alokasi, r: bulat): bulat
@@ -88,6 +120,9 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr)
         bagi(k, x, tempat(a, x.sumber))
         kembalikan
     selesai
+    jika op == bulat(MirOp.Lompat) atau op == bulat(MirOp.Cabang) maka
+        galat_internal("kodegen", "pancar cabang belum didukung")
+    selesai
     var t = tempat(a, x.tujuan)
     jika op == bulat(MirOp.Konstan) maka
         x86.salin_imm(k, t, x.imm)
@@ -114,6 +149,12 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr)
     selesai
     jika op == bulat(MirOp.Perluas) maka
         x86.perluas(k, x.varian, x.tanda, x.lebar64, t, s)
+        kembalikan
+    selesai
+    jika op == bulat(MirOp.Banding) maka
+        x86.alu(k, Alu.Banding, x.lebar64, t, s)
+        x86.setel_jika(k, syarat_dari(x.varian), t)
+        x86.perluas_byte(k, t, t)
         kembalikan
     selesai
     jika op == bulat(MirOp.Kali) maka

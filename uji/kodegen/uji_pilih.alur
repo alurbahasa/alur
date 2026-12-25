@@ -3,7 +3,7 @@ impor teks sebagai tk
 impor teks.pembangun sebagai bgn
 impor inti_alur.tabel ambil Id
 impor tengah_alur.bangun sebagai bg
-impor tengah_alur.ir ambil Op, TipeIr
+impor tengah_alur.ir ambil Op, TipeIr, Kondisi
 impor kodegen_alur.mir sebagai mr
 impor kodegen_alur.pilih sebagai pl
 
@@ -47,5 +47,37 @@ uji "pilih: geser kanan 8 bit memperluas dulu"
     pastikan(tk.mulai_dengan(tk.lihat(dapat), mau), "isi")
     tk.lepas(dapat)
     mr.mir_fungsi_lepas(m)
+    bg.bangun_lepas(b)
+selesai
+
+uji "pilih: cabang dengan argumen lewat blok tepi"
+    var b = bg.bangun_awal(1, 8)
+    var f = bg.bangun_fungsi(&b, "c", TipeIr.I64)
+    var w = bg.bangun_var(&b, TipeIr.I64)
+    var x = bg.bangun_konstan(&b, TipeIr.I64, 1)
+    var y = bg.bangun_konstan(&b, TipeIr.I64, 2)
+    var syarat = bg.bangun_banding(&b, Kondisi.KurangT, x, y)
+    var ya = bg.bangun_blok(&b)
+    var gabung = bg.bangun_blok(&b)
+    bg.bangun_def(&b, w, x)
+    bg.bangun_cabang(&b, syarat, ya, gabung)
+    bg.bangun_segel(&b, ya)
+    bg.bangun_pilih(&b, ya)
+    bg.bangun_def(&b, w, y)
+    bg.bangun_lompat(&b, gabung)
+    bg.bangun_segel(&b, gabung)
+    bg.bangun_pilih(&b, gabung)
+    var h = bg.bangun_pakai(&b, w)
+    bg.bangun_kembalikan(&b, h)
+    bg.bangun_selesai(&b)
+    var mau = irisan(alokasi<teks>(5), 5)
+    mau[0] = "mir c\nb0:\n  v0 = konstan q 1\n  v1 = konstan q 2\n  v2 = salin q v0\n"
+    mau[1] = "  v2 = banding q 1 v1\n  cabang v2 b1 b3\n"
+    mau[2] = "b1:\n  paralel v3 = v1\n  lompat b2\n"
+    mau[3] = "b2:\n  rax = salin q v3\n  kembalikan q rax\n"
+    mau[4] = "b3:\n  paralel v3 = v0\n  lompat b2\n"
+    var gabungan = tk.gabung(mau, "")
+    periksa_mir(&b, f, tk.lihat(gabungan))
+    tk.lepas(gabungan)
     bg.bangun_lepas(b)
 selesai

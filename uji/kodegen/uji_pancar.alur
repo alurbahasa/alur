@@ -2,7 +2,7 @@
 impor daftar sebagai dft
 impor inti_alur.tabel ambil Id
 impor tengah_alur.bangun sebagai bg
-impor tengah_alur.ir ambil Op, TipeIr
+impor tengah_alur.ir ambil Op, TipeIr, Kondisi
 impor kodegen_alur.mir sebagai mr ambil MirFungsi, MirInstr, MirOp, MAYA_AWAL
 impor kodegen_alur.alokasi sebagai al
 impor kodegen_alur.pancar sebagai pc
@@ -88,4 +88,32 @@ uji "pancar: callee-saved didorong, ditarik, dan dicatat"
     ob.objek_lepas(o)
     al.alokasi_lepas(a)
     mr.mir_fungsi_lepas(f)
+selesai
+
+uji "kodegen: banding menjadi cmp, setcc, movzx"
+    var b = bg.bangun_awal(1, 8)
+    var f = bg.bangun_fungsi(&b, "s", TipeIr.I1)
+    var x = bg.bangun_konstan(&b, TipeIr.I64, 1)
+    var y = bg.bangun_konstan(&b, TipeIr.I64, 2)
+    var h = bg.bangun_banding(&b, Kondisi.Sama, x, y)
+    bg.bangun_kembalikan(&b, h)
+    var o = ob.objek_baru()
+    kg.kodegen_fungsi(&o, &b.p, f)
+    # ... cmp r64, r64 (48 39); sete r8 (0F 94)
+    var cmp = salah
+    var sete = salah
+    untuk i dalam 0 .. dft.panjang<byte>(o.kode.isi) - 1 lakukan
+        var a = dft.ambil<byte>(o.kode.isi, i)
+        var c = dft.ambil<byte>(o.kode.isi, i + 1)
+        jika a == byte(72) dan c == byte(57) maka
+            cmp = benar
+        selesai
+        jika a == byte(15) dan c == byte(148) maka
+            sete = benar
+        selesai
+    selesai
+    pastikan(cmp, "cmp")
+    pastikan(sete, "sete")
+    ob.objek_lepas(o)
+    bg.bangun_lepas(b)
 selesai

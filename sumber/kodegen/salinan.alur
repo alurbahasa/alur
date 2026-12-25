@@ -2,11 +2,7 @@
 # Semua sumber dibaca dengan nilai lama. Siklus diputus lewat register `sementara`.
 impor daftar sebagai dft
 impor inti_alur.fatal ambil galat_internal
-
-ekspor rekaman Salinan
-    tujuan: bulat
-    sumber: bulat
-selesai
+impor mir ambil Salinan
 
 # `salah` = `r` masih dibaca salinan yang menunggu.
 fungsi boleh_tulis(antre: *Antrean, r: bulat): boolan
