@@ -8,7 +8,7 @@ impor depan_alur.milik_sifat ambil tipe_memuat_milik
 impor depan_alur.simbol sebagai sm ambil Bernama
 impor depan_alur.tipe ambil Bertipe, MacamTipe, Medan, tipe_ambil
 impor tengah_alur.bangun sebagai bg
-impor tengah_alur.ir ambil TipeIr
+impor tengah_alur.ir ambil Kondisi, TipeIr
 impor tata_letak ambil geser_medan, tata
 impor ekspresi ambil Pelepas, Penurun, alamat_geser, tandai_gagal
 
@@ -27,7 +27,12 @@ fungsi pemilik_sah(t: *Bertipe, p: *Penurun, tipe: Id): boolan
     kembalikan w.sah dan w.ukuran > 0
 selesai
 
-# `^T` atau rekaman berisi milik; `TIMPA` hanya `^T`. `MUATAN` diperiksa saat dilepas.
+# Tipe berpelepas: rekaman atau `jenis`.
+fungsi berpelepas(t: *Bertipe, tipe: Id): boolan
+    kembalikan macam_p(t, tipe, MacamTipe.Rekaman) atau macam_p(t, tipe, MacamTipe.Jenis)
+selesai
+
+# `^T`, rekaman, atau `jenis` berisi milik; `TIMPA` hanya `^T`. `MUATAN` diperiksa saat dilepas.
 fungsi titik_sah(t: *Bertipe, p: *Penurun, l: Lepas): boolan
     jika bulat(l.macam) == bulat(JenisLepas.Muatan) maka
         kembalikan benar
@@ -36,7 +41,7 @@ fungsi titik_sah(t: *Bertipe, p: *Penurun, l: Lepas): boolan
         kembalikan salah
     selesai
     var tipe = dft.ambil<Id>(t.simbol, indeks(l.simbol))
-    jika bulat(l.macam) != bulat(JenisLepas.Timpa) dan macam_p(t, tipe, MacamTipe.Rekaman) maka
+    jika bulat(l.macam) != bulat(JenisLepas.Timpa) dan berpelepas(t, tipe) maka
         kembalikan tipe_memuat_milik(t, tipe)
     selesai
     kembalikan pemilik_sah(t, p, tipe)
@@ -56,7 +61,7 @@ ekspor fungsi titik_siapkan(t: *Bertipe, p: *Penurun)
     selesai
 selesai
 
-# Fungsi pelepas rekaman `tipe`; dideklarasikan saat pertama dipakai.
+# Fungsi pelepas `tipe`; dideklarasikan saat pertama dipakai.
 fungsi minta_pelepas(p: *Penurun, simpul: Id, tipe: Id): Id
     var lama = nilai_atau(peta.cari<bulat, Id>(p.pelepas, indeks(tipe)), id_kosong())
     jika tidak id_kosong_p(lama) maka
@@ -68,9 +73,9 @@ fungsi minta_pelepas(p: *Penurun, simpul: Id, tipe: Id): Id
     kembalikan f
 selesai
 
-# Lepas isi milik rekaman di `alamat`.
+# Lepas isi milik rekaman atau `jenis` di `alamat`.
 fungsi lepas_isi(t: *Bertipe, p: *Penurun, simpul: Id, alamat: Id, tipe: Id)
-    jika tidak macam_p(t, tipe, MacamTipe.Rekaman) maka
+    jika tidak berpelepas(t, tipe) maka
         tandai_gagal(p, simpul)
         kembalikan
     selesai
@@ -127,7 +132,50 @@ fungsi lepas_nilai(t: *Bertipe, p: *Penurun, simpul: Id, alamat: Id, tipe: Id)
     selesai
 selesai
 
-# Badan pelepas: medan milik berurutan terbalik. Antrean tumbuh selama dibangun.
+# Badan pelepas rekaman: medan milik berurutan terbalik.
+fungsi badan_rekaman(t: *Bertipe, p: *Penurun, a: Pelepas, dasar: Id)
+    var x = tipe_ambil(t, a.tipe)
+    var j = x.medan_mulai + x.medan_jumlah
+    selama j > x.medan_mulai dan id_kosong_p(p.gagal) lakukan
+        j = j - 1
+        var md = dft.ambil<Medan>(t.medan, j)
+        jika tipe_memuat_milik(t, md.tipe) maka
+            var geser = geser_medan(t, &p.letak, a.tipe, j)
+            var di = alamat_geser(p, dasar, geser)
+            lepas_nilai(t, p, a.simpul, di, md.tipe)
+        selesai
+    selesai
+    bg.bangun_kembalikan(&p.b, id_kosong())
+selesai
+
+# Badan pelepas `jenis`: baca tag, lepas muatan milik varian yang cocok, lalu kembali.
+fungsi badan_jenis(t: *Bertipe, p: *Penurun, a: Pelepas, dasar: Id)
+    var x = tipe_ambil(t, a.tipe)
+    var w = tata(t, &p.letak, a.tipe)
+    var tag = bg.bangun_muat(&p.b, TipeIr.I32, dasar)
+    var j = x.medan_mulai
+    selama j < x.medan_mulai + x.medan_jumlah dan id_kosong_p(p.gagal) lakukan
+        var md = dft.ambil<Medan>(t.medan, j)
+        jika tipe_memuat_milik(t, md.tipe) maka
+            var isi = bg.bangun_blok(&p.b)
+            var lain = bg.bangun_blok(&p.b)
+            var nomor = bg.bangun_konstan(&p.b, TipeIr.I32, j - x.medan_mulai)
+            var sama = bg.bangun_banding(&p.b, Kondisi.Sama, tag, nomor)
+            bg.bangun_cabang(&p.b, sama, isi, lain)
+            bg.bangun_segel(&p.b, isi)
+            bg.bangun_segel(&p.b, lain)
+            bg.bangun_pilih(&p.b, isi)
+            var di = alamat_geser(p, dasar, w.selaras)
+            lepas_nilai(t, p, a.simpul, di, md.tipe)
+            bg.bangun_kembalikan(&p.b, id_kosong())
+            bg.bangun_pilih(&p.b, lain)
+        selesai
+        j = j + 1
+    selesai
+    bg.bangun_kembalikan(&p.b, id_kosong())
+selesai
+
+# Antrean tumbuh selama badan dibangun.
 ekspor fungsi pelepas_bangun(t: *Bertipe, bn: *Bernama, p: *Penurun)
     var i = 0
     selama i < dft.panjang<Pelepas>(p.antre_lepas) dan id_kosong_p(p.gagal) lakukan
@@ -137,17 +185,11 @@ ekspor fungsi pelepas_bangun(t: *Bertipe, bn: *Bernama, p: *Penurun)
         bg.bangun_pelepas_nama(&p.b, a.id, s.nama)
         bg.bangun_mulai(&p.b, a.id)
         var dasar = bg.bangun_param(&p.b, TipeIr.Ptr)
-        var j = x.medan_mulai + x.medan_jumlah
-        selama j > x.medan_mulai dan id_kosong_p(p.gagal) lakukan
-            j = j - 1
-            var md = dft.ambil<Medan>(t.medan, j)
-            jika tipe_memuat_milik(t, md.tipe) maka
-                var geser = geser_medan(t, &p.letak, a.tipe, j)
-                var di = alamat_geser(p, dasar, geser)
-                lepas_nilai(t, p, a.simpul, di, md.tipe)
-            selesai
+        jika macam_p(t, a.tipe, MacamTipe.Jenis) maka
+            badan_jenis(t, p, a, dasar)
+        lainnya
+            badan_rekaman(t, p, a, dasar)
         selesai
-        bg.bangun_kembalikan(&p.b, id_kosong())
         i = i + 1
     selesai
 selesai
@@ -179,6 +221,15 @@ ekspor fungsi lepas_di(t: *Bertipe, p: *Penurun, simpul: Id)
         selesai
         i = i + 1
     selesai
+selesai
+
+# Kasus `_`: lepas `jenis` yang diamati menurut tagnya.
+ekspor fungsi lepas_amatan(t: *Bertipe, p: *Penurun, titik: Id, alamat: Id, jenis_: Id)
+    jika id_kosong_p(alamat) maka
+        tandai_gagal(p, titik)
+        kembalikan
+    selesai
+    lepas_isi(t, p, titik, alamat, jenis_)
 selesai
 
 # Muatan milik tanpa pengikat: `alamat` = `jenis` yang diamati, `jenis_` = tipenya.

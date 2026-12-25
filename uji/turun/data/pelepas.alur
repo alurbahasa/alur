@@ -25,3 +25,21 @@ selesai
 fungsi pindah(p: Pohon)
     var q = p
 selesai
+
+jenis Simpan
+    Satu(^bulat32)
+    Kosong
+    Isi(Daun)
+selesai
+
+fungsi simpan(s: Simpan)
+selesai
+
+fungsi amati(s: Simpan)
+    cocokkan s
+        kasus Simpan.Kosong maka
+            var x = 1
+        kasus _ maka
+            var y = 2
+    selesai
+selesai

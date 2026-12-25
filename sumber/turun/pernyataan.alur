@@ -6,7 +6,7 @@ impor peta
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 impor depan_alur.inti_pohon ambil PohonInti
 impor depan_alur.milik_sifat ambil tipe_memuat_milik
-impor lepas ambil lepas_di, lepas_muatan
+impor lepas ambil lepas_amatan, lepas_di, lepas_muatan
 impor depan_alur.pohon sebagai ph ambil JenisSimpul
 impor depan_alur.simbol sebagai sm ambil Bernama
 impor depan_alur.tipe ambil Bertipe, tipe_simpul
@@ -328,7 +328,7 @@ fungsi ikat_(t: *Bertipe, p: *Penurun, inti: PohonInti, sumber_: Id, tipe: Id, i
     selesai
 selesai
 
-# Titik `MUATAN` pada kasus: hanya pola `Varian(_)`; tipe muatan dicatat di simpul varian.
+# Titik `MUATAN` pada kasus: `Varian(_)` (tipe muatan di simpul varian) atau `_`.
 fungsi muatan_buang(
     t: *Bertipe,
     p: *Penurun,
@@ -337,7 +337,12 @@ fungsi muatan_buang(
     alamat: Id,
     tipe: Id,
     pid: Id,
+    semua: boolan,
 )
+    jika semua maka
+        lepas_amatan(t, p, titik, alamat, tipe)
+        kembalikan
+    selesai
     var n = ph.pohon_simpul(inti.pohon, pid)
     jika bulat(n.macam) != bulat(JenisSimpul.Panggilan) maka
         tandai_gagal(p, titik)
@@ -379,7 +384,7 @@ fungsi kasus_(t: *Bertipe, p: *Penurun, k: *Keadaan, inti: PohonInti, id: Id)
     selesai
     var kid = ph.pohon_anak(inti.pohon, n, c.ke)
     jika peta.memuat<bulat, bulat>(p.titik_mulai, indeks(kid)) maka
-        muatan_buang(t, p, inti, kid, c.alamat, tipe, ks.a)
+        muatan_buang(t, p, inti, kid, c.alamat, tipe, ks.a, pola.buang)
     selesai
     dft.pasang<Cocok>(k.cocok, atas, c)
     jadwal(k, Aksi.SesudahKasus, id, id_kosong(), id_kosong())
