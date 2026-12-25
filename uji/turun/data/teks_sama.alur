@@ -1,0 +1,7 @@
+fungsi sama(a: teks, b: teks): boolan
+    kembalikan a == b
+selesai
+
+fungsi beda(a: teks): boolan
+    kembalikan a != "x"
+selesai

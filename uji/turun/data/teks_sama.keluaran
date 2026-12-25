@@ -1,0 +1,84 @@
+data 0 "x"
+fungsi sama -> i1
+b0(v0: ptr, v1: ptr):
+  v2 = slot ptr 16, 8
+  v3 = slot ptr 16, 8
+  salin 16, 8 v2, v0
+  salin 16, 8 v3, v1
+  v4 = muat ptr v2
+  v5 = konstan i64 8
+  v6 = tambah_ptr ptr v2, v5
+  v7 = muat i64 v6
+  v8 = muat ptr v3
+  v9 = konstan i64 8
+  v10 = tambah_ptr ptr v3, v9
+  v11 = muat i64 v10
+  v12 = konstan i1 0
+  v13 = konstan i64 0
+  v14 = banding sama i1 v7, v11
+  cabang v14, b1, b6(v12)
+b1:
+  lompat b2(v13)
+b2(v15: i64):
+  v16 = banding sama i1 v15, v7
+  cabang v16, b5, b3
+b3:
+  v17 = tambah_ptr ptr v4, v15
+  v18 = muat i8 v17
+  v19 = tambah_ptr ptr v8, v15
+  v20 = muat i8 v19
+  v21 = banding sama i1 v18, v20
+  cabang v21, b4, b6(v12)
+b4:
+  v22 = konstan i64 1
+  v23 = tambah i64 v15, v22
+  lompat b2(v23)
+b5:
+  v24 = konstan i1 1
+  lompat b6(v24)
+b6(v25: i1):
+  kembalikan v25
+fungsi beda -> i1
+b0(v0: ptr):
+  v1 = slot ptr 16, 8
+  v2 = slot ptr 16, 8
+  salin 16, 8 v1, v0
+  v3 = alamat_data ptr 0
+  simpan v2, v3
+  v4 = konstan i64 1
+  v5 = konstan i64 8
+  v6 = tambah_ptr ptr v2, v5
+  simpan v6, v4
+  v7 = muat ptr v1
+  v8 = konstan i64 8
+  v9 = tambah_ptr ptr v1, v8
+  v10 = muat i64 v9
+  v11 = muat ptr v2
+  v12 = konstan i64 8
+  v13 = tambah_ptr ptr v2, v12
+  v14 = muat i64 v13
+  v15 = konstan i1 1
+  v16 = konstan i64 0
+  v17 = banding sama i1 v10, v14
+  cabang v17, b1, b6(v15)
+b1:
+  lompat b2(v16)
+b2(v18: i64):
+  v19 = banding sama i1 v18, v10
+  cabang v19, b5, b3
+b3:
+  v20 = tambah_ptr ptr v7, v18
+  v21 = muat i8 v20
+  v22 = tambah_ptr ptr v11, v18
+  v23 = muat i8 v22
+  v24 = banding sama i1 v21, v23
+  cabang v24, b4, b6(v15)
+b4:
+  v25 = konstan i64 1
+  v26 = tambah i64 v18, v25
+  lompat b2(v26)
+b5:
+  v27 = konstan i1 0
+  lompat b6(v27)
+b6(v28: i1):
+  kembalikan v28

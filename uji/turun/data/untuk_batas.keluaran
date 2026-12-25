@@ -1,1 +1,32 @@
-I0001
+fungsi pakai -> i64
+b0(v0: ptr):
+  v1 = konstan i64 0
+  v2 = muat ptr v0
+  v3 = konstan i64 8
+  v4 = tambah_ptr ptr v0, v3
+  v5 = muat i64 v4
+  v6 = konstan i64 0
+  lompat b1(v6, v1)
+b1(v7: i64, v8: i64):
+  v9 = banding kurang_t i1 v7, v5
+  cabang v9, b2, b3
+b2:
+  v10 = slot ptr 8, 8
+  v11 = konstan i64 8
+  v12 = kali i64 v7, v11
+  v13 = tambah_ptr ptr v2, v12
+  salin 8, 8 v10, v13
+  v14 = konstan i64 1
+  v15 = tambah i64 v7, v14
+  v16 = konstan i64 0
+  v17 = tambah_ptr ptr v10, v16
+  v18 = muat i64 v17
+  v19 = limpah_tambah_b i1 v8, v18
+  cabang v19, b4, b5
+b3:
+  kembalikan v8
+b4:
+  panik 1
+b5:
+  v20 = tambah i64 v8, v18
+  lompat b1(v15, v20)

@@ -1,0 +1,58 @@
+# Kesamaan isi `teks` sebagai perulangan IR (Desain Turun 8.7f-2).
+impor inti_alur.tabel ambil Id
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.ir ambil Kondisi, Op, TipeIr
+
+# Nilai `i1`: `cocok` bila panjang dan semua byte sama, selain itu kebalikannya.
+ekspor fungsi teks_sama(
+    b: *bg.PembangunIr,
+    data_a: Id,
+    jumlah_a: Id,
+    data_b: Id,
+    jumlah_b: Id,
+    cocok: boolan,
+): Id
+    var nilai_sama = 0
+    var nilai_beda = 1
+    jika cocok maka
+        nilai_sama = 1
+        nilai_beda = 0
+    selesai
+    var hasil = bg.bangun_var(b, TipeIr.I1)
+    var i = bg.bangun_var(b, TipeIr.I64)
+    bg.bangun_def(b, hasil, bg.bangun_konstan(b, TipeIr.I1, nilai_beda))
+    bg.bangun_def(b, i, bg.bangun_konstan(b, TipeIr.I64, 0))
+    var periksa = bg.bangun_blok(b)
+    var kepala = bg.bangun_blok(b)
+    var isi = bg.bangun_blok(b)
+    var maju = bg.bangun_blok(b)
+    var habis = bg.bangun_blok(b)
+    var keluar = bg.bangun_blok(b)
+    var sepanjang = bg.bangun_banding(b, Kondisi.Sama, jumlah_a, jumlah_b)
+    bg.bangun_cabang(b, sepanjang, periksa, keluar)
+    bg.bangun_segel(b, periksa)
+    bg.bangun_pilih(b, periksa)
+    bg.bangun_lompat(b, kepala)
+    bg.bangun_pilih(b, kepala)
+    var kini = bg.bangun_pakai(b, i)
+    var ujung = bg.bangun_banding(b, Kondisi.Sama, kini, jumlah_a)
+    bg.bangun_cabang(b, ujung, habis, isi)
+    bg.bangun_segel(b, habis)
+    bg.bangun_segel(b, isi)
+    bg.bangun_pilih(b, isi)
+    var x = bg.bangun_muat(b, TipeIr.I8, bg.bangun_tambah_ptr(b, data_a, kini))
+    var y = bg.bangun_muat(b, TipeIr.I8, bg.bangun_tambah_ptr(b, data_b, kini))
+    bg.bangun_cabang(b, bg.bangun_banding(b, Kondisi.Sama, x, y), maju, keluar)
+    bg.bangun_segel(b, maju)
+    bg.bangun_pilih(b, maju)
+    var satu = bg.bangun_konstan(b, TipeIr.I64, 1)
+    bg.bangun_def(b, i, bg.bangun_biner(b, Op.Tambah, TipeIr.I64, kini, satu))
+    bg.bangun_lompat(b, kepala)
+    bg.bangun_segel(b, kepala)
+    bg.bangun_pilih(b, habis)
+    bg.bangun_def(b, hasil, bg.bangun_konstan(b, TipeIr.I1, nilai_sama))
+    bg.bangun_lompat(b, keluar)
+    bg.bangun_segel(b, keluar)
+    bg.bangun_pilih(b, keluar)
+    kembalikan bg.bangun_pakai(b, hasil)
+selesai
