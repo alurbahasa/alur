@@ -1,0 +1,16 @@
+fungsi buat(): ^bulat
+    kembalikan buat()
+selesai
+fungsi ambil_(p: ^bulat)
+selesai
+galat A
+    Satu
+selesai
+fungsi g(): bulat!A
+    kembalikan A.Satu
+selesai
+fungsi f(a: ^bulat): bulat!A
+    var p = buat()
+    var n = coba g()
+    kembalikan n
+selesai

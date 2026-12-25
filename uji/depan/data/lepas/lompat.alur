@@ -1,0 +1,15 @@
+fungsi buat(): ^bulat
+    kembalikan buat()
+selesai
+fungsi ambil_(p: ^bulat)
+selesai
+fungsi f(n: bulat)
+    var a = buat()
+    selama n > 0 lakukan
+        var p = buat()
+        jika n > 1 maka
+            hentikan
+        selesai
+        lanjut
+    selesai
+selesai

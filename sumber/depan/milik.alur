@@ -1,25 +1,25 @@
 # Urutan telusur pemeriksa kepemilikan (Desain Milik): tumpukan sendiri (CWE-674).
 impor daftar sebagai dft
 impor inti_pohon ambil PohonInti
-impor milik_keadaan ambil keadaan_awal, keadaan_lepas
-impor milik_pindah ambil Butir, Cara, Milik, dorong_butir, pindah_langkah
+impor milik_keadaan ambil Lepas, keadaan_awal, keadaan_lepas
+impor milik_pindah ambil Aksi, Butir, Cara, Milik, deklarasi_milik, dorong_butir, dorong_tanda, pindah_langkah
 impor milik_sifat ambil sifat_milik_awal, sifat_milik_lepas
 impor pohon sebagai ph ambil JenisSimpul
 impor simbol ambil Bernama
 impor tipe ambil Bertipe
-impor tipe_deklarasi ambil kerja_awal, kerja_lepas
+impor tipe_deklarasi ambil kerja_awal, kerja_lepas, terikat
 impor tipe_pernyataan ambil jalur_hitung
 impor inti_alur.diagnostik ambil DaftarDiagnostik
-impor inti_alur.tabel ambil Id
+impor inti_alur.tabel ambil Id, id_kosong
 
-# Modul `mi` wajib sudah bertipe (`tipe_periksa_modul`).
+# Modul `mi` wajib sudah bertipe (`tipe_periksa_modul`). Hasil: titik `lepas`, dilepas pemanggil.
 ekspor fungsi milik_periksa_modul(
     t: *Bertipe,
     bn: *Bernama,
     inti: PohonInti,
     mi: bulat,
     dg: *DaftarDiagnostik,
-)
+): dft.Daftar<Lepas>
     var m = Milik(
         keadaan: keadaan_awal(t.benih),
         sifat: sifat_milik_awal(t.benih),
@@ -27,6 +27,9 @@ ekspor fungsi milik_periksa_modul(
         antre: dft.baru<Butir>(),
         ulang: dft.baru<bulat>(),
         akhir: jalur_hitung(inti, benar),
+        dasar: dft.baru<bulat>(),
+        ulang_dasar: dft.baru<bulat>(),
+        ikat: id_kosong(),
         modul: mi,
     )
     var akar = ph.pohon_simpul(inti.pohon, inti.pohon.akar)
@@ -43,6 +46,14 @@ ekspor fungsi milik_periksa_modul(
             lanjut
         selesai
         # Badan fungsi dan blok `uji` = anak `b`.
+        jika bulat(n.macam) == bulat(JenisSimpul.Fungsi) maka
+            untuk k dalam 0 .. bulat(n.daftar_jumlah) lakukan
+                var pid = ph.pohon_anak(inti.pohon, n, k)
+                var sim = terikat(&m.kerja, inti, pid)
+                deklarasi_milik(&m, t, bn, sim)
+            selesai
+            dorong_tanda(&m, id, Aksi.AkhirFungsi)
+        selesai
         dorong_butir(&m, n.b, Cara.Baca)
         selama dft.panjang<Butir>(m.antre) > 0 lakukan
             var atas = dft.panjang<Butir>(m.antre) - 1
@@ -56,5 +67,9 @@ ekspor fungsi milik_periksa_modul(
     dft.lepas<boolan>(m.akhir)
     kerja_lepas(m.kerja)
     sifat_milik_lepas(m.sifat)
+    dft.lepas<bulat>(m.dasar)
+    dft.lepas<bulat>(m.ulang_dasar)
+    var hasil = m.keadaan.titik
     keadaan_lepas(m.keadaan)
+    kembalikan hasil
 selesai

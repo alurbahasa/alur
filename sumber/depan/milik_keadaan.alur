@@ -15,6 +15,23 @@ ekspor tetap TERISI = 0
 ekspor tetap DIPINDAH = 1
 ekspor tetap RUSAK = 2 # cabang tidak sepakat; tidak dilaporkan lagi
 
+# Urutan = `nama_lepas` di `cetak_milik`.
+ekspor jenis JenisLepas
+    Akhir
+    Kembalikan
+    Coba
+    Timpa
+    Lompat
+    Muatan
+selesai
+
+# Titik `lepas`: `titik` = simpul inti; `simbol` kosong = bukan variabel.
+ekspor rekaman Lepas
+    macam: JenisLepas
+    titik: Id
+    simbol: Id
+selesai
+
 # Di `log`: `nilai` = nilai sebelum diubah. Di `acuan`: nilai gabungan cabang.
 ekspor rekaman Catat
     sim: Id
@@ -36,6 +53,8 @@ ekspor rekaman Keadaan
     log: dft.Daftar<Catat>
     acuan: dft.Daftar<Catat>
     bingkai: dft.Daftar<Bingkai>
+    peubah: dft.Daftar<Id> # variabel milik dalam lingkup, urut deklarasi
+    titik: dft.Daftar<Lepas> # hasil; dilepas pemanggil
     benih: taktanda64
 selesai
 
@@ -48,6 +67,8 @@ ekspor fungsi keadaan_awal(benih: taktanda64): Keadaan
         log: dft.baru<Catat>(),
         acuan: dft.baru<Catat>(),
         bingkai: dft.baru<Bingkai>(),
+        peubah: dft.baru<Id>(),
+        titik: dft.baru<Lepas>(),
         benih: benih,
     )
 selesai
@@ -58,6 +79,7 @@ ekspor fungsi keadaan_lepas(k: Keadaan)
     dft.lepas<Catat>(k.log)
     dft.lepas<Catat>(k.acuan)
     dft.lepas<Bingkai>(k.bingkai)
+    dft.lepas<Id>(k.peubah)
 selesai
 
 ekspor fungsi keadaan_nilai(k: *Keadaan, sim: Id): bulat
@@ -71,6 +93,37 @@ ekspor fungsi keadaan_atur(k: *Keadaan, sim: Id, v: bulat)
     selesai
     dft.tambah<Catat>(&k.log, Catat(sim: sim, nilai: lama))
     peta.taruh<bulat, bulat>(&k.nilai, indeks(sim), v)
+selesai
+
+ekspor fungsi titik_emit(k: *Keadaan, apa: JenisLepas, titik: Id, sim: Id)
+    dft.tambah<Lepas>(&k.titik, Lepas(macam: apa, titik: titik, simbol: sim))
+selesai
+
+# Variabel yang pasti terisi, dari yang terakhir dideklarasi sampai indeks `dasar`.
+ekspor fungsi titik_lepas_hingga(k: *Keadaan, apa: JenisLepas, titik: Id, dasar: bulat)
+    var i = dft.panjang<Id>(k.peubah)
+    selama i > dasar lakukan
+        i = i - 1
+        var sim = dft.ambil<Id>(k.peubah, i)
+        jika keadaan_nilai(k, sim) == TERISI maka
+            titik_emit(k, apa, titik, sim)
+        selesai
+    selesai
+selesai
+
+ekspor fungsi peubah_potong(k: *Keadaan, n: bulat)
+    selama dft.panjang<Id>(k.peubah) > n lakukan
+        dft.hapus_di(&k.peubah, dft.panjang<Id>(k.peubah) - 1)
+    selesai
+selesai
+
+ekspor fungsi peubah_ada(k: *Keadaan, sim: Id): boolan
+    untuk i dalam 0 .. dft.panjang<Id>(k.peubah) lakukan
+        jika indeks(dft.ambil<Id>(k.peubah, i)) == indeks(sim) maka
+            kembalikan benar
+        selesai
+    selesai
+    kembalikan salah
 selesai
 
 # Satu galat per simpul sumber.

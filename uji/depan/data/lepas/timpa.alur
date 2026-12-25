@@ -1,0 +1,15 @@
+fungsi buat(): ^bulat
+    kembalikan buat()
+selesai
+fungsi ambil_(p: ^bulat)
+selesai
+rekaman R
+    p: ^bulat
+selesai
+fungsi f(r: R)
+    var p = buat()
+    p = buat()
+    ambil_(p)
+    p = buat()
+    r.p = buat()
+selesai

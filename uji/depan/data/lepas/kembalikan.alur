@@ -1,0 +1,10 @@
+fungsi buat(): ^bulat
+    kembalikan buat()
+selesai
+fungsi ambil_(p: ^bulat)
+selesai
+fungsi f(a: ^bulat): ^bulat
+    var p = buat()
+    var q = buat()
+    kembalikan p
+selesai

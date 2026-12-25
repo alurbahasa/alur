@@ -326,6 +326,9 @@ fungsi pola_satu(
         jika i < 0 maka
             kembalikan pola_rusak
         selesai
+        # Dibaca pemeriksa milik (MUATAN).
+        var md = dft.ambil<Medan>(t.medan, i)
+        dft.pasang<Id>(x.simpul, indeks(mid), md.tipe)
         var r = tipe_ambil(t, jt)
         kembalikan i - r.medan_mulai
     selesai

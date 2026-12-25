@@ -1,0 +1,5 @@
+modul 0
+  AKHIR 4:1+32 <- PARAMETER p
+  LOMPAT 11:13+8 <- VAR p
+  LOMPAT 13:9+6 <- VAR p
+  AKHIR 7:5+150 <- VAR a

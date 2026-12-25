@@ -1,0 +1,20 @@
+fungsi buat(): ^bulat
+    kembalikan buat()
+selesai
+fungsi ambil_(p: ^bulat)
+selesai
+galat A
+    Satu
+selesai
+rekaman R
+    p: ^bulat
+selesai
+fungsi g(): R!A
+    kembalikan coba g()
+selesai
+fungsi f()
+    jika g() galat e maka
+    lainnya v
+        var q = buat()
+    selesai
+selesai

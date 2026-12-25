@@ -1,0 +1,47 @@
+# Pencetak titik `lepas` (Desain Milik): bentuk sama dengan `alurc cetak milik`.
+impor daftar sebagai dft
+impor inti_pohon ambil PohonInti
+impor milik_keadaan ambil Lepas
+impor pohon sebagai ph
+impor simbol ambil Bernama, bernama_simbol, macam_simbol_nama
+impor inti_alur.sumber ambil DaftarSumber, daftar_sumber_ambil, sumber_posisi
+impor inti_alur.tabel ambil id_kosong_p
+impor teks.pembangun sebagai bgn ambil Pembangun
+
+tetap nama_lepas = ["AKHIR", "KEMBALIKAN", "COBA", "TIMPA", "LOMPAT", "MUATAN"]
+
+ekspor fungsi milik_cetak(
+    titik: dft.Daftar<Lepas>,
+    bn: *Bernama,
+    inti: PohonInti,
+    sumber: DaftarSumber,
+    mi: bulat,
+    p: *Pembangun,
+)
+    bgn.tambah(p, "modul ")
+    bgn.tambah_bulat(p, mi)
+    bgn.tambah(p, "\n")
+    untuk i dalam 0 .. dft.panjang<Lepas>(titik) lakukan
+        var l = dft.ambil<Lepas>(titik, i)
+        var n = ph.pohon_simpul(inti.pohon, l.titik)
+        var pos = sumber_posisi(daftar_sumber_ambil(sumber, n.rentang.berkas), n.rentang.mulai)
+        bgn.tambah(p, "  ")
+        bgn.tambah(p, nama_lepas[bulat(l.macam)])
+        bgn.tambah(p, " ")
+        bgn.tambah_bulat(p, bulat(pos.baris))
+        bgn.tambah(p, ":")
+        bgn.tambah_bulat(p, bulat(pos.kolom))
+        bgn.tambah(p, "+")
+        bgn.tambah_bulat(p, bulat(n.rentang.akhir - n.rentang.mulai))
+        bgn.tambah(p, " <- ")
+        jika id_kosong_p(l.simbol) maka
+            bgn.tambah(p, "-\n")
+            lanjut
+        selesai
+        var s = bernama_simbol(bn, l.simbol)
+        bgn.tambah(p, macam_simbol_nama(s.macam))
+        bgn.tambah(p, " ")
+        bgn.tambah(p, s.nama)
+        bgn.tambah(p, "\n")
+    selesai
+selesai

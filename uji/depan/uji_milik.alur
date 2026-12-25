@@ -14,6 +14,8 @@ impor inti_alur.sumber sebagai sb
 impor teks ambil TeksMilik, banding, lepas, lihat, salin_teks
 impor teks.pembangun sebagai bgn
 impor depan_alur.milik ambil milik_periksa_modul
+impor depan_alur.cetak_milik ambil milik_cetak
+impor depan_alur.milik_keadaan ambil Lepas
 impor daftar sebagai dft
 impor depan_alur.milik_sifat ambil sifat_milik_awal, sifat_milik_lepas, tipe_milik_p
 impor depan_alur.tipe ambil Bertipe, MacamTipe, Medan, bertipe_awal, bertipe_lepas, tipe_bawaan_ke, tipe_kosongan, tipe_pasang, tipe_satu, tipe_tambah
@@ -55,7 +57,7 @@ selesai
 
 # Sumber berawalan `# standar` = modul tingkat standar.
 # `cetak` salah = semua kode galat berurutan; benar = cetakan tipe modul utama.
-fungsi jalankan(isi: teks): TeksMilik
+fungsi jalankan(isi: teks, cetak: boolan): TeksMilik
     var k = kt.katalog_awal()
     var s = sb.daftar_sumber_awal()
     var h = sb.daftar_sumber_tambah(&s, "u.alur", isi)
@@ -75,8 +77,12 @@ fungsi jalankan(isi: teks): TeksMilik
     sederhanakan(md.pohon, &inti)
     tipe_deklarasi_modul(&t, &b, inti, 0, &d)
     tipe_periksa_modul(&t, &b, sb.daftar_sumber_nilai(&s), inti, 0, salah, &d)
-    milik_periksa_modul(&t, &b, inti, 0, &d)
+    var titik = milik_periksa_modul(&t, &b, inti, 0, &d)
     var p = bgn.baru()
+    jika cetak maka
+        milik_cetak(titik, &b, inti, sb.daftar_sumber_nilai(&s), 0, &p)
+    selesai
+    dft.lepas<Lepas>(titik)
     untuk i dalam 0 .. dg.daftar_diagnostik_jumlah(d) lakukan
         var x = dft.ambil(d.isi, i)
         bgn.tambah(&p, lihat(x.kode))
@@ -94,7 +100,7 @@ fungsi jalankan(isi: teks): TeksMilik
 selesai
 
 fungsi sama(isi: teks, harapan: teks): boolan
-    var h = jalankan(isi)
+    var h = jalankan(isi, salah)
     var cocok = banding(lihat(h), harapan) == 0
     lepas(h)
     kembalikan cocok
@@ -122,6 +128,54 @@ fungsi kasus_cocok(nama: teks): boolan
     sb.daftar_sumber_lepas(s)
     bgn.lepas(j)
     kembalikan cocok
+selesai
+
+# Golden `data/lepas/<nama>.alur` dan `.keluaran` (dari `alurc cetak milik`).
+fungsi lepas_cocok(nama: teks): boolan
+    var j = bgn.baru()
+    bgn.tambah(&j, "uji/depan/data/lepas/")
+    bgn.tambah(&j, nama)
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_muat(&s, bgn.hasil(j))
+    var k = bgn.baru()
+    bgn.tambah(&k, "uji/depan/data/lepas/")
+    bgn.tambah(&k, nama[:panjang(nama) - 5])
+    bgn.tambah(&k, ".keluaran")
+    var g = sb.daftar_sumber_muat(&s, bgn.hasil(k))
+    var keluar = jalankan(sb.sumber_isi(sb.daftar_sumber_ambil(s, h.berkas)), benar)
+    var cocok = banding(lihat(keluar), sb.sumber_isi(sb.daftar_sumber_ambil(s, g.berkas))) == 0
+    jika tidak cocok maka
+        tulis(nama)
+        tulis(lihat(keluar))
+    selesai
+    lepas(keluar)
+    sb.daftar_sumber_lepas(s)
+    bgn.lepas(j)
+    bgn.lepas(k)
+    kembalikan cocok
+selesai
+
+uji "milik: titik lepas"
+    jika baca_folder("uji/depan/data/lepas") galat e maka
+        pastikan(salah, "folder tidak terbaca")
+    lainnya daftar
+        var jumlah = 0
+        var gagal = 0
+        untuk i dalam 0 .. dft.panjang(daftar) lakukan
+            var nama = dft.ambil(daftar, i)
+            var t = lihat(nama)
+            jika t[panjang(t) - 1] == 'r' maka
+                jumlah = jumlah + 1
+                jika tidak lepas_cocok(t) maka
+                    gagal = gagal + 1
+                selesai
+            selesai
+            lepas(nama)
+        selesai
+        dft.lepas(daftar)
+        pastikan(gagal == 0, "titik lepas beda")
+        pastikan(jumlah >= 6, "kasus hilang")
+    selesai
 selesai
 
 uji "milik: kasus kode galat"

@@ -1,0 +1,4 @@
+modul 0
+  AKHIR 4:1+32 <- PARAMETER p
+  AKHIR 18:9+14 <- VAR q
+  AKHIR 18:9+14 <- VAR v

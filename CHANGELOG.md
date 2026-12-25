@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: titik `lepas` otomatis dan pencetaknya, sama dengan `alurc cetak milik`.
 - Kompilator: pemeriksa pindah untuk cabang dan perulangan (`K0002`, `K0003`).
 - Kompilator: dasar paket `inti` (identitas, posisi, sumber, diagnostik, galat internal, primitif serial biner, diagnostik JSON, posisi pada galat internal) beserta uji.
 - Kompilator: paket `target` (windows-x86_64, linux-x86_64) beserta uji.

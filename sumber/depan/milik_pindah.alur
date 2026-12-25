@@ -1,7 +1,7 @@
 # Aturan pindah per `JenisSimpul` (Desain Milik 7b.2). Gabung cabang: `milik_keadaan`.
 impor daftar sebagai dft
 impor inti_pohon ambil PohonInti
-impor milik_keadaan ambil Bingkai, DIPINDAH, Keadaan, TERISI, cabang_akhir, cabang_buka, cabang_tutup, keadaan_atur, keadaan_nilai, lapor_milik, ulang_periksa
+impor milik_keadaan ambil Bingkai, DIPINDAH, JenisLepas, Keadaan, TERISI, cabang_akhir, cabang_buka, cabang_tutup, keadaan_atur, keadaan_nilai, lapor_milik, peubah_ada, peubah_potong, titik_emit, titik_lepas_hingga, ulang_periksa
 impor milik_sifat ambil SifatMilik, tipe_milik_p
 impor pesan ambil Pesan
 impor pohon sebagai ph ambil JenisSimpul
@@ -28,6 +28,14 @@ ekspor jenis Aksi
     AkhirCabang
     Tutup
     AkhirUlang
+    AkhirLingkup
+    AkhirFungsi
+    Deklarasi
+    Ikat
+    Timpa
+    LepasCoba
+    LepasKembalikan
+    Kasus
 selesai
 
 ekspor rekaman Butir
@@ -43,6 +51,9 @@ ekspor rekaman Milik
     antre: dft.Daftar<Butir> # tumpukan telusur
     ulang: dft.Daftar<bulat> # bingkai perulangan yang sedang ditelusuri
     akhir: dft.Daftar<boolan> # `jalur_hitung`: simpul pasti keluar dari blok
+    dasar: dft.Daftar<bulat> # panjang `peubah` saat lingkup dibuka
+    ulang_dasar: dft.Daftar<bulat> # sejajar `ulang`
+    ikat: Id # pengikat yang masuk lingkup berikutnya
     modul: bulat
 selesai
 
@@ -53,7 +64,7 @@ ekspor fungsi dorong_butir(m: *Milik, id: Id, cara: Cara)
     selesai
 selesai
 
-fungsi dorong_tanda(m: *Milik, id: Id, aksi: Aksi)
+ekspor fungsi dorong_tanda(m: *Milik, id: Id, aksi: Aksi)
     dft.tambah<Butir>(&m.antre, Butir(simpul: id, cara: Cara.Baca, aksi: aksi))
 selesai
 
@@ -167,6 +178,108 @@ fungsi bawaan_p(m: *Milik, bn: *Bernama, inti: PohonInti, id: Id): boolan
     kembalikan bulat(s.macam) == bulat(MacamSimbol.BawaanFungsi)
 selesai
 
+# Variabel atau parameter bertipe milik masuk daftar `peubah` lingkup.
+ekspor fungsi deklarasi_milik(m: *Milik, t: *Bertipe, bn: *Bernama, sim: Id)
+    jika id_kosong_p(sim) maka
+        kembalikan
+    selesai
+    var s = bernama_simbol(bn, sim)
+    var mc = bulat(s.macam)
+    jika mc != bulat(MacamSimbol.Var) dan mc != bulat(MacamSimbol.Parameter) maka
+        kembalikan
+    selesai
+    var w = dft.ambil<Id>(t.simbol, indeks(sim))
+    jika id_kosong_p(w) maka
+        kembalikan
+    selesai
+    jika tipe_milik_p(&m.sifat, t, w) maka
+        dft.tambah<Id>(&m.keadaan.peubah, sim)
+    selesai
+selesai
+
+fungsi akhir_lingkup(m: *Milik, pada: Id, jalan: Id, dasar: bulat)
+    jika tidak keluar_p(m, jalan) maka
+        titik_lepas_hingga(&m.keadaan, JenisLepas.Akhir, pada, dasar)
+    selesai
+selesai
+
+fungsi timpa(m: *Milik, t: *Bertipe, inti: PohonInti, id: Id)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var s = ph.pohon_simpul(inti.pohon, n.a)
+    var milik = milik_p(m, t, n.a)
+    jika bulat(s.macam) != bulat(JenisSimpul.Nama) maka
+        jika milik maka
+            titik_emit(&m.keadaan, JenisLepas.Timpa, id, id_kosong())
+        selesai
+        kembalikan
+    selesai
+    var sim = terikat(&m.kerja, inti, n.a)
+    jika id_kosong_p(sim) maka
+        kembalikan
+    selesai
+    jika tidak peubah_ada(&m.keadaan, sim) maka
+        jika milik maka
+            titik_emit(&m.keadaan, JenisLepas.Timpa, id, sim)
+        selesai
+        kembalikan
+    selesai
+    var v = keadaan_nilai(&m.keadaan, sim)
+    jika v == TERISI maka
+        titik_emit(&m.keadaan, JenisLepas.Timpa, id, sim)
+        lainnya jika v == DIPINDAH maka
+            keadaan_atur(&m.keadaan, sim, TERISI)
+    selesai
+selesai
+
+# Kasus atas pengamat milik: pengikat milik masuk lingkup; muatan milik tanpa pengikat = MUATAN.
+fungsi ikat_kasus(m: *Milik, t: *Bertipe, bn: *Bernama, inti: PohonInti, id: Id)
+    var k = ph.pohon_simpul(inti.pohon, id)
+    jika id_kosong_p(k.a) maka
+        titik_emit(&m.keadaan, JenisLepas.Muatan, id, id_kosong())
+        kembalikan
+    selesai
+    var p = ph.pohon_simpul(inti.pohon, k.a)
+    var j = bulat(p.macam)
+    jika j == bulat(JenisSimpul.Nama) maka
+        titik_emit(&m.keadaan, JenisLepas.Muatan, id, id_kosong())
+        kembalikan
+    selesai
+    var mid = k.a
+    jika j == bulat(JenisSimpul.Panggilan) maka
+        mid = p.a
+        jika bulat(p.daftar_jumlah) == 1 maka
+            var sim = terikat(&m.kerja, inti, ph.pohon_anak(inti.pohon, p, 0))
+            jika tidak id_kosong_p(sim) maka
+                var w = dft.ambil<Id>(t.simbol, indeks(sim))
+                jika tidak id_kosong_p(w) dan tipe_milik_p(&m.sifat, t, w) maka
+                    m.ikat = sim
+                    kembalikan
+                selesai
+            selesai
+        selesai
+        lainnya jika j != bulat(JenisSimpul.Medan) maka
+            kembalikan
+    selesai
+    # `tipe_varian` mencatat tipe muatan pola di simpul `mid`.
+    jika milik_p(m, t, mid) maka
+        titik_emit(&m.keadaan, JenisLepas.Muatan, id, id_kosong())
+    selesai
+selesai
+
+# `Jenis.Varian` tanpa muatan = nilai baru, bukan bagian dari tempat milik.
+fungsi varian_baru(m: *Milik, bn: *Bernama, inti: PohonInti, id: Id): boolan
+    var n = ph.pohon_simpul(inti.pohon, id)
+    jika bulat(n.macam) != bulat(JenisSimpul.Medan) atau id_kosong_p(n.a) maka
+        kembalikan salah
+    selesai
+    var sim = terikat(&m.kerja, inti, n.a)
+    jika id_kosong_p(sim) maka
+        kembalikan salah
+    selesai
+    var s = bernama_simbol(bn, sim)
+    kembalikan bulat(s.macam) == bulat(MacamSimbol.Jenis)
+selesai
+
 # `jika ... galat`: nilai milik sukses dan galat wajib diberi nama (`K0006`).
 fungsi galat_tanpa_nama(
     m: *Milik,
@@ -198,10 +311,17 @@ selesai
 fungsi dorong_dua_cabang(m: *Milik, inti: PohonInti, id: Id, cara: Cara)
     var n = ph.pohon_simpul(inti.pohon, id)
     dorong_tanda(m, id, Aksi.Tutup)
+    var galat_ = bulat(n.macam) == bulat(JenisSimpul.JikaGalat)
     dorong_tanda(m, n.c, Aksi.AkhirCabang)
     dorong_butir(m, n.c, Cara.Baca)
+    jika galat_ dan tidak id_kosong_p(n.c) maka
+        dorong_tanda(m, n.c, Aksi.Ikat)
+    selesai
     dorong_tanda(m, n.b, Aksi.AkhirCabang)
     dorong_butir(m, n.b, Cara.Baca)
+    jika galat_ dan tidak id_kosong_p(n.b) maka
+        dorong_tanda(m, id, Aksi.Ikat)
+    selesai
     dorong_tanda(m, id, Aksi.Buka)
     dorong_butir(m, n.a, cara)
 selesai
@@ -216,9 +336,13 @@ fungsi dorong_cocokkan(m: *Milik, t: *Bertipe, inti: PohonInti, id: Id)
     var i = bulat(n.daftar_jumlah)
     selama i > 0 lakukan
         i = i - 1
-        var satu = ph.pohon_simpul(inti.pohon, ph.pohon_anak(inti.pohon, n, i))
+        var kid = ph.pohon_anak(inti.pohon, n, i)
+        var satu = ph.pohon_simpul(inti.pohon, kid)
         dorong_tanda(m, satu.b, Aksi.AkhirCabang)
         dorong_butir(m, satu.b, Cara.Baca)
+        jika bulat(cara) == bulat(Cara.Pindah) dan tidak id_kosong_p(satu.b) maka
+            dorong_tanda(m, kid, Aksi.Kasus)
+        selesai
     selesai
     dorong_tanda(m, id, Aksi.Buka)
     dorong_butir(m, n.a, cara)
@@ -227,6 +351,7 @@ selesai
 # Batas cabang dan perulangan; salah bila butir berupa kunjungan.
 fungsi tanda_langkah(
     m: *Milik,
+    t: *Bertipe,
     bn: *Bernama,
     dg: *DaftarDiagnostik,
     inti: PohonInti,
@@ -236,10 +361,49 @@ fungsi tanda_langkah(
     jika a == bulat(Aksi.Kunjungi) maka
         kembalikan salah
     selesai
+    jika a == bulat(Aksi.AkhirLingkup) maka
+        var atas = dft.panjang<bulat>(m.dasar) - 1
+        var d = dft.ambil<bulat>(m.dasar, atas)
+        dft.hapus_di(&m.dasar, atas)
+        akhir_lingkup(m, b.simpul, b.simpul, d)
+        peubah_potong(&m.keadaan, d)
+        kembalikan benar
+    selesai
+    jika a == bulat(Aksi.AkhirFungsi) maka
+        var f = ph.pohon_simpul(inti.pohon, b.simpul)
+        akhir_lingkup(m, b.simpul, f.b, 0)
+        peubah_potong(&m.keadaan, 0)
+        kembalikan benar
+    selesai
+    jika a == bulat(Aksi.Deklarasi) maka
+        deklarasi_milik(m, t, bn, terikat(&m.kerja, inti, b.simpul))
+        kembalikan benar
+    selesai
+    jika a == bulat(Aksi.Ikat) maka
+        m.ikat = terikat(&m.kerja, inti, b.simpul)
+        kembalikan benar
+    selesai
+    jika a == bulat(Aksi.Timpa) maka
+        timpa(m, t, inti, b.simpul)
+        kembalikan benar
+    selesai
+    jika a == bulat(Aksi.LepasCoba) maka
+        titik_lepas_hingga(&m.keadaan, JenisLepas.Coba, b.simpul, 0)
+        kembalikan benar
+    selesai
+    jika a == bulat(Aksi.LepasKembalikan) maka
+        titik_lepas_hingga(&m.keadaan, JenisLepas.Kembalikan, b.simpul, 0)
+        kembalikan benar
+    selesai
+    jika a == bulat(Aksi.Kasus) maka
+        ikat_kasus(m, t, bn, inti, b.simpul)
+        kembalikan benar
+    selesai
     jika a == bulat(Aksi.Buka) maka
         cabang_buka(&m.keadaan, b.simpul)
         lainnya jika a == bulat(Aksi.BukaUlang) maka
             dft.tambah<bulat>(&m.ulang, dft.panjang<Bingkai>(m.keadaan.bingkai))
+            dft.tambah<bulat>(&m.ulang_dasar, dft.panjang<Id>(m.keadaan.peubah))
             cabang_buka(&m.keadaan, b.simpul)
             lainnya jika a == bulat(Aksi.AkhirCabang) maka
                 cabang_akhir(&m.keadaan, bn, dg, inti, keluar_p(m, b.simpul))
@@ -254,6 +418,7 @@ fungsi tanda_langkah(
                         ulang_periksa(&m.keadaan, bn, dg, inti, f, fr.simpul)
                     selesai
                     dft.hapus_di(&m.ulang, atas)
+                    dft.hapus_di(&m.ulang_dasar, atas)
                     cabang_tutup(&m.keadaan)
     selesai
     kembalikan benar
@@ -268,7 +433,7 @@ ekspor fungsi pindah_langkah(
     inti: PohonInti,
     b: Butir,
 )
-    jika tanda_langkah(m, bn, dg, inti, b) maka
+    jika tanda_langkah(m, t, bn, dg, inti, b) maka
         kembalikan
     selesai
     var n = ph.pohon_simpul(inti.pohon, b.simpul)
@@ -297,6 +462,8 @@ ekspor fungsi pindah_langkah(
         jika dft.panjang<bulat>(m.ulang) > 0 maka
             var f = dft.ambil<bulat>(m.ulang, dft.panjang<bulat>(m.ulang) - 1)
             ulang_periksa(&m.keadaan, bn, dg, inti, f, b.simpul)
+            var d = dft.ambil<bulat>(m.ulang_dasar, dft.panjang<bulat>(m.ulang_dasar) - 1)
+            titik_lepas_hingga(&m.keadaan, JenisLepas.Lompat, b.simpul, d)
         selesai
         kembalikan
     selesai
@@ -318,7 +485,11 @@ ekspor fungsi pindah_langkah(
             pakai_simbol(m, t, bn, dg, inti, b.simpul, sim, b.cara)
             kembalikan
         selesai
-        jika bulat(b.cara) == bulat(Cara.Pindah) dan milik_p(m, t, b.simpul) maka
+        jika bulat(
+            b.cara,
+        ) == bulat(
+            Cara.Pindah,
+        ) dan milik_p(m, t, b.simpul) dan tidak varian_baru(m, bn, inti, b.simpul) maka
             var p = Pesan.PindahSebagian
             jika lewat_pinjaman(m, t, inti, b.simpul) maka
                 p = Pesan.PindahPinjaman
@@ -357,8 +528,11 @@ ekspor fungsi pindah_langkah(
         # `b` = salinan `tunda` di jalur galat: keadaannya tidak diteruskan.
         jika tidak id_kosong_p(n.b) maka
             dorong_tanda(m, b.simpul, Aksi.Tutup)
+            dorong_tanda(m, b.simpul, Aksi.LepasCoba)
             dorong_butir(m, n.b, Cara.Baca)
             dorong_tanda(m, b.simpul, Aksi.Buka)
+        lainnya
+            dorong_tanda(m, b.simpul, Aksi.LepasCoba)
         selesai
         dorong_butir(m, n.a, Cara.Pindah)
         kembalikan
@@ -372,18 +546,28 @@ ekspor fungsi pindah_langkah(
         dorong_butir(m, n.a, Cara.Baca)
         kembalikan
     selesai
-    jika j == bulat(
-        JenisSimpul.Var,
-    ) atau j == bulat(JenisSimpul.SementaraDekl) atau j == bulat(JenisSimpul.IrisanDekl) maka
+    jika j == bulat(JenisSimpul.Var) maka
+        dorong_tanda(m, b.simpul, Aksi.Deklarasi)
+        dorong_butir(m, n.a, Cara.Pindah)
+        kembalikan
+    selesai
+    jika j == bulat(JenisSimpul.SementaraDekl) atau j == bulat(JenisSimpul.IrisanDekl) maka
         dorong_butir(m, n.a, Cara.Pindah)
         kembalikan
     selesai
     jika j == bulat(JenisSimpul.Penugasan) maka
-        dorong_butir(m, n.a, Cara.Isi)
+        dorong_tanda(m, b.simpul, Aksi.Timpa)
+        var s = ph.pohon_simpul(inti.pohon, n.a)
+        jika bulat(s.macam) != bulat(JenisSimpul.Nama) maka
+            dorong_butir(m, n.a, Cara.Isi)
+        selesai
         dorong_butir(m, n.b, Cara.Pindah)
         kembalikan
     selesai
     jika j == bulat(JenisSimpul.Kembalikan) maka
+        jika tidak dft.ambil<boolan>(inti.dari_tunda, indeks(b.simpul)) maka
+            dorong_tanda(m, b.simpul, Aksi.LepasKembalikan)
+        selesai
         dorong_butir(m, n.a, Cara.Pindah)
         kembalikan
     selesai
@@ -405,6 +589,12 @@ ekspor fungsi pindah_langkah(
     jika j == bulat(
         JenisSimpul.Badan,
     ) atau j == bulat(JenisSimpul.Blok) atau j == bulat(JenisSimpul.TidakAman) maka
+        jika j != bulat(JenisSimpul.TidakAman) maka
+            dft.tambah<bulat>(&m.dasar, dft.panjang<Id>(m.keadaan.peubah))
+            deklarasi_milik(m, t, bn, m.ikat)
+            m.ikat = id_kosong()
+            dorong_tanda(m, b.simpul, Aksi.AkhirLingkup)
+        selesai
         dorong_daftar(m, inti, b.simpul, Cara.Baca)
         dorong_butir(m, n.a, Cara.Baca)
     selesai

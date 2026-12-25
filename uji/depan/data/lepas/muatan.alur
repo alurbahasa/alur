@@ -1,0 +1,23 @@
+fungsi buat(): ^bulat
+    kembalikan buat()
+selesai
+fungsi ambil_(p: ^bulat)
+selesai
+jenis J
+    Isi(^bulat)
+    Angka(bulat)
+    Tiada
+selesai
+fungsi f(j: J)
+    cocokkan j
+    kasus J.Isi(p) maka
+    kasus _ maka
+    selesai
+selesai
+fungsi g(j: J)
+    cocokkan j
+    kasus J.Isi maka
+    kasus J.Angka(n) maka
+    kasus J.Tiada maka
+    selesai
+selesai

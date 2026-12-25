@@ -1,0 +1,6 @@
+modul 0
+  AKHIR 4:1+32 <- PARAMETER p
+  TIMPA 11:5+10 <- VAR p
+  TIMPA 14:5+12 <- -
+  AKHIR 10:5+75 <- VAR p
+  AKHIR 9:1+102 <- PARAMETER r

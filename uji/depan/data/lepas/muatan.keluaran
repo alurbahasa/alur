@@ -1,0 +1,5 @@
+modul 0
+  AKHIR 4:1+32 <- PARAMETER p
+  AKHIR 14:5+0 <- VAR p
+  MUATAN 14:5+13 <- -
+  MUATAN 19:5+17 <- -
