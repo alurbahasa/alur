@@ -566,3 +566,16 @@ ekspor fungsi akses_langkah(
     selesai
     kembalikan jadi(hasil_deref(t, bn, x, dg, inti, b.simpul, anak))
 selesai
+
+# Tipe elemen larik, irisan, atau `teks` (byte); kosong = tidak berelemen.
+ekspor fungsi tipe_elemen(t: *Bertipe, id: Id): Id
+    var x = tipe_ambil(t, id)
+    var m = bulat(x.macam)
+    jika m == bulat(MacamTipe.Teks) maka
+        kembalikan tipe_bawaan_ke(t, bawaan_byte)
+    selesai
+    jika m == bulat(MacamTipe.Larik) atau m == bulat(MacamTipe.Irisan) maka
+        kembalikan x.a
+    selesai
+    kembalikan id_kosong()
+selesai

@@ -14,7 +14,7 @@ impor depan_alur.token ambil JenisToken
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil Kondisi, Op, TipeIr
 impor inti_alur.sumber sebagai sb
-impor depan_alur.tipe_akses ambil cari_medan
+impor depan_alur.tipe_akses ambil cari_medan, tipe_elemen
 impor instansi ambil Instansi, Permintaan, instansi_dasar, instansi_minta, instansi_tipe, permintaan_kosong
 impor tata_letak ambil Letak, TipeSkalar, agregat_p, geser_medan, tata, tipe_skalar
 
@@ -363,12 +363,7 @@ fungsi tipe_langkah(t: *Bertipe, p: *Penurun, dasar: Id, n: ph.Simpul): Id
         var md = dft.ambil<Medan>(t.medan, i)
         kembalikan md.tipe
     selesai
-    var x = tipe_ambil(t, dasar)
-    var m = bulat(x.macam)
-    jika m != bulat(MacamTipe.Larik) dan m != bulat(MacamTipe.Irisan) maka
-        kembalikan id_kosong()
-    selesai
-    kembalikan x.a
+    kembalikan tipe_elemen(t, dasar)
 selesai
 
 # Variabel agregat di balik simpul nama `id`.
@@ -434,7 +429,8 @@ selesai
 
 ekspor fungsi pandang(t: *Bertipe, p: *Penurun, dasar: Tempat): Pandang
     var x = tipe_ambil(t, dasar.tipe)
-    jika bulat(x.macam) == bulat(MacamTipe.Irisan) maka
+    var m = bulat(x.macam)
+    jika m == bulat(MacamTipe.Irisan) atau m == bulat(MacamTipe.Teks) maka
         var data = bg.bangun_muat(&p.b, TipeIr.Ptr, dasar.alamat)
         var jumlah = muat_jumlah(p, dasar.alamat)
         kembalikan Pandang(data: data, jumlah: jumlah)
@@ -496,8 +492,7 @@ fungsi alamat_elemen(t: *Bertipe, p: *Penurun, dasar: Tempat, simpul_i: Id, i: I
         tandai_gagal(p, simpul_i)
         kembalikan id_kosong()
     selesai
-    var x = tipe_ambil(t, dasar.tipe)
-    var e = tata(t, &p.letak, x.a)
+    var e = tata(t, &p.letak, tipe_elemen(t, dasar.tipe))
     jika tidak e.sah maka
         tandai_gagal(p, simpul_i)
         kembalikan id_kosong()
@@ -542,14 +537,9 @@ fungsi iris_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai
         a = lebarkan(t, p, n.b, ambil_nilai(s))
     selesai
     var dasar = ambil_tempat(s)
-    # `teks` belum diturunkan.
     var tipe = id_kosong()
     jika tidak id_kosong_p(dasar.tipe) maka
-        var x = tipe_ambil(t, dasar.tipe)
-        var m = bulat(x.macam)
-        jika m == bulat(MacamTipe.Larik) atau m == bulat(MacamTipe.Irisan) maka
-            tipe = x.a
-        selesai
+        tipe = tipe_elemen(t, dasar.tipe)
     selesai
     var e = tata(t, &p.letak, tipe)
     jika id_kosong_p(tipe) atau tidak e.sah maka

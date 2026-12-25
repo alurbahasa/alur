@@ -1,0 +1,9 @@
+fungsi huruf(a: teks, i: bulat): byte
+    kembalikan a[i]
+selesai
+
+fungsi potong(a: teks, i: bulat32): teks
+    var b = a[i:]
+    var c = b[:2]
+    kembalikan c[1:2]
+selesai
