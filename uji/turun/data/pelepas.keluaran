@@ -46,6 +46,14 @@ b2:
   lompat b3
 b3:
   kembalikan
+fungsi deret -> nihil
+b0(v0: ptr):
+  panggil @lepas.Deret(v0)
+  kembalikan
+fungsi deretan -> nihil
+b0(v0: ptr):
+  panggil @lepas.larik.1(v0)
+  kembalikan
 fungsi lepas.Daun -> nihil
 b0(v0: ptr):
   v1 = konstan i64 16
@@ -90,4 +98,47 @@ b3:
   panggil @lepas.Daun(v10)
   kembalikan
 b4:
+  kembalikan
+fungsi lepas.Deret -> nihil
+b0(v0: ptr):
+  v1 = konstan i64 0
+  v2 = tambah_ptr ptr v0, v1
+  panggil @lepas.larik.2(v2)
+  kembalikan
+fungsi lepas.larik.1 -> nihil
+b0(v0: ptr):
+  v1 = konstan i64 2
+  lompat b1(v1)
+b1(v2: i64):
+  v3 = konstan i64 0
+  v4 = banding tak_sama i1 v2, v3
+  cabang v4, b2, b3
+b2:
+  v5 = konstan i64 1
+  v6 = kurang i64 v2, v5
+  v7 = konstan i64 24
+  v8 = kali i64 v6, v7
+  v9 = tambah_ptr ptr v0, v8
+  panggil @lepas.Daun(v9)
+  lompat b1(v6)
+b3:
+  kembalikan
+fungsi lepas.larik.2 -> nihil
+b0(v0: ptr):
+  v1 = konstan i64 3
+  lompat b1(v1)
+b1(v2: i64):
+  v3 = konstan i64 0
+  v4 = banding tak_sama i1 v2, v3
+  cabang v4, b2, b3
+b2:
+  v5 = konstan i64 1
+  v6 = kurang i64 v2, v5
+  v7 = konstan i64 8
+  v8 = kali i64 v6, v7
+  v9 = tambah_ptr ptr v0, v8
+  v10 = muat ptr v9
+  lepas 4, 4 v10
+  lompat b1(v6)
+b3:
   kembalikan

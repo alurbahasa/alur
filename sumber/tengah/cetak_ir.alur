@@ -66,6 +66,13 @@ fungsi tulis_sasaran(k: *bgn.Pembangun, p: *Program, n: *Nomor, s: Id, arg: Rang
     selesai
 selesai
 
+fungsi tulis_nomor(k: *bgn.Pembangun, nomor: bulat)
+    jika nomor > 0 maka
+        bgn.tambah(k, ".")
+        bgn.tambah_bulat(k, nomor)
+    selesai
+selesai
+
 fungsi tulis_instr(k: *bgn.Pembangun, p: *Program, n: *Nomor, id: Id, x: Instr)
     var inf = op_info(x.op)
     bgn.tambah(k, "  ")
@@ -97,6 +104,7 @@ fungsi tulis_instr(k: *bgn.Pembangun, p: *Program, n: *Nomor, id: Id, x: Instr)
             bgn.tambah(k, "lepas.")
         selesai
         bgn.tambah(k, g.nama)
+        tulis_nomor(k, g.nomor)
         bgn.tambah(k, "(")
         tulis_args(k, p, n, x.arg)
         bgn.tambah(k, ")\n")
@@ -179,6 +187,7 @@ ekspor fungsi cetak_ir(k: *bgn.Pembangun, p: *Program)
             bgn.tambah(k, "lepas.")
         selesai
         bgn.tambah(k, f.nama)
+        tulis_nomor(k, f.nomor)
         bgn.tambah(k, " -> ")
         bgn.tambah(k, tipe_nama(f.hasil))
         bgn.tambah(k, "\n")

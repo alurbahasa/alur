@@ -8,7 +8,7 @@ impor depan_alur.milik_sifat ambil tipe_memuat_milik
 impor depan_alur.simbol sebagai sm ambil Bernama
 impor depan_alur.tipe ambil Bertipe, MacamTipe, Medan, tipe_ambil
 impor tengah_alur.bangun sebagai bg
-impor tengah_alur.ir ambil Kondisi, TipeIr
+impor tengah_alur.ir ambil Kondisi, Op, TipeIr
 impor tata_letak ambil geser_medan, tata
 impor ekspresi ambil Pelepas, Penurun, alamat_geser, tandai_gagal
 
@@ -27,12 +27,15 @@ fungsi pemilik_sah(t: *Bertipe, p: *Penurun, tipe: Id): boolan
     kembalikan w.sah dan w.ukuran > 0
 selesai
 
-# Tipe berpelepas: rekaman atau `jenis`.
+# Tipe berpelepas: rekaman, `jenis`, atau larik.
 fungsi berpelepas(t: *Bertipe, tipe: Id): boolan
+    jika macam_p(t, tipe, MacamTipe.Larik) maka
+        kembalikan benar
+    selesai
     kembalikan macam_p(t, tipe, MacamTipe.Rekaman) atau macam_p(t, tipe, MacamTipe.Jenis)
 selesai
 
-# `^T`, rekaman, atau `jenis` berisi milik; `TIMPA` hanya `^T`. `MUATAN` diperiksa saat dilepas.
+# `^T`, rekaman, `jenis`, atau larik berisi milik; `TIMPA` hanya `^T`. `MUATAN` diperiksa saat dilepas.
 fungsi titik_sah(t: *Bertipe, p: *Penurun, l: Lepas): boolan
     jika bulat(l.macam) == bulat(JenisLepas.Muatan) maka
         kembalikan benar
@@ -73,7 +76,7 @@ fungsi minta_pelepas(p: *Penurun, simpul: Id, tipe: Id): Id
     kembalikan f
 selesai
 
-# Lepas isi milik rekaman atau `jenis` di `alamat`.
+# Lepas isi milik rekaman, `jenis`, atau larik di `alamat`.
 fungsi lepas_isi(t: *Bertipe, p: *Penurun, simpul: Id, alamat: Id, tipe: Id)
     jika tidak berpelepas(t, tipe) maka
         tandai_gagal(p, simpul)
@@ -175,20 +178,61 @@ fungsi badan_jenis(t: *Bertipe, p: *Penurun, a: Pelepas, dasar: Id)
     bg.bangun_kembalikan(&p.b, id_kosong())
 selesai
 
+# Badan pelepas larik: elemen dilepas dari indeks terakhir (C++).
+fungsi badan_larik(t: *Bertipe, p: *Penurun, a: Pelepas, dasar: Id)
+    var x = tipe_ambil(t, a.tipe)
+    var w = tata(t, &p.letak, x.a)
+    var i = bg.bangun_var(&p.b, TipeIr.I64)
+    var jumlah = bg.bangun_konstan(&p.b, TipeIr.I64, bulat(x.n))
+    bg.bangun_def(&p.b, i, jumlah)
+    var kepala = bg.bangun_blok(&p.b)
+    var isi = bg.bangun_blok(&p.b)
+    var keluar = bg.bangun_blok(&p.b)
+    bg.bangun_lompat(&p.b, kepala)
+    bg.bangun_pilih(&p.b, kepala)
+    var kini = bg.bangun_pakai(&p.b, i)
+    var nol = bg.bangun_konstan(&p.b, TipeIr.I64, 0)
+    var ada_sisa = bg.bangun_banding(&p.b, Kondisi.TakSama, kini, nol)
+    bg.bangun_cabang(&p.b, ada_sisa, isi, keluar)
+    bg.bangun_segel(&p.b, isi)
+    bg.bangun_segel(&p.b, keluar)
+    bg.bangun_pilih(&p.b, isi)
+    var satu = bg.bangun_konstan(&p.b, TipeIr.I64, 1)
+    var j = bg.bangun_biner(&p.b, Op.Kurang, TipeIr.I64, kini, satu)
+    bg.bangun_def(&p.b, i, j)
+    var lebar = bg.bangun_konstan(&p.b, TipeIr.I64, w.ukuran)
+    var geser = bg.bangun_biner(&p.b, Op.Kali, TipeIr.I64, j, lebar)
+    var di = bg.bangun_tambah_ptr(&p.b, dasar, geser)
+    lepas_nilai(t, p, a.simpul, di, x.a)
+    bg.bangun_lompat(&p.b, kepala)
+    bg.bangun_segel(&p.b, kepala)
+    bg.bangun_pilih(&p.b, keluar)
+    bg.bangun_kembalikan(&p.b, id_kosong())
+selesai
+
 # Antrean tumbuh selama badan dibangun.
 ekspor fungsi pelepas_bangun(t: *Bertipe, bn: *Bernama, p: *Penurun)
     var i = 0
+    var larik = 0
     selama i < dft.panjang<Pelepas>(p.antre_lepas) dan id_kosong_p(p.gagal) lakukan
         var a = dft.ambil<Pelepas>(p.antre_lepas, i)
         var x = tipe_ambil(t, a.tipe)
-        var s = sm.bernama_simbol(bn, x.simbol)
-        bg.bangun_pelepas_nama(&p.b, a.id, s.nama)
+        var adalah_larik = macam_p(t, a.tipe, MacamTipe.Larik)
+        jika adalah_larik maka
+            larik = larik + 1
+            bg.bangun_pelepas_nama(&p.b, a.id, "larik", larik)
+        lainnya
+            var s = sm.bernama_simbol(bn, x.simbol)
+            bg.bangun_pelepas_nama(&p.b, a.id, s.nama, 0)
+        selesai
         bg.bangun_mulai(&p.b, a.id)
         var dasar = bg.bangun_param(&p.b, TipeIr.Ptr)
-        jika macam_p(t, a.tipe, MacamTipe.Jenis) maka
-            badan_jenis(t, p, a, dasar)
-        lainnya
-            badan_rekaman(t, p, a, dasar)
+        jika adalah_larik maka
+            badan_larik(t, p, a, dasar)
+            lainnya jika macam_p(t, a.tipe, MacamTipe.Jenis) maka
+                badan_jenis(t, p, a, dasar)
+            lainnya
+                badan_rekaman(t, p, a, dasar)
         selesai
         i = i + 1
     selesai

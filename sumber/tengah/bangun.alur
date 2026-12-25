@@ -169,6 +169,7 @@ ekspor fungsi bangun_deklarasi(b: *PembangunIr, nama: teks, hasil: TipeIr): Id
         Fungsi(
             nama: nama,
             pelepas: salah,
+            nomor: 0,
             hasil: hasil,
             masuk: id_kosong(),
             terakhir: id_kosong(),
@@ -186,9 +187,10 @@ ekspor fungsi bangun_pelepas(b: *PembangunIr): Id
     kembalikan id
 selesai
 
-ekspor fungsi bangun_pelepas_nama(b: *PembangunIr, id: Id, nama: teks)
+ekspor fungsi bangun_pelepas_nama(b: *PembangunIr, id: Id, nama: teks, nomor: bulat)
     var f = dft.ambil<Fungsi>(b.p.daftar_fungsi, indeks(id))
     f.nama = nama
+    f.nomor = nomor
     dft.pasang<Fungsi>(b.p.daftar_fungsi, indeks(id), f)
 selesai
 

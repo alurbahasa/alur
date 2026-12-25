@@ -43,3 +43,13 @@ fungsi amati(s: Simpan)
             var y = 2
     selesai
 selesai
+
+rekaman Deret
+    isi: [3]^bulat32
+selesai
+
+fungsi deret(d: Deret)
+selesai
+
+fungsi deretan(a: [2]Daun)
+selesai
