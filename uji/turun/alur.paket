@@ -1,0 +1,12 @@
+edisi_manifes = 1
+
+[paket]
+nama = "uji_turun"
+versi = "0.0.0"
+stabilitas = "uji"
+
+[dependensi]
+inti_alur = { jalur = "../../sumber/inti" }
+depan_alur = { jalur = "../../sumber/depan" }
+tengah_alur = { jalur = "../../sumber/tengah" }
+turun_alur = { jalur = "../../sumber/turun" }

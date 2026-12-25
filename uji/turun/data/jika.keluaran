@@ -1,0 +1,23 @@
+fungsi f -> i64
+b0(v0: i64):
+  v1 = konstan i64 0
+  v2 = konstan i64 0
+  v3 = banding lebih i1 v0, v2
+  cabang v3, b1, b2
+b1:
+  v4 = konstan i64 1
+  lompat b3(v4)
+b2:
+  v5 = konstan i64 0
+  v6 = banding sama i1 v0, v5
+  cabang v6, b4, b5
+b3(v7: i64):
+  kembalikan v7
+b4:
+  v8 = konstan i64 2
+  lompat b6
+b5:
+  v9 = konstan i64 3
+  kembalikan v9
+b6:
+  lompat b3(v8)

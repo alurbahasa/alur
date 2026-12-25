@@ -1,0 +1,3 @@
+fungsi f(a: bulat): bulat
+    kembalikan a / 2
+selesai

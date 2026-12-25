@@ -1,0 +1,144 @@
+# Urutan penurunan (Desain Turun): semua fungsi dideklarasikan dulu, lalu badannya.
+# Keterbatasan 8.3b: generik (8.6), agregat (8.4), `T!G` (8.5) dan `luar` = `I0001`.
+impor daftar sebagai dft
+impor hash
+impor opsi ambil nilai_atau
+impor peta
+impor inti_alur.diagnostik sebagai dg ambil Tingkat
+impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
+impor depan_alur.inti_pohon ambil PohonInti, inti_asal
+impor depan_alur.pohon sebagai ph ambil JenisSimpul
+impor depan_alur.simbol sebagai sm ambil Bernama
+impor depan_alur.tipe ambil Bertipe
+impor depan_alur.tipe_deklarasi ambil kerja_awal, kerja_lepas, terikat, tipe_dari_simpul
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.ir ambil TipeIr
+impor tata_letak ambil TipeSkalar, tipe_skalar
+impor ekspresi ambil Penurun, tandai_gagal
+impor pernyataan ambil peubah_baru, turun_badan
+
+# Pemilik = pemanggil (`bangun_lepas` atas `b`). `sah` salah = program tidak boleh dipakai.
+ekspor rekaman HasilTurun
+    sah: boolan
+    b: bg.PembangunIr
+selesai
+
+rekaman Fungsinya
+    simpul: Id
+    tujuan: Id
+    hasil: TipeIr
+selesai
+
+# Simbol yang dideklarasikan simpul tingkat atas `id`.
+fungsi terikat_dekl(p: *Penurun, inti: PohonInti, id: Id): Id
+    var asal = inti_asal(inti, id)
+    kembalikan nilai_atau(peta.cari<bulat, Id>(p.kerja.dekl, indeks(asal)), id_kosong())
+selesai
+
+fungsi deklarasi_fungsi(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    inti: PohonInti,
+    id: Id,
+    daftar_: *dft.Daftar<Fungsinya>,
+)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var sim = terikat_dekl(p, inti, id)
+    jika id_kosong_p(sim) atau tidak id_kosong_p(n.c) atau n.nilai_bulat == ph.fungsi_luar() maka
+        tandai_gagal(p, id)
+        kembalikan
+    selesai
+    var hasil = TipeIr.Nihil
+    jika tidak id_kosong_p(n.a) maka
+        var w = tipe_dari_simpul(t, bn, &p.kerja, inti, n.a)
+        var ts = tipe_skalar(t, w)
+        jika tidak ts.sah maka
+            tandai_gagal(p, id)
+            kembalikan
+        selesai
+        hasil = ts.tipe
+    selesai
+    var s = sm.bernama_simbol(bn, sim)
+    var tujuan = bg.bangun_deklarasi(&p.b, s.nama, hasil)
+    peta.taruh<bulat, Id>(&p.fungsi_ir, indeks(sim), tujuan)
+    dft.tambah<Fungsinya>(daftar_, Fungsinya(simpul: id, tujuan: tujuan, hasil: hasil))
+selesai
+
+fungsi badan_fungsi(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, f: Fungsinya)
+    var n = ph.pohon_simpul(inti.pohon, f.simpul)
+    bg.bangun_mulai(&p.b, f.tujuan)
+    untuk i dalam 0 .. bulat(n.daftar_jumlah) lakukan
+        var pid = ph.pohon_anak(inti.pohon, n, i)
+        var v = peubah_baru(t, p, inti, pid)
+        jika v < 0 maka
+            kembalikan
+        selesai
+        var sim = terikat(&p.kerja, inti, pid)
+        var ts = tipe_skalar(t, dft.ambil<Id>(t.simbol, indeks(sim)))
+        var nilai = bg.bangun_param(&p.b, ts.tipe)
+        bg.bangun_def(&p.b, v, nilai)
+    selesai
+    var hidup = turun_badan(t, bn, p, inti, n.b)
+    jika tidak hidup atau tidak id_kosong_p(p.gagal) maka
+        kembalikan
+    selesai
+    # Fungsi bernilai yang secara graf masih jatuh (mis. `selama benar`) tidak boleh mencapai akhir.
+    jika bulat(f.hasil) == bulat(TipeIr.Nihil) maka
+        bg.bangun_kembalikan(&p.b, id_kosong())
+    lainnya
+        bg.bangun_tak_terjangkau(&p.b)
+    selesai
+selesai
+
+# Menurunkan seluruh fungsi modul `mi`. Hanya dipanggil bila tahap depan tanpa galat.
+# Fitur belum diturunkan = `I0001` di `d`.
+ekspor fungsi turun_modul(
+    t: *Bertipe,
+    bn: *Bernama,
+    inti: PohonInti,
+    mi: bulat,
+    d: *dg.DaftarDiagnostik,
+    ukuran_penunjuk: taktanda32,
+): HasilTurun
+    var p = Penurun(
+        b: bg.bangun_awal(t.benih, ukuran_penunjuk),
+        peubah: peta.baru<bulat,
+        bulat>(hash.hash_bulat, hash.sama_bulat, t.benih),
+        fungsi_ir: peta.baru<bulat,
+        Id>(hash.hash_bulat, hash.sama_bulat, t.benih),
+        kerja: kerja_awal(t.benih, bn, mi),
+        mi: mi,
+        gagal: id_kosong(),
+    )
+    var daftar_ = dft.baru<Fungsinya>()
+    var akar = ph.pohon_simpul(inti.pohon, inti.pohon.akar)
+    untuk i dalam 0 .. bulat(akar.daftar_jumlah) lakukan
+        var id = ph.pohon_anak(inti.pohon, akar, i)
+        var n = ph.pohon_simpul(inti.pohon, id)
+        jika bulat(n.macam) == bulat(JenisSimpul.Ekspor) maka
+            id = n.a
+            n = ph.pohon_simpul(inti.pohon, id)
+        selesai
+        jika bulat(n.macam) == bulat(JenisSimpul.Fungsi) dan id_kosong_p(p.gagal) maka
+            deklarasi_fungsi(t, bn, &p, inti, id, &daftar_)
+        selesai
+    selesai
+    untuk i dalam 0 .. dft.panjang<Fungsinya>(daftar_) lakukan
+        jika id_kosong_p(p.gagal) maka
+            badan_fungsi(t, bn, &p, inti, dft.ambil<Fungsinya>(daftar_, i))
+        selesai
+    selesai
+    var sah = id_kosong_p(p.gagal)
+    jika sah maka
+        bg.bangun_selesai(&p.b)
+    lainnya
+        var n = ph.pohon_simpul(inti.pohon, p.gagal)
+        var x = dg.diagnostik_tambah(d, Tingkat.Galat, "I0001", n.rentang, "fitur belum diturunkan")
+    selesai
+    dft.lepas<Fungsinya>(daftar_)
+    peta.lepas<bulat, bulat>(p.peubah)
+    peta.lepas<bulat, Id>(p.fungsi_ir)
+    kerja_lepas(p.kerja)
+    kembalikan HasilTurun(sah: sah, b: p.b)
+selesai

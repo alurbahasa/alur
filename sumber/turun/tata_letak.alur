@@ -1,0 +1,46 @@
+# Tata letak (Desain Turun): tipe Alur ke `TipeIr`. Agregat menyusul (8.4).
+impor inti_alur.tabel ambil Id, id_kosong_p, indeks
+impor depan_alur.tipe ambil Bertipe, MacamTipe, tipe_ambil, tipe_tanpa
+impor tengah_alur.ir ambil TipeIr
+
+# `sah` salah = tipe belum diturunkan.
+ekspor rekaman TipeSkalar
+    sah: boolan
+    tipe: TipeIr
+    bertanda: boolan
+selesai
+
+fungsi skalar(t: TipeIr, bertanda: boolan): TipeSkalar
+    kembalikan TipeSkalar(sah: benar, tipe: t, bertanda: bertanda)
+selesai
+
+ekspor fungsi tipe_skalar(t: *Bertipe, id: Id): TipeSkalar
+    var gagal = TipeSkalar(sah: salah, tipe: TipeIr.Nihil, bertanda: salah)
+    jika id_kosong_p(id) maka
+        kembalikan gagal
+    selesai
+    jika indeks(id) == indeks(tipe_tanpa()) maka
+        kembalikan skalar(TipeIr.Nihil, salah)
+    selesai
+    var x = tipe_ambil(t, id)
+    var m = bulat(x.macam)
+    jika m == bulat(MacamTipe.Boolan) maka
+        kembalikan skalar(TipeIr.I1, salah)
+    selesai
+    jika m != bulat(MacamTipe.Bulat) atau x.selang maka
+        kembalikan gagal
+    selesai
+    jika x.bit == 8 maka
+        kembalikan skalar(TipeIr.I8, x.bertanda)
+    selesai
+    jika x.bit == 16 maka
+        kembalikan skalar(TipeIr.I16, x.bertanda)
+    selesai
+    jika x.bit == 32 maka
+        kembalikan skalar(TipeIr.I32, x.bertanda)
+    selesai
+    jika x.bit == 64 maka
+        kembalikan skalar(TipeIr.I64, x.bertanda)
+    selesai
+    kembalikan gagal
+selesai

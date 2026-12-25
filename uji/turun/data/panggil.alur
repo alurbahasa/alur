@@ -1,0 +1,11 @@
+fungsi f(n: bulat): bulat
+    catat(n)
+    kembalikan g(n, 2)
+selesai
+
+fungsi g(a: bulat, b: bulat): bulat
+    kembalikan a + b
+selesai
+
+fungsi catat(n: bulat)
+selesai

@@ -391,6 +391,11 @@ ekspor fungsi bangun_cabang(b: *PembangunIr, syarat: Id, benar_ke: Id, salah_ke:
     sambung(b, salah_ke, id, 1)
 selesai
 
+# Penutup blok yang tidak boleh tercapai saat jalan.
+ekspor fungsi bangun_tak_terjangkau(b: *PembangunIr)
+    var id = sisip(b, Op.TakTerjangkau, TipeIr.Nihil)
+selesai
+
 # `nilai` kosong = tanpa hasil.
 ekspor fungsi bangun_kembalikan(b: *PembangunIr, nilai: Id)
     var id = sisip(b, Op.Kembalikan, TipeIr.Nihil)

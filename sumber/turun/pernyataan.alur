@@ -1,0 +1,279 @@
+# Pernyataan badan fungsi ke IR (Desain Turun 8.3b): `jika`, `selama`, `hentikan`, `lanjut`.
+# Tumpukan sendiri (CWE-674); sesudah penutup blok, pernyataan sisanya dilewati.
+impor daftar sebagai dft
+impor opsi ambil nilai_atau
+impor peta
+impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
+impor depan_alur.inti_pohon ambil PohonInti
+impor depan_alur.pohon sebagai ph ambil JenisSimpul
+impor depan_alur.simbol sebagai sm ambil Bernama
+impor depan_alur.tipe ambil Bertipe
+impor depan_alur.tipe_deklarasi ambil terikat
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.ir ambil TipeIr
+impor tata_letak ambil tipe_skalar
+impor ekspresi ambil Penurun, tandai_gagal, turun_ekspresi
+
+jenis Aksi
+    Pernyataan
+    SesudahMaka
+    SesudahLain
+    SesudahUlang
+selesai
+
+# `a`, `b` = blok lain dan gabung (`jika`) atau kepala dan keluar (`selama`).
+rekaman Langkah
+    aksi: Aksi
+    simpul: Id
+    a: Id
+    b: Id
+selesai
+
+rekaman Ulang
+    kepala: Id
+    keluar: Id
+selesai
+
+rekaman Keadaan
+    langkah: dft.Daftar<Langkah>
+    ulang: dft.Daftar<Ulang>
+    mati: boolan
+selesai
+
+fungsi jadwal(k: *Keadaan, aksi: Aksi, simpul: Id, a: Id, b: Id)
+    dft.tambah<Langkah>(&k.langkah, Langkah(aksi: aksi, simpul: simpul, a: a, b: b))
+selesai
+
+fungsi badan(k: *Keadaan, id: Id)
+    jika tidak id_kosong_p(id) maka
+        jadwal(k, Aksi.Pernyataan, id, id_kosong(), id_kosong())
+    selesai
+selesai
+
+# Variabel SSA untuk simbol pada simpul deklarasi `id`; -1 = belum diturunkan.
+ekspor fungsi peubah_baru(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): bulat
+    var sim = terikat(&p.kerja, inti, id)
+    jika id_kosong_p(sim) maka
+        tandai_gagal(p, id)
+        kembalikan -1
+    selesai
+    var ts = tipe_skalar(t, dft.ambil<Id>(t.simbol, indeks(sim)))
+    jika tidak ts.sah atau bulat(ts.tipe) == bulat(TipeIr.Nihil) maka
+        tandai_gagal(p, id)
+        kembalikan -1
+    selesai
+    var v = bg.bangun_var(&p.b, ts.tipe)
+    peta.taruh<bulat, bulat>(&p.peubah, indeks(sim), v)
+    kembalikan v
+selesai
+
+fungsi deklarasi(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, id: Id, n: ph.Simpul)
+    var nilai = turun_ekspresi(t, bn, p, inti, n.a)
+    jika id_kosong_p(nilai) maka
+        kembalikan
+    selesai
+    var v = peubah_baru(t, p, inti, id)
+    jika v >= 0 maka
+        bg.bangun_def(&p.b, v, nilai)
+    selesai
+selesai
+
+fungsi penugasan(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, id: Id, n: ph.Simpul)
+    var sasaran = ph.pohon_simpul(inti.pohon, n.a)
+    jika bulat(sasaran.macam) != bulat(JenisSimpul.Nama) maka
+        tandai_gagal(p, id)
+        kembalikan
+    selesai
+    var sim = terikat(&p.kerja, inti, n.a)
+    var v = -1
+    jika tidak id_kosong_p(sim) maka
+        v = nilai_atau(peta.cari<bulat, bulat>(p.peubah, indeks(sim)), -1)
+    selesai
+    jika v < 0 maka
+        tandai_gagal(p, id)
+        kembalikan
+    selesai
+    var nilai = turun_ekspresi(t, bn, p, inti, n.b)
+    jika tidak id_kosong_p(nilai) maka
+        bg.bangun_def(&p.b, v, nilai)
+    selesai
+selesai
+
+fungsi jika_(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    k: *Keadaan,
+    inti: PohonInti,
+    id: Id,
+    n: ph.Simpul,
+)
+    var syarat = turun_ekspresi(t, bn, p, inti, n.a)
+    jika id_kosong_p(syarat) maka
+        kembalikan
+    selesai
+    var maka_blok = bg.bangun_blok(&p.b)
+    var lain = id_kosong()
+    var gabung = id_kosong()
+    jika id_kosong_p(n.c) maka
+        gabung = bg.bangun_blok(&p.b)
+        bg.bangun_cabang(&p.b, syarat, maka_blok, gabung)
+    lainnya
+        lain = bg.bangun_blok(&p.b)
+        bg.bangun_cabang(&p.b, syarat, maka_blok, lain)
+        bg.bangun_segel(&p.b, lain)
+    selesai
+    bg.bangun_segel(&p.b, maka_blok)
+    jadwal(k, Aksi.SesudahMaka, id, lain, gabung)
+    badan(k, n.b)
+    bg.bangun_pilih(&p.b, maka_blok)
+selesai
+
+# Blok gabung dibuat hanya bila ada cabang yang jatuh ke sana.
+fungsi ke_gabung(p: *Penurun, k: *Keadaan, gabung: Id): Id
+    var g = gabung
+    jika tidak k.mati maka
+        jika id_kosong_p(g) maka
+            g = bg.bangun_blok(&p.b)
+        selesai
+        bg.bangun_lompat(&p.b, g)
+    selesai
+    kembalikan g
+selesai
+
+fungsi tutup_gabung(p: *Penurun, k: *Keadaan, gabung: Id)
+    jika id_kosong_p(gabung) maka
+        k.mati = benar
+        kembalikan
+    selesai
+    bg.bangun_segel(&p.b, gabung)
+    bg.bangun_pilih(&p.b, gabung)
+    k.mati = salah
+selesai
+
+fungsi selama_(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    k: *Keadaan,
+    inti: PohonInti,
+    id: Id,
+    n: ph.Simpul,
+)
+    var kepala = bg.bangun_blok(&p.b)
+    bg.bangun_lompat(&p.b, kepala)
+    bg.bangun_pilih(&p.b, kepala)
+    var syarat = turun_ekspresi(t, bn, p, inti, n.a)
+    jika id_kosong_p(syarat) maka
+        kembalikan
+    selesai
+    var isi = bg.bangun_blok(&p.b)
+    var keluar = bg.bangun_blok(&p.b)
+    bg.bangun_cabang(&p.b, syarat, isi, keluar)
+    bg.bangun_segel(&p.b, isi)
+    bg.bangun_pilih(&p.b, isi)
+    dft.tambah<Ulang>(&k.ulang, Ulang(kepala: kepala, keluar: keluar))
+    jadwal(k, Aksi.SesudahUlang, id, kepala, keluar)
+    badan(k, n.b)
+selesai
+
+fungsi satu(t: *Bertipe, bn: *Bernama, p: *Penurun, k: *Keadaan, inti: PohonInti, id: Id)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var m = bulat(n.macam)
+    jika m == bulat(JenisSimpul.Badan) atau m == bulat(JenisSimpul.Blok) maka
+        var i = bulat(n.daftar_jumlah)
+        selama i > 0 lakukan
+            i = i - 1
+            badan(k, ph.pohon_anak(inti.pohon, n, i))
+        selesai
+        lainnya jika m == bulat(JenisSimpul.Var) atau m == bulat(JenisSimpul.Tetap) maka
+            deklarasi(t, bn, p, inti, id, n)
+            lainnya jika m == bulat(JenisSimpul.Penugasan) maka
+                penugasan(t, bn, p, inti, id, n)
+                lainnya jika m == bulat(JenisSimpul.Panggilan) maka
+                    var v = turun_ekspresi(t, bn, p, inti, id)
+                    lainnya jika m == bulat(JenisSimpul.Jika) maka
+                        jika_(t, bn, p, k, inti, id, n)
+                        lainnya jika m == bulat(JenisSimpul.Selama) maka
+                            selama_(t, bn, p, k, inti, id, n)
+                            lainnya jika m == bulat(JenisSimpul.Kembalikan) maka
+                                var nilai = id_kosong()
+                                jika tidak id_kosong_p(n.a) maka
+                                    nilai = turun_ekspresi(t, bn, p, inti, n.a)
+                                selesai
+                                jika id_kosong_p(p.gagal) maka
+                                    bg.bangun_kembalikan(&p.b, nilai)
+                                    k.mati = benar
+                                selesai
+                                lainnya jika m == bulat(
+                                    JenisSimpul.Hentikan,
+                                ) atau m == bulat(JenisSimpul.Lanjut) maka
+                                    jika dft.panjang<Ulang>(k.ulang) == 0 maka
+                                        tandai_gagal(p, id)
+                                    lainnya
+                                        var u = dft.ambil<Ulang>(
+                                            k.ulang,
+                                            dft.panjang<Ulang>(k.ulang) - 1,
+                                        )
+                                        jika m == bulat(JenisSimpul.Hentikan) maka
+                                            bg.bangun_lompat(&p.b, u.keluar)
+                                        lainnya
+                                            bg.bangun_lompat(&p.b, u.kepala)
+                                        selesai
+                                        k.mati = benar
+                                    selesai
+                                lainnya
+                                    tandai_gagal(p, id)
+    selesai
+selesai
+
+# Menurunkan badan `akar` ke blok aktif; hasil = benar bila alur masih jatuh ke akhir badan.
+ekspor fungsi turun_badan(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    inti: PohonInti,
+    akar: Id,
+): boolan
+    var k = Keadaan(langkah: dft.baru<Langkah>(), ulang: dft.baru<Ulang>(), mati: salah)
+    badan(&k, akar)
+    selama dft.panjang<Langkah>(k.langkah) > 0 dan id_kosong_p(p.gagal) lakukan
+        var atas = dft.panjang<Langkah>(k.langkah) - 1
+        var l = dft.ambil<Langkah>(k.langkah, atas)
+        dft.hapus_di(&k.langkah, atas)
+        var aksi = bulat(l.aksi)
+        jika aksi == bulat(Aksi.Pernyataan) maka
+            jika tidak k.mati maka
+                satu(t, bn, p, &k, inti, l.simpul)
+            selesai
+            lainnya jika aksi == bulat(Aksi.SesudahMaka) maka
+                var g = ke_gabung(p, &k, l.b)
+                jika id_kosong_p(l.a) maka
+                    tutup_gabung(p, &k, g)
+                lainnya
+                    var n = ph.pohon_simpul(inti.pohon, l.simpul)
+                    jadwal(&k, Aksi.SesudahLain, l.simpul, id_kosong(), g)
+                    badan(&k, n.c)
+                    bg.bangun_pilih(&p.b, l.a)
+                    k.mati = salah
+                selesai
+                lainnya jika aksi == bulat(Aksi.SesudahLain) maka
+                    var g = ke_gabung(p, &k, l.b)
+                    tutup_gabung(p, &k, g)
+                lainnya
+                    jika tidak k.mati maka
+                        bg.bangun_lompat(&p.b, l.a)
+                    selesai
+                    bg.bangun_segel(&p.b, l.a)
+                    bg.bangun_segel(&p.b, l.b)
+                    bg.bangun_pilih(&p.b, l.b)
+                    k.mati = salah
+                    var u = dft.panjang<Ulang>(k.ulang) - 1
+                    dft.hapus_di(&k.ulang, u)
+        selesai
+    selesai
+    var hidup = tidak k.mati
+    dft.lepas<Langkah>(k.langkah)
+    dft.lepas<Ulang>(k.ulang)
+    kembalikan hidup
+selesai

@@ -1,0 +1,5 @@
+fungsi f(a: bulat, b: bulat): boolan
+    var x = a * b - 1
+    x = -x + 2
+    kembalikan x < 10 dan tidak (a == b) atau b > 0
+selesai

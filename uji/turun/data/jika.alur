@@ -1,0 +1,11 @@
+fungsi f(a: bulat): bulat
+    var x = 0
+    jika a > 0 maka
+        x = 1
+        lainnya jika a == 0 maka
+            x = 2
+        lainnya
+            kembalikan 3
+    selesai
+    kembalikan x
+selesai

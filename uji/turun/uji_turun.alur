@@ -1,0 +1,131 @@
+# Uji Desain Turun 8.3b: golden `data/<nama>.alur` ke `.keluaran`, `I0001`, dan kedalaman.
+impor berkas ambil baca_folder
+impor daftar sebagai dft
+impor depan_alur.inti_pohon ambil inti_awal, inti_lepas
+impor depan_alur.katalog sebagai kt
+impor depan_alur.modul ambil graf_modul_bangun, graf_modul_lepas
+impor depan_alur.nama ambil bernama_bangun
+impor depan_alur.sederhanakan ambil sederhanakan
+impor depan_alur.simbol sebagai sm
+impor depan_alur.tipe ambil bertipe_awal, bertipe_lepas
+impor depan_alur.tipe_deklarasi ambil tipe_deklarasi_modul
+impor depan_alur.tipe_periksa ambil tipe_periksa_modul
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.sumber sebagai sb
+impor teks ambil TeksMilik, banding, lepas, lihat, salin_teks
+impor teks.pembangun sebagai bgn
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.cetak_ir ambil cetak_ir
+impor tengah_alur.periksa ambil Langgar, periksa_ir
+impor turun_alur.turun ambil turun_modul
+
+# Keluaran = IR tercetak, atau kode galat; `LANGGAR` = pemeriksa IR menolak.
+fungsi jalankan(isi: teks): TeksMilik
+    var k = kt.katalog_awal()
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&s, "u.alur", isi)
+    var d = dg.daftar_diagnostik_awal()
+    var g = graf_modul_bangun(&s, h.berkas, "u", k, &d)
+    var b = bernama_bangun(
+        sb.daftar_sumber_nilai(&s),
+        &g,
+        &d,
+        benar,
+        taktanda64(7),
+        taktanda64(11),
+    )
+    var t = bertipe_awal(dft.panjang(b.simbol), taktanda64(13))
+    var md = dft.ambil(g.modul, 0)
+    var inti = inti_awal()
+    sederhanakan(md.pohon, &inti)
+    tipe_deklarasi_modul(&t, &b, inti, 0, &d)
+    tipe_periksa_modul(&t, &b, sb.daftar_sumber_nilai(&s), inti, 0, salah, &d)
+    var p = bgn.baru()
+    jika dg.daftar_diagnostik_jumlah(d) == 0 maka
+        var hasil = turun_modul(&t, &b, inti, 0, &d, taktanda32(8))
+        jika hasil.sah maka
+            jika bulat(periksa_ir(&hasil.b.p)) != bulat(Langgar.Sah) maka
+                bgn.tambah(&p, "LANGGAR\n")
+            selesai
+            cetak_ir(&p, &hasil.b.p)
+        selesai
+        bg.bangun_lepas(hasil.b)
+    selesai
+    untuk i dalam 0 .. dg.daftar_diagnostik_jumlah(d) lakukan
+        var x = dft.ambil(d.isi, i)
+        bgn.tambah(&p, lihat(x.kode))
+    selesai
+    var keluar = salin_teks(bgn.hasil(p))
+    bgn.lepas(p)
+    inti_lepas(inti)
+    bertipe_lepas(t)
+    sm.bernama_lepas(b)
+    graf_modul_lepas(g)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+    kt.katalog_lepas(k)
+    kembalikan keluar
+selesai
+
+fungsi golden_cocok(nama: teks): boolan
+    var j = bgn.baru()
+    bgn.tambah(&j, "uji/turun/data/")
+    bgn.tambah(&j, nama)
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_muat(&s, bgn.hasil(j))
+    var k = bgn.baru()
+    bgn.tambah(&k, "uji/turun/data/")
+    bgn.tambah(&k, nama[:panjang(nama) - 5])
+    bgn.tambah(&k, ".keluaran")
+    var g = sb.daftar_sumber_muat(&s, bgn.hasil(k))
+    var keluar = jalankan(sb.sumber_isi(sb.daftar_sumber_ambil(s, h.berkas)))
+    var cocok = banding(lihat(keluar), sb.sumber_isi(sb.daftar_sumber_ambil(s, g.berkas))) == 0
+    jika tidak cocok maka
+        tulis(nama)
+        tulis(lihat(keluar))
+    selesai
+    lepas(keluar)
+    sb.daftar_sumber_lepas(s)
+    bgn.lepas(j)
+    bgn.lepas(k)
+    kembalikan cocok
+selesai
+
+uji "turun: golden"
+    jika baca_folder("uji/turun/data") galat e maka
+        pastikan(salah, "folder tidak terbaca")
+    lainnya daftar
+        var jumlah = 0
+        var gagal = 0
+        untuk i dalam 0 .. dft.panjang(daftar) lakukan
+            var nama = dft.ambil(daftar, i)
+            var t = lihat(nama)
+            jika t[panjang(t) - 1] == 'r' maka
+                jumlah = jumlah + 1
+                jika tidak golden_cocok(t) maka
+                    gagal = gagal + 1
+                selesai
+            selesai
+            lepas(nama)
+        selesai
+        dft.lepas(daftar)
+        pastikan(gagal == 0, "golden beda")
+        pastikan(jumlah >= 4, "kasus hilang")
+    selesai
+selesai
+
+# Penurunan tidak boleh rekursif (CWE-674).
+uji "turun: kedalaman 100.000"
+    var j = bgn.baru()
+    bgn.tambah(&j, "fungsi f(x: bulat): bulat\n    kembalikan x")
+    untuk i dalam 0 .. 100000 lakukan
+        bgn.tambah(&j, " + 1")
+    selesai
+    bgn.tambah(&j, "\nselesai\n")
+    var h = jalankan(bgn.hasil(j))
+    var t = lihat(h)
+    pastikan(panjang(t) > 100000, "tidak diturunkan")
+    pastikan(t[0] != 'L' dan t[0] != 'I', "ir ditolak")
+    lepas(h)
+    bgn.lepas(j)
+selesai

@@ -1,0 +1,15 @@
+fungsi f(n: bulat): bulat
+    var i = 0
+    var j = 0
+    selama i < n lakukan
+        i = i + 1
+        jika i == 3 maka
+            lanjut
+        selesai
+        jika i == 7 maka
+            hentikan
+        selesai
+        j = j + i
+    selesai
+    kembalikan j
+selesai

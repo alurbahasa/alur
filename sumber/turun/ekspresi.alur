@@ -1,0 +1,321 @@
+# Ekspresi skalar ke IR (Desain Turun 8.3b). Tumpukan sendiri (CWE-674).
+impor daftar sebagai dft
+impor opsi ambil nilai_atau
+impor peta
+impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
+impor depan_alur.inti_pohon ambil PohonInti
+impor depan_alur.pohon sebagai ph ambil JenisSimpul
+impor depan_alur.simbol sebagai sm ambil Bernama, MacamSimbol
+impor depan_alur.tipe ambil Bertipe, tipe_simpul
+impor depan_alur.tipe_deklarasi ambil Kerja, terikat
+impor depan_alur.token ambil JenisToken
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.ir ambil Kondisi, Op, TipeIr
+impor tata_letak ambil TipeSkalar, tipe_skalar
+
+# `peubah`: simbol -> variabel SSA. `fungsi_ir`: simbol -> fungsi IR.
+# `gagal` = simpul pertama yang belum diturunkan (`I0001`).
+ekspor rekaman Penurun
+    b: bg.PembangunIr
+    peubah: peta.Peta<bulat, bulat>
+    fungsi_ir: peta.Peta<bulat, Id>
+    kerja: Kerja
+    mi: bulat
+    gagal: Id
+selesai
+
+ekspor fungsi tandai_gagal(p: *Penurun, id: Id)
+    jika id_kosong_p(p.gagal) maka
+        p.gagal = id
+    selesai
+selesai
+
+ekspor fungsi skalar_simpul(t: *Bertipe, p: *Penurun, id: Id): TipeSkalar
+    kembalikan tipe_skalar(t, tipe_simpul(t, p.mi, id))
+selesai
+
+rekaman Bingkai
+    simpul: Id
+    tahap: bulat
+    peubah: bulat
+    akhir: Id
+selesai
+
+rekaman Tumpukan
+    bingkai: dft.Daftar<Bingkai>
+    nilai: dft.Daftar<Id>
+selesai
+
+fungsi minta(s: *Tumpukan, id: Id)
+    dft.tambah<Bingkai>(&s.bingkai, Bingkai(simpul: id, tahap: 0, peubah: 0, akhir: id_kosong()))
+selesai
+
+fungsi ambil_nilai(s: *Tumpukan): Id
+    var i = dft.panjang<Id>(s.nilai) - 1
+    var v = dft.ambil<Id>(s.nilai, i)
+    dft.hapus_di(&s.nilai, i)
+    kembalikan v
+selesai
+
+fungsi taruh_nilai(s: *Tumpukan, v: Id)
+    dft.tambah<Id>(&s.nilai, v)
+selesai
+
+fungsi op_aritmetika(o: bulat): boolan
+    kembalikan o == bulat(
+        JenisToken.Plus,
+    ) atau o == bulat(JenisToken.Min) atau o == bulat(JenisToken.Bintang)
+selesai
+
+fungsi op_banding(o: bulat): boolan
+    jika o == bulat(JenisToken.Sama) atau o == bulat(JenisToken.Beda) maka
+        kembalikan benar
+    selesai
+    jika o == bulat(JenisToken.Kecil) atau o == bulat(JenisToken.KecilSama) maka
+        kembalikan benar
+    selesai
+    kembalikan o == bulat(JenisToken.Besar) atau o == bulat(JenisToken.BesarSama)
+selesai
+
+fungsi kondisi_dari(o: bulat, bertanda: boolan): Kondisi
+    jika o == bulat(JenisToken.Sama) maka
+        kembalikan Kondisi.Sama
+    selesai
+    jika o == bulat(JenisToken.Beda) maka
+        kembalikan Kondisi.TakSama
+    selesai
+    var k = Kondisi.LebihSama
+    jika o == bulat(JenisToken.Kecil) maka
+        k = Kondisi.Kurang
+        lainnya jika o == bulat(JenisToken.KecilSama) maka
+            k = Kondisi.KurangSama
+            lainnya jika o == bulat(JenisToken.Besar) maka
+                k = Kondisi.Lebih
+    selesai
+    jika bertanda maka
+        kembalikan k
+    selesai
+    jika o == bulat(JenisToken.Kecil) maka
+        kembalikan Kondisi.KurangT
+    selesai
+    jika o == bulat(JenisToken.KecilSama) maka
+        kembalikan Kondisi.KurangSamaT
+    selesai
+    jika o == bulat(JenisToken.Besar) maka
+        kembalikan Kondisi.LebihT
+    selesai
+    kembalikan Kondisi.LebihSamaT
+selesai
+
+fungsi literal(t: *Bertipe, p: *Penurun, s: *Tumpukan, id: Id, n: ph.Simpul)
+    var ts = skalar_simpul(t, p, id)
+    jika tidak ts.sah maka
+        tandai_gagal(p, id)
+        kembalikan
+    selesai
+    var v = 0
+    jika bulat(n.macam) == bulat(JenisSimpul.Benar) maka
+        v = 1
+        lainnya jika bulat(n.macam) == bulat(JenisSimpul.Bulat) maka
+            jika n.nilai_bulat > taktanda64(9223372036854775807) maka
+                tandai_gagal(p, id)
+                kembalikan
+            selesai
+            v = bulat(n.nilai_bulat)
+    selesai
+    taruh_nilai(s, bg.bangun_konstan(&p.b, ts.tipe, v))
+selesai
+
+fungsi nama(bn: *Bernama, p: *Penurun, s: *Tumpukan, inti: PohonInti, id: Id)
+    var sim = terikat(&p.kerja, inti, id)
+    jika id_kosong_p(sim) maka
+        tandai_gagal(p, id)
+        kembalikan
+    selesai
+    var v = nilai_atau(peta.cari<bulat, bulat>(p.peubah, indeks(sim)), -1)
+    jika v < 0 maka
+        tandai_gagal(p, id)
+        kembalikan
+    selesai
+    taruh_nilai(s, bg.bangun_pakai(&p.b, v))
+selesai
+
+fungsi uner(t: *Bertipe, p: *Penurun, s: *Tumpukan, f: Bingkai, n: ph.Simpul)
+    var o = bulat(n.nilai_op)
+    var ts = skalar_simpul(t, p, f.simpul)
+    jika tidak ts.sah maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    jika o != bulat(JenisToken.Min) dan o != bulat(JenisToken.KataTidak) maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta(s, n.a)
+        kembalikan
+    selesai
+    var x = ambil_nilai(s)
+    var nol = bg.bangun_konstan(&p.b, ts.tipe, 0)
+    jika o == bulat(JenisToken.Min) maka
+        taruh_nilai(s, bg.bangun_biner(&p.b, Op.Kurang, ts.tipe, nol, x))
+    lainnya
+        taruh_nilai(s, bg.bangun_banding(&p.b, Kondisi.Sama, x, nol))
+    selesai
+selesai
+
+# `dan`, `atau` hubung singkat: kanan hanya dinilai bila menentukan.
+fungsi logika(p: *Penurun, s: *Tumpukan, f: Bingkai, n: ph.Simpul)
+    var lagi = f
+    lagi.tahap = f.tahap + 1
+    jika f.tahap == 0 maka
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta(s, n.a)
+        kembalikan
+    selesai
+    jika f.tahap == 1 maka
+        var kiri = ambil_nilai(s)
+        lagi.peubah = bg.bangun_var(&p.b, TipeIr.I1)
+        bg.bangun_def(&p.b, lagi.peubah, kiri)
+        var kanan_blok = bg.bangun_blok(&p.b)
+        lagi.akhir = bg.bangun_blok(&p.b)
+        jika bulat(n.nilai_op) == bulat(JenisToken.KataDan) maka
+            bg.bangun_cabang(&p.b, kiri, kanan_blok, lagi.akhir)
+        lainnya
+            bg.bangun_cabang(&p.b, kiri, lagi.akhir, kanan_blok)
+        selesai
+        bg.bangun_segel(&p.b, kanan_blok)
+        bg.bangun_pilih(&p.b, kanan_blok)
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta(s, n.b)
+        kembalikan
+    selesai
+    var kanan = ambil_nilai(s)
+    bg.bangun_def(&p.b, f.peubah, kanan)
+    bg.bangun_lompat(&p.b, f.akhir)
+    bg.bangun_segel(&p.b, f.akhir)
+    bg.bangun_pilih(&p.b, f.akhir)
+    taruh_nilai(s, bg.bangun_pakai(&p.b, f.peubah))
+selesai
+
+fungsi biner(t: *Bertipe, p: *Penurun, s: *Tumpukan, f: Bingkai, n: ph.Simpul)
+    var o = bulat(n.nilai_op)
+    jika o == bulat(JenisToken.KataDan) atau o == bulat(JenisToken.KataAtau) maka
+        logika(p, s, f, n)
+        kembalikan
+    selesai
+    jika tidak op_aritmetika(o) dan tidak op_banding(o) maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta(s, n.b)
+        minta(s, n.a)
+        kembalikan
+    selesai
+    var kanan = ambil_nilai(s)
+    var kiri = ambil_nilai(s)
+    jika op_banding(o) maka
+        var tk = skalar_simpul(t, p, n.a)
+        jika tidak tk.sah maka
+            tandai_gagal(p, n.a)
+            kembalikan
+        selesai
+        taruh_nilai(s, bg.bangun_banding(&p.b, kondisi_dari(o, tk.bertanda), kiri, kanan))
+        kembalikan
+    selesai
+    var ts = skalar_simpul(t, p, f.simpul)
+    jika tidak ts.sah maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    var op = Op.Kali
+    jika o == bulat(JenisToken.Plus) maka
+        op = Op.Tambah
+        lainnya jika o == bulat(JenisToken.Min) maka
+            op = Op.Kurang
+    selesai
+    taruh_nilai(s, bg.bangun_biner(&p.b, op, ts.tipe, kiri, kanan))
+selesai
+
+# Panggilan fungsi Alur non-generik menurut nama; argumen dinilai kiri ke kanan.
+fungsi panggilan(p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai, n: ph.Simpul)
+    var sim = terikat(&p.kerja, inti, n.a)
+    var tujuan = id_kosong()
+    jika tidak id_kosong_p(sim) maka
+        tujuan = nilai_atau(peta.cari<bulat, Id>(p.fungsi_ir, indeks(sim)), id_kosong())
+    selesai
+    jika id_kosong_p(tujuan) maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    var jumlah = bulat(n.daftar_jumlah)
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        var i = jumlah
+        selama i > 0 lakukan
+            i = i - 1
+            minta(s, ph.pohon_anak(inti.pohon, n, i))
+        selesai
+        kembalikan
+    selesai
+    var arg = dft.baru<Id>()
+    var mulai = dft.panjang<Id>(s.nilai) - jumlah
+    untuk i dalam 0 .. jumlah lakukan
+        dft.tambah<Id>(&arg, dft.ambil<Id>(s.nilai, mulai + i))
+    selesai
+    untuk i dalam 0 .. jumlah lakukan
+        var buang = ambil_nilai(s)
+    selesai
+    taruh_nilai(s, bg.bangun_panggil(&p.b, tujuan, arg))
+    dft.lepas<Id>(arg)
+selesai
+
+# Nilai IR ekspresi `akar`; kosong bila `p.gagal` terisi.
+ekspor fungsi turun_ekspresi(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    inti: PohonInti,
+    akar: Id,
+): Id
+    var s = Tumpukan(bingkai: dft.baru<Bingkai>(), nilai: dft.baru<Id>())
+    minta(&s, akar)
+    selama dft.panjang<Bingkai>(s.bingkai) > 0 dan id_kosong_p(p.gagal) lakukan
+        var atas = dft.panjang<Bingkai>(s.bingkai) - 1
+        var f = dft.ambil<Bingkai>(s.bingkai, atas)
+        dft.hapus_di(&s.bingkai, atas)
+        var n = ph.pohon_simpul(inti.pohon, f.simpul)
+        var m = bulat(n.macam)
+        jika m == bulat(
+            JenisSimpul.Bulat,
+        ) atau m == bulat(JenisSimpul.Benar) atau m == bulat(JenisSimpul.Salah) maka
+            literal(t, p, &s, f.simpul, n)
+            lainnya jika m == bulat(JenisSimpul.Nama) maka
+                nama(bn, p, &s, inti, f.simpul)
+                lainnya jika m == bulat(JenisSimpul.Uner) maka
+                    uner(t, p, &s, f, n)
+                    lainnya jika m == bulat(JenisSimpul.Biner) maka
+                        biner(t, p, &s, f, n)
+                        lainnya jika m == bulat(JenisSimpul.Panggilan) maka
+                            panggilan(p, &s, inti, f, n)
+                        lainnya
+                            tandai_gagal(p, f.simpul)
+        selesai
+    selesai
+    var hasil = id_kosong()
+    jika id_kosong_p(p.gagal) maka
+        hasil = ambil_nilai(&s)
+    selesai
+    dft.lepas<Bingkai>(s.bingkai)
+    dft.lepas<Id>(s.nilai)
+    kembalikan hasil
+selesai
