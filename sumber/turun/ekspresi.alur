@@ -1,9 +1,9 @@
 # Ekspresi skalar ke IR (Desain Turun 8.3b). Tumpukan sendiri (CWE-674).
 impor daftar sebagai dft
 impor opsi ambil nilai_atau
-impor teks ambil lihat
+impor teks ambil TeksMilik, lihat
 impor peta
-impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks, id_dari_indeks
+impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 impor depan_alur.inti_pohon ambil PohonInti
 impor depan_alur.milik_keadaan ambil Lepas
 impor depan_alur.pohon sebagai ph ambil JenisSimpul
@@ -456,7 +456,7 @@ ekspor fungsi tipe_tempat(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Id
         tipe = akar.tipe
         jika id_kosong_p(tipe) maka
             var sim = terikat(&p.kerja, inti, kini)
-            jika tidak id_kosong_p(teks_tetap(t, p, sim)) maka
+            jika teks_tetap_p(t, p, sim) maka
                 tipe = tipe_sim(t, p, sim)
             selesai
         selesai
@@ -760,32 +760,25 @@ fungsi tetap_p(t: *Bertipe, sim: Id): boolan
     kembalikan a == b
 selesai
 
-# Simpul literal di balik `tetap` `teks` modul ini; kosong = bukan.
-fungsi teks_tetap(t: *Bertipe, p: *Penurun, sim: Id): Id
+fungsi teks_tetap_p(t: *Bertipe, p: *Penurun, sim: Id): boolan
     jika tidak tetap_p(t, sim) maka
-        kembalikan id_kosong()
+        kembalikan salah
     selesai
-    var a = nilai_atau(peta.cari<bulat, bulat>(t.nilai_tetap, indeks(sim)), 0)
     var x = tipe_ambil(t, tipe_sim(t, p, sim))
-    jika bulat(x.macam) != bulat(MacamTipe.Teks) maka
-        kembalikan id_kosong()
-    selesai
-    jika a / 4294967296 != p.mi maka
-        kembalikan id_kosong()
-    selesai
-    kembalikan id_dari_indeks(a % 4294967296)
+    kembalikan bulat(x.macam) == bulat(MacamTipe.Teks)
 selesai
 
-# Pemakaian `tetap` `teks` = slot baru berisi literalnya.
+# Pemakaian `tetap` `teks` = slot baru berisi teksnya.
 fungsi tempat_tetap(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Tempat
     var sim = terikat(&p.kerja, inti, id)
-    var lit = teks_tetap(t, p, sim)
-    jika id_kosong_p(lit) maka
+    jika tidak teks_tetap_p(t, p, sim) maka
         kembalikan Tempat(alamat: id_kosong(), tipe: id_kosong())
     selesai
+    var a = nilai_atau(peta.cari<bulat, bulat>(t.nilai_tetap, indeks(sim)), 0)
+    var x = dft.ambil<TeksMilik>(t.teks_tetap, a)
     var tipe = tipe_sim(t, p, sim)
     var sl = slot_baru(t, p, tipe)
-    tulis_teks(p, sl, ph.pohon_simpul(inti.pohon, lit))
+    tulis_teks(p, sl, lihat(x))
     kembalikan Tempat(alamat: sl, tipe: tipe)
 selesai
 
@@ -1251,8 +1244,7 @@ fungsi alamat_isi(p: *Penurun, f: Bingkai): Id
 selesai
 
 # Literal `teks`: penunjuk data (offset 0), panjang byte (offset 8).
-fungsi tulis_teks(p: *Penurun, alamat: Id, n: ph.Simpul)
-    var isi = lihat(n.nilai_teks)
+fungsi tulis_teks(p: *Penurun, alamat: Id, isi: teks)
     var data = bg.bangun_alamat_data(&p.b, isi)
     bg.bangun_simpan(&p.b, alamat, data)
     var jumlah = bg.bangun_konstan(&p.b, TipeIr.I64, panjang(isi))
@@ -1358,7 +1350,7 @@ fungsi isi_(
         kembalikan
     selesai
     jika m == bulat(JenisSimpul.Teks) maka
-        tulis_teks(p, alamat_isi(p, f), n)
+        tulis_teks(p, alamat_isi(p, f), lihat(n.nilai_teks))
         kembalikan
     selesai
     jika m == bulat(JenisSimpul.Larik) maka

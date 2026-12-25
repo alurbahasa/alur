@@ -1,1 +1,23 @@
-I0001
+data 0 "halo"
+fungsi sapa -> nihil
+b0(v0: ptr):
+  v1 = slot ptr 16, 8
+  v2 = alamat_data ptr 0
+  simpan v1, v2
+  v3 = konstan i64 4
+  v4 = konstan i64 8
+  v5 = tambah_ptr ptr v1, v4
+  simpan v5, v3
+  salin 16, 8 v0, v1
+  kembalikan
+fungsi ulang -> nihil
+b0(v0: ptr):
+  v1 = slot ptr 16, 8
+  v2 = alamat_data ptr 0
+  simpan v1, v2
+  v3 = konstan i64 4
+  v4 = konstan i64 8
+  v5 = tambah_ptr ptr v1, v4
+  simpan v5, v3
+  salin 16, 8 v0, v1
+  kembalikan

@@ -1,5 +1,11 @@
 impor konstanta
 
+tetap salinan = konstanta.SAPA
+
 fungsi sapa(): teks
     kembalikan konstanta.SAPA
+selesai
+
+fungsi ulang(): teks
+    kembalikan salinan
 selesai

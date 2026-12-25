@@ -2,6 +2,7 @@
 impor daftar sebagai dft
 impor opsi ambil nilai_atau
 impor peta
+impor teks ambil TeksMilik, lihat, salin_teks
 impor inti_pohon ambil PohonInti
 impor pohon sebagai ph ambil JenisSimpul
 impor simbol ambil Bernama, MacamSimbol, bernama_simbol, simbol_konversi
@@ -16,7 +17,7 @@ tetap kode_bukan = 1
 tetap kode_belum = 2
 tetap kode_hitung = 3
 
-# `nilai` = pola bit, diperluas menurut tanda tipenya; boolan 0 atau 1; `teks` = modul * 2^32 + indeks simpul literal.
+# `nilai` = pola bit, diperluas menurut tanda tipenya; boolan 0 atau 1; `teks` = indeks `Bertipe.teks_tetap`.
 rekaman Hasil
     nilai: bulat
     kode: bulat
@@ -409,7 +410,8 @@ fungsi hitung_(
         var selesai_ = benar
         var w = tipe_di(t, mi, f.simpul)
         jika m == bulat(JenisSimpul.Teks) maka
-            h = sah_(mi * 4294967296 + indeks(f.simpul))
+            h = sah_(dft.panjang<TeksMilik>(t.teks_tetap))
+            dft.tambah<TeksMilik>(&t.teks_tetap, salin_teks(lihat(n.nilai_teks)))
             lainnya jika m == bulat(JenisSimpul.Angka) maka
                 h = sah_(bulat(bit_angka(n.nilai_angka)))
                 lainnya jika literal_p(m) maka

@@ -4,6 +4,7 @@ impor daftar sebagai dft
 impor hash
 impor opsi ambil nilai_atau
 impor peta
+impor teks ambil TeksMilik, lepas
 impor inti_alur.posisi ambil Rentang
 impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
 
@@ -75,6 +76,7 @@ ekspor rekaman Bertipe
     dalam_dilaporkan: boolan
     benih: taktanda64
     nilai_tetap: peta.Peta<bulat, bulat> # simbol `tetap` ke nilai (`konstan`)
+    teks_tetap: dft.Daftar<TeksMilik> # isi `tetap` `teks`; nilainya = indeks di sini
 selesai
 
 ekspor fungsi tipe_kosongan(macam: MacamTipe): Tipe
@@ -262,6 +264,7 @@ ekspor fungsi bertipe_awal(jumlah_simbol: bulat, benih: taktanda64): Bertipe
         intern: peta.baru<bulat,
         Id>(hash.hash_bulat, hash.sama_bulat, benih),
         benih: benih,
+        teks_tetap: dft.baru<TeksMilik>(),
         nilai_tetap: peta.baru<bulat,
         bulat>(hash.hash_bulat, hash.sama_bulat, benih),
     )
@@ -284,4 +287,9 @@ ekspor fungsi bertipe_lepas(p: Bertipe)
     dft.lepas<bulat>(p.antre_dalam)
     peta.lepas<bulat, Id>(p.intern)
     peta.lepas<bulat, bulat>(p.nilai_tetap)
+    untuk i dalam 0 .. dft.panjang<TeksMilik>(p.teks_tetap) lakukan
+        var x = dft.ambil<TeksMilik>(p.teks_tetap, i)
+        lepas(x)
+    selesai
+    dft.lepas<TeksMilik>(p.teks_tetap)
 selesai
