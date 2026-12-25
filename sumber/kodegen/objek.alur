@@ -36,12 +36,20 @@ ekspor rekaman Relok
     tambah: bulat
 selesai
 
+# Info pelepasan: `push reg` yang berakhir di `ofs` byte dari awal fungsi `simbol`.
+ekspor rekaman Pelepasan
+    simbol: bulat
+    ofs: bulat
+    reg: bulat
+selesai
+
 ekspor rekaman ModelObjek
     kode: Penulis
     data_baca: Penulis
     data: Penulis
     simbol: dft.Daftar<Simbol>
     relok: dft.Daftar<Relok>
+    pelepasan: dft.Daftar<Pelepasan>
 selesai
 
 ekspor fungsi objek_baru(): ModelObjek
@@ -51,6 +59,7 @@ ekspor fungsi objek_baru(): ModelObjek
         data: srl.penulis_baru(),
         simbol: dft.baru<Simbol>(),
         relok: dft.baru<Relok>(),
+        pelepasan: dft.baru<Pelepasan>(),
     )
 selesai
 
@@ -60,6 +69,7 @@ ekspor fungsi objek_lepas(o: ModelObjek)
     srl.penulis_lepas(o.data)
     dft.lepas<Simbol>(o.simbol)
     dft.lepas<Relok>(o.relok)
+    dft.lepas<Pelepasan>(o.pelepasan)
 selesai
 
 # Hasil = indeks simbol.

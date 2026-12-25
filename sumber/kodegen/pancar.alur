@@ -1,0 +1,150 @@
+# Pancar (Desain Kodegen): MIR teralokasi ke byte x86-64, satu blok, tanpa slot.
+# Prolog mendorong register callee-saved yang dipakai; epilog menariknya terbalik.
+# Cabang, panggilan, probe, dan bingkai menyusul 10.3 dan 10.4.
+impor daftar sebagai dft
+impor inti_alur.serial sebagai srl ambil Penulis
+impor mir sebagai mr ambil MirFungsi, MirInstr, MirOp, MAYA_AWAL
+impor alokasi sebagai al ambil Alokasi
+impor objek sebagai ob ambil ModelObjek, Simbol, Pelepasan, JenisSimbol, Seksi
+impor x86 sebagai x86 ambil Alu, Geser, Unari
+
+tetap RDX = 2
+
+fungsi alu_dari(v: bulat): Alu
+    jika v == bulat(Alu.Tambah) maka
+        kembalikan Alu.Tambah
+    selesai
+    jika v == bulat(Alu.Atau) maka
+        kembalikan Alu.Atau
+    selesai
+    jika v == bulat(Alu.Dan) maka
+        kembalikan Alu.Dan
+    selesai
+    jika v == bulat(Alu.Kurang) maka
+        kembalikan Alu.Kurang
+    selesai
+    jika v == bulat(Alu.Xor) maka
+        kembalikan Alu.Xor
+    selesai
+    jika v == bulat(Alu.Banding) maka
+        kembalikan Alu.Banding
+    selesai
+    kembalikan Alu.Salin
+selesai
+
+fungsi geser_dari(v: bulat): Geser
+    jika v == bulat(Geser.Kiri) maka
+        kembalikan Geser.Kiri
+    selesai
+    jika v == bulat(Geser.Kanan) maka
+        kembalikan Geser.Kanan
+    selesai
+    kembalikan Geser.KananTanda
+selesai
+
+fungsi tempat(a: *Alokasi, r: bulat): bulat
+    jika r < MAYA_AWAL maka
+        kembalikan r
+    selesai
+    kembalikan dft.ambil<bulat>(a.reg, r - MAYA_AWAL)
+selesai
+
+fungsi dipakai(masker: bulat, r: bulat): boolan
+    var bit = 1
+    untuk i dalam 0 .. r lakukan
+        bit = bit * 2
+    selesai
+    kembalikan (masker / bit) % 2 == 1
+selesai
+
+fungsi epilog(k: *Penulis, masker: bulat)
+    untuk n dalam 0 .. MAYA_AWAL lakukan
+        var r = MAYA_AWAL - 1 - n
+        jika dipakai(masker, r) maka
+            x86.tarik(k, r)
+        selesai
+    selesai
+    x86.kembali(k)
+selesai
+
+# `rdx:rax` disiapkan dulu: perluas tanda, atau nol untuk tak bertanda.
+fungsi bagi(k: *Penulis, x: MirInstr, penyebut: bulat)
+    jika x.tanda maka
+        x86.perluas_rdx(k, x.lebar64)
+        x86.unari(k, Unari.BagiTanda, x.lebar64, penyebut)
+        kembalikan
+    selesai
+    x86.alu(k, Alu.Xor, salah, RDX, RDX)
+    x86.unari(k, Unari.Bagi, x.lebar64, penyebut)
+selesai
+
+fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr)
+    var op = bulat(x.op)
+    jika op == bulat(MirOp.Kembalikan) maka
+        epilog(k, a.dipertahankan)
+        kembalikan
+    selesai
+    jika op == bulat(MirOp.Bagi) maka
+        bagi(k, x, tempat(a, x.sumber))
+        kembalikan
+    selesai
+    var t = tempat(a, x.tujuan)
+    jika op == bulat(MirOp.Konstan) maka
+        x86.salin_imm(k, t, x.imm)
+        kembalikan
+    selesai
+    jika op == bulat(MirOp.Unari) maka
+        jika x.varian == bulat(Unari.Neg) maka
+            x86.unari(k, Unari.Neg, x.lebar64, t)
+        lainnya
+            x86.unari(k, Unari.Bukan, x.lebar64, t)
+        selesai
+        kembalikan
+    selesai
+    jika op == bulat(MirOp.Geser) maka
+        x86.geser(k, geser_dari(x.varian), x.lebar64, t)
+        kembalikan
+    selesai
+    var s = tempat(a, x.sumber)
+    jika op == bulat(MirOp.Salin) maka
+        jika t != s maka
+            x86.alu(k, Alu.Salin, x.lebar64, t, s)
+        selesai
+        kembalikan
+    selesai
+    jika op == bulat(MirOp.Perluas) maka
+        x86.perluas(k, x.varian, x.tanda, x.lebar64, t, s)
+        kembalikan
+    selesai
+    jika op == bulat(MirOp.Kali) maka
+        x86.kali(k, x.lebar64, t, s)
+        kembalikan
+    selesai
+    x86.alu(k, alu_dari(x.varian), x.lebar64, t, s)
+selesai
+
+# Menambah kode, simbol fungsi, dan info pelepasan ke `o`. Hasil = indeks simbol.
+ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
+    var awal = dft.panjang<byte>(o.kode.isi)
+    var s = ob.tambah_simbol(o, Simbol(
+            nama: f.nama,
+            jenis_simbol: JenisSimbol.Fungsi,
+            seksi: Seksi.Kode,
+            ofs: awal,
+            ukuran: 0,
+        ))
+    untuk r dalam 0 .. MAYA_AWAL lakukan
+        jika dipakai(a.dipertahankan, r) maka
+            x86.dorong(&o.kode, r)
+            var ofs = dft.panjang<byte>(o.kode.isi) - awal
+            dft.tambah<Pelepasan>(&o.pelepasan, Pelepasan(simbol: s, ofs: ofs, reg: r))
+        selesai
+    selesai
+    untuk i dalam 0 .. dft.panjang<MirInstr>(f.instr) lakukan
+        pancar_instr(&o.kode, a, dft.ambil<MirInstr>(f.instr, i))
+    selesai
+    var simbol = dft.ambil<Simbol>(o.simbol, s)
+    simbol.ukuran = dft.panjang<byte>(o.kode.isi) - awal
+    dft.pasang<Simbol>(o.simbol, s, simbol)
+    kembalikan s
+selesai

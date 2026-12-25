@@ -1,6 +1,6 @@
 # Alokasi register (Desain Kodegen): linear scan atas selang hidup, satu blok.
 # `rsp`, `rbp` (bingkai), `rax`, dan `r11` (sementara) tidak dialokasi.
-# Register habis = galat internal sampai limpah (10.3).
+# Register habis = galat internal sampai tumpahan register (10.3).
 impor daftar sebagai dft
 impor inti_alur.fatal ambil galat_internal
 impor mir sebagai mr ambil MirFungsi, MirInstr, MAYA_AWAL
@@ -91,7 +91,7 @@ fungsi cari(k: *Keadaan, s: Selang): bulat
             kembalikan r
         selesai
     selesai
-    galat_internal("kodegen", "register habis; limpah belum didukung")
+    galat_internal("kodegen", "register habis; tumpahan belum didukung")
     kembalikan TANPA
 selesai
 

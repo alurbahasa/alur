@@ -209,6 +209,38 @@ ekspor fungsi kali(o: *Penulis, lebar64: boolan, tujuan: bulat, sumber: bulat)
     modrm(o, 3, tujuan, sumber)
 selesai
 
+# Perluas `asal` byte (1, 2, 4) ke 32 atau 64 bit. Tak bertanda: tulis 32 bit menolkan atas.
+ekspor fungsi perluas(
+    o: *Penulis,
+    asal: bulat,
+    tanda: boolan,
+    lebar64: boolan,
+    tujuan: bulat,
+    sumber: bulat,
+)
+    jika asal == 4 maka
+        jika tanda dan lebar64 maka
+            rex(o, benar, tujuan, 0, sumber, salah)
+            b8(o, 99)
+            modrm(o, 3, tujuan, sumber)
+        lainnya
+            alu(o, Alu.Salin, salah, tujuan, sumber)
+        selesai
+        kembalikan
+    selesai
+    var op = 182
+    jika asal == 2 maka
+        op = 183
+    selesai
+    jika tanda maka
+        op = op + 8
+    selesai
+    rex(o, tanda dan lebar64, tujuan, 0, sumber, asal == 1 dan sumber >= 4)
+    b8(o, 15)
+    b8(o, op)
+    modrm(o, 3, tujuan, sumber)
+selesai
+
 # `Kali`, `Bagi` dan varian bertanda memakai `rdx:rax`.
 ekspor fungsi unari(o: *Penulis, op: Unari, lebar64: boolan, r: bulat)
     rex(o, lebar64, 0, 0, r, salah)

@@ -1,0 +1,23 @@
+# Pintu masuk kodegen (Desain Kodegen): pilih, alokasi, periksa, pancar.
+impor inti_alur.tabel ambil Id
+impor inti_alur.fatal ambil galat_internal
+impor tengah_alur.ir sebagai ir
+impor mir sebagai mr
+impor pilih sebagai pl
+impor alokasi sebagai al
+impor periksa sebagai pr
+impor pancar sebagai pc
+impor objek sebagai ob ambil ModelObjek
+
+# Hasil = indeks simbol fungsi di `o`. `p` wajib hidup selama `o` (nama dipinjam).
+ekspor fungsi kodegen_fungsi(o: *ModelObjek, p: *ir.Program, fungsi_: Id): bulat
+    var m = pl.pilih_fungsi(p, fungsi_)
+    var a = al.alokasi_fungsi(&m)
+    jika tidak pr.periksa_alokasi(&m, &a) maka
+        galat_internal("kodegen", "alokasi register tidak sah")
+    selesai
+    var s = pc.pancar_fungsi(o, &m, &a)
+    al.alokasi_lepas(a)
+    mr.mir_fungsi_lepas(m)
+    kembalikan s
+selesai

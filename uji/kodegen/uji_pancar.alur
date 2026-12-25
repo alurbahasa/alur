@@ -1,0 +1,91 @@
+# Uji pancar dan pintu masuk kodegen.
+impor daftar sebagai dft
+impor inti_alur.tabel ambil Id
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.ir ambil Op, TipeIr
+impor kodegen_alur.mir sebagai mr ambil MirFungsi, MirInstr, MirOp, MAYA_AWAL
+impor kodegen_alur.alokasi sebagai al
+impor kodegen_alur.pancar sebagai pc
+impor kodegen_alur.kodegen sebagai kg
+impor kodegen_alur.objek sebagai ob ambil ModelObjek, Simbol, Pelepasan
+
+fungsi isi(f: *MirFungsi, op: MirOp, t: bulat, s: bulat, imm: bulat)
+    mr.mir_tambah(f, MirInstr(
+            op: op,
+            varian: 0,
+            lebar64: benar,
+            tanda: salah,
+            tujuan: t,
+            sumber: s,
+            imm: imm,
+        ))
+selesai
+
+fungsi sama(o: *ModelObjek, mau: []byte): boolan
+    jika dft.panjang<byte>(o.kode.isi) != panjang(mau) maka
+        kembalikan salah
+    selesai
+    untuk i dalam 0 .. panjang(mau) lakukan
+        jika dft.ambil<byte>(o.kode.isi, i) != mau[i] maka
+            kembalikan salah
+        selesai
+    selesai
+    kembalikan benar
+selesai
+
+uji "kodegen: konstanta dikembalikan"
+    var b = bg.bangun_awal(1, 8)
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
+    var x = bg.bangun_konstan(&b, TipeIr.I64, 7)
+    bg.bangun_kembalikan(&b, x)
+    var o = ob.objek_baru()
+    var s = kg.kodegen_fungsi(&o, &b.p, f)
+    # mov ecx, 7; mov rax, rcx; ret
+    var mau = irisan(alokasi<byte>(9), 9)
+    mau[0] = byte(185)
+    mau[1] = byte(7)
+    mau[2] = byte(0)
+    mau[3] = byte(0)
+    mau[4] = byte(0)
+    mau[5] = byte(72)
+    mau[6] = byte(137)
+    mau[7] = byte(200)
+    mau[8] = byte(195)
+    pastikan(sama(&o, mau), "byte")
+    var sim = dft.ambil<Simbol>(o.simbol, s)
+    pastikan(sim.ofs == 0, "ofs")
+    pastikan(sim.ukuran == 9, "ukuran")
+    pastikan(dft.panjang<Pelepasan>(o.pelepasan) == 0, "daun")
+    ob.objek_lepas(o)
+    bg.bangun_lepas(b)
+selesai
+
+uji "pancar: callee-saved didorong, ditarik, dan dicatat"
+    var f = mr.mir_fungsi_baru("t")
+    mr.blok_baru(&f)
+    var awal = mr.maya_baru(&f)
+    isi(&f, MirOp.Konstan, awal, -1, 0)
+    untuk i dalam 1 .. 8 lakukan
+        var v = mr.maya_baru(&f)
+        isi(&f, MirOp.Konstan, v, -1, i)
+    selesai
+    untuk i dalam 1 .. 8 lakukan
+        isi(&f, MirOp.Alu, awal, awal + i, 0)
+    selesai
+    isi(&f, MirOp.Kembalikan, -1, -1, 0)
+    var a = al.alokasi_fungsi(&f)
+    var o = ob.objek_baru()
+    var s = pc.pancar_fungsi(&o, &f, &a)
+    var n = dft.panjang<byte>(o.kode.isi)
+    pastikan(dft.ambil<byte>(o.kode.isi, 0) == byte(83), "push rbx")
+    pastikan(dft.ambil<byte>(o.kode.isi, n - 2) == byte(91), "pop rbx")
+    pastikan(dft.ambil<byte>(o.kode.isi, n - 1) == byte(195), "ret")
+    pastikan(dft.panjang<Pelepasan>(o.pelepasan) == 1, "jumlah")
+    var l = dft.ambil<Pelepasan>(o.pelepasan, 0)
+    pastikan(l.simbol == s, "simbol")
+    pastikan(l.ofs == 1, "ofs")
+    pastikan(l.reg == 3, "rbx")
+    ob.objek_lepas(o)
+    al.alokasi_lepas(a)
+    mr.mir_fungsi_lepas(f)
+selesai

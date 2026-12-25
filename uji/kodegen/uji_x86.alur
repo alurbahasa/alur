@@ -210,3 +210,24 @@ uji "x86: alur"
     pastikan(cocok(o, "alur_x86_alur.bin", h), "alur")
     srl.penulis_lepas(o)
 selesai
+
+uji "x86: perluas"
+    var o = srl.penulis_baru()
+    var h = irisan(alokasi<teks>(7), 7)
+    x86.perluas(&o, 1, salah, salah, 0, 6)
+    h[0] = "movzxeax,sil"
+    x86.perluas(&o, 2, salah, salah, 9, 1)
+    h[1] = "movzxr9d,cx"
+    x86.perluas(&o, 4, salah, benar, 0, 1)
+    h[2] = "moveax,ecx"
+    x86.perluas(&o, 1, benar, salah, 0, 6)
+    h[3] = "movsxeax,sil"
+    x86.perluas(&o, 1, benar, benar, 0, 1)
+    h[4] = "movsxrax,cl"
+    x86.perluas(&o, 2, benar, benar, 10, 9)
+    h[5] = "movsxr10,r9w"
+    x86.perluas(&o, 4, benar, benar, 0, 1)
+    h[6] = "movsxdrax,ecx"
+    pastikan(cocok(o, "alur_x86_perluas.bin", h), "perluas")
+    srl.penulis_lepas(o)
+selesai
