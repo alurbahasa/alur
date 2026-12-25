@@ -1,0 +1,22 @@
+fungsi hitung -> f64
+b0(v0: f64, v1: f64):
+  v2 = tambah f64 v0, v1
+  v3 = kurang f64 v0, v1
+  v4 = kali f64 v2, v3
+  v5 = konstan f64 4612811918334230528
+  v6 = bagi_t f64 v4, v5
+  kembalikan v6
+fungsi negasi -> f64
+b0(v0: f64):
+  v1 = konstan f64 -9223372036854775808
+  v2 = kurang f64 v1, v0
+  kembalikan v2
+fungsi tak_sama -> i1
+b0(v0: f64, v1: f64):
+  v2 = banding tak_sama i1 v0, v1
+  kembalikan v2
+fungsi kurang -> i1
+b0(v0: f64):
+  v1 = konstan f64 4609434218613702656
+  v2 = banding kurang i1 v0, v1
+  kembalikan v2

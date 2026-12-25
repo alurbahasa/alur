@@ -1,0 +1,15 @@
+fungsi hitung(a: angka, b: angka): angka
+    kembalikan (a + b) * (a - b) / 2.5
+selesai
+
+fungsi negasi(a: angka): angka
+    kembalikan -a
+selesai
+
+fungsi tak_sama(a: angka, b: angka): boolan
+    kembalikan a != b
+selesai
+
+fungsi kurang(a: angka): boolan
+    kembalikan a < 1.5
+selesai

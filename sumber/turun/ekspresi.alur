@@ -193,6 +193,19 @@ fungsi pembagian(p: *Penurun, op: Op, ts: TipeSkalar, kiri: Id, kanan: Id): Id
     kembalikan bg.bangun_bertanda(&p.b, op, ts.tipe, ts.bertanda, kiri, kanan)
 selesai
 
+fungsi op_angka(o: bulat): Op
+    jika o == bulat(JenisToken.Plus) maka
+        kembalikan Op.Tambah
+    selesai
+    jika o == bulat(JenisToken.Min) maka
+        kembalikan Op.Kurang
+    selesai
+    jika o == bulat(JenisToken.Bintang) maka
+        kembalikan Op.Kali
+    selesai
+    kembalikan Op.Bagi
+selesai
+
 fungsi op_bit(o: bulat): boolan
     var a = o == bulat(JenisToken.KataBitDan) atau o == bulat(JenisToken.KataBitAtau)
     kembalikan a atau o == bulat(JenisToken.KataBitXor)
@@ -779,6 +792,8 @@ fungsi literal(t: *Bertipe, p: *Penurun, s: *Tumpukan, id: Id, n: ph.Simpul)
             v = bulat(n.nilai_bulat)
             lainnya jika bulat(n.macam) == bulat(JenisSimpul.Karakter) maka
                 v = bulat(n.nilai_karakter)
+                lainnya jika bulat(n.macam) == bulat(JenisSimpul.Angka) maka
+                    v = bulat(bit_angka(n.nilai_angka))
     selesai
     taruh_nilai(s, bg.bangun_konstan(&p.b, ts.tipe, v))
 selesai
@@ -964,6 +979,12 @@ fungsi uner(
         taruh_nilai(s, bg.bangun_biner(&p.b, Op.Xor, ts.tipe, x, semua))
         kembalikan
     selesai
+    # `angka`: `-0.0 - x` agar tanda nol benar; tanpa panik.
+    jika o == bulat(JenisToken.Min) dan bulat(ts.tipe) == bulat(TipeIr.F64) maka
+        var nol_negatif = bg.bangun_konstan(&p.b, ts.tipe, -9223372036854775807 - 1)
+        taruh_nilai(s, bg.bangun_biner(&p.b, Op.Kurang, ts.tipe, nol_negatif, x))
+        kembalikan
+    selesai
     var nol = bg.bangun_konstan(&p.b, ts.tipe, 0)
     jika o == bulat(JenisToken.Min) maka
         var lewat = bg.bangun_bertanda(&p.b, Op.LimpahKurang, TipeIr.I1, ts.bertanda, nol, x)
@@ -1047,6 +1068,11 @@ fungsi biner(t: *Bertipe, p: *Penurun, s: *Tumpukan, f: Bingkai, n: ph.Simpul)
     var ts = skalar_simpul(t, p, f.simpul)
     jika tidak ts.sah maka
         tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    # `angka`: tanpa panik (IEEE 754).
+    jika bulat(ts.tipe) == bulat(TipeIr.F64) maka
+        taruh_nilai(s, bg.bangun_biner(&p.b, op_angka(o), ts.tipe, kiri, kanan))
         kembalikan
     selesai
     jika o == bulat(JenisToken.Miring) maka
@@ -1413,7 +1439,9 @@ fungsi nilai_(
     selesai
     jika m == bulat(
         JenisSimpul.Bulat,
-    ) atau m == bulat(JenisSimpul.Karakter) atau m == bulat(JenisSimpul.Benar) atau m == bulat(
+    ) atau m == bulat(JenisSimpul.Angka) atau m == bulat(JenisSimpul.Karakter) atau m == bulat(
+        JenisSimpul.Benar,
+    ) atau m == bulat(
         JenisSimpul.Salah,
     ) maka
         literal(t, p, s, f.simpul, n)

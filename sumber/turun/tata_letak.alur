@@ -40,6 +40,9 @@ ekspor fungsi tipe_skalar(t: *Bertipe, id: Id): TipeSkalar
     jika m == bulat(MacamTipe.Jenis) dan tanpa_muatan_semua(t, x.medan_mulai, x.medan_jumlah) maka
         kembalikan skalar(TipeIr.I32, salah)
     selesai
+    jika m == bulat(MacamTipe.Angka) maka
+        kembalikan skalar(TipeIr.F64, benar)
+    selesai
     jika m != bulat(MacamTipe.Bulat) atau x.selang maka
         kembalikan gagal
     selesai
