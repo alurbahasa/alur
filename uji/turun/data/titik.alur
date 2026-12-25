@@ -1,0 +1,47 @@
+galat G
+    Kosong
+selesai
+
+jenis Kotak
+    Ada(^bulat32)
+    Tiada
+selesai
+
+fungsi timpa(a: ^bulat32, b: ^bulat32)
+    a = b
+selesai
+
+fungsi sumber(n: bulat): ^bulat32
+    kembalikan sumber(n)
+selesai
+
+fungsi lompat(c: boolan)
+    selama c lakukan
+        var d = sumber(1)
+        jika c maka
+            hentikan
+        selesai
+        lanjut
+    selesai
+selesai
+
+fungsi buat(c: boolan): bulat!G
+    jika c maka
+        kembalikan G.Kosong
+    selesai
+    kembalikan 1
+selesai
+
+fungsi teruskan(a: ^bulat32, c: boolan): bulat!G
+    var x = coba buat(c)
+    kembalikan x
+selesai
+
+fungsi muatan(k: Kotak)
+    cocokkan k
+        kasus Kotak.Ada(_) maka
+            var x = 1
+        kasus Kotak.Tiada maka
+            var y = 2
+    selesai
+selesai

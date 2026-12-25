@@ -23,6 +23,7 @@ ekspor rekaman Tertunda
     blok: Id
     isi: Id
     tag: Id
+    asal: Id # simpul `coba`, kunci titik `COBA`
 selesai
 
 ekspor rekaman Penurun
@@ -685,19 +686,20 @@ ekspor fungsi muatan_muat(t: *Bertipe, p: *Penurun, alamat: Id, tipe: Id): Id
 selesai
 
 # `coba`: galat diteruskan ke pemanggil; tag sama karena himpunan sama (`T0011`).
-# Dengan salinan `tunda` (`isi`), jalur galat hanya diantrekan.
-fungsi teruskan(p: *Penurun, tag: Tag, isi: Id)
+# Dengan salinan `tunda` (`isi`) atau titik `lepas`, jalur galat hanya diantrekan.
+fungsi teruskan(p: *Penurun, tag: Tag, isi: Id, asal: Id)
     var gagal = bg.bangun_blok(&p.b)
     var lanjutan = bg.bangun_blok(&p.b)
     bg.bangun_cabang(&p.b, tag.rusak, gagal, lanjutan)
     bg.bangun_segel(&p.b, gagal)
     bg.bangun_segel(&p.b, lanjutan)
-    jika id_kosong_p(isi) maka
+    jika id_kosong_p(isi) dan tidak peta.memuat<bulat, bulat>(p.titik_mulai, indeks(asal)) maka
         bg.bangun_pilih(&p.b, gagal)
         bg.bangun_simpan(&p.b, p.tujuan, tag.nomor)
         bg.bangun_kembalikan(&p.b, id_kosong())
     lainnya
-        dft.tambah<Tertunda>(&p.tertunda, Tertunda(blok: gagal, isi: isi, tag: tag.nomor))
+        var x = Tertunda(blok: gagal, isi: isi, tag: tag.nomor, asal: asal)
+        dft.tambah<Tertunda>(&p.tertunda, x)
     selesai
     bg.bangun_pilih(&p.b, lanjutan)
 selesai
@@ -727,7 +729,7 @@ fungsi buka_(
     selesai
     var tag = tag_muat(p, f.tujuan)
     jika meneruskan maka
-        teruskan(p, tag, n.b)
+        teruskan(p, tag, n.b, f.simpul)
     lainnya
         panik_jika(p, tag.rusak, 8)
     selesai

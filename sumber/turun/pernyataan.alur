@@ -6,7 +6,7 @@ impor peta
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 impor depan_alur.inti_pohon ambil PohonInti
 impor depan_alur.milik_sifat ambil tipe_memuat_milik
-impor lepas ambil lepas_di
+impor lepas ambil lepas_di, lepas_muatan
 impor depan_alur.pohon sebagai ph ambil JenisSimpul
 impor depan_alur.simbol sebagai sm ambil Bernama
 impor depan_alur.tipe ambil Bertipe, tipe_simpul
@@ -115,6 +115,7 @@ fungsi penugasan(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, id: Id
     selesai
     var nilai = turun_ekspresi(t, bn, p, inti, n.b)
     jika tidak id_kosong_p(nilai) maka
+        lepas_di(t, p, id)
         bg.bangun_def(&p.b, v, nilai)
     selesai
 selesai
@@ -327,6 +328,24 @@ fungsi ikat_(t: *Bertipe, p: *Penurun, inti: PohonInti, sumber_: Id, tipe: Id, i
     selesai
 selesai
 
+# Titik `MUATAN` pada kasus: hanya pola `Varian(_)`; tipe muatan dicatat di simpul varian.
+fungsi muatan_buang(
+    t: *Bertipe,
+    p: *Penurun,
+    inti: PohonInti,
+    titik: Id,
+    alamat: Id,
+    tipe: Id,
+    pid: Id,
+)
+    var n = ph.pohon_simpul(inti.pohon, pid)
+    jika bulat(n.macam) != bulat(JenisSimpul.Panggilan) maka
+        tandai_gagal(p, titik)
+        kembalikan
+    selesai
+    lepas_muatan(t, p, titik, alamat, tipe, tipe_simpul(t, p.mi, n.a))
+selesai
+
 # Uji kasus kini lalu jadwalkan badannya; kasus terakhir dan `_` tanpa uji.
 fungsi kasus_(t: *Bertipe, p: *Penurun, k: *Keadaan, inti: PohonInti, id: Id)
     var atas = dft.panjang<Cocok>(k.cocok) - 1
@@ -357,6 +376,10 @@ fungsi kasus_(t: *Bertipe, p: *Penurun, k: *Keadaan, inti: PohonInti, id: Id)
     selesai
     jika tidak id_kosong_p(pola.ikat) maka
         ikat_(t, p, inti, c.alamat, tipe, pola.ikat)
+    selesai
+    var kid = ph.pohon_anak(inti.pohon, n, c.ke)
+    jika peta.memuat<bulat, bulat>(p.titik_mulai, indeks(kid)) maka
+        muatan_buang(t, p, inti, kid, c.alamat, tipe, ks.a)
     selesai
     dft.pasang<Cocok>(k.cocok, atas, c)
     jadwal(k, Aksi.SesudahKasus, id, id_kosong(), id_kosong())
@@ -490,6 +513,7 @@ fungsi satu(t: *Bertipe, bn: *Bernama, p: *Penurun, k: *Keadaan, inti: PohonInti
                                             k.ulang,
                                             dft.panjang<Ulang>(k.ulang) - 1,
                                         )
+                                        lepas_di(t, p, id)
                                         jika m == bulat(JenisSimpul.Hentikan) maka
                                             bg.bangun_lompat(&p.b, u.keluar)
                                         lainnya
@@ -527,6 +551,7 @@ fungsi kuras(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti)
         var kini = bg.bangun_kini(&p.b)
         bg.bangun_pilih(&p.b, x.blok)
         jika turun_badan(t, bn, p, inti, x.isi) maka
+            lepas_di(t, p, x.asal)
             bg.bangun_simpan(&p.b, p.tujuan, x.tag)
             bg.bangun_kembalikan(&p.b, id_kosong())
         selesai

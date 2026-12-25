@@ -1,0 +1,86 @@
+fungsi timpa -> nihil
+b0(v0: ptr, v1: ptr):
+  lepas 4, 4 v0
+  lepas 4, 4 v1
+  kembalikan
+fungsi sumber -> ptr
+b0(v0: i64):
+  v1 = panggil ptr @sumber(v0)
+  kembalikan v1
+fungsi lompat -> nihil
+b0(v0: i1):
+  lompat b1
+b1:
+  cabang v0, b2, b3
+b2:
+  v1 = konstan i64 1
+  v2 = panggil ptr @sumber(v1)
+  cabang v0, b4, b5
+b3:
+  kembalikan
+b4:
+  lepas 4, 4 v2
+  lompat b3
+b5:
+  lepas 4, 4 v2
+  lompat b1
+fungsi buat -> nihil
+b0(v0: ptr, v1: i1):
+  cabang v1, b1, b2
+b1:
+  v2 = konstan i32 1
+  simpan v0, v2
+  kembalikan
+b2:
+  v3 = konstan i32 0
+  simpan v0, v3
+  v4 = konstan i64 8
+  v5 = tambah_ptr ptr v0, v4
+  v6 = konstan i64 1
+  v7 = konstan i64 0
+  v8 = tambah_ptr ptr v5, v7
+  simpan v8, v6
+  kembalikan
+fungsi teruskan -> nihil
+b0(v0: ptr, v1: ptr, v2: i1):
+  v3 = slot ptr 16, 8
+  panggil @buat(v3, v2)
+  v4 = muat i32 v3
+  v5 = konstan i32 0
+  v6 = banding tak_sama i1 v4, v5
+  cabang v6, b1, b2
+b1:
+  lepas 4, 4 v1
+  simpan v0, v4
+  kembalikan
+b2:
+  v7 = konstan i64 8
+  v8 = tambah_ptr ptr v3, v7
+  v9 = muat i64 v8
+  v10 = konstan i32 0
+  simpan v0, v10
+  v11 = konstan i64 8
+  v12 = tambah_ptr ptr v0, v11
+  v13 = konstan i64 0
+  v14 = tambah_ptr ptr v12, v13
+  simpan v14, v9
+  lepas 4, 4 v1
+  kembalikan
+fungsi muatan -> nihil
+b0(v0: ptr):
+  v1 = muat i32 v0
+  v2 = konstan i32 0
+  v3 = banding sama i1 v1, v2
+  cabang v3, b1, b2
+b1:
+  v4 = konstan i64 8
+  v5 = tambah_ptr ptr v0, v4
+  v6 = muat ptr v5
+  lepas 4, 4 v6
+  v7 = konstan i64 1
+  lompat b3
+b2:
+  v8 = konstan i64 2
+  lompat b3
+b3:
+  kembalikan

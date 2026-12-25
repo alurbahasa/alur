@@ -7,24 +7,29 @@ impor depan_alur.milik_keadaan ambil JenisLepas, Lepas
 impor depan_alur.milik_sifat ambil tipe_memuat_milik
 impor depan_alur.tipe ambil Bertipe, MacamTipe, tipe_ambil
 impor tengah_alur.bangun sebagai bg
+impor tengah_alur.ir ambil TipeIr
 impor tata_letak ambil tata
-impor ekspresi ambil Penurun, tandai_gagal
+impor ekspresi ambil Penurun, alamat_geser, tandai_gagal
 
-# Hanya `AKHIR` dan `KEMBALIKAN` atas `^T` tanpa isi milik.
-fungsi titik_sah(t: *Bertipe, p: *Penurun, l: Lepas): boolan
-    var m = bulat(l.macam)
-    jika m != bulat(JenisLepas.Akhir) dan m != bulat(JenisLepas.Kembalikan) maka
-        kembalikan salah
-    selesai
-    jika id_kosong_p(l.simbol) maka
-        kembalikan salah
-    selesai
-    var x = tipe_ambil(t, dft.ambil<Id>(t.simbol, indeks(l.simbol)))
+# `^T` tanpa isi milik.
+fungsi pemilik_sah(t: *Bertipe, p: *Penurun, tipe: Id): boolan
+    var x = tipe_ambil(t, tipe)
     jika bulat(x.macam) != bulat(MacamTipe.Pemilik) atau tipe_memuat_milik(t, x.a) maka
         kembalikan salah
     selesai
     var w = tata(t, &p.letak, x.a)
     kembalikan w.sah dan w.ukuran > 0
+selesai
+
+# Titik `MUATAN` tanpa simbol; diperiksa di `lepas_muatan`.
+fungsi titik_sah(t: *Bertipe, p: *Penurun, l: Lepas): boolan
+    jika bulat(l.macam) == bulat(JenisLepas.Muatan) maka
+        kembalikan benar
+    selesai
+    jika id_kosong_p(l.simbol) maka
+        kembalikan salah
+    selesai
+    kembalikan pemilik_sah(t, p, dft.ambil<Id>(t.simbol, indeks(l.simbol)))
 selesai
 
 # Periksa semua titik dan catat awal kelompok tiap simpul (entri satu simpul berurutan).
@@ -39,6 +44,12 @@ ekspor fungsi titik_siapkan(t: *Bertipe, p: *Penurun)
             peta.taruh<bulat, bulat>(&p.titik_mulai, indeks(l.titik), i)
         selesai
     selesai
+selesai
+
+fungsi lepas_penunjuk(t: *Bertipe, p: *Penurun, penunjuk: Id, tipe: Id)
+    var x = tipe_ambil(t, tipe)
+    var w = tata(t, &p.letak, x.a)
+    bg.bangun_bebas(&p.b, penunjuk, w.ukuran, taktanda32(w.selaras))
 selesai
 
 # Lepas semua variabel pada titik `simpul`, urut tabel (terbalik dari deklarasi).
@@ -57,10 +68,27 @@ ekspor fungsi lepas_di(t: *Bertipe, p: *Penurun, simpul: Id)
             tandai_gagal(p, simpul)
             kembalikan
         selesai
-        var x = tipe_ambil(t, dft.ambil<Id>(t.simbol, indeks(l.simbol)))
-        var w = tata(t, &p.letak, x.a)
         var penunjuk = bg.bangun_pakai(&p.b, v)
-        bg.bangun_bebas(&p.b, penunjuk, w.ukuran, taktanda32(w.selaras))
+        lepas_penunjuk(t, p, penunjuk, dft.ambil<Id>(t.simbol, indeks(l.simbol)))
         i = i + 1
     selesai
+selesai
+
+# Muatan milik tanpa pengikat: `alamat` = `jenis` yang diamati, `jenis_` = tipenya.
+ekspor fungsi lepas_muatan(
+    t: *Bertipe,
+    p: *Penurun,
+    titik: Id,
+    alamat: Id,
+    jenis_: Id,
+    muatan: Id,
+)
+    jika id_kosong_p(alamat) atau tidak pemilik_sah(t, p, muatan) maka
+        tandai_gagal(p, titik)
+        kembalikan
+    selesai
+    var w = tata(t, &p.letak, jenis_)
+    var di = alamat_geser(p, alamat, w.selaras)
+    var penunjuk = bg.bangun_muat(&p.b, TipeIr.Ptr, di)
+    lepas_penunjuk(t, p, penunjuk, muatan)
 selesai
