@@ -1,0 +1,89 @@
+fungsi f -> i64
+b0(v0: i64):
+  v1 = slot ptr 16, 8
+  v2 = konstan i64 0
+  v3 = tambah_ptr ptr v1, v2
+  simpan v3, v0
+  v4 = konstan i64 2
+  v5 = konstan i64 8
+  v6 = tambah_ptr ptr v1, v5
+  simpan v6, v4
+  v7 = slot ptr 16, 8
+  salin 16, 8 v7, v1
+  v8 = slot ptr 16, 8
+  v9 = konstan i64 8
+  v10 = tambah_ptr ptr v7, v9
+  v11 = muat i64 v10
+  v12 = konstan i64 0
+  v13 = tambah_ptr ptr v8, v12
+  simpan v13, v11
+  v14 = konstan i64 0
+  v15 = tambah_ptr ptr v7, v14
+  v16 = muat i64 v15
+  v17 = konstan i64 8
+  v18 = tambah_ptr ptr v8, v17
+  simpan v18, v16
+  salin 16, 8 v7, v8
+  salin 16, 8 v1, v7
+  v19 = slot ptr 16, 8
+  v20 = konstan i64 0
+  v21 = tambah_ptr ptr v19, v20
+  simpan v21, v0
+  v22 = konstan i64 2
+  v23 = konstan i64 8
+  v24 = tambah_ptr ptr v19, v23
+  simpan v24, v22
+  v25 = slot ptr 16, 8
+  salin 16, 8 v25, v19
+  v26 = slot ptr 16, 8
+  v27 = konstan i64 1
+  v28 = konstan i64 2
+  v29 = banding lebih_sama_t i1 v27, v28
+  cabang v29, b1, b2
+b1:
+  panik 7
+b2:
+  v30 = konstan i64 8
+  v31 = kali i64 v27, v30
+  v32 = tambah_ptr ptr v25, v31
+  v33 = muat i64 v32
+  v34 = konstan i64 0
+  v35 = tambah_ptr ptr v26, v34
+  simpan v35, v33
+  v36 = konstan i64 0
+  v37 = konstan i64 2
+  v38 = banding lebih_sama_t i1 v36, v37
+  cabang v38, b3, b4
+b3:
+  panik 7
+b4:
+  v39 = konstan i64 8
+  v40 = kali i64 v36, v39
+  v41 = tambah_ptr ptr v25, v40
+  v42 = muat i64 v41
+  v43 = konstan i64 8
+  v44 = tambah_ptr ptr v26, v43
+  simpan v44, v42
+  salin 16, 8 v25, v26
+  salin 16, 8 v19, v25
+  v45 = konstan i64 0
+  v46 = tambah_ptr ptr v1, v45
+  v47 = muat i64 v46
+  v48 = konstan i64 0
+  v49 = konstan i64 2
+  v50 = banding lebih_sama_t i1 v48, v49
+  cabang v50, b5, b6
+b5:
+  panik 7
+b6:
+  v51 = konstan i64 8
+  v52 = kali i64 v48, v51
+  v53 = tambah_ptr ptr v19, v52
+  v54 = muat i64 v53
+  v55 = limpah_tambah_b i1 v47, v54
+  cabang v55, b7, b8
+b7:
+  panik 1
+b8:
+  v56 = tambah i64 v47, v54
+  kembalikan v56

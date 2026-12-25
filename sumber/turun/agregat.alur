@@ -1,0 +1,157 @@
+# Isi, salin, dan penugasan agregat lokal (Desain Turun 8.4): larik dan rekaman berelemen skalar.
+impor daftar sebagai dft
+impor peta
+impor inti_alur.tabel ambil Id, id_kosong_p, indeks
+impor depan_alur.inti_pohon ambil PohonInti
+impor depan_alur.pohon sebagai ph ambil JenisSimpul
+impor depan_alur.simbol sebagai sm ambil Bernama
+impor depan_alur.tipe ambil Bertipe
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.ir ambil TipeIr
+impor tata_letak ambil tata_larik, tata_rekaman
+impor ekspresi ambil Agregat, Penurun, agregat_nama, alamat_geser, tandai_gagal, tata_medan, turun_ekspresi
+
+ekspor rekaman TataAgregat
+    sah: boolan
+    ukuran: bulat
+    selaras: bulat
+selesai
+
+ekspor fungsi tata_agregat(t: *Bertipe, tipe: Id): TataAgregat
+    var l = tata_larik(t, tipe)
+    jika l.sah maka
+        kembalikan TataAgregat(sah: benar, ukuran: l.jumlah * l.lebar, selaras: l.lebar)
+    selesai
+    var r = tata_rekaman(t, tipe, -1)
+    kembalikan TataAgregat(sah: r.sah, ukuran: r.ukuran, selaras: r.selaras)
+selesai
+
+# `[..]`: elemen dinilai kiri ke kanan, langsung disimpan ke `sl`.
+fungsi isi_larik(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    inti: PohonInti,
+    id: Id,
+    isi: ph.Simpul,
+    tipe: Id,
+    sl: Id,
+)
+    var w = tata_larik(t, tipe)
+    jika tidak w.sah atau bulat(isi.daftar_jumlah) != w.jumlah maka
+        tandai_gagal(p, id)
+        kembalikan
+    selesai
+    untuk i dalam 0 .. w.jumlah lakukan
+        jika id_kosong_p(p.gagal) maka
+            var nilai = turun_ekspresi(t, bn, p, inti, ph.pohon_anak(inti.pohon, isi, i))
+            jika tidak id_kosong_p(nilai) maka
+                var alamat = alamat_geser(p, sl, i * w.lebar)
+                bg.bangun_simpan(&p.b, alamat, nilai)
+            selesai
+        selesai
+    selesai
+selesai
+
+# `T(..)`: medan dinilai menurut urutan tulis, langsung disimpan ke `sl`.
+fungsi isi_rekaman(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    inti: PohonInti,
+    id: Id,
+    isi: ph.Simpul,
+    tipe: Id,
+    sl: Id,
+)
+    untuk i dalam 0 .. bulat(isi.daftar_jumlah) lakukan
+        jika id_kosong_p(p.gagal) maka
+            var arg = ph.pohon_simpul(inti.pohon, ph.pohon_anak(inti.pohon, isi, i))
+            var md = tata_medan(t, p, tipe, arg)
+            jika tidak md.sah maka
+                tandai_gagal(p, id)
+            lainnya
+                var nilai = turun_ekspresi(t, bn, p, inti, arg.a)
+                jika tidak id_kosong_p(nilai) maka
+                    var alamat = alamat_geser(p, sl, md.geser)
+                    bg.bangun_simpan(&p.b, alamat, nilai)
+                selesai
+            selesai
+        selesai
+    selesai
+selesai
+
+# Mengisi `sl` dari `sumber_`: literal larik, pembuatan, atau variabel agregat (`salin`).
+fungsi isi_agregat(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    inti: PohonInti,
+    id: Id,
+    sumber_: Id,
+    tipe: Id,
+    sl: Id,
+)
+    var isi = ph.pohon_simpul(inti.pohon, sumber_)
+    var m = bulat(isi.macam)
+    jika m == bulat(JenisSimpul.Larik) maka
+        isi_larik(t, bn, p, inti, id, isi, tipe, sl)
+        kembalikan
+    selesai
+    jika m == bulat(JenisSimpul.Pembuatan) maka
+        isi_rekaman(t, bn, p, inti, id, isi, tipe, sl)
+        kembalikan
+    selesai
+    var asal = agregat_nama(t, p, inti, sumber_)
+    jika id_kosong_p(asal.slot) maka
+        tandai_gagal(p, id)
+        kembalikan
+    selesai
+    jika indeks(asal.slot) != indeks(sl) maka
+        var w = tata_agregat(t, tipe)
+        bg.bangun_salin(&p.b, sl, asal.slot, w.ukuran, taktanda32(w.selaras))
+    selesai
+selesai
+
+# `var x = ..` bertipe agregat: slot baru.
+ekspor fungsi deklarasi_agregat(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    inti: PohonInti,
+    id: Id,
+    sim: Id,
+    n: ph.Simpul,
+    w: TataAgregat,
+)
+    var sl = bg.bangun_slot(&p.b, w.ukuran, taktanda32(w.selaras))
+    isi_agregat(t, bn, p, inti, id, n.a, dft.ambil<Id>(t.simbol, indeks(sim)), sl)
+    peta.taruh<bulat, Id>(&p.slot, indeks(sim), sl)
+selesai
+
+# `x = ..`: nilai baru boleh membaca `x`, jadi literal dan pembuatan lewat slot sementara.
+ekspor fungsi tugaskan_agregat(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    inti: PohonInti,
+    id: Id,
+    n: ph.Simpul,
+    tujuan: Agregat,
+)
+    var isi = ph.pohon_simpul(inti.pohon, n.b)
+    jika bulat(isi.macam) == bulat(JenisSimpul.Nama) maka
+        isi_agregat(t, bn, p, inti, id, n.b, tujuan.tipe, tujuan.slot)
+        kembalikan
+    selesai
+    var w = tata_agregat(t, tujuan.tipe)
+    jika tidak w.sah maka
+        tandai_gagal(p, id)
+        kembalikan
+    selesai
+    var sementara = bg.bangun_slot(&p.b, w.ukuran, taktanda32(w.selaras))
+    isi_agregat(t, bn, p, inti, id, n.b, tujuan.tipe, sementara)
+    jika id_kosong_p(p.gagal) maka
+        bg.bangun_salin(&p.b, tujuan.slot, sementara, w.ukuran, taktanda32(w.selaras))
+    selesai
+selesai

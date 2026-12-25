@@ -440,6 +440,21 @@ ekspor fungsi bangun_simpan(b: *PembangunIr, alamat: Id, nilai: Id)
     var id = bangun_biner(b, Op.Simpan, TipeIr.Nihil, alamat, nilai)
 selesai
 
+# `tujuan` dan `sumber` tidak boleh tumpang tindih.
+ekspor fungsi bangun_salin(
+    b: *PembangunIr,
+    tujuan: Id,
+    sumber: Id,
+    byte_: bulat,
+    selaras: taktanda32,
+)
+    var id = bangun_biner(b, Op.Salin, TipeIr.Nihil, tujuan, sumber)
+    var x = instr_ambil(b, id)
+    x.imm = byte_
+    x.selaras = selaras
+    instr_pasang(b, id, x)
+selesai
+
 ekspor fungsi bangun_panik(b: *PembangunIr, kode: bulat)
     var id = sisip(b, Op.Panik, TipeIr.Nihil)
     var x = instr_ambil(b, id)

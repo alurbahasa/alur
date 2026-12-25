@@ -37,6 +37,7 @@ ekspor jenis Op
     TambahPtr
     Muat
     Simpan
+    Salin
 selesai
 
 # Kondisi `Banding` (Alur C); akhiran `T` = tak bertanda. Urutan dipakai pemeriksa.
@@ -66,6 +67,7 @@ ekspor jenis AturanTipe
     TambahPtr
     Muat
     Simpan
+    Salin
 selesai
 
 # Satu baris per instruksi: sumber pencetak dan pemeriksa.
@@ -89,7 +91,7 @@ ekspor rekaman Rangkai
     ekor: Id
 selesai
 
-# `imm`: konstanta; `Kondisi` (`Banding`); indeks fungsi (`Panggil`); 1 = bertanda (`Bagi`, `Sisa`, `Limpah*`); kode (`Panik`); byte (`Slot`); variabel sumber `ParamBlok` (-1 = parameter fungsi).
+# `imm`: konstanta; `Kondisi` (`Banding`); indeks fungsi (`Panggil`); 1 = bertanda (`Bagi`, `Sisa`, `Limpah*`); kode (`Panik`); byte (`Slot`, `Salin`); variabel sumber `ParamBlok` (-1 = parameter fungsi).
 # `ganti`: nilai pengganti parameter blok redundan.
 ekspor rekaman Instr
     op: Op
@@ -198,6 +200,9 @@ ekspor fungsi op_info(op: Op): InfoOp
     selesai
     jika k == bulat(Op.Simpan) maka
         kembalikan info("simpan", 2, 0, salah, salah, AturanTipe.Simpan)
+    selesai
+    jika k == bulat(Op.Salin) maka
+        kembalikan info("salin", 2, 0, salah, salah, AturanTipe.Salin)
     selesai
     jika k == bulat(Op.Banding) maka
         kembalikan info("banding", 2, 0, benar, salah, AturanTipe.Banding)

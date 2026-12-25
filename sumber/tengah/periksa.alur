@@ -156,6 +156,9 @@ fungsi memori_sah(a: bulat, x: Instr, pertama: TipeIr, kedua: TipeIr): boolan
     jika a == bulat(AturanTipe.Muat) maka
         kembalikan tidak sama_tipe(x.tipe, TipeIr.Nihil)
     selesai
+    jika a == bulat(AturanTipe.Salin) maka
+        kembalikan sama_tipe(x.tipe, TipeIr.Nihil) dan sama_tipe(kedua, TipeIr.Ptr) dan x.imm > 0
+    selesai
     kembalikan sama_tipe(x.tipe, TipeIr.Nihil) dan tidak sama_tipe(kedua, TipeIr.Nihil)
 selesai
 

@@ -1,0 +1,17 @@
+rekaman Titik
+    x: bulat
+    y: bulat
+selesai
+
+fungsi f(a: bulat): bulat
+    var t = Titik(x: a, y: 2)
+    var u = t
+    u = u
+    u = Titik(x: u.y, y: u.x)
+    t = u
+    var l = [a, 2]
+    var m = l
+    m = [m[1], m[0]]
+    l = m
+    kembalikan t.x + l[0]
+selesai

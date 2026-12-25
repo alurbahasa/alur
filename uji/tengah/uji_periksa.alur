@@ -234,6 +234,21 @@ uji "periksa: limpah dan panik"
     bg.bangun_lepas(b)
 selesai
 
+uji "periksa: salin"
+    var b = baru(TipeIr.Nihil)
+    var s = bg.bangun_slot(&b, 8, taktanda32(8))
+    var u = bg.bangun_slot(&b, 8, taktanda32(8))
+    bg.bangun_salin(&b, u, s, 8, taktanda32(8))
+    bg.bangun_kembalikan(&b, id_kosong())
+    bg.bangun_selesai(&b)
+    harap(&b, Langgar.Sah)
+    var x = dft.ambil<Instr>(b.p.instr, 2)
+    x.imm = 0
+    dft.pasang<Instr>(b.p.instr, 2, x)
+    harap(&b, Langgar.TipeOperan)
+    bg.bangun_lepas(b)
+selesai
+
 uji "periksa: memori"
     var b = baru(TipeIr.I64)
     var s = bg.bangun_slot(&b, 8, taktanda32(8))
