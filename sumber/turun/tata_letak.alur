@@ -207,7 +207,9 @@ fungsi hitung(t: *Bertipe, c: *Letak, id: Id): Tata
         kembalikan Tata(sah: benar, ukuran: lebar, selaras: lebar)
     selesai
     var x = tipe_ambil(t, id)
-    jika bulat(x.macam) == bulat(MacamTipe.Irisan) maka
+    jika bulat(
+        x.macam,
+    ) == bulat(MacamTipe.Irisan) atau bulat(x.macam) == bulat(MacamTipe.LarikPemilik) maka
         kembalikan Tata(sah: benar, ukuran: 16, selaras: 8)
     selesai
     jika bulat(x.macam) == bulat(MacamTipe.Larik) maka
@@ -302,5 +304,7 @@ ekspor fungsi agregat_p(t: *Bertipe, c: *Letak, id: Id): boolan
     selesai
     kembalikan m == bulat(
         MacamTipe.Larik,
-    ) atau m == bulat(MacamTipe.Rekaman) atau m == bulat(MacamTipe.Irisan)
+    ) atau m == bulat(
+        MacamTipe.Rekaman,
+    ) atau m == bulat(MacamTipe.Irisan) atau m == bulat(MacamTipe.LarikPemilik)
 selesai

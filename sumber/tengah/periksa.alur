@@ -159,6 +159,12 @@ fungsi memori_sah(a: bulat, x: Instr, pertama: TipeIr, kedua: TipeIr): boolan
     jika a == bulat(AturanTipe.Lepas) maka
         kembalikan sama_tipe(x.tipe, TipeIr.Nihil) dan x.imm > 0 dan x.selaras > taktanda32(0)
     selesai
+    jika a == bulat(AturanTipe.LepasUkur) maka
+        kembalikan sama_tipe(
+            x.tipe,
+            TipeIr.Nihil,
+        ) dan sama_tipe(kedua, TipeIr.I64) dan x.selaras > taktanda32(0)
+    selesai
     jika a == bulat(AturanTipe.Salin) maka
         kembalikan sama_tipe(x.tipe, TipeIr.Nihil) dan sama_tipe(kedua, TipeIr.Ptr) dan x.imm > 0
     selesai
@@ -206,7 +212,7 @@ fungsi periksa_operan(
     var kedua = TipeIr.Nihil
     var campur = bulat(inf.aturan) == bulat(AturanTipe.TambahPtr) atau bulat(
         inf.aturan,
-    ) == bulat(AturanTipe.Simpan)
+    ) == bulat(AturanTipe.Simpan) atau bulat(inf.aturan) == bulat(AturanTipe.LepasUkur)
     var q = x.arg.kepala
     selama tidak id_kosong_p(q) lakukan
         var o = dft.ambil(p.operan, indeks(q))

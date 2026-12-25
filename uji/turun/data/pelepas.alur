@@ -53,3 +53,9 @@ selesai
 
 fungsi deretan(a: [2]Daun)
 selesai
+
+fungsi buang_deret(a: [^]^bulat32)
+selesai
+
+fungsi buang_angka(a: [^]bulat32)
+selesai

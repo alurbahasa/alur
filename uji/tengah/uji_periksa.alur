@@ -279,3 +279,18 @@ uji "periksa: lepas"
     harap(&b, Langgar.TipeOperan)
     bg.bangun_lepas(b)
 selesai
+
+uji "periksa: lepas_ukur"
+    var b = baru(TipeIr.Nihil)
+    var p = bg.bangun_param(&b, TipeIr.Ptr)
+    var n = bg.bangun_konstan(&b, TipeIr.I64, 8)
+    bg.bangun_bebas_ukur(&b, p, n, taktanda32(8))
+    bg.bangun_kembalikan(&b, id_kosong())
+    bg.bangun_selesai(&b)
+    harap(&b, Langgar.Sah)
+    var x = dft.ambil<Instr>(b.p.instr, 2)
+    x.selaras = taktanda32(0)
+    dft.pasang<Instr>(b.p.instr, 2, x)
+    harap(&b, Langgar.TipeOperan)
+    bg.bangun_lepas(b)
+selesai

@@ -27,9 +27,9 @@ fungsi pemilik_sah(t: *Bertipe, p: *Penurun, tipe: Id): boolan
     kembalikan w.sah dan w.ukuran > 0
 selesai
 
-# Tipe berpelepas: rekaman, `jenis`, atau larik.
+# Tipe berpelepas: rekaman, `jenis`, `[N]T`, atau `[^]T`.
 fungsi berpelepas(t: *Bertipe, tipe: Id): boolan
-    jika macam_p(t, tipe, MacamTipe.Larik) maka
+    jika macam_p(t, tipe, MacamTipe.Larik) atau macam_p(t, tipe, MacamTipe.LarikPemilik) maka
         kembalikan benar
     selesai
     kembalikan macam_p(t, tipe, MacamTipe.Rekaman) atau macam_p(t, tipe, MacamTipe.Jenis)
@@ -178,12 +178,10 @@ fungsi badan_jenis(t: *Bertipe, p: *Penurun, a: Pelepas, dasar: Id)
     bg.bangun_kembalikan(&p.b, id_kosong())
 selesai
 
-# Badan pelepas larik: elemen dilepas dari indeks terakhir (C++).
-fungsi badan_larik(t: *Bertipe, p: *Penurun, a: Pelepas, dasar: Id)
-    var x = tipe_ambil(t, a.tipe)
-    var w = tata(t, &p.letak, x.a)
+# Lepas `jumlah` elemen mulai `dasar`, dari indeks terakhir (C++).
+fungsi lepas_elemen(t: *Bertipe, p: *Penurun, simpul: Id, dasar: Id, jumlah: Id, elemen: Id)
+    var w = tata(t, &p.letak, elemen)
     var i = bg.bangun_var(&p.b, TipeIr.I64)
-    var jumlah = bg.bangun_konstan(&p.b, TipeIr.I64, bulat(x.n))
     bg.bangun_def(&p.b, i, jumlah)
     var kepala = bg.bangun_blok(&p.b)
     var isi = bg.bangun_blok(&p.b)
@@ -203,10 +201,47 @@ fungsi badan_larik(t: *Bertipe, p: *Penurun, a: Pelepas, dasar: Id)
     var lebar = bg.bangun_konstan(&p.b, TipeIr.I64, w.ukuran)
     var geser = bg.bangun_biner(&p.b, Op.Kali, TipeIr.I64, j, lebar)
     var di = bg.bangun_tambah_ptr(&p.b, dasar, geser)
-    lepas_nilai(t, p, a.simpul, di, x.a)
+    lepas_nilai(t, p, simpul, di, elemen)
     bg.bangun_lompat(&p.b, kepala)
     bg.bangun_segel(&p.b, kepala)
     bg.bangun_pilih(&p.b, keluar)
+selesai
+
+# Badan pelepas larik `[N]T`.
+fungsi badan_larik(t: *Bertipe, p: *Penurun, a: Pelepas, dasar: Id)
+    var x = tipe_ambil(t, a.tipe)
+    var jumlah = bg.bangun_konstan(&p.b, TipeIr.I64, bulat(x.n))
+    lepas_elemen(t, p, a.simpul, dasar, jumlah, x.a)
+    bg.bangun_kembalikan(&p.b, id_kosong())
+selesai
+
+# Badan pelepas `[^]T`: elemen milik, lalu alokasi bila panjang bukan 0.
+fungsi badan_larik_pemilik(t: *Bertipe, p: *Penurun, a: Pelepas, dasar: Id)
+    var x = tipe_ambil(t, a.tipe)
+    var w = tata(t, &p.letak, x.a)
+    jika tidak w.sah atau w.ukuran == 0 maka
+        tandai_gagal(p, a.simpul)
+        kembalikan
+    selesai
+    var data = bg.bangun_muat(&p.b, TipeIr.Ptr, dasar)
+    var di_panjang = alamat_geser(p, dasar, 8)
+    var panjang = bg.bangun_muat(&p.b, TipeIr.I64, di_panjang)
+    jika tipe_memuat_milik(t, x.a) maka
+        lepas_elemen(t, p, a.simpul, data, panjang, x.a)
+    selesai
+    var bebas = bg.bangun_blok(&p.b)
+    var lewati = bg.bangun_blok(&p.b)
+    var nol = bg.bangun_konstan(&p.b, TipeIr.I64, 0)
+    var berisi = bg.bangun_banding(&p.b, Kondisi.TakSama, panjang, nol)
+    bg.bangun_cabang(&p.b, berisi, bebas, lewati)
+    bg.bangun_segel(&p.b, bebas)
+    bg.bangun_segel(&p.b, lewati)
+    bg.bangun_pilih(&p.b, bebas)
+    var lebar = bg.bangun_konstan(&p.b, TipeIr.I64, w.ukuran)
+    var byte_ = bg.bangun_biner(&p.b, Op.Kali, TipeIr.I64, panjang, lebar)
+    bg.bangun_bebas_ukur(&p.b, data, byte_, taktanda32(w.selaras))
+    bg.bangun_kembalikan(&p.b, id_kosong())
+    bg.bangun_pilih(&p.b, lewati)
     bg.bangun_kembalikan(&p.b, id_kosong())
 selesai
 
@@ -217,8 +252,8 @@ ekspor fungsi pelepas_bangun(t: *Bertipe, bn: *Bernama, p: *Penurun)
     selama i < dft.panjang<Pelepas>(p.antre_lepas) dan id_kosong_p(p.gagal) lakukan
         var a = dft.ambil<Pelepas>(p.antre_lepas, i)
         var x = tipe_ambil(t, a.tipe)
-        var adalah_larik = macam_p(t, a.tipe, MacamTipe.Larik)
-        jika adalah_larik maka
+        var pemilik = macam_p(t, a.tipe, MacamTipe.LarikPemilik)
+        jika pemilik atau macam_p(t, a.tipe, MacamTipe.Larik) maka
             larik = larik + 1
             bg.bangun_pelepas_nama(&p.b, a.id, "larik", larik)
         lainnya
@@ -227,12 +262,14 @@ ekspor fungsi pelepas_bangun(t: *Bertipe, bn: *Bernama, p: *Penurun)
         selesai
         bg.bangun_mulai(&p.b, a.id)
         var dasar = bg.bangun_param(&p.b, TipeIr.Ptr)
-        jika adalah_larik maka
-            badan_larik(t, p, a, dasar)
-            lainnya jika macam_p(t, a.tipe, MacamTipe.Jenis) maka
-                badan_jenis(t, p, a, dasar)
-            lainnya
-                badan_rekaman(t, p, a, dasar)
+        jika pemilik maka
+            badan_larik_pemilik(t, p, a, dasar)
+            lainnya jika macam_p(t, a.tipe, MacamTipe.Larik) maka
+                badan_larik(t, p, a, dasar)
+                lainnya jika macam_p(t, a.tipe, MacamTipe.Jenis) maka
+                    badan_jenis(t, p, a, dasar)
+                lainnya
+                    badan_rekaman(t, p, a, dasar)
         selesai
         i = i + 1
     selesai

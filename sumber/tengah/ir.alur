@@ -39,6 +39,7 @@ ekspor jenis Op
     Simpan
     Salin
     Lepas
+    LepasUkur
 selesai
 
 # Kondisi `Banding` (Alur C); akhiran `T` = tak bertanda. Urutan dipakai pemeriksa.
@@ -70,6 +71,7 @@ ekspor jenis AturanTipe
     Simpan
     Salin
     Lepas
+    LepasUkur
 selesai
 
 # Satu baris per instruksi: sumber pencetak dan pemeriksa.
@@ -210,6 +212,9 @@ ekspor fungsi op_info(op: Op): InfoOp
     selesai
     jika k == bulat(Op.Lepas) maka
         kembalikan info("lepas", 1, 0, salah, salah, AturanTipe.Lepas)
+    selesai
+    jika k == bulat(Op.LepasUkur) maka
+        kembalikan info("lepas_ukur", 2, 0, salah, salah, AturanTipe.LepasUkur)
     selesai
     jika k == bulat(Op.Banding) maka
         kembalikan info("banding", 2, 0, benar, salah, AturanTipe.Banding)

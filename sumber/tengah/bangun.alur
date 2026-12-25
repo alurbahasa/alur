@@ -492,6 +492,16 @@ ekspor fungsi bangun_bebas(b: *PembangunIr, penunjuk: Id, byte_: bulat, selaras:
     instr_pasang(b, id, x)
 selesai
 
+# Sama, dengan ukuran yang baru diketahui saat jalan (`byte_` bertipe `i64`, bukan 0).
+ekspor fungsi bangun_bebas_ukur(b: *PembangunIr, penunjuk: Id, byte_: Id, selaras: taktanda32)
+    var id = sisip(b, Op.LepasUkur, TipeIr.Nihil)
+    var x = instr_ambil(b, id)
+    x.arg = rangkai_tambah(&b.p, x.arg, penunjuk)
+    x.arg = rangkai_tambah(&b.p, x.arg, byte_)
+    x.selaras = selaras
+    instr_pasang(b, id, x)
+selesai
+
 ekspor fungsi bangun_panik(b: *PembangunIr, kode: bulat)
     var id = sisip(b, Op.Panik, TipeIr.Nihil)
     var x = instr_ambil(b, id)

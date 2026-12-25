@@ -54,6 +54,14 @@ fungsi deretan -> nihil
 b0(v0: ptr):
   panggil @lepas.larik.1(v0)
   kembalikan
+fungsi buang_deret -> nihil
+b0(v0: ptr):
+  panggil @lepas.larik.2(v0)
+  kembalikan
+fungsi buang_angka -> nihil
+b0(v0: ptr):
+  panggil @lepas.larik.3(v0)
+  kembalikan
 fungsi lepas.Daun -> nihil
 b0(v0: ptr):
   v1 = konstan i64 16
@@ -103,7 +111,7 @@ fungsi lepas.Deret -> nihil
 b0(v0: ptr):
   v1 = konstan i64 0
   v2 = tambah_ptr ptr v0, v1
-  panggil @lepas.larik.2(v2)
+  panggil @lepas.larik.4(v2)
   kembalikan
 fungsi lepas.larik.1 -> nihil
 b0(v0: ptr):
@@ -124,6 +132,53 @@ b2:
 b3:
   kembalikan
 fungsi lepas.larik.2 -> nihil
+b0(v0: ptr):
+  v1 = muat ptr v0
+  v2 = konstan i64 8
+  v3 = tambah_ptr ptr v0, v2
+  v4 = muat i64 v3
+  lompat b1(v4)
+b1(v5: i64):
+  v6 = konstan i64 0
+  v7 = banding tak_sama i1 v5, v6
+  cabang v7, b2, b3
+b2:
+  v8 = konstan i64 1
+  v9 = kurang i64 v5, v8
+  v10 = konstan i64 8
+  v11 = kali i64 v9, v10
+  v12 = tambah_ptr ptr v1, v11
+  v13 = muat ptr v12
+  lepas 4, 4 v13
+  lompat b1(v9)
+b3:
+  v14 = konstan i64 0
+  v15 = banding tak_sama i1 v4, v14
+  cabang v15, b4, b5
+b4:
+  v16 = konstan i64 8
+  v17 = kali i64 v4, v16
+  lepas_ukur 8 v1, v17
+  kembalikan
+b5:
+  kembalikan
+fungsi lepas.larik.3 -> nihil
+b0(v0: ptr):
+  v1 = muat ptr v0
+  v2 = konstan i64 8
+  v3 = tambah_ptr ptr v0, v2
+  v4 = muat i64 v3
+  v5 = konstan i64 0
+  v6 = banding tak_sama i1 v4, v5
+  cabang v6, b1, b2
+b1:
+  v7 = konstan i64 4
+  v8 = kali i64 v4, v7
+  lepas_ukur 4 v1, v8
+  kembalikan
+b2:
+  kembalikan
+fungsi lepas.larik.4 -> nihil
 b0(v0: ptr):
   v1 = konstan i64 3
   lompat b1(v1)
