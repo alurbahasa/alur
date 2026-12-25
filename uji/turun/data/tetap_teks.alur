@@ -1,0 +1,10 @@
+tetap a = "halo"
+tetap b = a
+
+fungsi salam(): teks
+    kembalikan b
+selesai
+
+fungsi huruf(): byte
+    kembalikan a[1]
+selesai

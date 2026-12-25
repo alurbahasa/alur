@@ -1,4 +1,4 @@
-# Evaluasi `tetap` skalar saat kompilasi (Desain Turun bagian 6). Tumpukan sendiri (CWE-674).
+# Evaluasi `tetap` skalar dan `teks` saat kompilasi (Desain Turun bagian 6). Tumpukan sendiri (CWE-674).
 impor daftar sebagai dft
 impor opsi ambil nilai_atau
 impor peta
@@ -16,7 +16,7 @@ tetap kode_bukan = 1
 tetap kode_belum = 2
 tetap kode_hitung = 3
 
-# `nilai` = pola bit, diperluas menurut tanda tipenya; boolan 0 atau 1.
+# `nilai` = pola bit, diperluas menurut tanda tipenya; boolan 0 atau 1; `teks` = indeks simpul literal.
 rekaman Hasil
     nilai: bulat
     kode: bulat
@@ -59,6 +59,10 @@ fungsi skalar_p(w: Tipe): boolan
         kembalikan benar
     selesai
     kembalikan bulat(w.macam) == bulat(MacamTipe.Bulat) dan tidak w.selang
+selesai
+
+fungsi teks_p(w: Tipe): boolan
+    kembalikan bulat(w.macam) == bulat(MacamTipe.Teks)
 selesai
 
 fungsi terkecil_(bit: bulat): bulat
@@ -405,7 +409,7 @@ fungsi hitung_(
         var selesai_ = benar
         var w = tipe_di(t, mi, f.simpul)
         jika m == bulat(JenisSimpul.Teks) maka
-            h = gagal_(kode_belum)
+            h = sah_(indeks(f.simpul))
             lainnya jika m == bulat(JenisSimpul.Angka) maka
                 h = sah_(bulat(bit_angka(n.nilai_angka)))
                 lainnya jika literal_p(m) maka
@@ -504,7 +508,7 @@ fungsi hitung_(
             selesai
         selesai
         jika selesai_ maka
-            jika h.kode == kode_sah dan tidak skalar_p(w) maka
+            jika h.kode == kode_sah dan tidak skalar_p(w) dan tidak teks_p(w) maka
                 h = gagal_(kode_belum)
             selesai
             jika h.kode == kode_sah maka
