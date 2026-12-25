@@ -56,7 +56,7 @@ selesai
 fungsi cari_varian(t: *Bertipe, x: *Konteks, inti: PohonInti, mid: Id, jt: Id): bulat
     var n = ph.pohon_simpul(inti.pohon, mid)
     var nama = daftar_sumber_teks(x.sumber, n.nama)
-    kembalikan cari_medan(t, x, tipe_ambil(t, jt), nama)
+    kembalikan cari_medan(t, x.sumber, tipe_ambil(t, jt), nama)
 selesai
 
 fungsi lapor_tiada(

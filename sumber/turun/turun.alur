@@ -1,5 +1,6 @@
 # Urutan penurunan (Desain Turun): semua fungsi dideklarasikan dulu, lalu badannya.
 # Keterbatasan 8.3b: generik (8.6), agregat (8.4), `T!G` (8.5) dan `luar` = `I0001`.
+impor inti_alur.sumber sebagai sb
 impor daftar sebagai dft
 impor hash
 impor opsi ambil nilai_atau
@@ -96,6 +97,7 @@ selesai
 ekspor fungsi turun_modul(
     t: *Bertipe,
     bn: *Bernama,
+    sumber: sb.DaftarSumber,
     inti: PohonInti,
     mi: bulat,
     d: *dg.DaftarDiagnostik,
@@ -109,6 +111,7 @@ ekspor fungsi turun_modul(
         Id>(hash.hash_bulat, hash.sama_bulat, t.benih),
         slot: peta.baru<bulat,
         Id>(hash.hash_bulat, hash.sama_bulat, t.benih),
+        sumber: sumber,
         kerja: kerja_awal(t.benih, bn, mi),
         mi: mi,
         gagal: id_kosong(),

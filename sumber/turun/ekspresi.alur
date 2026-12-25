@@ -6,12 +6,14 @@ impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 impor depan_alur.inti_pohon ambil PohonInti
 impor depan_alur.pohon sebagai ph ambil JenisSimpul
 impor depan_alur.simbol sebagai sm ambil Bernama, MacamSimbol
-impor depan_alur.tipe ambil Bertipe, tipe_simpul
+impor depan_alur.tipe ambil Bertipe, tipe_ambil, tipe_simpul
 impor depan_alur.tipe_deklarasi ambil Kerja, terikat
 impor depan_alur.token ambil JenisToken
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil Kondisi, Op, TipeIr
-impor tata_letak ambil TataLarik, TipeSkalar, tata_larik, tipe_skalar
+impor inti_alur.sumber sebagai sb
+impor depan_alur.tipe_akses ambil cari_medan
+impor tata_letak ambil TataLarik, TataRekaman, TipeSkalar, tata_larik, tata_rekaman, tipe_skalar
 
 # `peubah`: simbol -> variabel SSA. `fungsi_ir`: simbol -> fungsi IR.
 # `gagal` = simpul pertama yang belum diturunkan (`I0001`).
@@ -19,7 +21,8 @@ ekspor rekaman Penurun
     b: bg.PembangunIr
     peubah: peta.Peta<bulat, bulat>
     fungsi_ir: peta.Peta<bulat, Id>
-    slot: peta.Peta<bulat, Id> # simbol larik -> instruksi `slot`
+    slot: peta.Peta<bulat, Id> # simbol agregat -> instruksi `slot`
+    sumber: sb.DaftarSumber
     kerja: Kerja
     mi: bulat
     gagal: Id
@@ -165,10 +168,14 @@ ekspor rekaman Larik_
     tata: TataLarik
 selesai
 
-# Larik lokal di balik simpul nama `id`.
-ekspor fungsi larik_nama(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Larik_
-    var tata = tata_larik(t, id_kosong())
-    var gagal = Larik_(sah: salah, slot: id_kosong(), tata: tata)
+ekspor rekaman Agregat
+    slot: Id
+    tipe: Id
+selesai
+
+# Variabel agregat lokal di balik simpul nama `id`; `slot` kosong = bukan.
+ekspor fungsi agregat_nama(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Agregat
+    var gagal = Agregat(slot: id_kosong(), tipe: id_kosong())
     var n = ph.pohon_simpul(inti.pohon, id)
     jika bulat(n.macam) != bulat(JenisSimpul.Nama) maka
         kembalikan gagal
@@ -181,8 +188,50 @@ ekspor fungsi larik_nama(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Lar
     jika id_kosong_p(sl) maka
         kembalikan gagal
     selesai
-    var w = tata_larik(t, dft.ambil<Id>(t.simbol, indeks(sim)))
-    kembalikan Larik_(sah: w.sah, slot: sl, tata: w)
+    kembalikan Agregat(slot: sl, tipe: dft.ambil<Id>(t.simbol, indeks(sim)))
+selesai
+
+# Tata letak medan bernama `n.nama` pada rekaman `tipe`.
+ekspor fungsi tata_medan(t: *Bertipe, p: *Penurun, tipe: Id, n: ph.Simpul): TataRekaman
+    var w = tata_rekaman(t, tipe, -1)
+    jika tidak w.sah maka
+        kembalikan w
+    selesai
+    var i = cari_medan(t, p.sumber, tipe_ambil(t, tipe), sb.daftar_sumber_teks(p.sumber, n.nama))
+    jika i < 0 maka
+        w.sah = salah
+        kembalikan w
+    selesai
+    kembalikan tata_rekaman(t, tipe, i)
+selesai
+
+# Alamat `slot` + `geser` byte.
+ekspor fungsi alamat_geser(p: *Penurun, slot: Id, geser: bulat): Id
+    var g = bg.bangun_konstan(&p.b, TipeIr.I64, geser)
+    kembalikan bg.bangun_tambah_ptr(&p.b, slot, g)
+selesai
+
+fungsi medan_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai, n: ph.Simpul)
+    var a = agregat_nama(t, p, inti, n.a)
+    var w = tata_medan(t, p, a.tipe, n)
+    jika id_kosong_p(a.slot) atau tidak w.sah maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    var alamat = alamat_geser(p, a.slot, w.geser)
+    taruh_nilai(s, bg.bangun_muat(&p.b, w.medan.tipe, alamat))
+selesai
+
+# Larik lokal di balik simpul nama `id`.
+ekspor fungsi larik_nama(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Larik_
+    var tata = tata_larik(t, id_kosong())
+    var gagal = Larik_(sah: salah, slot: id_kosong(), tata: tata)
+    var a = agregat_nama(t, p, inti, id)
+    jika id_kosong_p(a.slot) maka
+        kembalikan gagal
+    selesai
+    var w = tata_larik(t, a.tipe)
+    kembalikan Larik_(sah: w.sah, slot: a.slot, tata: w)
 selesai
 
 # Alamat elemen `i` sesudah pemeriksaan batas; indeks wajib 64 bit (`I0001`).
@@ -444,8 +493,10 @@ ekspor fungsi turun_ekspresi(
                             panggilan(p, &s, inti, f, n)
                             lainnya jika m == bulat(JenisSimpul.Indeks) maka
                                 indeks_(t, p, &s, inti, f, n)
-                            lainnya
-                                tandai_gagal(p, f.simpul)
+                                lainnya jika m == bulat(JenisSimpul.Medan) maka
+                                    medan_(t, p, &s, inti, f, n)
+                                lainnya
+                                    tandai_gagal(p, f.simpul)
         selesai
     selesai
     var hasil = id_kosong()

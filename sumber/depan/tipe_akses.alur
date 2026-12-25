@@ -13,7 +13,7 @@ impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, bisa_ke, jadi, lapor_opera
 impor tipe_nama ambil tipe_nama
 impor token ambil JenisToken
 impor inti_alur.diagnostik ambil DaftarDiagnostik
-impor inti_alur.sumber ambil daftar_sumber_teks
+impor inti_alur.sumber ambil daftar_sumber_teks, DaftarSumber
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 
 # Indeks `depan/bawaan`: `taktanda8`, elemen `teks`.
@@ -384,10 +384,10 @@ fungsi hasil_deref(
 selesai
 
 # Indeks `Bertipe.medan` bernama `nama` pada rekaman atau jenis `w`; -1 = tidak ada.
-ekspor fungsi cari_medan(t: *Bertipe, x: *Konteks, w: Tipe, nama: teks): bulat
+ekspor fungsi cari_medan(t: *Bertipe, sumber: DaftarSumber, w: Tipe, nama: teks): bulat
     untuk i dalam 0 .. w.medan_jumlah lakukan
         var md = dft.ambil<Medan>(t.medan, w.medan_mulai + i)
-        jika daftar_sumber_teks(x.sumber, md.nama) == nama maka
+        jika daftar_sumber_teks(sumber, md.nama) == nama maka
             kembalikan w.medan_mulai + i
         selesai
     selesai
@@ -434,7 +434,7 @@ fungsi hasil_varian(
     selesai
     var n = ph.pohon_simpul(inti.pohon, id)
     var nama = daftar_sumber_teks(x.sumber, n.nama)
-    var i = cari_medan(t, x, tipe_ambil(t, jt), nama)
+    var i = cari_medan(t, x.sumber, tipe_ambil(t, jt), nama)
     jika i < 0 maka
         lapor_pada(t, bn, x, dg, inti, id, Pesan.VarianTiada, jt, nama)
         kembalikan tipe_rusak()
@@ -478,7 +478,7 @@ fungsi hasil_medan(
     selesai
     var n = ph.pohon_simpul(inti.pohon, id)
     var nama = daftar_sumber_teks(x.sumber, n.nama)
-    var i = cari_medan(t, x, tipe_ambil(t, rt), nama)
+    var i = cari_medan(t, x.sumber, tipe_ambil(t, rt), nama)
     jika i < 0 maka
         lapor_pada(t, bn, x, dg, inti, id, Pesan.MedanTiada, rt, nama)
         kembalikan tipe_rusak()

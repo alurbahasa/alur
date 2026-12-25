@@ -42,7 +42,7 @@ fungsi jalankan(isi: teks): TeksMilik
     tipe_periksa_modul(&t, &b, sb.daftar_sumber_nilai(&s), inti, 0, salah, &d)
     var p = bgn.baru()
     jika dg.daftar_diagnostik_jumlah(d) == 0 maka
-        var hasil = turun_modul(&t, &b, inti, 0, &d, taktanda32(8))
+        var hasil = turun_modul(&t, &b, sb.daftar_sumber_nilai(&s), inti, 0, &d, taktanda32(8))
         jika hasil.sah maka
             jika bulat(periksa_ir(&hasil.b.p)) != bulat(Langgar.Sah) maka
                 bgn.tambah(&p, "LANGGAR\n")

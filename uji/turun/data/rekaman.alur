@@ -1,0 +1,14 @@
+rekaman Titik
+    tanda: boolan
+    x: bulat
+    y: bulat
+selesai
+
+fungsi f(a: bulat): bulat
+    var t = Titik(y: a, tanda: benar, x: 2)
+    t.x = t.y
+    jika t.tanda maka
+        kembalikan t.x
+    selesai
+    kembalikan 0
+selesai

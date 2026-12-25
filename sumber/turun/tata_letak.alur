@@ -1,6 +1,7 @@
-# Tata letak (Desain Turun): tipe Alur ke `TipeIr`. Larik skalar; rekaman menyusul (8.4c).
+# Tata letak (Desain Turun): tipe Alur ke `TipeIr`. Larik dan rekaman berelemen skalar.
 impor inti_alur.tabel ambil Id, id_kosong_p, indeks
-impor depan_alur.tipe ambil Bertipe, MacamTipe, tipe_ambil, tipe_tanpa
+impor daftar sebagai dft
+impor depan_alur.tipe ambil Bertipe, MacamTipe, Medan, tipe_ambil, tipe_tanpa
 impor tengah_alur.ir ambil TipeIr
 
 # `sah` salah = tipe belum diturunkan.
@@ -45,6 +46,19 @@ ekspor fungsi tipe_skalar(t: *Bertipe, id: Id): TipeSkalar
     kembalikan gagal
 selesai
 
+fungsi lebar_skalar(t: TipeIr): bulat
+    jika bulat(t) == bulat(TipeIr.I1) atau bulat(t) == bulat(TipeIr.I8) maka
+        kembalikan 1
+    selesai
+    jika bulat(t) == bulat(TipeIr.I16) maka
+        kembalikan 2
+    selesai
+    jika bulat(t) == bulat(TipeIr.I32) maka
+        kembalikan 4
+    selesai
+    kembalikan 8
+selesai
+
 ekspor rekaman TataLarik
     sah: boolan
     elemen: TipeSkalar
@@ -67,16 +81,54 @@ ekspor fungsi tata_larik(t: *Bertipe, id: Id): TataLarik
     jika tidak e.sah atau bulat(e.tipe) == bulat(TipeIr.Nihil) maka
         kembalikan gagal
     selesai
-    var lebar = 8
-    jika bulat(e.tipe) == bulat(TipeIr.I1) atau bulat(e.tipe) == bulat(TipeIr.I8) maka
-        lebar = 1
-        lainnya jika bulat(e.tipe) == bulat(TipeIr.I16) maka
-            lebar = 2
-            lainnya jika bulat(e.tipe) == bulat(TipeIr.I32) maka
-                lebar = 4
-    selesai
+    var lebar = lebar_skalar(e.tipe)
     jika x.n == taktanda64(0) atau x.n > taktanda64(2147483647 / lebar) maka
         kembalikan gagal
     selesai
     kembalikan TataLarik(sah: benar, elemen: e, jumlah: bulat(x.n), lebar: lebar)
+selesai
+
+ekspor rekaman TataRekaman
+    sah: boolan
+    ukuran: bulat
+    selaras: bulat
+    geser: bulat # offset medan yang diminta
+    medan: TipeSkalar
+selesai
+
+fungsi bulatkan(n: bulat, selaras: bulat): bulat
+    kembalikan (n + selaras - 1) / selaras * selaras
+selesai
+
+# Rekaman bermedan skalar; `minta` = indeks medan di `Bertipe.medan`, -1 = hanya ukuran.
+ekspor fungsi tata_rekaman(t: *Bertipe, id: Id, minta: bulat): TataRekaman
+    var kosong_ = TipeSkalar(sah: salah, tipe: TipeIr.Nihil, bertanda: salah)
+    var h = TataRekaman(sah: salah, ukuran: 0, selaras: 1, geser: 0, medan: kosong_)
+    jika id_kosong_p(id) atau indeks(id) == indeks(tipe_tanpa()) maka
+        kembalikan h
+    selesai
+    var x = tipe_ambil(t, id)
+    jika bulat(x.macam) != bulat(MacamTipe.Rekaman) atau x.medan_jumlah == 0 maka
+        kembalikan h
+    selesai
+    untuk i dalam x.medan_mulai .. x.medan_mulai + x.medan_jumlah lakukan
+        var md = dft.ambil<Medan>(t.medan, i)
+        var e = tipe_skalar(t, md.tipe)
+        jika tidak e.sah atau bulat(e.tipe) == bulat(TipeIr.Nihil) maka
+            kembalikan h
+        selesai
+        var lebar = lebar_skalar(e.tipe)
+        h.ukuran = bulatkan(h.ukuran, lebar)
+        jika i == minta maka
+            h.geser = h.ukuran
+            h.medan = e
+        selesai
+        h.ukuran = h.ukuran + lebar
+        jika lebar > h.selaras maka
+            h.selaras = lebar
+        selesai
+    selesai
+    h.ukuran = bulatkan(h.ukuran, h.selaras)
+    h.sah = benar
+    kembalikan h
 selesai

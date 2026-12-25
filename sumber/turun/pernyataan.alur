@@ -11,8 +11,8 @@ impor depan_alur.tipe ambil Bertipe
 impor depan_alur.tipe_deklarasi ambil terikat
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil TipeIr
-impor tata_letak ambil TataLarik, tata_larik, tipe_skalar
-impor ekspresi ambil Penurun, alamat_elemen, larik_nama, tandai_gagal, turun_ekspresi
+impor tata_letak ambil TataLarik, TataRekaman, tata_larik, tata_rekaman, tipe_skalar
+impor ekspresi ambil Penurun, agregat_nama, alamat_elemen, alamat_geser, larik_nama, tandai_gagal, tata_medan, turun_ekspresi
 
 jenis Aksi
     Pernyataan
@@ -96,12 +96,53 @@ fungsi deklarasi_larik(
     peta.taruh<bulat, Id>(&p.slot, indeks(sim), sl)
 selesai
 
+# `var r = T(..)`: medan dinilai menurut urutan tulis, langsung disimpan ke slot baru.
+fungsi deklarasi_rekaman(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    inti: PohonInti,
+    id: Id,
+    sim: Id,
+    n: ph.Simpul,
+    w: TataRekaman,
+)
+    var isi = ph.pohon_simpul(inti.pohon, n.a)
+    jika bulat(isi.macam) != bulat(JenisSimpul.Pembuatan) maka
+        tandai_gagal(p, id)
+        kembalikan
+    selesai
+    var tipe = dft.ambil<Id>(t.simbol, indeks(sim))
+    var sl = bg.bangun_slot(&p.b, w.ukuran, taktanda32(w.selaras))
+    untuk i dalam 0 .. bulat(isi.daftar_jumlah) lakukan
+        jika id_kosong_p(p.gagal) maka
+            var arg = ph.pohon_simpul(inti.pohon, ph.pohon_anak(inti.pohon, isi, i))
+            var md = tata_medan(t, p, tipe, arg)
+            jika tidak md.sah maka
+                tandai_gagal(p, id)
+            lainnya
+                var nilai = turun_ekspresi(t, bn, p, inti, arg.a)
+                jika tidak id_kosong_p(nilai) maka
+                    var alamat = alamat_geser(p, sl, md.geser)
+                    bg.bangun_simpan(&p.b, alamat, nilai)
+                selesai
+            selesai
+        selesai
+    selesai
+    peta.taruh<bulat, Id>(&p.slot, indeks(sim), sl)
+selesai
+
 fungsi deklarasi(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, id: Id, n: ph.Simpul)
     var sim = terikat(&p.kerja, inti, id)
     jika tidak id_kosong_p(sim) maka
         var w = tata_larik(t, dft.ambil<Id>(t.simbol, indeks(sim)))
         jika w.sah maka
             deklarasi_larik(t, bn, p, inti, id, sim, n, w)
+            kembalikan
+        selesai
+        var r = tata_rekaman(t, dft.ambil<Id>(t.simbol, indeks(sim)), -1)
+        jika r.sah maka
+            deklarasi_rekaman(t, bn, p, inti, id, sim, n, r)
             kembalikan
         selesai
     selesai
@@ -143,10 +184,36 @@ fungsi simpan_elemen(
     selesai
 selesai
 
+fungsi simpan_medan(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    inti: PohonInti,
+    id: Id,
+    n: ph.Simpul,
+    sasaran: ph.Simpul,
+)
+    var a = agregat_nama(t, p, inti, sasaran.a)
+    var md = tata_medan(t, p, a.tipe, sasaran)
+    jika id_kosong_p(a.slot) atau tidak md.sah maka
+        tandai_gagal(p, id)
+        kembalikan
+    selesai
+    var nilai = turun_ekspresi(t, bn, p, inti, n.b)
+    jika tidak id_kosong_p(nilai) maka
+        var alamat = alamat_geser(p, a.slot, md.geser)
+        bg.bangun_simpan(&p.b, alamat, nilai)
+    selesai
+selesai
+
 fungsi penugasan(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, id: Id, n: ph.Simpul)
     var sasaran = ph.pohon_simpul(inti.pohon, n.a)
     jika bulat(sasaran.macam) == bulat(JenisSimpul.Indeks) maka
         simpan_elemen(t, bn, p, inti, id, n, sasaran)
+        kembalikan
+    selesai
+    jika bulat(sasaran.macam) == bulat(JenisSimpul.Medan) maka
+        simpan_medan(t, bn, p, inti, id, n, sasaran)
         kembalikan
     selesai
     jika bulat(sasaran.macam) != bulat(JenisSimpul.Nama) maka

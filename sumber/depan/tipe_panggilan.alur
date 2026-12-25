@@ -389,7 +389,7 @@ fungsi medan_argumen(t: *Bertipe, x: *Konteks, inti: PohonInti, id: Id, rt: Id, 
     jika disebut(x, inti, id, i, nama) maka
         kembalikan -1
     selesai
-    kembalikan cari_medan(t, x, tipe_ambil(t, rt), nama)
+    kembalikan cari_medan(t, x.sumber, tipe_ambil(t, rt), nama)
 selesai
 
 fungsi lapor_medan(
@@ -406,7 +406,7 @@ fungsi lapor_medan(
     var aid = ph.pohon_anak(inti.pohon, n, i)
     var a = ph.pohon_simpul(inti.pohon, aid)
     var nama = daftar_sumber_teks(x.sumber, a.nama)
-    jika cari_medan(t, x, tipe_ambil(t, rt), nama) < 0 maka
+    jika cari_medan(t, x.sumber, tipe_ambil(t, rt), nama) < 0 maka
         var r = tipe_nama(t, bn, rt)
         lapor_tipe(x, dg, inti, aid, Pesan.MedanAsing, lihat(r), nama)
         lepas(r)
