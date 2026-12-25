@@ -1,2 +1,2 @@
 # Golden membandingkan posisi bita: LF di semua sistem.
-uji/depan/data/lepas/* text eol=lf
+uji/**/data/** text eol=lf
