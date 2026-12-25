@@ -1,0 +1,18 @@
+tetap dasar = 16
+tetap lebar = dasar * 4 - 1
+tetap negatif = -lebar
+tetap topeng = bit_tak (1 geser_kiri 4)
+tetap besar = lebar > dasar dan tidak salah
+tetap huruf = 'a'
+
+fungsi nilai(): bulat
+    kembalikan dasar + lebar + negatif + topeng
+selesai
+
+fungsi benarkah(): boolan
+    kembalikan besar
+selesai
+
+fungsi huruf_a(): boolan
+    kembalikan huruf == 'a'
+selesai

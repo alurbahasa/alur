@@ -74,6 +74,7 @@ ekspor rekaman Bertipe
     terlalu_dalam: Id # simbol yang melewati batas instansiasi (T0020)
     dalam_dilaporkan: boolan
     benih: taktanda64
+    nilai_tetap: peta.Peta<bulat, bulat> # simbol `tetap` ke nilai (`konstan`)
 selesai
 
 ekspor fungsi tipe_kosongan(macam: MacamTipe): Tipe
@@ -261,6 +262,8 @@ ekspor fungsi bertipe_awal(jumlah_simbol: bulat, benih: taktanda64): Bertipe
         intern: peta.baru<bulat,
         Id>(hash.hash_bulat, hash.sama_bulat, benih),
         benih: benih,
+        nilai_tetap: peta.baru<bulat,
+        bulat>(hash.hash_bulat, hash.sama_bulat, benih),
     )
     var rusak = tipe_tambah(&p, tipe_kosongan(MacamTipe.Rusak))
     var tanpa = tipe_tambah(&p, tipe_kosongan(MacamTipe.Tanpa))
@@ -280,4 +283,5 @@ ekspor fungsi bertipe_lepas(p: Bertipe)
     dft.lepas<Id>(p.antre)
     dft.lepas<bulat>(p.antre_dalam)
     peta.lepas<bulat, Id>(p.intern)
+    peta.lepas<bulat, bulat>(p.nilai_tetap)
 selesai

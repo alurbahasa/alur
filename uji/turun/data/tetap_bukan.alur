@@ -1,0 +1,5 @@
+fungsi g(): bulat
+    kembalikan 1
+selesai
+
+tetap x = g()

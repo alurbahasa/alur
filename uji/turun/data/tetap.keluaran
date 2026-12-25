@@ -1,0 +1,35 @@
+fungsi nilai -> i64
+b0:
+  v0 = konstan i64 16
+  v1 = konstan i64 63
+  v2 = limpah_tambah_b i1 v0, v1
+  cabang v2, b1, b2
+b1:
+  panik 1
+b2:
+  v3 = tambah i64 v0, v1
+  v4 = konstan i64 -63
+  v5 = limpah_tambah_b i1 v3, v4
+  cabang v5, b3, b4
+b3:
+  panik 1
+b4:
+  v6 = tambah i64 v3, v4
+  v7 = konstan i64 -17
+  v8 = limpah_tambah_b i1 v6, v7
+  cabang v8, b5, b6
+b5:
+  panik 1
+b6:
+  v9 = tambah i64 v6, v7
+  kembalikan v9
+fungsi benarkah -> i1
+b0:
+  v0 = konstan i1 1
+  kembalikan v0
+fungsi huruf_a -> i1
+b0:
+  v0 = konstan i64 97
+  v1 = konstan i64 97
+  v2 = banding sama i1 v0, v1
+  kembalikan v2

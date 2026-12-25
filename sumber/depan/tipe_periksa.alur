@@ -1,6 +1,7 @@
 # Urutan telusur (Desain Tipe): tumpukan sendiri (CWE-674). `tetap` modul dulu, lalu seluruh pohon.
 impor daftar sebagai dft
 impor inti_pohon ambil PohonInti
+impor konstan ambil konstan_modul
 impor pohon sebagai ph ambil JenisSimpul
 impor simbol ambil Bernama
 impor tipe ambil Bertipe, tipe_rusak, tipe_simpul_simpan
@@ -318,5 +319,9 @@ ekspor fungsi tipe_periksa_modul(
     dft.lepas<TandaFungsi>(tanda)
     dft.lepas<boolan>(akhir)
     tipe_simpul_simpan(t, mi, x.simpul)
+    # Nilai `tetap` hanya dihitung atas modul tanpa galat.
+    jika dg.jumlah_galat == 0 maka
+        konstan_modul(t, bn, &x.kerja, inti, mi, dg)
+    selesai
     konteks_lepas(x)
 selesai

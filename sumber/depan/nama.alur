@@ -131,6 +131,15 @@ fungsi cari_nama(a: *Analisis, r: Rentang): Id
     kembalikan h.simbol
 selesai
 
+# `tetap` tingkat atas: simpul deklarasi diikat agar Tipe dan `konstan` menemukan simbolnya.
+fungsi ikat_tetap_atas(a: *Analisis, id: Id)
+    var s = simpul(a, id)
+    var h = lingkup_cari(a.l, a.b, teks_di(a, s.nama))
+    jika tidak id_kosong_p(h.simbol) maka
+        ikat(a, id, h.simbol)
+    selesai
+selesai
+
 # Modul impor yang gagal dimuat atau belum dianalisis tidak menimbulkan galat turunan.
 fungsi modul_siap(a: *Analisis, m: Id): boolan
     jika id_kosong_p(m) maka
@@ -629,7 +638,9 @@ fungsi langkah_pernyataan(a: *Analisis, id: Id, atas: boolan)
         rencanakan(a, Aksi.DeklVar, id, salah)
         lainnya jika k == bulat(JenisSimpul.Tetap) maka
             rencanakan(a, Aksi.Ekspresi, s.a, salah)
-            jika tidak atas maka
+            jika atas maka
+                ikat_tetap_atas(a, id)
+            lainnya
                 rencanakan(a, Aksi.DeklTetap, id, salah)
             selesai
             lainnya jika k == bulat(JenisSimpul.Penugasan) maka
@@ -689,6 +700,7 @@ fungsi pernyataan_lain(a: *Analisis, id: Id, s: Simpul, atas: boolan)
                     jika atas dan tidak id_kosong_p(s.a) maka
                         var isi = simpul(a, s.a)
                         jika bulat(isi.macam) == bulat(JenisSimpul.Tetap) maka
+                            ikat_tetap_atas(a, s.a)
                             rencanakan(a, Aksi.Ekspresi, isi.a, salah)
                         lainnya
                             dekl(a, s.a, benar, benar)

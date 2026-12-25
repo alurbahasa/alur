@@ -783,7 +783,7 @@ fungsi literal(t: *Bertipe, p: *Penurun, s: *Tumpukan, id: Id, n: ph.Simpul)
     taruh_nilai(s, bg.bangun_konstan(&p.b, ts.tipe, v))
 selesai
 
-fungsi nama(bn: *Bernama, p: *Penurun, s: *Tumpukan, inti: PohonInti, id: Id)
+fungsi nama(t: *Bertipe, bn: *Bernama, p: *Penurun, s: *Tumpukan, inti: PohonInti, id: Id)
     var sim = terikat(&p.kerja, inti, id)
     jika id_kosong_p(sim) maka
         tandai_gagal(p, id)
@@ -791,10 +791,22 @@ fungsi nama(bn: *Bernama, p: *Penurun, s: *Tumpukan, inti: PohonInti, id: Id)
     selesai
     var v = nilai_atau(peta.cari<bulat, bulat>(p.peubah, indeks(sim)), -1)
     jika v < 0 maka
-        tandai_gagal(p, id)
+        tetap_nilai(t, p, s, id, sim)
         kembalikan
     selesai
     taruh_nilai(s, bg.bangun_pakai(&p.b, v))
+selesai
+
+# Nama `tetap` = `konstan` berisi nilai dari `depan/konstan`.
+fungsi tetap_nilai(t: *Bertipe, p: *Penurun, s: *Tumpukan, id: Id, sim: Id)
+    var a = nilai_atau(peta.cari<bulat, bulat>(t.nilai_tetap, indeks(sim)), 0)
+    var b = nilai_atau(peta.cari<bulat, bulat>(t.nilai_tetap, indeks(sim)), 1)
+    var ts = skalar_simpul(t, p, id)
+    jika a != b atau tidak ts.sah maka
+        tandai_gagal(p, id)
+        kembalikan
+    selesai
+    taruh_nilai(s, bg.bangun_konstan(&p.b, ts.tipe, a))
 selesai
 
 # Benar bila `tipe` = `T!G` yang bisa diturunkan.
@@ -1406,7 +1418,7 @@ fungsi nilai_(
     ) maka
         literal(t, p, s, f.simpul, n)
         lainnya jika m == bulat(JenisSimpul.Nama) maka
-            nama(bn, p, s, inti, f.simpul)
+            nama(t, bn, p, s, inti, f.simpul)
             lainnya jika m == bulat(JenisSimpul.Uner) maka
                 uner(t, p, s, inti, f, n)
                 lainnya jika m == bulat(JenisSimpul.Biner) maka

@@ -1,0 +1,408 @@
+# Evaluasi `tetap` skalar saat kompilasi (Desain Turun bagian 6). Tumpukan sendiri (CWE-674).
+impor daftar sebagai dft
+impor opsi ambil nilai_atau
+impor peta
+impor inti_pohon ambil PohonInti
+impor pohon sebagai ph ambil JenisSimpul
+impor simbol ambil Bernama, MacamSimbol, bernama_simbol
+impor tipe ambil Bertipe, MacamTipe, Tipe, tipe_ambil, tipe_simpul
+impor tipe_deklarasi ambil Kerja, terikat
+impor token ambil JenisToken
+impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah
+impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
+
+tetap kode_sah = 0
+tetap kode_bukan = 1
+tetap kode_belum = 2
+tetap kode_hitung = 3
+
+# `nilai` = pola bit, diperluas menurut tanda tipenya; boolan 0 atau 1.
+rekaman Hasil
+    nilai: bulat
+    kode: bulat
+selesai
+
+rekaman Butir
+    simpul: Id
+    tahap: bulat
+selesai
+
+fungsi sah_(v: bulat): Hasil
+    kembalikan Hasil(nilai: v, kode: kode_sah)
+selesai
+
+fungsi gagal_(kode: bulat): Hasil
+    kembalikan Hasil(nilai: 0, kode: kode)
+selesai
+
+fungsi boolan_ke(b: boolan): Hasil
+    jika b maka
+        kembalikan sah_(1)
+    selesai
+    kembalikan sah_(0)
+selesai
+
+fungsi tipe_di(t: *Bertipe, mi: bulat, id: Id): Tipe
+    kembalikan tipe_ambil(t, tipe_simpul(t, mi, id))
+selesai
+
+# `cacah` belum: rentangnya diperiksa terpisah.
+fungsi skalar_p(w: Tipe): boolan
+    jika bulat(w.macam) == bulat(MacamTipe.Boolan) maka
+        kembalikan benar
+    selesai
+    kembalikan bulat(w.macam) == bulat(MacamTipe.Bulat) dan tidak w.selang
+selesai
+
+fungsi terkecil_(bit: bulat): bulat
+    jika bit >= 64 maka
+        kembalikan 0 - 9223372036854775807 - 1
+    selesai
+    kembalikan 0 - (1 geser_kiri (bit - 1))
+selesai
+
+# Pola bit dipotong ke lebar tipe lalu diperluas.
+fungsi potong_(u: taktanda64, w: Tipe): bulat
+    jika w.bit >= 64 maka
+        kembalikan bulat(u)
+    selesai
+    var batas = taktanda64(1) geser_kiri taktanda64(w.bit)
+    var rendah = u bit_dan (batas - taktanda64(1))
+    jika w.bertanda dan rendah >= (batas geser_kanan taktanda64(1)) maka
+        kembalikan bulat(rendah) - bulat(batas)
+    selesai
+    kembalikan bulat(rendah)
+selesai
+
+# Hasil bertanda 64 bit `r` (tanpa limpah 64 bit) wajib muat di tipe.
+fungsi muat_(r: bulat, w: Tipe): Hasil
+    jika potong_(taktanda64(r), w) != r maka
+        kembalikan gagal_(kode_hitung)
+    selesai
+    kembalikan sah_(r)
+selesai
+
+fungsi bertanda_hitung(op: bulat, a: bulat, b: bulat, w: Tipe): Hasil
+    jika op == bulat(JenisToken.Plus) maka
+        var r = bulat(tambah_bungkus(taktanda64(a), taktanda64(b)))
+        jika ((a bit_xor r) bit_dan (b bit_xor r)) < 0 maka
+            kembalikan gagal_(kode_hitung)
+        selesai
+        kembalikan muat_(r, w)
+    selesai
+    jika op == bulat(JenisToken.Min) maka
+        var r = bulat(kurang_bungkus(taktanda64(a), taktanda64(b)))
+        jika ((a bit_xor b) bit_dan (a bit_xor r)) < 0 maka
+            kembalikan gagal_(kode_hitung)
+        selesai
+        kembalikan muat_(r, w)
+    selesai
+    jika op == bulat(JenisToken.Bintang) maka
+        jika a == 0 maka
+            kembalikan sah_(0)
+        selesai
+        jika a == 0 - 1 maka
+            jika b == terkecil_(w.bit) maka
+                kembalikan gagal_(kode_hitung)
+            selesai
+            kembalikan muat_(0 - b, w)
+        selesai
+        var r = bulat(kali_bungkus(taktanda64(a), taktanda64(b)))
+        jika r / a != b maka
+            kembalikan gagal_(kode_hitung)
+        selesai
+        kembalikan muat_(r, w)
+    selesai
+    jika b == 0 atau (b == 0 - 1 dan a == terkecil_(w.bit)) maka
+        kembalikan gagal_(kode_hitung)
+    selesai
+    jika op == bulat(JenisToken.Miring) maka
+        kembalikan sah_(a / b)
+    selesai
+    kembalikan sah_(a % b)
+selesai
+
+fungsi tak_bertanda_hitung(op: bulat, a: taktanda64, b: taktanda64, w: Tipe): Hasil
+    var nol = taktanda64(0)
+    var r = nol
+    var limpah = salah
+    jika op == bulat(JenisToken.Plus) maka
+        r = tambah_bungkus(a, b)
+        limpah = r < a
+        lainnya jika op == bulat(JenisToken.Min) maka
+            r = kurang_bungkus(a, b)
+            limpah = a < b
+            lainnya jika op == bulat(JenisToken.Bintang) maka
+                r = kali_bungkus(a, b)
+                jika a != nol maka
+                    limpah = r / a != b
+                selesai
+            lainnya
+                jika b == nol maka
+                    kembalikan gagal_(kode_hitung)
+                selesai
+                jika op == bulat(JenisToken.Miring) maka
+                    r = a / b
+                lainnya
+                    r = a % b
+                selesai
+    selesai
+    var hasil = potong_(r, w)
+    jika limpah atau taktanda64(hasil) != r maka
+        kembalikan gagal_(kode_hitung)
+    selesai
+    kembalikan sah_(hasil)
+selesai
+
+fungsi banding_(op: bulat, a: bulat, b: bulat, bertanda: boolan): Hasil
+    jika op == bulat(JenisToken.Sama) maka
+        kembalikan boolan_ke(a == b)
+    selesai
+    jika op == bulat(JenisToken.Beda) maka
+        kembalikan boolan_ke(a != b)
+    selesai
+    var kecil = a < b
+    jika tidak bertanda maka
+        kecil = taktanda64(a) < taktanda64(b)
+    selesai
+    jika op == bulat(JenisToken.Kecil) maka
+        kembalikan boolan_ke(kecil)
+    selesai
+    jika op == bulat(JenisToken.KecilSama) maka
+        kembalikan boolan_ke(kecil atau a == b)
+    selesai
+    jika op == bulat(JenisToken.Besar) maka
+        kembalikan boolan_ke(tidak kecil dan a != b)
+    selesai
+    jika op == bulat(JenisToken.BesarSama) maka
+        kembalikan boolan_ke(tidak kecil)
+    selesai
+    kembalikan gagal_(kode_bukan)
+selesai
+
+# `w` = tipe operan kiri.
+fungsi biner_(op: bulat, a: bulat, b: bulat, w: Tipe): Hasil
+    jika op == bulat(JenisToken.KataDan) maka
+        kembalikan boolan_ke(a != 0 dan b != 0)
+    selesai
+    jika op == bulat(JenisToken.KataAtau) maka
+        kembalikan boolan_ke(a != 0 atau b != 0)
+    selesai
+    jika op == bulat(JenisToken.KataBitDan) maka
+        kembalikan sah_(a bit_dan b)
+    selesai
+    jika op == bulat(JenisToken.KataBitAtau) maka
+        kembalikan sah_(a bit_atau b)
+    selesai
+    jika op == bulat(JenisToken.KataBitXor) maka
+        kembalikan sah_(a bit_xor b)
+    selesai
+    var kiri = op == bulat(JenisToken.KataGeserKiri)
+    jika kiri atau op == bulat(JenisToken.KataGeserKanan) maka
+        jika taktanda64(b) >= taktanda64(w.bit) maka
+            kembalikan gagal_(kode_hitung)
+        selesai
+        jika kiri maka
+            kembalikan sah_(potong_(taktanda64(a) geser_kiri taktanda64(b), w))
+        selesai
+        jika w.bertanda maka
+            kembalikan sah_(a geser_kanan b)
+        selesai
+        kembalikan sah_(bulat(taktanda64(a) geser_kanan taktanda64(b)))
+    selesai
+    var hitung = op == bulat(JenisToken.Plus) atau op == bulat(JenisToken.Min)
+    var kali = op == bulat(JenisToken.Bintang) atau op == bulat(JenisToken.Miring)
+    jika hitung atau kali atau op == bulat(JenisToken.Persen) maka
+        jika w.bertanda maka
+            kembalikan bertanda_hitung(op, a, b, w)
+        selesai
+        kembalikan tak_bertanda_hitung(op, taktanda64(a), taktanda64(b), w)
+    selesai
+    kembalikan banding_(op, a, b, w.bertanda)
+selesai
+
+fungsi literal_p(m: bulat): boolan
+    kembalikan m == bulat(JenisSimpul.Bulat) atau m == bulat(JenisSimpul.Karakter)
+selesai
+
+fungsi literal_nilai(n: ph.Simpul): bulat
+    jika bulat(n.macam) == bulat(JenisSimpul.Karakter) maka
+        kembalikan bulat(n.nilai_karakter)
+    selesai
+    kembalikan bulat(n.nilai_bulat)
+selesai
+
+fungsi nama_(t: *Bertipe, bn: *Bernama, k: *Kerja, inti: PohonInti, id: Id): Hasil
+    var sim = terikat(k, inti, id)
+    jika id_kosong_p(sim) maka
+        kembalikan gagal_(kode_bukan)
+    selesai
+    # Dua bawaan berbeda membedakan "tidak tersimpan".
+    var a = nilai_atau(peta.cari<bulat, bulat>(t.nilai_tetap, indeks(sim)), 0)
+    var b = nilai_atau(peta.cari<bulat, bulat>(t.nilai_tetap, indeks(sim)), 1)
+    jika a == b maka
+        kembalikan sah_(a)
+    selesai
+    var s = bernama_simbol(bn, sim)
+    jika bulat(s.macam) == bulat(MacamSimbol.Tetap) maka
+        kembalikan gagal_(kode_belum)
+    selesai
+    kembalikan gagal_(kode_bukan)
+selesai
+
+# Nilai ekspresi `akar`; `di` = simpul penyebab bila gagal.
+fungsi hitung_(
+    t: *Bertipe,
+    bn: *Bernama,
+    k: *Kerja,
+    inti: PohonInti,
+    mi: bulat,
+    akar: Id,
+    di: *Butir,
+): Hasil
+    var tugas = dft.baru<Butir>()
+    var nilai = dft.baru<bulat>()
+    var akhir = sah_(0)
+    dft.tambah<Butir>(&tugas, Butir(simpul: akar, tahap: 0))
+    selama dft.panjang<Butir>(tugas) > 0 dan akhir.kode == kode_sah lakukan
+        var atas = dft.panjang<Butir>(tugas) - 1
+        var f = dft.ambil<Butir>(tugas, atas)
+        dft.hapus_di(&tugas, atas)
+        var n = ph.pohon_simpul(inti.pohon, f.simpul)
+        var m = bulat(n.macam)
+        var op = bulat(n.nilai_op)
+        var h = gagal_(kode_bukan)
+        var selesai_ = benar
+        var w = tipe_di(t, mi, f.simpul)
+        jika m == bulat(JenisSimpul.Angka) atau m == bulat(JenisSimpul.Teks) maka
+            h = gagal_(kode_belum)
+            lainnya jika literal_p(m) maka
+                h = sah_(literal_nilai(n))
+                lainnya jika m == bulat(JenisSimpul.Benar) maka
+                    h = sah_(1)
+                    lainnya jika m == bulat(JenisSimpul.Salah) maka
+                        h = sah_(0)
+                        lainnya jika m == bulat(JenisSimpul.Nama) maka
+                            h = nama_(t, bn, k, inti, f.simpul)
+                            lainnya jika m == bulat(JenisSimpul.Biner) maka
+                                jika f.tahap == 0 maka
+                                    selesai_ = salah
+                                    dft.tambah<Butir>(&tugas, Butir(simpul: f.simpul, tahap: 1))
+                                    dft.tambah<Butir>(&tugas, Butir(simpul: n.b, tahap: 0))
+                                    dft.tambah<Butir>(&tugas, Butir(simpul: n.a, tahap: 0))
+                                lainnya
+                                    var ujung = dft.panjang<bulat>(nilai) - 1
+                                    var b = dft.ambil<bulat>(nilai, ujung)
+                                    var a = dft.ambil<bulat>(nilai, ujung - 1)
+                                    dft.hapus_di(&nilai, ujung)
+                                    dft.hapus_di(&nilai, ujung - 1)
+                                    var wa = tipe_di(t, mi, n.a)
+                                    jika skalar_p(wa) maka
+                                        h = biner_(op, a, b, wa)
+                                    lainnya
+                                        h = gagal_(kode_belum)
+                                    selesai
+                                selesai
+                                lainnya jika m == bulat(JenisSimpul.Uner) maka
+                                    var minus = op == bulat(JenisToken.Min)
+                                    var anak = ph.pohon_simpul(inti.pohon, n.a)
+                                    jika minus dan literal_p(bulat(anak.macam)) maka
+                                        # Rentang literal negatif sudah diperiksa tahap Tipe.
+                                        var u = taktanda64(literal_nilai(anak))
+                                        h = sah_(bulat(kurang_bungkus(taktanda64(0), u)))
+                                        lainnya jika f.tahap == 0 maka
+                                            selesai_ = salah
+                                            dft.tambah<Butir>(
+                                                &tugas,
+                                                Butir(simpul: f.simpul, tahap: 1),
+                                            )
+                                            dft.tambah<Butir>(&tugas, Butir(simpul: n.a, tahap: 0))
+                                        lainnya
+                                            var ujung = dft.panjang<bulat>(nilai) - 1
+                                            var x = dft.ambil<bulat>(nilai, ujung)
+                                            dft.hapus_di(&nilai, ujung)
+                                            jika minus maka
+                                                h = bertanda_hitung(bulat(JenisToken.Min), 0, x, w)
+                                                lainnya jika op == bulat(JenisToken.KataTidak) maka
+                                                    h = boolan_ke(x == 0)
+                                                    lainnya jika op == bulat(
+                                                        JenisToken.KataBitTak,
+                                                    ) maka
+                                                        h = sah_(
+                                                            potong_(
+                                                                taktanda64(x bit_xor (0 - 1)),
+                                                                w,
+                                                            ),
+                                                        )
+                                            selesai
+                                    selesai
+        selesai
+        jika selesai_ maka
+            jika h.kode == kode_sah dan tidak skalar_p(w) maka
+                h = gagal_(kode_belum)
+            selesai
+            jika h.kode == kode_sah maka
+                dft.tambah<bulat>(&nilai, h.nilai)
+            lainnya
+                akhir = h
+                di.simpul = f.simpul
+            selesai
+        selesai
+    selesai
+    jika akhir.kode == kode_sah maka
+        akhir = sah_(dft.ambil<bulat>(nilai, 0))
+    selesai
+    dft.lepas<Butir>(tugas)
+    dft.lepas<bulat>(nilai)
+    kembalikan akhir
+selesai
+
+fungsi lapor_(dg: *DaftarDiagnostik, inti: PohonInti, id: Id, kode: bulat)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    jika kode == kode_bukan maka
+        var a = diagnostik_tambah(dg, Tingkat.Galat, "T0016", n.rentang, "bukan ekspresi konstan")
+        lainnya jika kode == kode_belum maka
+            var b = diagnostik_tambah(
+                dg,
+                Tingkat.Galat,
+                "I0001",
+                n.rentang,
+                "fitur belum diturunkan",
+            )
+        lainnya
+            var c = diagnostik_tambah(dg, Tingkat.Galat, "I0002", n.rentang, "galat hitung konstan")
+    selesai
+selesai
+
+# Urut deklarasi; berhenti di galat pertama agar tanpa galat beruntun.
+ekspor fungsi konstan_modul(
+    t: *Bertipe,
+    bn: *Bernama,
+    k: *Kerja,
+    inti: PohonInti,
+    mi: bulat,
+    dg: *DaftarDiagnostik,
+)
+    var akar = ph.pohon_simpul(inti.pohon, inti.pohon.akar)
+    untuk i dalam 0 .. bulat(akar.daftar_jumlah) lakukan
+        var id = ph.pohon_anak(inti.pohon, akar, i)
+        var n = ph.pohon_simpul(inti.pohon, id)
+        jika bulat(n.macam) == bulat(JenisSimpul.Ekspor) maka
+            id = n.a
+            n = ph.pohon_simpul(inti.pohon, id)
+        selesai
+        jika bulat(n.macam) != bulat(JenisSimpul.Tetap) maka
+            lanjut
+        selesai
+        var di = Butir(simpul: n.a, tahap: 0)
+        var h = hitung_(t, bn, k, inti, mi, n.a, &di)
+        jika h.kode != kode_sah maka
+            lapor_(dg, inti, di.simpul, h.kode)
+            kembalikan
+        selesai
+        var sim = terikat(k, inti, id)
+        jika tidak id_kosong_p(sim) maka
+            peta.taruh<bulat, bulat>(&t.nilai_tetap, indeks(sim), h.nilai)
+        selesai
+    selesai
+selesai
