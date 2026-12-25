@@ -1,0 +1,5 @@
+impor konstanta
+
+fungsi f()
+    konstanta.BESAR = 1
+selesai

@@ -1,0 +1,9 @@
+tetap N = 5
+
+fungsi ubah(p: *bulat)
+    p.* = 9
+selesai
+
+fungsi f()
+    ubah(&N)
+selesai

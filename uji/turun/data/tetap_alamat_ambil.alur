@@ -1,0 +1,9 @@
+impor konstanta ambil BESAR
+
+fungsi ubah(p: *bulat)
+    p.* = 9
+selesai
+
+fungsi f()
+    ubah(&BESAR)
+selesai
