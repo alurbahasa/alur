@@ -1,0 +1,8 @@
+fungsi besar -> i64
+b0:
+  v0 = konstan i64 1000
+  kembalikan v0
+fungsi tambah -> i64
+b0:
+  v0 = konstan i64 1001
+  kembalikan v0

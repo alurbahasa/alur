@@ -1,0 +1,11 @@
+impor konstanta
+
+tetap lebih = konstanta.BESAR + 1
+
+fungsi besar(): bulat
+    kembalikan konstanta.BESAR
+selesai
+
+fungsi tambah(): bulat
+    kembalikan lebih
+selesai

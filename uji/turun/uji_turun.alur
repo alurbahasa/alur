@@ -13,6 +13,7 @@ impor depan_alur.tipe_deklarasi ambil tipe_deklarasi_modul
 impor depan_alur.tipe_periksa ambil tipe_periksa_modul
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.sumber sebagai sb
+impor inti_alur.tabel ambil indeks
 impor teks ambil TeksMilik, banding, lepas, lihat, salin_teks
 impor teks.pembangun sebagai bgn
 impor tengah_alur.bangun sebagai bg
@@ -23,6 +24,8 @@ impor turun_alur.turun ambil turun_modul
 # Keluaran = IR tercetak, atau kode galat; `LANGGAR` = pemeriksa IR menolak.
 fungsi jalankan(isi: teks): TeksMilik
     var k = kt.katalog_awal()
+    var utama = kt.katalog_folder(&k, salah, benar)
+    kt.katalog_modul(&k, utama, "konstanta", "uji/turun/modul/konstanta.alur", salah)
     var s = sb.daftar_sumber_awal()
     var h = sb.daftar_sumber_tambah(&s, "u.alur", isi)
     var d = dg.daftar_diagnostik_awal()
@@ -36,6 +39,18 @@ fungsi jalankan(isi: teks): TeksMilik
         taktanda64(11),
     )
     var t = bertipe_awal(dft.panjang(b.simbol), taktanda64(13))
+    # Dependensi diperiksa dulu; hanya modul akar (0) yang diturunkan.
+    untuk j dalam 0 .. dft.panjang(g.urutan) lakukan
+        var mi = indeks(dft.ambil(g.urutan, j))
+        jika mi != 0 maka
+            var dep = dft.ambil(g.modul, mi)
+            var lain = inti_awal()
+            sederhanakan(dep.pohon, &lain)
+            tipe_deklarasi_modul(&t, &b, lain, mi, &d)
+            tipe_periksa_modul(&t, &b, sb.daftar_sumber_nilai(&s), lain, mi, salah, &d)
+            inti_lepas(lain)
+        selesai
+    selesai
     var md = dft.ambil(g.modul, 0)
     var inti = inti_awal()
     sederhanakan(md.pohon, &inti)

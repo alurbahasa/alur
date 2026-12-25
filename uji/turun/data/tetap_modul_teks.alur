@@ -1,0 +1,5 @@
+impor konstanta
+
+fungsi sapa(): teks
+    kembalikan konstanta.SAPA
+selesai

@@ -16,7 +16,7 @@ tetap kode_bukan = 1
 tetap kode_belum = 2
 tetap kode_hitung = 3
 
-# `nilai` = pola bit, diperluas menurut tanda tipenya; boolan 0 atau 1; `teks` = indeks simpul literal.
+# `nilai` = pola bit, diperluas menurut tanda tipenya; boolan 0 atau 1; `teks` = modul * 2^32 + indeks simpul literal.
 rekaman Hasil
     nilai: bulat
     kode: bulat
@@ -409,7 +409,7 @@ fungsi hitung_(
         var selesai_ = benar
         var w = tipe_di(t, mi, f.simpul)
         jika m == bulat(JenisSimpul.Teks) maka
-            h = sah_(indeks(f.simpul))
+            h = sah_(mi * 4294967296 + indeks(f.simpul))
             lainnya jika m == bulat(JenisSimpul.Angka) maka
                 h = sah_(bulat(bit_angka(n.nilai_angka)))
                 lainnya jika literal_p(m) maka
@@ -418,7 +418,9 @@ fungsi hitung_(
                         h = sah_(1)
                         lainnya jika m == bulat(JenisSimpul.Salah) maka
                             h = sah_(0)
-                            lainnya jika m == bulat(JenisSimpul.Nama) maka
+                            lainnya jika m == bulat(
+                                JenisSimpul.Nama,
+                            ) atau m == bulat(JenisSimpul.Medan) maka
                                 h = nama_(t, bn, k, inti, mi, f.simpul)
                                 lainnya jika m == bulat(JenisSimpul.Biner) maka
                                     jika f.tahap == 0 maka

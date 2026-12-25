@@ -441,12 +441,17 @@ ekspor fungsi tipe_tempat(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Id
     selama bulat(
         n.macam,
     ) == bulat(JenisSimpul.Medan) atau bulat(n.macam) == bulat(JenisSimpul.Indeks) lakukan
+        jika tetap_p(t, terikat(&p.kerja, inti, kini)) maka
+            hentikan
+        selesai
         dft.tambah<Id>(&jalur, kini)
         kini = n.a
         n = ph.pohon_simpul(inti.pohon, kini)
     selesai
     var tipe = id_kosong()
-    jika bulat(n.macam) == bulat(JenisSimpul.Nama) maka
+    jika bulat(
+        n.macam,
+    ) == bulat(JenisSimpul.Nama) atau tetap_p(t, terikat(&p.kerja, inti, kini)) maka
         var akar = akar_tempat(t, p, inti, kini)
         tipe = akar.tipe
         jika id_kosong_p(tipe) maka
@@ -745,21 +750,30 @@ fungsi panjang_(
     selesai
 selesai
 
-# Simpul literal di balik `tetap` `teks` modul ini; kosong = bukan.
-fungsi teks_tetap(t: *Bertipe, p: *Penurun, sim: Id): Id
+# Simbol `tetap` yang nilainya sudah dihitung; dipakai juga untuk `modul.NAMA`.
+fungsi tetap_p(t: *Bertipe, sim: Id): boolan
     jika id_kosong_p(sim) maka
-        kembalikan id_kosong()
+        kembalikan salah
     selesai
     var a = nilai_atau(peta.cari<bulat, bulat>(t.nilai_tetap, indeks(sim)), 0)
     var b = nilai_atau(peta.cari<bulat, bulat>(t.nilai_tetap, indeks(sim)), 1)
-    jika a != b maka
+    kembalikan a == b
+selesai
+
+# Simpul literal di balik `tetap` `teks` modul ini; kosong = bukan.
+fungsi teks_tetap(t: *Bertipe, p: *Penurun, sim: Id): Id
+    jika tidak tetap_p(t, sim) maka
         kembalikan id_kosong()
     selesai
+    var a = nilai_atau(peta.cari<bulat, bulat>(t.nilai_tetap, indeks(sim)), 0)
     var x = tipe_ambil(t, tipe_sim(t, p, sim))
     jika bulat(x.macam) != bulat(MacamTipe.Teks) maka
         kembalikan id_kosong()
     selesai
-    kembalikan id_dari_indeks(a)
+    jika a / 4294967296 != p.mi maka
+        kembalikan id_kosong()
+    selesai
+    kembalikan id_dari_indeks(a % 4294967296)
 selesai
 
 # Pemakaian `tetap` `teks` = slot baru berisi literalnya.
@@ -778,7 +792,8 @@ selesai
 # Bingkai tempat: dasar dinilai lebih dulu, lalu indeks.
 fungsi tempat_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai, n: ph.Simpul)
     var m = bulat(n.macam)
-    jika m == bulat(JenisSimpul.Nama) maka
+    var anggota = m == bulat(JenisSimpul.Medan) dan tetap_p(t, terikat(&p.kerja, inti, f.simpul))
+    jika m == bulat(JenisSimpul.Nama) atau anggota maka
         var akar = akar_tempat(t, p, inti, f.simpul)
         jika id_kosong_p(akar.alamat) maka
             akar = tempat_tetap(t, p, inti, f.simpul)
@@ -1516,7 +1531,10 @@ fungsi nilai_(
         JenisSimpul.Salah,
     ) maka
         literal(t, p, s, f.simpul, n)
-        lainnya jika m == bulat(JenisSimpul.Nama) maka
+        lainnya jika m == bulat(JenisSimpul.Nama) atau (m == bulat(JenisSimpul.Medan) dan tetap_p(
+                t,
+                terikat(&p.kerja, inti, f.simpul),
+            )) maka
             nama(t, bn, p, s, inti, f.simpul)
             lainnya jika m == bulat(JenisSimpul.Uner) maka
                 uner(t, p, s, inti, f, n)
