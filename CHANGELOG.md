@@ -11,6 +11,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 ### Added
 
 - Kompilator: instruksi IR `lepas`.
+- Kompilator: `^T` tanpa isi milik dilepas di akhir lingkup dan `kembalikan`.
 - Kompilator: `coba` (termasuk dengan `tunda`) dan `jika ... galat` diturunkan.
 - Kompilator: hasil `T!G` bermuatan skalar, `kembalikan`, dan `tegas` diturunkan.
 - Kompilator: `jenis` bermuatan dan pengikat `cocokkan` diturunkan.

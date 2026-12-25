@@ -1,0 +1,22 @@
+rekaman Titik
+    x: bulat
+    y: bulat
+selesai
+
+fungsi akhir(a: ^Titik, b: ^bulat32)
+selesai
+
+fungsi awal(a: ^Titik, c: boolan): bulat
+    jika c maka
+        kembalikan 1
+    selesai
+    kembalikan 2
+selesai
+
+fungsi pindah(a: ^Titik)
+    ganti(a)
+selesai
+
+fungsi ganti(a: ^Titik)
+    var b = a
+selesai

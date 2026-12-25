@@ -5,6 +5,8 @@ impor opsi ambil nilai_atau
 impor peta
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 impor depan_alur.inti_pohon ambil PohonInti
+impor depan_alur.milik_sifat ambil tipe_memuat_milik
+impor lepas ambil lepas_di
 impor depan_alur.pohon sebagai ph ambil JenisSimpul
 impor depan_alur.simbol sebagai sm ambil Bernama
 impor depan_alur.tipe ambil Bertipe, tipe_simpul
@@ -23,6 +25,7 @@ jenis Aksi
     SesudahLain
     SesudahUlang
     SesudahKasus
+    AkhirBlok
 selesai
 
 # `a`, `b` = blok lain dan gabung (`jika`) atau kepala dan keluar (`selama`).
@@ -437,7 +440,16 @@ selesai
 fungsi satu(t: *Bertipe, bn: *Bernama, p: *Penurun, k: *Keadaan, inti: PohonInti, id: Id)
     var n = ph.pohon_simpul(inti.pohon, id)
     var m = bulat(n.macam)
+    # Nilai milik yang dibuang tidak punya titik `lepas`.
+    var buang = m == bulat(JenisSimpul.Panggilan) atau m == bulat(
+        JenisSimpul.Coba,
+    ) atau m == bulat(JenisSimpul.Uner)
+    jika buang dan tipe_memuat_milik(t, tipe_simpul(t, p.mi, id)) maka
+        tandai_gagal(p, id)
+        kembalikan
+    selesai
     jika m == bulat(JenisSimpul.Badan) atau m == bulat(JenisSimpul.Blok) maka
+        jadwal(k, Aksi.AkhirBlok, id, id_kosong(), id_kosong())
         var i = bulat(n.daftar_jumlah)
         selama i > 0 lakukan
             i = i - 1
@@ -464,6 +476,7 @@ fungsi satu(t: *Bertipe, bn: *Bernama, p: *Penurun, k: *Keadaan, inti: PohonInti
                                             nilai = turun_ekspresi(t, bn, p, inti, n.a)
                                 selesai
                                 jika id_kosong_p(p.gagal) maka
+                                    lepas_di(t, p, id)
                                     bg.bangun_kembalikan(&p.b, nilai)
                                     k.mati = benar
                                 selesai
@@ -546,32 +559,36 @@ ekspor fungsi turun_badan(
             jika tidak k.mati maka
                 satu(t, bn, p, &k, inti, l.simpul)
             selesai
-            lainnya jika aksi == bulat(Aksi.SesudahMaka) maka
-                var g = ke_gabung(p, &k, l.b)
-                jika id_kosong_p(l.a) maka
-                    tutup_gabung(p, &k, g)
-                lainnya
-                    var n = ph.pohon_simpul(inti.pohon, l.simpul)
-                    jadwal(&k, Aksi.SesudahLain, l.simpul, id_kosong(), g)
-                    badan(&k, n.c)
-                    bg.bangun_pilih(&p.b, l.a)
-                    k.mati = salah
+            lainnya jika aksi == bulat(Aksi.AkhirBlok) maka
+                jika tidak k.mati maka
+                    lepas_di(t, p, l.simpul)
                 selesai
-                lainnya jika aksi == bulat(Aksi.SesudahLain) maka
+                lainnya jika aksi == bulat(Aksi.SesudahMaka) maka
                     var g = ke_gabung(p, &k, l.b)
-                    tutup_gabung(p, &k, g)
-                    lainnya jika aksi == bulat(Aksi.SesudahKasus) maka
-                        sesudah_kasus(t, p, &k, inti, l.simpul)
+                    jika id_kosong_p(l.a) maka
+                        tutup_gabung(p, &k, g)
                     lainnya
-                        jika tidak k.mati maka
-                            bg.bangun_lompat(&p.b, l.a)
-                        selesai
-                        bg.bangun_segel(&p.b, l.a)
-                        bg.bangun_segel(&p.b, l.b)
-                        bg.bangun_pilih(&p.b, l.b)
+                        var n = ph.pohon_simpul(inti.pohon, l.simpul)
+                        jadwal(&k, Aksi.SesudahLain, l.simpul, id_kosong(), g)
+                        badan(&k, n.c)
+                        bg.bangun_pilih(&p.b, l.a)
                         k.mati = salah
-                        var u = dft.panjang<Ulang>(k.ulang) - 1
-                        dft.hapus_di(&k.ulang, u)
+                    selesai
+                    lainnya jika aksi == bulat(Aksi.SesudahLain) maka
+                        var g = ke_gabung(p, &k, l.b)
+                        tutup_gabung(p, &k, g)
+                        lainnya jika aksi == bulat(Aksi.SesudahKasus) maka
+                            sesudah_kasus(t, p, &k, inti, l.simpul)
+                        lainnya
+                            jika tidak k.mati maka
+                                bg.bangun_lompat(&p.b, l.a)
+                            selesai
+                            bg.bangun_segel(&p.b, l.a)
+                            bg.bangun_segel(&p.b, l.b)
+                            bg.bangun_pilih(&p.b, l.b)
+                            k.mati = salah
+                            var u = dft.panjang<Ulang>(k.ulang) - 1
+                            dft.hapus_di(&k.ulang, u)
         selesai
         kuras(t, bn, p, inti)
     selesai

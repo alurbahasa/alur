@@ -8,6 +8,7 @@ impor peta
 impor inti_alur.diagnostik sebagai dg ambil Tingkat
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 impor depan_alur.inti_pohon ambil PohonInti, inti_asal
+impor depan_alur.milik_keadaan ambil Lepas
 impor depan_alur.pohon sebagai ph ambil JenisSimpul
 impor depan_alur.simbol sebagai sm ambil Bernama
 impor depan_alur.tipe ambil Bertipe, MacamTipe, tipe_ambil, tipe_tanpa
@@ -17,6 +18,7 @@ impor tengah_alur.ir ambil TipeIr
 impor tata_letak ambil Letak, Tata, TipeSkalar, agregat_p, tipe_skalar
 impor ekspresi ambil Penurun, Tertunda, tandai_gagal
 impor pernyataan ambil peubah_baru, turun_badan
+impor lepas ambil lepas_di, titik_siapkan
 
 # Pemilik = pemanggil (`bangun_lepas` atas `b`). `sah` salah = program tidak boleh dipakai.
 ekspor rekaman HasilTurun
@@ -127,6 +129,7 @@ fungsi badan_fungsi(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, f: 
     jika tidak hidup atau tidak id_kosong_p(p.gagal) maka
         kembalikan
     selesai
+    lepas_di(t, p, f.simpul)
     # Fungsi bernilai yang secara graf masih jatuh (mis. `selama benar`) tidak boleh mencapai akhir.
     jika bulat(f.hasil) == bulat(TipeIr.Nihil) dan id_kosong_p(f.agregat) maka
         bg.bangun_kembalikan(&p.b, id_kosong())
@@ -140,13 +143,14 @@ fungsi badan_fungsi(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, f: 
 selesai
 
 # Menurunkan seluruh fungsi modul `mi`. Hanya dipanggil bila tahap depan tanpa galat.
-# Fitur belum diturunkan = `I0001` di `d`.
+# Fitur belum diturunkan = `I0001` di `d`. `titik` = hasil `milik_periksa_modul`, milik pemanggil.
 ekspor fungsi turun_modul(
     t: *Bertipe,
     bn: *Bernama,
     sumber: sb.DaftarSumber,
     inti: PohonInti,
     mi: bulat,
+    titik: dft.Daftar<Lepas>,
     d: *dg.DaftarDiagnostik,
     ukuran_penunjuk: taktanda32,
 ): HasilTurun
@@ -164,6 +168,9 @@ ekspor fungsi turun_modul(
         tipe_hasil: id_kosong(),
         tertunda: dft.baru<Tertunda>(),
         menguras: salah,
+        titik: titik,
+        titik_mulai: peta.baru<bulat,
+        bulat>(hash.hash_bulat, hash.sama_bulat, t.benih),
         slot: peta.baru<bulat,
         Id>(hash.hash_bulat, hash.sama_bulat, t.benih),
         letak: Letak(isi: peta.baru<bulat, Tata>(hash.hash_bulat, hash.sama_bulat, t.benih)),
@@ -173,6 +180,7 @@ ekspor fungsi turun_modul(
         gagal: id_kosong(),
     )
     var daftar_ = dft.baru<Fungsinya>()
+    titik_siapkan(t, &p)
     var akar = ph.pohon_simpul(inti.pohon, inti.pohon.akar)
     untuk i dalam 0 .. bulat(akar.daftar_jumlah) lakukan
         var id = ph.pohon_anak(inti.pohon, akar, i)
@@ -199,6 +207,7 @@ ekspor fungsi turun_modul(
     selesai
     dft.lepas<Fungsinya>(daftar_)
     peta.lepas<bulat, bulat>(p.peubah)
+    peta.lepas<bulat, bulat>(p.titik_mulai)
     peta.lepas<bulat, Id>(p.fungsi_ir)
     peta.lepas<bulat, Id>(p.slot)
     peta.lepas<bulat, Id>(p.fungsi_simpul)

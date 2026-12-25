@@ -1,0 +1,66 @@
+# Titik `lepas` tahap 7b ke instruksi IR (Desain Turun 8.5d). Belum diturunkan = `I0001`.
+impor daftar sebagai dft
+impor opsi ambil nilai_atau
+impor peta
+impor inti_alur.tabel ambil Id, id_kosong_p, indeks
+impor depan_alur.milik_keadaan ambil JenisLepas, Lepas
+impor depan_alur.milik_sifat ambil tipe_memuat_milik
+impor depan_alur.tipe ambil Bertipe, MacamTipe, tipe_ambil
+impor tengah_alur.bangun sebagai bg
+impor tata_letak ambil tata
+impor ekspresi ambil Penurun, tandai_gagal
+
+# Hanya `AKHIR` dan `KEMBALIKAN` atas `^T` tanpa isi milik.
+fungsi titik_sah(t: *Bertipe, p: *Penurun, l: Lepas): boolan
+    var m = bulat(l.macam)
+    jika m != bulat(JenisLepas.Akhir) dan m != bulat(JenisLepas.Kembalikan) maka
+        kembalikan salah
+    selesai
+    jika id_kosong_p(l.simbol) maka
+        kembalikan salah
+    selesai
+    var x = tipe_ambil(t, dft.ambil<Id>(t.simbol, indeks(l.simbol)))
+    jika bulat(x.macam) != bulat(MacamTipe.Pemilik) atau tipe_memuat_milik(t, x.a) maka
+        kembalikan salah
+    selesai
+    var w = tata(t, &p.letak, x.a)
+    kembalikan w.sah dan w.ukuran > 0
+selesai
+
+# Periksa semua titik dan catat awal kelompok tiap simpul (entri satu simpul berurutan).
+ekspor fungsi titik_siapkan(t: *Bertipe, p: *Penurun)
+    untuk i dalam 0 .. dft.panjang<Lepas>(p.titik) lakukan
+        var l = dft.ambil<Lepas>(p.titik, i)
+        jika tidak titik_sah(t, p, l) maka
+            tandai_gagal(p, l.titik)
+            kembalikan
+        selesai
+        jika tidak peta.memuat<bulat, bulat>(p.titik_mulai, indeks(l.titik)) maka
+            peta.taruh<bulat, bulat>(&p.titik_mulai, indeks(l.titik), i)
+        selesai
+    selesai
+selesai
+
+# Lepas semua variabel pada titik `simpul`, urut tabel (terbalik dari deklarasi).
+ekspor fungsi lepas_di(t: *Bertipe, p: *Penurun, simpul: Id)
+    var i = nilai_atau(peta.cari<bulat, bulat>(p.titik_mulai, indeks(simpul)), -1)
+    jika i < 0 maka
+        kembalikan
+    selesai
+    selama i < dft.panjang<Lepas>(p.titik) lakukan
+        var l = dft.ambil<Lepas>(p.titik, i)
+        jika indeks(l.titik) != indeks(simpul) maka
+            kembalikan
+        selesai
+        var v = nilai_atau(peta.cari<bulat, bulat>(p.peubah, indeks(l.simbol)), -1)
+        jika v < 0 maka
+            tandai_gagal(p, simpul)
+            kembalikan
+        selesai
+        var x = tipe_ambil(t, dft.ambil<Id>(t.simbol, indeks(l.simbol)))
+        var w = tata(t, &p.letak, x.a)
+        var penunjuk = bg.bangun_pakai(&p.b, v)
+        bg.bangun_bebas(&p.b, penunjuk, w.ukuran, taktanda32(w.selaras))
+        i = i + 1
+    selesai
+selesai
