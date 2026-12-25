@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: `bit_dan`, `bit_atau`, `bit_xor`, `bit_tak` diturunkan (instruksi IR `dan`, `atau`, `xor`).
 - Kompilator: konversi bulat `T(x)` diturunkan (instruksi IR `potong`).
 - Kompilator: literal karakter diturunkan, termasuk sebagai pola `cocokkan`.
 - Kompilator: `untuk` atas `teks` (per `byte`).

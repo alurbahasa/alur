@@ -44,6 +44,9 @@ ekspor jenis Op
     Perluas
     AlamatData
     Potong
+    Dan
+    Atau
+    Xor
 selesai
 
 # Kondisi `Banding` (Alur C); akhiran `T` = tak bertanda. Urutan dipakai pemeriksa.
@@ -80,6 +83,7 @@ ekspor jenis AturanTipe
     AlamatData
     Panik
     Potong
+    Bit
 selesai
 
 # Satu baris per instruksi: sumber pencetak dan pemeriksa.
@@ -232,6 +236,15 @@ ekspor fungsi op_info(op: Op): InfoOp
     selesai
     jika k == bulat(Op.Potong) maka
         kembalikan info("potong", 1, 0, benar, salah, AturanTipe.Potong)
+    selesai
+    jika k == bulat(Op.Dan) maka
+        kembalikan info("dan", 2, 0, benar, salah, AturanTipe.Bit)
+    selesai
+    jika k == bulat(Op.Atau) maka
+        kembalikan info("atau", 2, 0, benar, salah, AturanTipe.Bit)
+    selesai
+    jika k == bulat(Op.Xor) maka
+        kembalikan info("xor", 2, 0, benar, salah, AturanTipe.Bit)
     selesai
     jika k == bulat(Op.AlamatData) maka
         kembalikan info("alamat_data", 0, 0, benar, salah, AturanTipe.AlamatData)

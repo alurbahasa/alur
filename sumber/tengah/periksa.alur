@@ -279,6 +279,12 @@ fungsi periksa_operan(
             kembalikan Langgar.TipeOperan
         selesai
     selesai
+    jika a == bulat(AturanTipe.Bit) maka
+        jika tidak sama_tipe(pertama, x.tipe) atau bukan_bulat(x.tipe) maka
+            kembalikan Langgar.TipeOperan
+        selesai
+        kembalikan Langgar.Sah
+    selesai
     jika a == bulat(AturanTipe.Perluas) maka
         # Sumber bulat lebih sempit dari hasil `i64`.
         jika bukan_bulat(

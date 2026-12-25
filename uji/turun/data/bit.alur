@@ -1,0 +1,7 @@
+fungsi campur(a: bulat, b: bulat): bulat
+    kembalikan (a bit_dan b) bit_atau (a bit_xor b)
+selesai
+
+fungsi balik(x: byte): byte
+    kembalikan bit_tak x
+selesai

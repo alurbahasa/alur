@@ -193,6 +193,21 @@ fungsi pembagian(p: *Penurun, op: Op, ts: TipeSkalar, kiri: Id, kanan: Id): Id
     kembalikan bg.bangun_bertanda(&p.b, op, ts.tipe, ts.bertanda, kiri, kanan)
 selesai
 
+fungsi op_bit(o: bulat): boolan
+    var a = o == bulat(JenisToken.KataBitDan) atau o == bulat(JenisToken.KataBitAtau)
+    kembalikan a atau o == bulat(JenisToken.KataBitXor)
+selesai
+
+fungsi instr_bit(o: bulat): Op
+    jika o == bulat(JenisToken.KataBitDan) maka
+        kembalikan Op.Dan
+    selesai
+    jika o == bulat(JenisToken.KataBitAtau) maka
+        kembalikan Op.Atau
+    selesai
+    kembalikan Op.Xor
+selesai
+
 fungsi op_aritmetika(o: bulat): boolan
     jika o == bulat(JenisToken.Miring) atau o == bulat(JenisToken.Persen) maka
         kembalikan benar
@@ -905,7 +920,8 @@ fungsi uner(
         tandai_gagal(p, f.simpul)
         kembalikan
     selesai
-    jika o != bulat(JenisToken.Min) dan o != bulat(JenisToken.KataTidak) maka
+    var komplemen = o == bulat(JenisToken.KataBitTak)
+    jika o != bulat(JenisToken.Min) dan o != bulat(JenisToken.KataTidak) dan tidak komplemen maka
         tandai_gagal(p, f.simpul)
         kembalikan
     selesai
@@ -917,6 +933,11 @@ fungsi uner(
         kembalikan
     selesai
     var x = ambil_nilai(s)
+    jika komplemen maka
+        var semua = bg.bangun_konstan(&p.b, ts.tipe, -1)
+        taruh_nilai(s, bg.bangun_biner(&p.b, Op.Xor, ts.tipe, x, semua))
+        kembalikan
+    selesai
     var nol = bg.bangun_konstan(&p.b, ts.tipe, 0)
     jika o == bulat(JenisToken.Min) maka
         var lewat = bg.bangun_bertanda(&p.b, Op.LimpahKurang, TipeIr.I1, ts.bertanda, nol, x)
@@ -967,7 +988,7 @@ fungsi biner(t: *Bertipe, p: *Penurun, s: *Tumpukan, f: Bingkai, n: ph.Simpul)
         logika(p, s, f, n)
         kembalikan
     selesai
-    jika tidak op_aritmetika(o) dan tidak op_banding(o) maka
+    jika tidak op_aritmetika(o) dan tidak op_banding(o) dan tidak op_bit(o) maka
         tandai_gagal(p, f.simpul)
         kembalikan
     selesai
@@ -1006,6 +1027,10 @@ fungsi biner(t: *Bertipe, p: *Penurun, s: *Tumpukan, f: Bingkai, n: ph.Simpul)
     selesai
     jika o == bulat(JenisToken.Persen) maka
         taruh_nilai(s, pembagian(p, Op.Sisa, ts, kiri, kanan))
+        kembalikan
+    selesai
+    jika op_bit(o) maka
+        taruh_nilai(s, bg.bangun_biner(&p.b, instr_bit(o), ts.tipe, kiri, kanan))
         kembalikan
     selesai
     var op = Op.Kali
