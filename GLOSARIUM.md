@@ -108,5 +108,6 @@ Istilah baku untuk nama berkas, folder, tipe, fungsi, dan variabel. Tambahkan is
 | `pass` | Pengubah IR ke IR | pass |
 | `bahan bakar` | Batas jumlah pass yang dijalankan, untuk melacak salah optimasi | fuel |
 | `penyandi` | Pengubah instruksi menjadi byte mesin | encoder |
+| `mir` | Instruksi tingkat mesin sebelum alokasi register | machine IR |
 | `ModelObjek` | Seksi, simbol, dan relokasi sebelum ditulis ke PE atau ELF | object model |
 | `relokasi` | Tambalan alamat yang diisi saat penulisan biner | relocation |

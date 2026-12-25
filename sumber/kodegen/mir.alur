@@ -1,0 +1,267 @@
+# Model MIR dan pencetak (Desain Kodegen): instruksi dua alamat atas register fisik dan maya.
+# Register < 16 = fisik (nomor `x86`); >= 16 = maya; -1 = tanpa. Instruksi satu blok berurutan.
+impor daftar sebagai dft
+impor teks.pembangun sebagai bgn
+impor x86 ambil Alu, Geser, Unari
+
+tetap MAYA_AWAL = 16
+
+ekspor jenis MirOp
+    Salin
+    Konstan
+    Alu
+    Unari
+    Kali
+    Geser
+    Perluas
+    Bagi
+    Kembalikan
+selesai
+
+# Satu baris per op: sumber pencetak dan liveness. Masker bit = register fisik tersirat.
+ekspor rekaman InfoMir
+    baca_tujuan: boolan
+    tulis_tujuan: boolan
+    baca_sumber: boolan
+    pakai_tetap: bulat
+    rusak_tetap: bulat
+selesai
+
+# `varian`: nomor `Alu`, `Unari`, atau `Geser`; `Perluas`: byte asal. `imm`: konstanta.
+# `tanda`: `Perluas` dan `Bagi` bertanda.
+ekspor rekaman MirInstr
+    op: MirOp
+    varian: bulat
+    lebar64: boolan
+    tanda: boolan
+    tujuan: bulat
+    sumber: bulat
+    imm: bulat
+selesai
+
+ekspor rekaman MirBlok
+    awal: bulat
+    jumlah: bulat
+selesai
+
+ekspor rekaman MirFungsi
+    nama: teks
+    instr: dft.Daftar<MirInstr>
+    blok: dft.Daftar<MirBlok>
+    jumlah_maya: bulat
+selesai
+
+fungsi info(baca_t: boolan, tulis_t: boolan, baca_s: boolan, pakai: bulat, rusak: bulat): InfoMir
+    kembalikan InfoMir(
+        baca_tujuan: baca_t,
+        tulis_tujuan: tulis_t,
+        baca_sumber: baca_s,
+        pakai_tetap: pakai,
+        rusak_tetap: rusak,
+    )
+selesai
+
+# `Geser` memakai `rcx` (2); `Bagi` memakai dan menulis `rax` + `rdx` (5).
+ekspor fungsi mir_info(op: MirOp): InfoMir
+    var k = bulat(op)
+    jika k == bulat(MirOp.Salin) atau k == bulat(MirOp.Perluas) maka
+        kembalikan info(salah, benar, benar, 0, 0)
+    selesai
+    jika k == bulat(MirOp.Konstan) maka
+        kembalikan info(salah, benar, salah, 0, 0)
+    selesai
+    jika k == bulat(MirOp.Alu) atau k == bulat(MirOp.Kali) maka
+        kembalikan info(benar, benar, benar, 0, 0)
+    selesai
+    jika k == bulat(MirOp.Unari) maka
+        kembalikan info(benar, benar, salah, 0, 0)
+    selesai
+    jika k == bulat(MirOp.Geser) maka
+        kembalikan info(benar, benar, salah, 2, 0)
+    selesai
+    jika k == bulat(MirOp.Bagi) maka
+        kembalikan info(salah, salah, benar, 5, 5)
+    selesai
+    kembalikan info(salah, salah, benar, 0, 0)
+selesai
+
+ekspor fungsi mir_fungsi_baru(nama: teks): MirFungsi
+    kembalikan MirFungsi(
+        nama: nama,
+        instr: dft.baru<MirInstr>(),
+        blok: dft.baru<MirBlok>(),
+        jumlah_maya: 0,
+    )
+selesai
+
+ekspor fungsi mir_fungsi_lepas(f: MirFungsi)
+    dft.lepas<MirInstr>(f.instr)
+    dft.lepas<MirBlok>(f.blok)
+selesai
+
+ekspor fungsi maya_baru(f: *MirFungsi): bulat
+    var r = MAYA_AWAL + f.jumlah_maya
+    f.jumlah_maya = f.jumlah_maya + 1
+    kembalikan r
+selesai
+
+# Instruksi berikutnya masuk blok baru ini.
+ekspor fungsi blok_baru(f: *MirFungsi)
+    dft.tambah<MirBlok>(&f.blok, MirBlok(awal: dft.panjang<MirInstr>(f.instr), jumlah: 0))
+selesai
+
+ekspor fungsi mir_tambah(f: *MirFungsi, x: MirInstr)
+    var n = dft.panjang<MirBlok>(f.blok) - 1
+    var b = dft.ambil<MirBlok>(f.blok, n)
+    b.jumlah = b.jumlah + 1
+    dft.pasang<MirBlok>(f.blok, n, b)
+    dft.tambah<MirInstr>(&f.instr, x)
+selesai
+
+fungsi nama_fisik(r: bulat): teks
+    jika r == 0 maka
+        kembalikan "rax"
+    selesai
+    jika r == 1 maka
+        kembalikan "rcx"
+    selesai
+    jika r == 2 maka
+        kembalikan "rdx"
+    selesai
+    jika r == 3 maka
+        kembalikan "rbx"
+    selesai
+    jika r == 4 maka
+        kembalikan "rsp"
+    selesai
+    jika r == 5 maka
+        kembalikan "rbp"
+    selesai
+    jika r == 6 maka
+        kembalikan "rsi"
+    selesai
+    kembalikan "rdi"
+selesai
+
+fungsi tulis_reg(k: *bgn.Pembangun, r: bulat)
+    jika r >= MAYA_AWAL maka
+        bgn.tambah(k, "v")
+        bgn.tambah_bulat(k, r - MAYA_AWAL)
+        kembalikan
+    selesai
+    jika r >= 8 maka
+        bgn.tambah(k, "r")
+        bgn.tambah_bulat(k, r)
+        kembalikan
+    selesai
+    bgn.tambah(k, nama_fisik(r))
+selesai
+
+fungsi nama_alu(v: bulat): teks
+    jika v == bulat(Alu.Tambah) maka
+        kembalikan "tambah"
+    selesai
+    jika v == bulat(Alu.Atau) maka
+        kembalikan "atau"
+    selesai
+    jika v == bulat(Alu.Dan) maka
+        kembalikan "dan"
+    selesai
+    jika v == bulat(Alu.Kurang) maka
+        kembalikan "kurang"
+    selesai
+    jika v == bulat(Alu.Xor) maka
+        kembalikan "xor"
+    selesai
+    jika v == bulat(Alu.Banding) maka
+        kembalikan "banding"
+    selesai
+    kembalikan "salin"
+selesai
+
+fungsi nama_op(x: MirInstr): teks
+    var k = bulat(x.op)
+    jika k == bulat(MirOp.Salin) maka
+        kembalikan "salin"
+    selesai
+    jika k == bulat(MirOp.Konstan) maka
+        kembalikan "konstan"
+    selesai
+    jika k == bulat(MirOp.Alu) maka
+        kembalikan nama_alu(x.varian)
+    selesai
+    jika k == bulat(MirOp.Unari) maka
+        jika x.varian == bulat(Unari.Neg) maka
+            kembalikan "neg"
+        selesai
+        kembalikan "bukan"
+    selesai
+    jika k == bulat(MirOp.Kali) maka
+        kembalikan "kali"
+    selesai
+    jika k == bulat(MirOp.Geser) maka
+        jika x.varian == bulat(Geser.Kiri) maka
+            kembalikan "geser_kiri"
+        selesai
+        jika x.varian == bulat(Geser.Kanan) maka
+            kembalikan "geser_kanan_t"
+        selesai
+        kembalikan "geser_kanan_b"
+    selesai
+    jika k == bulat(MirOp.Perluas) maka
+        jika x.tanda maka
+            kembalikan "perluas_b"
+        selesai
+        kembalikan "perluas_t"
+    selesai
+    jika k == bulat(MirOp.Bagi) maka
+        jika x.tanda maka
+            kembalikan "bagi_b"
+        selesai
+        kembalikan "bagi_t"
+    selesai
+    kembalikan "kembalikan"
+selesai
+
+fungsi tulis_instr(k: *bgn.Pembangun, x: MirInstr)
+    var inf = mir_info(x.op)
+    bgn.tambah(k, "  ")
+    jika inf.tulis_tujuan maka
+        tulis_reg(k, x.tujuan)
+        bgn.tambah(k, " = ")
+    selesai
+    bgn.tambah(k, nama_op(x))
+    jika x.lebar64 maka
+        bgn.tambah(k, " q")
+    lainnya
+        bgn.tambah(k, " d")
+    selesai
+    jika bulat(x.op) == bulat(MirOp.Perluas) maka
+        bgn.tambah(k, " ")
+        bgn.tambah_bulat(k, x.varian)
+    selesai
+    jika bulat(x.op) == bulat(MirOp.Konstan) maka
+        bgn.tambah(k, " ")
+        bgn.tambah_bulat(k, x.imm)
+    selesai
+    jika inf.baca_sumber dan x.sumber >= 0 maka
+        bgn.tambah(k, " ")
+        tulis_reg(k, x.sumber)
+    selesai
+    bgn.tambah(k, "\n")
+selesai
+
+ekspor fungsi cetak_mir(k: *bgn.Pembangun, f: *MirFungsi)
+    bgn.tambah(k, "mir ")
+    bgn.tambah(k, f.nama)
+    bgn.tambah(k, "\n")
+    untuk b dalam 0 .. dft.panjang<MirBlok>(f.blok) lakukan
+        var bl = dft.ambil<MirBlok>(f.blok, b)
+        bgn.tambah(k, "b")
+        bgn.tambah_bulat(k, b)
+        bgn.tambah(k, ":\n")
+        untuk i dalam bl.awal .. bl.awal + bl.jumlah lakukan
+            tulis_instr(k, dft.ambil<MirInstr>(f.instr, i))
+        selesai
+    selesai
+selesai

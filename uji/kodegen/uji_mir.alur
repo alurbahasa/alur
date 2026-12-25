@@ -1,0 +1,39 @@
+# Uji golden pencetak MIR.
+impor teks sebagai tk
+impor teks.pembangun sebagai bgn
+impor kodegen_alur.mir sebagai mr ambil MirInstr, MirOp
+impor kodegen_alur.x86 ambil Alu
+
+fungsi ins(op: MirOp, varian: bulat, tujuan: bulat, sumber: bulat, imm: bulat): MirInstr
+    kembalikan MirInstr(
+        op: op,
+        varian: varian,
+        lebar64: benar,
+        tanda: benar,
+        tujuan: tujuan,
+        sumber: sumber,
+        imm: imm,
+    )
+selesai
+
+uji "mir: pencetak dan register maya"
+    var f = mr.mir_fungsi_baru("f")
+    mr.blok_baru(&f)
+    var a = mr.maya_baru(&f)
+    var b = mr.maya_baru(&f)
+    mr.mir_tambah(&f, ins(MirOp.Konstan, 0, a, -1, 5))
+    mr.mir_tambah(&f, ins(MirOp.Salin, 0, b, a, 0))
+    mr.mir_tambah(&f, ins(MirOp.Alu, bulat(Alu.Tambah), b, a, 0))
+    mr.mir_tambah(&f, ins(MirOp.Salin, 0, 0, b, 0))
+    mr.mir_tambah(&f, ins(MirOp.Bagi, 0, -1, 8, 0))
+    mr.mir_tambah(&f, ins(MirOp.Kembalikan, 0, -1, 0, 0))
+    var p = bgn.baru()
+    mr.cetak_mir(&p, &f)
+    var dapat = bgn.ke_teks(p)
+    bgn.lepas(p)
+    var mau = "mir f\nb0:\n  v0 = konstan q 5\n  v1 = salin q v0\n  v1 = tambah q v0\n  rax = salin q v1\n  bagi_b q r8\n  kembalikan q rax\n"
+    pastikan(panjang(tk.lihat(dapat)) == panjang(mau), "panjang")
+    pastikan(tk.mulai_dengan(tk.lihat(dapat), mau), "isi")
+    tk.lepas(dapat)
+    mr.mir_fungsi_lepas(f)
+selesai
