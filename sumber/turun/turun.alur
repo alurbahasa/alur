@@ -14,7 +14,7 @@ impor depan_alur.tipe ambil Bertipe
 impor depan_alur.tipe_deklarasi ambil kerja_awal, kerja_lepas, terikat, tipe_dari_simpul
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil TipeIr
-impor tata_letak ambil Letak, Tata, TipeSkalar, tipe_skalar
+impor tata_letak ambil Letak, Tata, TipeSkalar, agregat_p, tipe_skalar
 impor ekspresi ambil Penurun, tandai_gagal
 impor pernyataan ambil peubah_baru, turun_badan
 
@@ -28,6 +28,7 @@ rekaman Fungsinya
     simpul: Id
     tujuan: Id
     hasil: TipeIr
+    agregat: Id # tipe hasil agregat
 selesai
 
 # Simbol yang dideklarasikan simpul tingkat atas `id`.
@@ -51,41 +52,74 @@ fungsi deklarasi_fungsi(
         kembalikan
     selesai
     var hasil = TipeIr.Nihil
+    var agregat = id_kosong()
     jika tidak id_kosong_p(n.a) maka
         var w = tipe_dari_simpul(t, bn, &p.kerja, inti, n.a)
-        var ts = tipe_skalar(t, w)
-        jika tidak ts.sah maka
-            tandai_gagal(p, id)
-            kembalikan
+        jika agregat_p(t, &p.letak, w) maka
+            agregat = w
+        lainnya
+            var ts = tipe_skalar(t, w)
+            jika tidak ts.sah maka
+                tandai_gagal(p, id)
+                kembalikan
+            selesai
+            hasil = ts.tipe
         selesai
-        hasil = ts.tipe
     selesai
     var s = sm.bernama_simbol(bn, sim)
     var tujuan = bg.bangun_deklarasi(&p.b, s.nama, hasil)
     peta.taruh<bulat, Id>(&p.fungsi_ir, indeks(sim), tujuan)
-    dft.tambah<Fungsinya>(daftar_, Fungsinya(simpul: id, tujuan: tujuan, hasil: hasil))
+    peta.taruh<bulat, Id>(&p.fungsi_simpul, indeks(sim), id)
+    jika tidak id_kosong_p(agregat) maka
+        peta.taruh<bulat, Id>(&p.fungsi_hasil, indeks(sim), agregat)
+    selesai
+    var f = Fungsinya(simpul: id, tujuan: tujuan, hasil: hasil, agregat: agregat)
+    dft.tambah<Fungsinya>(daftar_, f)
+selesai
+
+# Parameter agregat = penunjuk ke salinan milik fungsi ini; skalar = variabel SSA.
+fungsi parameter(t: *Bertipe, p: *Penurun, inti: PohonInti, pid: Id)
+    var sim = terikat(&p.kerja, inti, pid)
+    jika id_kosong_p(sim) maka
+        tandai_gagal(p, pid)
+        kembalikan
+    selesai
+    var tipe = dft.ambil<Id>(t.simbol, indeks(sim))
+    jika agregat_p(t, &p.letak, tipe) maka
+        var penunjuk = bg.bangun_param(&p.b, TipeIr.Ptr)
+        peta.taruh<bulat, Id>(&p.slot, indeks(sim), penunjuk)
+        kembalikan
+    selesai
+    var v = peubah_baru(t, p, inti, pid)
+    jika v >= 0 maka
+        var ts = tipe_skalar(t, tipe)
+        var nilai = bg.bangun_param(&p.b, ts.tipe)
+        bg.bangun_def(&p.b, v, nilai)
+    selesai
 selesai
 
 fungsi badan_fungsi(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, f: Fungsinya)
     var n = ph.pohon_simpul(inti.pohon, f.simpul)
     bg.bangun_mulai(&p.b, f.tujuan)
+    p.tipe_hasil = f.agregat
+    p.tujuan = id_kosong()
+    jika tidak id_kosong_p(f.agregat) maka
+        p.tujuan = bg.bangun_param(&p.b, TipeIr.Ptr)
+    selesai
     untuk i dalam 0 .. bulat(n.daftar_jumlah) lakukan
-        var pid = ph.pohon_anak(inti.pohon, n, i)
-        var v = peubah_baru(t, p, inti, pid)
-        jika v < 0 maka
-            kembalikan
+        jika id_kosong_p(p.gagal) maka
+            parameter(t, p, inti, ph.pohon_anak(inti.pohon, n, i))
         selesai
-        var sim = terikat(&p.kerja, inti, pid)
-        var ts = tipe_skalar(t, dft.ambil<Id>(t.simbol, indeks(sim)))
-        var nilai = bg.bangun_param(&p.b, ts.tipe)
-        bg.bangun_def(&p.b, v, nilai)
+    selesai
+    jika tidak id_kosong_p(p.gagal) maka
+        kembalikan
     selesai
     var hidup = turun_badan(t, bn, p, inti, n.b)
     jika tidak hidup atau tidak id_kosong_p(p.gagal) maka
         kembalikan
     selesai
     # Fungsi bernilai yang secara graf masih jatuh (mis. `selama benar`) tidak boleh mencapai akhir.
-    jika bulat(f.hasil) == bulat(TipeIr.Nihil) maka
+    jika bulat(f.hasil) == bulat(TipeIr.Nihil) dan id_kosong_p(f.agregat) maka
         bg.bangun_kembalikan(&p.b, id_kosong())
     lainnya
         bg.bangun_tak_terjangkau(&p.b)
@@ -109,6 +143,12 @@ ekspor fungsi turun_modul(
         bulat>(hash.hash_bulat, hash.sama_bulat, t.benih),
         fungsi_ir: peta.baru<bulat,
         Id>(hash.hash_bulat, hash.sama_bulat, t.benih),
+        fungsi_simpul: peta.baru<bulat,
+        Id>(hash.hash_bulat, hash.sama_bulat, t.benih),
+        fungsi_hasil: peta.baru<bulat,
+        Id>(hash.hash_bulat, hash.sama_bulat, t.benih),
+        tujuan: id_kosong(),
+        tipe_hasil: id_kosong(),
         slot: peta.baru<bulat,
         Id>(hash.hash_bulat, hash.sama_bulat, t.benih),
         letak: Letak(isi: peta.baru<bulat, Tata>(hash.hash_bulat, hash.sama_bulat, t.benih)),
@@ -146,6 +186,8 @@ ekspor fungsi turun_modul(
     peta.lepas<bulat, bulat>(p.peubah)
     peta.lepas<bulat, Id>(p.fungsi_ir)
     peta.lepas<bulat, Id>(p.slot)
+    peta.lepas<bulat, Id>(p.fungsi_simpul)
+    peta.lepas<bulat, Id>(p.fungsi_hasil)
     peta.lepas<bulat, Tata>(p.letak.isi)
     kerja_lepas(p.kerja)
     kembalikan HasilTurun(sah: sah, b: p.b)

@@ -1,0 +1,134 @@
+fungsi buat -> nihil
+b0(v0: ptr, v1: i64):
+  v2 = konstan i64 0
+  v3 = tambah_ptr ptr v0, v2
+  simpan v3, v1
+  v4 = konstan i64 2
+  v5 = konstan i64 8
+  v6 = tambah_ptr ptr v0, v5
+  simpan v6, v4
+  kembalikan
+fungsi teruskan -> nihil
+b0(v0: ptr, v1: i64):
+  panggil @buat(v0, v1)
+  kembalikan
+fungsi geser -> nihil
+b0(v0: ptr, v1: ptr, v2: i64):
+  v3 = slot ptr 16, 8
+  salin 16, 8 v3, v1
+  v4 = konstan i64 0
+  v5 = tambah_ptr ptr v3, v4
+  v6 = muat i64 v5
+  v7 = limpah_tambah_b i1 v6, v2
+  cabang v7, b1, b2
+b1:
+  panik 1
+b2:
+  v8 = tambah i64 v6, v2
+  v9 = konstan i64 0
+  v10 = tambah_ptr ptr v3, v9
+  simpan v10, v8
+  salin 16, 8 v0, v3
+  kembalikan
+fungsi jumlah -> i64
+b0(v0: ptr, v1: ptr):
+  v2 = konstan i64 0
+  v3 = konstan i64 2
+  v4 = banding lebih_sama_t i1 v2, v3
+  cabang v4, b1, b2
+b1:
+  panik 7
+b2:
+  v5 = konstan i64 8
+  v6 = kali i64 v2, v5
+  v7 = tambah_ptr ptr v0, v6
+  v8 = muat i64 v7
+  v9 = konstan i64 0
+  v10 = tambah_ptr ptr v1, v9
+  simpan v10, v8
+  v11 = konstan i64 0
+  v12 = tambah_ptr ptr v1, v11
+  v13 = muat i64 v12
+  v14 = konstan i64 1
+  v15 = konstan i64 2
+  v16 = banding lebih_sama_t i1 v14, v15
+  cabang v16, b3, b4
+b3:
+  panik 7
+b4:
+  v17 = konstan i64 8
+  v18 = kali i64 v14, v17
+  v19 = tambah_ptr ptr v0, v18
+  v20 = muat i64 v19
+  v21 = limpah_tambah_b i1 v13, v20
+  cabang v21, b5, b6
+b5:
+  panik 1
+b6:
+  v22 = tambah i64 v13, v20
+  kembalikan v22
+fungsi f -> i64
+b0(v0: i64):
+  v1 = slot ptr 16, 8
+  panggil @teruskan(v1, v0)
+  v2 = slot ptr 16, 8
+  v3 = slot ptr 16, 8
+  salin 16, 8 v3, v1
+  v4 = konstan i64 1
+  panggil @geser(v2, v3, v4)
+  salin 16, 8 v1, v2
+  v5 = slot ptr 32, 8
+  v6 = konstan i64 1
+  panggil @buat(v5, v6)
+  v7 = konstan i64 16
+  v8 = tambah_ptr ptr v5, v7
+  salin 16, 8 v8, v1
+  v9 = slot ptr 16, 8
+  v10 = slot ptr 16, 8
+  v11 = konstan i64 0
+  v12 = konstan i64 2
+  v13 = banding lebih_sama_t i1 v11, v12
+  cabang v13, b1, b2
+b1:
+  panik 7
+b2:
+  v14 = konstan i64 16
+  v15 = kali i64 v11, v14
+  v16 = tambah_ptr ptr v5, v15
+  salin 16, 8 v10, v16
+  panggil @geser(v9, v10, v0)
+  v17 = konstan i64 1
+  v18 = konstan i64 2
+  v19 = banding lebih_sama_t i1 v17, v18
+  cabang v19, b3, b4
+b3:
+  panik 7
+b4:
+  v20 = konstan i64 16
+  v21 = kali i64 v17, v20
+  v22 = tambah_ptr ptr v5, v21
+  salin 16, 8 v22, v9
+  v23 = slot ptr 16, 8
+  panggil @buat(v23, v0)
+  v24 = slot ptr 16, 8
+  v25 = konstan i64 1
+  v26 = konstan i64 0
+  v27 = tambah_ptr ptr v24, v26
+  simpan v27, v25
+  v28 = konstan i64 2
+  v29 = konstan i64 8
+  v30 = tambah_ptr ptr v24, v29
+  simpan v30, v28
+  v31 = slot ptr 16, 8
+  v32 = slot ptr 16, 8
+  v33 = konstan i64 1
+  v34 = konstan i64 0
+  v35 = tambah_ptr ptr v32, v34
+  simpan v35, v33
+  v36 = konstan i64 8
+  v37 = tambah_ptr ptr v32, v36
+  simpan v37, v0
+  v38 = konstan i64 3
+  panggil @geser(v31, v32, v38)
+  v39 = panggil i64 @jumlah(v24, v31)
+  kembalikan v39

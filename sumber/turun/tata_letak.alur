@@ -194,3 +194,15 @@ ekspor fungsi geser_medan(t: *Bertipe, c: *Letak, id: Id, minta: bulat): bulat
     selesai
     kembalikan geser
 selesai
+
+# Larik atau rekaman yang tata letaknya sah.
+ekspor fungsi agregat_p(t: *Bertipe, c: *Letak, id: Id): boolan
+    var w = tata(t, c, id)
+    jika tidak w.sah maka
+        kembalikan salah
+    selesai
+    var x = tipe_ambil(t, id)
+    kembalikan bulat(
+        x.macam,
+    ) == bulat(MacamTipe.Larik) atau bulat(x.macam) == bulat(MacamTipe.Rekaman)
+selesai

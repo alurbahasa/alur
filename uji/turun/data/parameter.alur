@@ -1,0 +1,32 @@
+rekaman Titik
+    x: bulat
+    y: bulat
+selesai
+
+fungsi buat(a: bulat): Titik
+    kembalikan Titik(x: a, y: 2)
+selesai
+
+fungsi teruskan(a: bulat): Titik
+    kembalikan buat(a)
+selesai
+
+fungsi geser(t: Titik, d: bulat): Titik
+    var u = t
+    u.x = u.x + d
+    kembalikan u
+selesai
+
+fungsi jumlah(l: [2]bulat, t: Titik): bulat
+    t.x = l[0]
+    kembalikan t.x + l[1]
+selesai
+
+fungsi f(a: bulat): bulat
+    var t = teruskan(a)
+    t = geser(t, 1)
+    var d = [buat(1), t]
+    d[1] = geser(d[0], a)
+    buat(a)
+    kembalikan jumlah([1, 2], geser(Titik(x: 1, y: a), 3))
+selesai

@@ -11,9 +11,9 @@ impor depan_alur.tipe ambil Bertipe
 impor depan_alur.tipe_deklarasi ambil terikat
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil TipeIr
-impor tata_letak ambil tipe_skalar
-impor agregat ambil agregat_p, deklarasi_agregat, tugaskan
-impor ekspresi ambil Penurun, tandai_gagal, turun_ekspresi
+impor tata_letak ambil agregat_p, tipe_skalar
+impor agregat ambil deklarasi_agregat, panggilan_agregat, tugaskan
+impor ekspresi ambil Penurun, tandai_gagal, turun_ekspresi, turun_isi
 
 jenis Aksi
     Pernyataan
@@ -71,7 +71,7 @@ selesai
 fungsi deklarasi(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, id: Id, n: ph.Simpul)
     var sim = terikat(&p.kerja, inti, id)
     jika tidak id_kosong_p(sim) maka
-        jika agregat_p(t, p, dft.ambil<Id>(t.simbol, indeks(sim))) maka
+        jika agregat_p(t, &p.letak, dft.ambil<Id>(t.simbol, indeks(sim))) maka
             deklarasi_agregat(t, bn, p, inti, id, sim, n)
             kembalikan
         selesai
@@ -195,15 +195,19 @@ fungsi satu(t: *Bertipe, bn: *Bernama, p: *Penurun, k: *Keadaan, inti: PohonInti
             lainnya jika m == bulat(JenisSimpul.Penugasan) maka
                 penugasan(t, bn, p, inti, id, n)
                 lainnya jika m == bulat(JenisSimpul.Panggilan) maka
-                    var v = turun_ekspresi(t, bn, p, inti, id)
+                    jika tidak panggilan_agregat(t, bn, p, inti, id, n) maka
+                        var v = turun_ekspresi(t, bn, p, inti, id)
+                    selesai
                     lainnya jika m == bulat(JenisSimpul.Jika) maka
                         jika_(t, bn, p, k, inti, id, n)
                         lainnya jika m == bulat(JenisSimpul.Selama) maka
                             selama_(t, bn, p, k, inti, id, n)
                             lainnya jika m == bulat(JenisSimpul.Kembalikan) maka
                                 var nilai = id_kosong()
-                                jika tidak id_kosong_p(n.a) maka
-                                    nilai = turun_ekspresi(t, bn, p, inti, n.a)
+                                jika tidak id_kosong_p(p.tipe_hasil) maka
+                                    turun_isi(t, bn, p, inti, n.a, p.tujuan, p.tipe_hasil)
+                                    lainnya jika tidak id_kosong_p(n.a) maka
+                                        nilai = turun_ekspresi(t, bn, p, inti, n.a)
                                 selesai
                                 jika id_kosong_p(p.gagal) maka
                                     bg.bangun_kembalikan(&p.b, nilai)

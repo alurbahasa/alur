@@ -1,140 +1,16 @@
-# Isi, salin, dan penugasan agregat (Desain Turun 8.4): larik dan rekaman, boleh bersarang.
+# Pernyataan atas agregat (Desain Turun 8.4): deklarasi, penugasan, panggilan tanpa penerima.
 impor daftar sebagai dft
+impor opsi ambil nilai_atau
 impor peta
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 impor depan_alur.inti_pohon ambil PohonInti
 impor depan_alur.pohon sebagai ph ambil JenisSimpul
 impor depan_alur.simbol sebagai sm ambil Bernama
-impor depan_alur.tipe ambil Bertipe, MacamTipe, Medan, tipe_ambil
+impor depan_alur.tipe ambil Bertipe
+impor depan_alur.tipe_deklarasi ambil terikat
 impor tengah_alur.bangun sebagai bg
-impor tata_letak ambil geser_medan, tata, tipe_skalar
-impor ekspresi ambil Penurun, Tempat, alamat_geser, medan_dari, tandai_gagal, tipe_tempat, turun_ekspresi, turun_tempat
-
-# Bagian literal yang belum diisi: ekspresi, offset dari slot, tipe.
-rekaman Isian
-    simpul: Id
-    geser: bulat
-    tipe: Id
-selesai
-
-# Larik atau rekaman yang tata letaknya sah.
-ekspor fungsi agregat_p(t: *Bertipe, p: *Penurun, tipe: Id): boolan
-    var w = tata(t, &p.letak, tipe)
-    jika tidak w.sah maka
-        kembalikan salah
-    selesai
-    var x = tipe_ambil(t, tipe)
-    kembalikan bulat(
-        x.macam,
-    ) == bulat(MacamTipe.Larik) atau bulat(x.macam) == bulat(MacamTipe.Rekaman)
-selesai
-
-fungsi slot_baru(t: *Bertipe, p: *Penurun, tipe: Id): Id
-    var w = tata(t, &p.letak, tipe)
-    kembalikan bg.bangun_slot(&p.b, w.ukuran, taktanda32(w.selaras))
-selesai
-
-# `salin` sebesar tipe; `tujuan` dan `sumber` wajib tidak tumpang tindih.
-fungsi salin(t: *Bertipe, p: *Penurun, tujuan: Id, sumber_: Id, tipe: Id)
-    var w = tata(t, &p.letak, tipe)
-    bg.bangun_salin(&p.b, tujuan, sumber_, w.ukuran, taktanda32(w.selaras))
-selesai
-
-# Elemen `[..]` diantrekan terbalik supaya dinilai kiri ke kanan.
-fungsi antre_larik(
-    t: *Bertipe,
-    p: *Penurun,
-    inti: PohonInti,
-    antre: *dft.Daftar<Isian>,
-    isi: ph.Simpul,
-    a: Isian,
-)
-    var x = tipe_ambil(t, a.tipe)
-    jika bulat(x.macam) != bulat(MacamTipe.Larik) atau bulat(isi.daftar_jumlah) != bulat(x.n) maka
-        tandai_gagal(p, a.simpul)
-        kembalikan
-    selesai
-    var e = tata(t, &p.letak, x.a)
-    var i = bulat(isi.daftar_jumlah)
-    selama i > 0 lakukan
-        i = i - 1
-        var anak = ph.pohon_anak(inti.pohon, isi, i)
-        dft.tambah<Isian>(antre, Isian(simpul: anak, geser: a.geser + i * e.ukuran, tipe: x.a))
-    selesai
-selesai
-
-# Argumen `T(..)` diantrekan terbalik supaya dinilai menurut urutan tulis.
-fungsi antre_rekaman(
-    t: *Bertipe,
-    p: *Penurun,
-    inti: PohonInti,
-    antre: *dft.Daftar<Isian>,
-    isi: ph.Simpul,
-    a: Isian,
-)
-    var i = bulat(isi.daftar_jumlah)
-    selama i > 0 lakukan
-        i = i - 1
-        var arg = ph.pohon_simpul(inti.pohon, ph.pohon_anak(inti.pohon, isi, i))
-        var m = medan_dari(t, p, a.tipe, arg)
-        jika m < 0 maka
-            tandai_gagal(p, a.simpul)
-            kembalikan
-        selesai
-        var md = dft.ambil<Medan>(t.medan, m)
-        var g = a.geser + geser_medan(t, &p.letak, a.tipe, m)
-        dft.tambah<Isian>(antre, Isian(simpul: arg.a, geser: g, tipe: md.tipe))
-    selesai
-selesai
-
-# Daun literal: skalar disimpan, tempat agregat disalin ke slot yang masih baru.
-fungsi isi_daun(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, a: Isian, sl: Id)
-    jika agregat_p(t, p, a.tipe) maka
-        var asal = turun_tempat(t, bn, p, inti, a.simpul)
-        jika id_kosong_p(asal.alamat) maka
-            kembalikan
-        selesai
-        var tujuan = sl
-        jika a.geser != 0 maka
-            tujuan = alamat_geser(p, sl, a.geser)
-        selesai
-        salin(t, p, tujuan, asal.alamat, a.tipe)
-        kembalikan
-    selesai
-    var nilai = turun_ekspresi(t, bn, p, inti, a.simpul)
-    jika tidak id_kosong_p(nilai) maka
-        var alamat = alamat_geser(p, sl, a.geser)
-        bg.bangun_simpan(&p.b, alamat, nilai)
-    selesai
-selesai
-
-# Mengisi slot baru `sl` dari ekspresi `akar`; tumpukan sendiri (CWE-674).
-fungsi isi_agregat(
-    t: *Bertipe,
-    bn: *Bernama,
-    p: *Penurun,
-    inti: PohonInti,
-    akar: Id,
-    tipe: Id,
-    sl: Id,
-)
-    var antre = dft.baru<Isian>()
-    dft.tambah<Isian>(&antre, Isian(simpul: akar, geser: 0, tipe: tipe))
-    selama dft.panjang<Isian>(antre) > 0 dan id_kosong_p(p.gagal) lakukan
-        var atas = dft.panjang<Isian>(antre) - 1
-        var a = dft.ambil<Isian>(antre, atas)
-        dft.hapus_di(&antre, atas)
-        var isi = ph.pohon_simpul(inti.pohon, a.simpul)
-        jika bulat(isi.macam) == bulat(JenisSimpul.Larik) maka
-            antre_larik(t, p, inti, &antre, isi, a)
-            lainnya jika bulat(isi.macam) == bulat(JenisSimpul.Pembuatan) maka
-                antre_rekaman(t, p, inti, &antre, isi, a)
-            lainnya
-                isi_daun(t, bn, p, inti, a, sl)
-        selesai
-    selesai
-    dft.lepas<Isian>(antre)
-selesai
+impor tata_letak ambil agregat_p, tipe_skalar
+impor ekspresi ambil Penurun, salin, slot_baru, tandai_gagal, tipe_tempat, turun_ekspresi, turun_isi, turun_tempat
 
 # `var x = ..` bertipe agregat: slot baru.
 ekspor fungsi deklarasi_agregat(
@@ -148,8 +24,30 @@ ekspor fungsi deklarasi_agregat(
 )
     var tipe = dft.ambil<Id>(t.simbol, indeks(sim))
     var sl = slot_baru(t, p, tipe)
-    isi_agregat(t, bn, p, inti, n.a, tipe, sl)
+    turun_isi(t, bn, p, inti, n.a, sl, tipe)
     peta.taruh<bulat, Id>(&p.slot, indeks(sim), sl)
+selesai
+
+# Panggilan sebagai pernyataan yang hasilnya agregat: ditulis ke slot sementara; salah = bukan.
+ekspor fungsi panggilan_agregat(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    inti: PohonInti,
+    id: Id,
+    n: ph.Simpul,
+): boolan
+    var sim = terikat(&p.kerja, inti, n.a)
+    jika id_kosong_p(sim) maka
+        kembalikan salah
+    selesai
+    var tipe = nilai_atau(peta.cari<bulat, Id>(p.fungsi_hasil, indeks(sim)), id_kosong())
+    jika id_kosong_p(tipe) maka
+        kembalikan salah
+    selesai
+    var sl = slot_baru(t, p, tipe)
+    turun_isi(t, bn, p, inti, id, sl, tipe)
+    kembalikan benar
 selesai
 
 # Sasaran agregat: nilai baru boleh membaca sasaran, dan indeks dinamis boleh menunjuk
@@ -164,16 +62,15 @@ fungsi tugaskan_agregat(
 )
     var isi = ph.pohon_simpul(inti.pohon, n.b)
     var tujuan_ = ph.pohon_simpul(inti.pohon, n.a)
-    var literal_ = bulat(
-        isi.macam,
-    ) == bulat(JenisSimpul.Larik) atau bulat(isi.macam) == bulat(JenisSimpul.Pembuatan)
-    var langsung = bulat(
-        isi.macam,
-    ) == bulat(JenisSimpul.Nama) dan bulat(tujuan_.macam) == bulat(JenisSimpul.Nama)
+    var m = bulat(isi.macam)
+    var baru = m == bulat(
+        JenisSimpul.Larik,
+    ) atau m == bulat(JenisSimpul.Pembuatan) atau m == bulat(JenisSimpul.Panggilan)
+    var langsung = m == bulat(JenisSimpul.Nama) dan bulat(tujuan_.macam) == bulat(JenisSimpul.Nama)
     var asal = id_kosong()
-    jika literal_ maka
+    jika baru maka
         asal = slot_baru(t, p, tipe)
-        isi_agregat(t, bn, p, inti, n.b, tipe, asal)
+        turun_isi(t, bn, p, inti, n.b, asal, tipe)
     lainnya
         var w = turun_tempat(t, bn, p, inti, n.b)
         asal = w.alamat
@@ -207,7 +104,7 @@ ekspor fungsi tugaskan(
         tandai_gagal(p, id)
         kembalikan
     selesai
-    jika agregat_p(t, p, tipe) maka
+    jika agregat_p(t, &p.letak, tipe) maka
         tugaskan_agregat(t, bn, p, inti, n, tipe)
         kembalikan
     selesai
