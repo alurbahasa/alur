@@ -99,7 +99,9 @@ fungsi tulis_instr(k: *bgn.Pembangun, p: *Program, n: *Nomor, id: Id, x: Instr)
         bgn.tambah(k, ")\n")
         kembalikan
     selesai
-    jika bulat(x.op) == bulat(Op.Slot) atau bulat(x.op) == bulat(Op.Salin) maka
+    jika bulat(
+        x.op,
+    ) == bulat(Op.Slot) atau bulat(x.op) == bulat(Op.Salin) atau bulat(x.op) == bulat(Op.Lepas) maka
         bgn.tambah(k, " ")
         bgn.tambah_bulat(k, x.imm)
         bgn.tambah(k, ", ")

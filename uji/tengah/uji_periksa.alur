@@ -265,3 +265,17 @@ uji "periksa: memori"
     harap(&b, Langgar.TipeOperan)
     bg.bangun_lepas(b)
 selesai
+
+uji "periksa: lepas"
+    var b = baru(TipeIr.Nihil)
+    var p = bg.bangun_param(&b, TipeIr.Ptr)
+    bg.bangun_bebas(&b, p, 8, taktanda32(8))
+    bg.bangun_kembalikan(&b, id_kosong())
+    bg.bangun_selesai(&b)
+    harap(&b, Langgar.Sah)
+    var x = dft.ambil<Instr>(b.p.instr, 1)
+    x.imm = 0
+    dft.pasang<Instr>(b.p.instr, 1, x)
+    harap(&b, Langgar.TipeOperan)
+    bg.bangun_lepas(b)
+selesai
