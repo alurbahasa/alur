@@ -1,7 +1,7 @@
 # Kompilator generasi 0: biner alurc dari Release `alurc-<versi>` repo ini.
 VERSI_ALURC := 0.1.0-rc.5
 SHA_ALURC_LINUX := e7f4bda10a38129fd36fdaea5375d4a1f330098464bf8f1d2678173a41ab87cb
-SHA_ALURC_WINDOWS := cb2f096236418e52e564816be1229800d6afe283848047f52359a5258862e7a0
+SHA_ALURC_WINDOWS := 195ad9be698247820ae148c3b647a3b69d68ba6a78215fe64cde7eaa676fc38e
 
 ALURC ?= alurc
 
