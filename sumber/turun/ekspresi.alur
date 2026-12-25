@@ -249,30 +249,71 @@ ekspor fungsi nomor_varian(t: *Bertipe, p: *Penurun, tipe: Id, n: ph.Simpul): bu
     kembalikan i - x.medan_mulai
 selesai
 
-# `Jenis.Varian` tanpa muatan = konstanta nomor varian; salah = bukan bentuk ini.
-fungsi varian_(
-    t: *Bertipe,
-    p: *Penurun,
-    s: *Tumpukan,
-    inti: PohonInti,
-    id: Id,
-    n: ph.Simpul,
-): boolan
+# Nomor varian bila `mid` berbentuk `Jenis.Varian` atas nama `jenis`; -1 = bukan.
+fungsi nomor_bentuk(t: *Bertipe, p: *Penurun, inti: PohonInti, mid: Id, tipe: Id): bulat
+    var n = ph.pohon_simpul(inti.pohon, mid)
+    jika bulat(n.macam) != bulat(JenisSimpul.Medan) maka
+        kembalikan -1
+    selesai
     var a = ph.pohon_simpul(inti.pohon, n.a)
     jika bulat(a.macam) != bulat(JenisSimpul.Nama) maka
-        kembalikan salah
+        kembalikan -1
     selesai
     var sim = terikat(&p.kerja, inti, n.a)
     jika id_kosong_p(sim) maka
-        kembalikan salah
+        kembalikan -1
     selesai
+    var dasar = dft.ambil<Id>(t.simbol, indeks(sim))
+    jika id_kosong_p(dasar) maka
+        kembalikan -1
+    selesai
+    var x = tipe_ambil(t, dasar)
+    jika bulat(x.macam) != bulat(MacamTipe.Jenis) maka
+        kembalikan -1
+    selesai
+    kembalikan nomor_varian(t, p, tipe, n)
+selesai
+
+# Nomor varian ekspresi pembuatan `Jenis.Varian` atau `Jenis.Varian(x)`; -1 = bukan.
+ekspor fungsi nomor_ekspresi(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): bulat
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var mid = id
+    jika bulat(n.macam) == bulat(JenisSimpul.Panggilan) maka
+        mid = n.a
+    selesai
+    kembalikan nomor_bentuk(t, p, inti, mid, tipe_simpul(t, p.mi, id))
+selesai
+
+# `Jenis.Varian` tanpa muatan = konstanta nomor varian; salah = bukan bentuk ini.
+fungsi varian_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, id: Id): boolan
+    var v = nomor_bentuk(t, p, inti, id, tipe_simpul(t, p.mi, id))
     var ts = skalar_simpul(t, p, id)
-    var v = nomor_varian(t, p, tipe_simpul(t, p.mi, id), n)
     jika v < 0 atau tidak ts.sah maka
         kembalikan salah
     selesai
     taruh_nilai(s, bg.bangun_konstan(&p.b, ts.tipe, v))
     kembalikan benar
+selesai
+
+# Pembuatan `jenis` bermuatan di tujuan: nomor varian, lalu muatan.
+fungsi isi_varian(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+    v: bulat,
+)
+    var tujuan = alamat_isi(p, f)
+    var nomor = bg.bangun_konstan(&p.b, TipeIr.I32, v)
+    bg.bangun_simpan(&p.b, tujuan, nomor)
+    jika bulat(n.macam) == bulat(JenisSimpul.Panggilan) dan n.daftar_jumlah == 1 maka
+        var x = tipe_ambil(t, f.tipe)
+        var md = dft.ambil<Medan>(t.medan, x.medan_mulai + v)
+        var w = tata(t, &p.letak, f.tipe)
+        minta_isi(s, ph.pohon_anak(inti.pohon, n, 0), f.tujuan, f.geser + w.selaras, md.tipe)
+    selesai
 selesai
 
 # Tipe satu langkah `.medan` atau `[i]` dari `dasar`; kosong = tidak sah.
@@ -780,6 +821,13 @@ selesai
 fungsi isi_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai, n: ph.Simpul)
     var m = bulat(n.macam)
     var agregat = agregat_p(t, &p.letak, f.tipe)
+    jika agregat maka
+        var v = nomor_ekspresi(t, p, inti, f.simpul)
+        jika v >= 0 maka
+            isi_varian(t, p, s, inti, f, n, v)
+            kembalikan
+        selesai
+    selesai
     jika agregat dan m == bulat(JenisSimpul.Panggilan) maka
         panggilan(t, p, s, inti, f, n)
         kembalikan
@@ -930,14 +978,9 @@ fungsi nilai_(
                         lainnya jika m == bulat(
                             JenisSimpul.Indeks,
                         ) atau m == bulat(JenisSimpul.Medan) maka
-                            jika m == bulat(JenisSimpul.Indeks) atau tidak varian_(
-                                t,
-                                p,
-                                s,
-                                inti,
-                                f.simpul,
-                                n,
-                            ) maka
+                            jika m == bulat(
+                                JenisSimpul.Indeks,
+                            ) atau tidak varian_(t, p, s, inti, f.simpul) maka
                                 muat_(t, p, s, f)
                             selesai
                         lainnya

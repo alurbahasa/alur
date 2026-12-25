@@ -10,7 +10,7 @@ impor depan_alur.tipe ambil Bertipe
 impor depan_alur.tipe_deklarasi ambil terikat
 impor tengah_alur.bangun sebagai bg
 impor tata_letak ambil agregat_p, tipe_skalar
-impor ekspresi ambil Penurun, salin, slot_baru, tandai_gagal, tipe_tempat, turun_ekspresi, turun_isi, turun_tempat
+impor ekspresi ambil Penurun, nomor_ekspresi, salin, slot_baru, tandai_gagal, tipe_tempat, turun_ekspresi, turun_isi, turun_tempat
 
 # `var x = ..` bertipe agregat: slot baru.
 ekspor fungsi deklarasi_agregat(
@@ -67,7 +67,9 @@ fungsi tugaskan_agregat(
         JenisSimpul.Larik,
     ) atau m == bulat(
         JenisSimpul.Pembuatan,
-    ) atau m == bulat(JenisSimpul.Panggilan) atau m == bulat(JenisSimpul.Irisan)
+    ) atau m == bulat(
+        JenisSimpul.Panggilan,
+    ) atau m == bulat(JenisSimpul.Irisan) atau nomor_ekspresi(t, p, inti, n.b) >= 0
     var langsung = m == bulat(JenisSimpul.Nama) dan bulat(tujuan_.macam) == bulat(JenisSimpul.Nama)
     var asal = id_kosong()
     jika baru maka

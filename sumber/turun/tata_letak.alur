@@ -51,6 +51,11 @@ ekspor fungsi tipe_skalar(t: *Bertipe, id: Id): TipeSkalar
     kembalikan gagal
 selesai
 
+fungsi bermuatan(t: *Bertipe, id: Id): boolan
+    var x = tipe_ambil(t, id)
+    kembalikan bulat(x.macam) != bulat(MacamTipe.Tanpa)
+selesai
+
 # Semua varian tanpa muatan; `jenis` tanpa varian terisi = salah.
 fungsi tanpa_muatan_semua(t: *Bertipe, mulai: bulat, jumlah: bulat): boolan
     untuk i dalam mulai .. mulai + jumlah lakukan
@@ -115,10 +120,12 @@ fungsi anak_belum(t: *Bertipe, c: *Letak, id: Id): Id
         jika tidak tersimpan(c, x.a) maka
             kembalikan x.a
         selesai
-        lainnya jika bulat(x.macam) == bulat(MacamTipe.Rekaman) maka
+        lainnya jika bulat(x.macam) == bulat(
+            MacamTipe.Rekaman,
+        ) atau bulat(x.macam) == bulat(MacamTipe.Jenis) maka
             untuk i dalam x.medan_mulai .. x.medan_mulai + x.medan_jumlah lakukan
                 var md = dft.ambil<Medan>(t.medan, i)
-                jika tidak tersimpan(c, md.tipe) maka
+                jika bermuatan(t, md.tipe) dan tidak tersimpan(c, md.tipe) maka
                     kembalikan md.tipe
                 selesai
             selesai
@@ -128,6 +135,32 @@ selesai
 
 fungsi ambil_tata(c: *Letak, id: Id): Tata
     kembalikan nilai_atau(peta.cari<bulat, Tata>(c.isi, indeks(id)), tak_sah())
+selesai
+
+# Nomor varian `i32`, lalu muatan terbesar di offset `selaras`.
+fungsi tata_jenis(t: *Bertipe, c: *Letak, mulai: bulat, jumlah: bulat): Tata
+    var selaras = 4
+    var muatan = 0
+    untuk i dalam mulai .. mulai + jumlah lakukan
+        var md = dft.ambil<Medan>(t.medan, i)
+        jika bermuatan(t, md.tipe) maka
+            var e = ambil_tata(c, md.tipe)
+            jika tidak e.sah maka
+                kembalikan tak_sah()
+            selesai
+            jika e.selaras > selaras maka
+                selaras = e.selaras
+            selesai
+            jika e.ukuran > muatan maka
+                muatan = e.ukuran
+            selesai
+        selesai
+    selesai
+    jika muatan == 0 atau muatan > 2147483624 maka
+        kembalikan tak_sah()
+    selesai
+    var ukuran = bulatkan(selaras + muatan, selaras)
+    kembalikan Tata(sah: benar, ukuran: ukuran, selaras: selaras)
 selesai
 
 # Tata letak `id` bila semua anaknya sudah dihitung; ukuran dibatasi INT32_MAX.
@@ -150,6 +183,9 @@ fungsi hitung(t: *Bertipe, c: *Letak, id: Id): Tata
             kembalikan tak_sah()
         selesai
         kembalikan Tata(sah: benar, ukuran: bulat(x.n) * e.ukuran, selaras: e.selaras)
+    selesai
+    jika bulat(x.macam) == bulat(MacamTipe.Jenis) maka
+        kembalikan tata_jenis(t, c, x.medan_mulai, x.medan_jumlah)
     selesai
     jika bulat(x.macam) != bulat(MacamTipe.Rekaman) atau x.medan_jumlah == 0 maka
         kembalikan tak_sah()
@@ -221,6 +257,10 @@ ekspor fungsi agregat_p(t: *Bertipe, c: *Letak, id: Id): boolan
     selesai
     var x = tipe_ambil(t, id)
     var m = bulat(x.macam)
+    jika m == bulat(MacamTipe.Jenis) maka
+        var s = tipe_skalar(t, id)
+        kembalikan tidak s.sah
+    selesai
     kembalikan m == bulat(
         MacamTipe.Larik,
     ) atau m == bulat(MacamTipe.Rekaman) atau m == bulat(MacamTipe.Irisan)

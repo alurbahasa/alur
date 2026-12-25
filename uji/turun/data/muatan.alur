@@ -1,0 +1,55 @@
+rekaman Titik
+    x: bulat
+    y: bulat
+selesai
+
+jenis Bentuk
+    Kosong
+    Sisi(bulat)
+    Di(Titik)
+selesai
+
+jenis Warna
+    Merah
+    Hijau
+selesai
+
+rekaman Kotak
+    Merah: Warna
+selesai
+
+fungsi buat(n: bulat): Bentuk
+    cocokkan n
+        kasus 0 maka
+            kembalikan Bentuk.Kosong
+        kasus 1 maka
+            kembalikan Bentuk.Sisi(n)
+        kasus _ maka
+            kembalikan Bentuk.Di(Titik(x: n, y: 2))
+    selesai
+selesai
+
+fungsi luas(b: Bentuk): bulat
+    cocokkan b
+        kasus Bentuk.Kosong maka
+            kembalikan 0
+        kasus Bentuk.Sisi(s) maka
+            kembalikan s
+        kasus Bentuk.Di(t) maka
+            kembalikan t.y
+    selesai
+selesai
+
+fungsi f(n: bulat): bulat
+    var b = buat(n)
+    b = Bentuk.Kosong
+    var k = Kotak(Merah: Warna.Hijau)
+    var w = k.Merah
+    cocokkan buat(n)
+        kasus Bentuk.Sisi(_) maka
+            b = Bentuk.Sisi(3)
+        kasus _ maka
+            w = Warna.Merah
+    selesai
+    kembalikan luas(b) + luas(Bentuk.Sisi(n))
+selesai

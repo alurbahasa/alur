@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: `jenis` bermuatan dan pengikat `cocokkan` diturunkan.
 - Kompilator: `jenis` tanpa muatan dan `cocokkan` diturunkan.
 - Kompilator: irisan diturunkan (potong, indeks, `panjang`, parameter dan hasil).
 - Kompilator: larik dan rekaman sebagai parameter dan hasil fungsi diturunkan.

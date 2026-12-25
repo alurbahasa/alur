@@ -13,9 +13,9 @@ impor inti_alur.sumber sebagai sb
 impor depan_alur.tipe_deklarasi ambil terikat
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil Kondisi, TipeIr
-impor tata_letak ambil agregat_p, tipe_skalar
+impor tata_letak ambil agregat_p, tata, tipe_skalar
 impor agregat ambil deklarasi_agregat, panggilan_agregat, tugaskan
-impor ekspresi ambil Penurun, nomor_varian, skalar_simpul, tandai_gagal, turun_ekspresi, turun_isi
+impor ekspresi ambil Penurun, alamat_geser, nomor_ekspresi, nomor_varian, salin, skalar_simpul, slot_baru, tandai_gagal, turun_ekspresi, turun_isi, turun_tempat
 
 jenis Aksi
     Pernyataan
@@ -41,6 +41,7 @@ selesai
 # `cocokkan` aktif: `ke` = kasus kini, `lain` = blok uji berikut (kosong = kasus terakhir).
 rekaman Cocok
     nilai: Id
+    alamat: Id # `jenis` bermuatan yang diamati; kosong = skalar
     ke: bulat
     lain: Id
     gabung: Id
@@ -198,12 +199,13 @@ rekaman Pola
     sah: boolan
     buang: boolan
     nilai: bulat
+    ikat: Id # nama pengikat muatan
 selesai
 
 fungsi pola_dari(t: *Bertipe, p: *Penurun, inti: PohonInti, tipe: Id, pid: Id): Pola
     var n = ph.pohon_simpul(inti.pohon, pid)
     var m = bulat(n.macam)
-    var hasil = Pola(sah: benar, buang: salah, nilai: 0)
+    var hasil = Pola(sah: benar, buang: salah, nilai: 0, ikat: id_kosong())
     jika m == bulat(JenisSimpul.Nama) maka
         hasil.buang = sb.daftar_sumber_teks(p.sumber, n.nama) == "_"
         hasil.sah = hasil.buang
@@ -212,6 +214,19 @@ fungsi pola_dari(t: *Bertipe, p: *Penurun, inti: PohonInti, tipe: Id, pid: Id): 
     jika m == bulat(JenisSimpul.Medan) maka
         hasil.nilai = nomor_varian(t, p, tipe, n)
         hasil.sah = hasil.nilai >= 0
+        kembalikan hasil
+    selesai
+    jika m == bulat(JenisSimpul.Panggilan) maka
+        var mid = ph.pohon_simpul(inti.pohon, n.a)
+        hasil.nilai = nomor_varian(t, p, tipe, mid)
+        hasil.sah = hasil.nilai >= 0 dan n.daftar_jumlah == 1
+        jika hasil.sah maka
+            var arg = ph.pohon_anak(inti.pohon, n, 0)
+            var a = ph.pohon_simpul(inti.pohon, arg)
+            jika sb.daftar_sumber_teks(p.sumber, a.nama) != "_" maka
+                hasil.ikat = arg
+            selesai
+        selesai
         kembalikan hasil
     selesai
     var minus = m == bulat(JenisSimpul.Uner) dan bulat(n.nilai_op) == bulat(JenisToken.Min)
@@ -231,6 +246,30 @@ fungsi pola_dari(t: *Bertipe, p: *Penurun, inti: PohonInti, tipe: Id, pid: Id): 
     kembalikan hasil
 selesai
 
+# Pengikat = salinan muatan `jenis` di `sumber_`, milik kasus ini.
+fungsi ikat_(t: *Bertipe, p: *Penurun, inti: PohonInti, sumber_: Id, tipe: Id, ikat: Id)
+    var sim = terikat(&p.kerja, inti, ikat)
+    jika id_kosong_p(sim) maka
+        tandai_gagal(p, ikat)
+        kembalikan
+    selesai
+    var muatan = dft.ambil<Id>(t.simbol, indeks(sim))
+    var w = tata(t, &p.letak, tipe)
+    var alamat = alamat_geser(p, sumber_, w.selaras)
+    jika agregat_p(t, &p.letak, muatan) maka
+        var sl = slot_baru(t, p, muatan)
+        salin(t, p, sl, alamat, muatan)
+        peta.taruh<bulat, Id>(&p.slot, indeks(sim), sl)
+        kembalikan
+    selesai
+    var v = peubah_baru(t, p, inti, ikat)
+    jika v >= 0 maka
+        var ts = tipe_skalar(t, muatan)
+        var nilai = bg.bangun_muat(&p.b, ts.tipe, alamat)
+        bg.bangun_def(&p.b, v, nilai)
+    selesai
+selesai
+
 # Uji kasus kini lalu jadwalkan badannya; kasus terakhir dan `_` tanpa uji.
 fungsi kasus_(t: *Bertipe, p: *Penurun, k: *Keadaan, inti: PohonInti, id: Id)
     var atas = dft.panjang<Cocok>(k.cocok) - 1
@@ -245,15 +284,22 @@ fungsi kasus_(t: *Bertipe, p: *Penurun, k: *Keadaan, inti: PohonInti, id: Id)
     selesai
     c.lain = id_kosong()
     jika tidak pola.buang dan c.ke + 1 < bulat(n.daftar_jumlah) maka
-        var ts = skalar_simpul(t, p, n.a)
+        var jenis_nomor = TipeIr.I32
+        jika id_kosong_p(c.alamat) maka
+            var ts = skalar_simpul(t, p, n.a)
+            jenis_nomor = ts.tipe
+        selesai
         var isi = bg.bangun_blok(&p.b)
         c.lain = bg.bangun_blok(&p.b)
-        var nilai = bg.bangun_konstan(&p.b, ts.tipe, pola.nilai)
+        var nilai = bg.bangun_konstan(&p.b, jenis_nomor, pola.nilai)
         var sama = bg.bangun_banding(&p.b, Kondisi.Sama, c.nilai, nilai)
         bg.bangun_cabang(&p.b, sama, isi, c.lain)
         bg.bangun_segel(&p.b, isi)
         bg.bangun_segel(&p.b, c.lain)
         bg.bangun_pilih(&p.b, isi)
+    selesai
+    jika tidak id_kosong_p(pola.ikat) maka
+        ikat_(t, p, inti, c.alamat, tipe, pola.ikat)
     selesai
     dft.pasang<Cocok>(k.cocok, atas, c)
     jadwal(k, Aksi.SesudahKasus, id, id_kosong(), id_kosong())
@@ -276,6 +322,26 @@ fungsi sesudah_kasus(t: *Bertipe, p: *Penurun, k: *Keadaan, inti: PohonInti, id:
     kasus_(t, p, k, inti, id)
 selesai
 
+# Alamat `jenis` yang diamati: tempatnya, atau slot sementara untuk hasil baru.
+fungsi alamat_amati(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    inti: PohonInti,
+    id: Id,
+    tipe: Id,
+): Id
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var panggil = bulat(n.macam) == bulat(JenisSimpul.Panggilan)
+    jika panggil atau nomor_ekspresi(t, p, inti, id) >= 0 maka
+        var sl = slot_baru(t, p, tipe)
+        turun_isi(t, bn, p, inti, id, sl, tipe)
+        kembalikan sl
+    selesai
+    var w = turun_tempat(t, bn, p, inti, id)
+    kembalikan w.alamat
+selesai
+
 fungsi cocokkan_(
     t: *Bertipe,
     bn: *Bernama,
@@ -285,16 +351,31 @@ fungsi cocokkan_(
     id: Id,
     n: ph.Simpul,
 )
-    var ts = skalar_simpul(t, p, n.a)
-    jika tidak ts.sah atau n.daftar_jumlah == 0 maka
+    jika n.daftar_jumlah == 0 maka
         tandai_gagal(p, id)
         kembalikan
     selesai
-    var nilai = turun_ekspresi(t, bn, p, inti, n.a)
+    var tipe = tipe_simpul(t, p.mi, n.a)
+    var nilai = id_kosong()
+    var alamat = id_kosong()
+    jika agregat_p(t, &p.letak, tipe) maka
+        alamat = alamat_amati(t, bn, p, inti, n.a, tipe)
+        jika id_kosong_p(alamat) atau tidak id_kosong_p(p.gagal) maka
+            kembalikan
+        selesai
+        nilai = bg.bangun_muat(&p.b, TipeIr.I32, alamat)
+    lainnya
+        var ts = skalar_simpul(t, p, n.a)
+        jika tidak ts.sah maka
+            tandai_gagal(p, id)
+            kembalikan
+        selesai
+        nilai = turun_ekspresi(t, bn, p, inti, n.a)
+    selesai
     jika id_kosong_p(nilai) maka
         kembalikan
     selesai
-    var c = Cocok(nilai: nilai, ke: 0, lain: id_kosong(), gabung: id_kosong())
+    var c = Cocok(nilai: nilai, alamat: alamat, ke: 0, lain: id_kosong(), gabung: id_kosong())
     dft.tambah<Cocok>(&k.cocok, c)
     kasus_(t, p, k, inti, id)
 selesai
