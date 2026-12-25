@@ -1,0 +1,11 @@
+fungsi kiri(a: bulat, n: bulat): bulat
+    kembalikan a geser_kiri n
+selesai
+
+fungsi kanan(x: byte, n: byte): byte
+    kembalikan x geser_kanan n
+selesai
+
+fungsi kanan_bertanda(a: bulat, n: bulat): bulat
+    kembalikan a geser_kanan n
+selesai

@@ -75,7 +75,7 @@ fungsi tanpa_muatan_semua(t: *Bertipe, mulai: bulat, jumlah: bulat): boolan
     kembalikan jumlah > 0
 selesai
 
-fungsi lebar_skalar(t: TipeIr): bulat
+ekspor fungsi lebar_skalar(t: TipeIr): bulat
     jika bulat(t) == bulat(TipeIr.I1) atau bulat(t) == bulat(TipeIr.I8) maka
         kembalikan 1
     selesai

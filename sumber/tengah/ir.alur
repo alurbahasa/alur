@@ -47,6 +47,8 @@ ekspor jenis Op
     Dan
     Atau
     Xor
+    GeserKiri
+    GeserKanan
 selesai
 
 # Kondisi `Banding` (Alur C); akhiran `T` = tak bertanda. Urutan dipakai pemeriksa.
@@ -107,7 +109,7 @@ ekspor rekaman Rangkai
     ekor: Id
 selesai
 
-# `imm`: konstanta; `Kondisi` (`Banding`); indeks fungsi (`Panggil`); 1 = bertanda (`Bagi`, `Sisa`, `Limpah*`, `Perluas`); kode (`Panik`); indeks data (`AlamatData`); byte (`Slot`, `Salin`, `Lepas`); variabel sumber `ParamBlok` (-1 = parameter fungsi).
+# `imm`: konstanta; `Kondisi` (`Banding`); indeks fungsi (`Panggil`); 1 = bertanda (`Bagi`, `Sisa`, `Limpah*`, `Perluas`, `GeserKanan`); kode (`Panik`); indeks data (`AlamatData`); byte (`Slot`, `Salin`, `Lepas`); variabel sumber `ParamBlok` (-1 = parameter fungsi).
 # `ganti`: nilai pengganti parameter blok redundan.
 ekspor rekaman Instr
     op: Op
@@ -246,6 +248,12 @@ ekspor fungsi op_info(op: Op): InfoOp
     jika k == bulat(Op.Xor) maka
         kembalikan info("xor", 2, 0, benar, salah, AturanTipe.Bit)
     selesai
+    jika k == bulat(Op.GeserKiri) maka
+        kembalikan info("geser_kiri", 2, 0, benar, salah, AturanTipe.Bit)
+    selesai
+    jika k == bulat(Op.GeserKanan) maka
+        kembalikan info("geser_kanan", 2, 0, benar, salah, AturanTipe.Bit)
+    selesai
     jika k == bulat(Op.AlamatData) maka
         kembalikan info("alamat_data", 0, 0, benar, salah, AturanTipe.AlamatData)
     selesai
@@ -273,7 +281,9 @@ selesai
 # `imm` = tanda; dicetak berakhiran `_b` atau `_t`.
 ekspor fungsi op_bertanda(op: Op): boolan
     var k = bulat(op)
-    kembalikan (k >= bulat(Op.Bagi) dan k <= bulat(Op.LimpahKali)) atau k == bulat(Op.Perluas)
+    kembalikan (k >= bulat(Op.Bagi) dan k <= bulat(Op.LimpahKali)) atau k == bulat(
+        Op.Perluas,
+    ) atau k == bulat(Op.GeserKanan)
 selesai
 
 # Instruksi mendefinisikan nilai; `panggil` bertipe `Nihil` tidak.

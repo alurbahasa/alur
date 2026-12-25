@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: `geser_kiri` dan `geser_kanan` diturunkan; jumlah geser >= lebar tipe atau negatif panik 9.
 - Kompilator: `bit_dan`, `bit_atau`, `bit_xor`, `bit_tak` diturunkan (instruksi IR `dan`, `atau`, `xor`).
 - Kompilator: konversi bulat `T(x)` diturunkan (instruksi IR `potong`).
 - Kompilator: literal karakter diturunkan, termasuk sebagai pola `cocokkan`.

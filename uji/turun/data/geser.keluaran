@@ -1,0 +1,30 @@
+fungsi kiri -> i64
+b0(v0: i64, v1: i64):
+  v2 = konstan i64 64
+  v3 = banding lebih_sama_t i1 v1, v2
+  cabang v3, b1, b2
+b1:
+  panik 9
+b2:
+  v4 = geser_kiri i64 v0, v1
+  kembalikan v4
+fungsi kanan -> i8
+b0(v0: i8, v1: i8):
+  v2 = konstan i8 8
+  v3 = banding lebih_sama_t i1 v1, v2
+  cabang v3, b1, b2
+b1:
+  panik 9
+b2:
+  v4 = geser_kanan_t i8 v0, v1
+  kembalikan v4
+fungsi kanan_bertanda -> i64
+b0(v0: i64, v1: i64):
+  v2 = konstan i64 64
+  v3 = banding lebih_sama_t i1 v1, v2
+  cabang v3, b1, b2
+b1:
+  panik 9
+b2:
+  v4 = geser_kanan_b i64 v0, v1
+  kembalikan v4

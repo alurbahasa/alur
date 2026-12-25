@@ -17,7 +17,7 @@ impor inti_alur.sumber sebagai sb
 impor depan_alur.tipe_akses ambil cari_medan, tipe_elemen
 impor instansi ambil Instansi, Permintaan, instansi_dasar, instansi_minta, instansi_tipe, permintaan_kosong
 impor teks_sama ambil teks_sama
-impor tata_letak ambil Letak, TipeSkalar, agregat_p, geser_medan, tata, tipe_skalar
+impor tata_letak ambil Letak, TipeSkalar, agregat_p, geser_medan, lebar_skalar, tata, tipe_skalar
 
 # `peubah`: simbol -> variabel SSA. `fungsi_ir`: simbol -> fungsi IR.
 # `gagal` = simpul pertama yang belum diturunkan (`I0001`).
@@ -206,6 +206,20 @@ fungsi instr_bit(o: bulat): Op
         kembalikan Op.Atau
     selesai
     kembalikan Op.Xor
+selesai
+
+fungsi op_geser(o: bulat): boolan
+    kembalikan o == bulat(JenisToken.KataGeserKiri) atau o == bulat(JenisToken.KataGeserKanan)
+selesai
+
+# Jumlah >= lebar tipe atau negatif (tak bertanda) = panik 9.
+fungsi penggeseran(p: *Penurun, o: bulat, ts: TipeSkalar, kiri: Id, kanan: Id): Id
+    var lebar = bg.bangun_konstan(&p.b, ts.tipe, 8 * lebar_skalar(ts.tipe))
+    panik_jika(p, bg.bangun_banding(&p.b, Kondisi.LebihSamaT, kanan, lebar), 9)
+    jika o == bulat(JenisToken.KataGeserKiri) maka
+        kembalikan bg.bangun_biner(&p.b, Op.GeserKiri, ts.tipe, kiri, kanan)
+    selesai
+    kembalikan bg.bangun_bertanda(&p.b, Op.GeserKanan, ts.tipe, ts.bertanda, kiri, kanan)
 selesai
 
 fungsi op_aritmetika(o: bulat): boolan
@@ -988,7 +1002,9 @@ fungsi biner(t: *Bertipe, p: *Penurun, s: *Tumpukan, f: Bingkai, n: ph.Simpul)
         logika(p, s, f, n)
         kembalikan
     selesai
-    jika tidak op_aritmetika(o) dan tidak op_banding(o) dan tidak op_bit(o) maka
+    jika tidak op_aritmetika(
+        o,
+    ) dan tidak op_banding(o) dan tidak op_bit(o) dan tidak op_geser(o) maka
         tandai_gagal(p, f.simpul)
         kembalikan
     selesai
@@ -1027,6 +1043,10 @@ fungsi biner(t: *Bertipe, p: *Penurun, s: *Tumpukan, f: Bingkai, n: ph.Simpul)
     selesai
     jika o == bulat(JenisToken.Persen) maka
         taruh_nilai(s, pembagian(p, Op.Sisa, ts, kiri, kanan))
+        kembalikan
+    selesai
+    jika op_geser(o) maka
+        taruh_nilai(s, penggeseran(p, o, ts, kiri, kanan))
         kembalikan
     selesai
     jika op_bit(o) maka
