@@ -1,0 +1,12 @@
+rekaman Bungkus<T>
+    isi: T
+selesai
+
+fungsi tumbuh<T>(a: T)
+    var b = Bungkus(isi: a)
+    tumbuh(b)
+selesai
+
+fungsi pakai(a: bulat)
+    tumbuh(a)
+selesai

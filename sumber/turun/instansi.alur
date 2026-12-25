@@ -1,4 +1,4 @@
-# Antrean dan substitusi instansi fungsi generik (Desain Turun 8.6b-1, 8.6b-2).
+# Antrean dan substitusi instansi fungsi generik (Desain Turun 8.6b).
 impor daftar sebagai dft
 impor peta
 impor hash
@@ -19,6 +19,7 @@ ekspor rekaman Antrean
     tujuan: Id # fungsi IR
     hasil: TipeIr
     agregat: Id # tipe hasil agregat
+    kedalaman: bulat # panjang rantai instansi
 selesai
 
 # Sasaran satu panggilan; `tujuan` kosong = belum didukung.
@@ -31,14 +32,18 @@ selesai
 ekspor rekaman Instansi
     dasar: Id # kosong = di luar instansi
     ganti: Ganti # parameter tipe ke argumen instansi aktif
+    kedalaman: bulat # 0 = di luar instansi
     fungsi_ir: peta.Peta<bulat, Id> # kunci -> fungsi IR
     antre: dft.Daftar<Antrean>
 selesai
+
+tetap BATAS_KEDALAMAN = 64
 
 ekspor fungsi instansi_awal(t: *Bertipe): Instansi
     kembalikan Instansi(
         dasar: id_kosong(),
         ganti: ikatan_awal(t),
+        kedalaman: 0,
         fungsi_ir: peta.baru<bulat,
         Id>(hash.hash_bulat, hash.sama_bulat, t.benih),
         antre: dft.baru<Antrean>(),
@@ -98,8 +103,7 @@ ekspor fungsi instansi_minta(
     simpul: Id,
     mentah: Id,
 ): Permintaan
-    # Panggilan generik dari dalam instansi: 8.6b-3.
-    jika tidak id_kosong_p(x.dasar) atau id_kosong_p(simpul) atau id_kosong_p(mentah) maka
+    jika id_kosong_p(simpul) atau id_kosong_p(mentah) maka
         kembalikan permintaan_kosong()
     selesai
     var dasar = instansi_dasar(t, sim)
@@ -111,7 +115,7 @@ ekspor fungsi instansi_minta(
     var g = ikatan_awal(t)
     var sah = benar
     untuk i dalam 0 .. d.param_jumlah lakukan
-        var arg = dft.ambil<Id>(t.param, m.param_mulai + i)
+        var arg = instansi_tipe(t, x, dft.ambil<Id>(t.param, m.param_mulai + i))
         sah = sah dan didukung(t, letak, arg)
         ikatan_pasang(t, &g, dasar, i, arg)
     selesai
@@ -144,6 +148,9 @@ ekspor fungsi instansi_minta(
     jika tidak id_kosong_p(lama) maka
         kembalikan Permintaan(tujuan: lama, tanda: y.a, agregat: agregat)
     selesai
+    jika x.kedalaman >= BATAS_KEDALAMAN maka
+        kembalikan permintaan_kosong()
+    selesai
     var s = sm.bernama_simbol(bn, sim)
     var tujuan = bg.bangun_deklarasi(b, s.nama, hasil)
     bg.bangun_nomor(b, tujuan, dft.panjang<Antrean>(x.antre) + 1)
@@ -157,6 +164,7 @@ ekspor fungsi instansi_minta(
             tujuan: tujuan,
             hasil: hasil,
             agregat: agregat,
+            kedalaman: x.kedalaman + 1,
         ),
     )
     kembalikan Permintaan(tujuan: tujuan, tanda: y.a, agregat: agregat)
@@ -170,10 +178,12 @@ ekspor fungsi instansi_masuk(t: *Bertipe, x: *Instansi, a: Antrean)
         ikatan_pasang(t, &x.ganti, a.dasar, i, dft.ambil<Id>(t.param, k.param_mulai + i))
     selesai
     x.dasar = a.dasar
+    x.kedalaman = a.kedalaman
 selesai
 
 ekspor fungsi instansi_keluar(t: *Bertipe, x: *Instansi)
     ikatan_lepas(x.ganti)
     x.ganti = ikatan_awal(t)
     x.dasar = id_kosong()
+    x.kedalaman = 0
 selesai

@@ -1,0 +1,36 @@
+fungsi pakai -> i64
+b0(v0: i64):
+  v1 = panggil i64 @ulang_.1(v0, v0)
+  kembalikan v1
+fungsi pakai_bungkus -> nihil
+b0(v0: i64):
+  panggil @bungkus_.2(v0)
+  kembalikan
+fungsi ulang_.1 -> i64
+b0(v0: i64, v1: i64):
+  v2 = konstan i64 0
+  v3 = banding sama i1 v1, v2
+  cabang v3, b1, b2
+b1:
+  v4 = panggil i64 @sama.3(v0)
+  kembalikan v4
+b2:
+  v5 = konstan i64 0
+  v6 = panggil i64 @ulang_.1(v0, v5)
+  kembalikan v6
+fungsi bungkus_.2 -> nihil
+b0(v0: i64):
+  v1 = slot ptr 8, 8
+  v2 = konstan i64 0
+  v3 = tambah_ptr ptr v1, v2
+  simpan v3, v0
+  v4 = slot ptr 8, 8
+  salin 8, 8 v4, v1
+  panggil @buang.4(v4)
+  kembalikan
+fungsi sama.3 -> i64
+b0(v0: i64):
+  kembalikan v0
+fungsi buang.4 -> nihil
+b0(v0: ptr):
+  kembalikan

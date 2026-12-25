@@ -1,0 +1,30 @@
+fungsi sama<T>(a: T): T
+    kembalikan a
+selesai
+
+fungsi ulang_<T>(a: T, n: bulat): T
+    jika n == 0 maka
+        kembalikan sama(a)
+    selesai
+    kembalikan ulang_(a, 0)
+selesai
+
+fungsi pakai(a: bulat): bulat
+    kembalikan ulang_(a, a)
+selesai
+
+rekaman Bungkus<T>
+    isi: T
+selesai
+
+fungsi buang<T>(a: T)
+selesai
+
+fungsi bungkus_<T>(a: T)
+    var b = Bungkus(isi: a)
+    buang(b)
+selesai
+
+fungsi pakai_bungkus(a: bulat)
+    bungkus_(a)
+selesai

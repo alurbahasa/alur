@@ -1,5 +1,5 @@
 # Urutan penurunan (Desain Turun): semua fungsi dideklarasikan dulu, lalu badannya.
-# Keterbatasan 8.3b: `luar`, generik bersarang (8.6b-3) = `I0001`.
+# Keterbatasan 8.3b: `luar` = `I0001`.
 impor inti_alur.sumber sebagai sb
 impor daftar sebagai dft
 impor hash
