@@ -1,0 +1,51 @@
+fungsi ubah -> nihil
+b0(v0: ptr):
+  v1 = konstan i64 9
+  simpan v0, v1
+  kembalikan
+fungsi lokal -> i64
+b0:
+  v0 = konstan i64 1
+  v1 = slot ptr 8, 8
+  simpan v1, v0
+  panggil @ubah(v1)
+  v2 = muat i64 v1
+  v3 = konstan i64 1
+  v4 = limpah_tambah_b i1 v2, v3
+  cabang v4, b1, b2
+b1:
+  panik 1
+b2:
+  v5 = tambah i64 v2, v3
+  simpan v1, v5
+  v6 = muat i64 v1
+  kembalikan v6
+fungsi param -> i64
+b0(v0: i64, v1: i64):
+  v2 = slot ptr 8, 8
+  simpan v2, v1
+  panggil @ubah(v2)
+  v3 = muat i64 v2
+  v4 = limpah_tambah_b i1 v0, v3
+  cabang v4, b1, b2
+b1:
+  panik 1
+b2:
+  v5 = tambah i64 v0, v3
+  kembalikan v5
+fungsi ulang -> i64
+b0:
+  v0 = konstan i64 0
+  lompat b1(v0)
+b1(v1: i64):
+  v2 = konstan i64 3
+  v3 = banding kurang i1 v1, v2
+  cabang v3, b2, b3
+b2:
+  v4 = slot ptr 8, 8
+  simpan v4, v1
+  panggil @ubah(v4)
+  v5 = muat i64 v4
+  lompat b1(v5)
+b3:
+  kembalikan v1

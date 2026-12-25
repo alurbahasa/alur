@@ -1,0 +1,25 @@
+fungsi ubah(p: *bulat)
+    p.* = 9
+selesai
+
+fungsi lokal(): bulat
+    var x = 1
+    ubah(&x)
+    x = x + 1
+    kembalikan x
+selesai
+
+fungsi param(a: bulat, b: bulat): bulat
+    ubah(&b)
+    kembalikan a + b
+selesai
+
+fungsi ulang(): bulat
+    var j = 0
+    selama j < 3 lakukan
+        var y = j
+        ubah(&y)
+        j = y
+    selesai
+    kembalikan j
+selesai

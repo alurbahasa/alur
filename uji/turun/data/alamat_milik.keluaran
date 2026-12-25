@@ -1,0 +1,21 @@
+fungsi ubah -> nihil
+b0(v0: ptr):
+  kembalikan
+fungsi f -> nihil
+b0(v0: ptr, v1: ptr):
+  v2 = slot ptr 8, 8
+  simpan v2, v0
+  panggil @ubah(v2)
+  v3 = muat ptr v2
+  lepas 8, 8 v3
+  simpan v2, v1
+  v4 = muat ptr v2
+  lepas 8, 8 v4
+  kembalikan
+fungsi g -> ptr
+b0(v0: ptr):
+  v1 = slot ptr 8, 8
+  simpan v1, v0
+  panggil @ubah(v1)
+  v2 = muat ptr v1
+  kembalikan v2

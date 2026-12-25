@@ -1,0 +1,13 @@
+fungsi ubah(p: *^bulat)
+selesai
+
+fungsi f(a: ^bulat, b: ^bulat)
+    var x = a
+    ubah(&x)
+    x = b
+selesai
+
+fungsi g(a: ^bulat): ^bulat
+    ubah(&a)
+    kembalikan a
+selesai

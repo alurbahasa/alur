@@ -18,7 +18,7 @@ impor tengah_alur.ir ambil TipeIr
 impor instansi ambil Antrean, instansi_awal, instansi_dasar, instansi_keluar, instansi_lepas, instansi_masuk
 impor tata_letak ambil Letak, Tata, TipeSkalar, agregat_p, tipe_skalar
 impor ekspresi ambil Pelepas, Penurun, Tertunda, tandai_gagal, tipe_sim
-impor pernyataan ambil peubah_baru, turun_badan
+impor pernyataan ambil ikat_nilai, turun_badan
 impor lepas ambil lepas_di, pelepas_bangun, titik_siapkan
 
 # Pemilik = pemanggil (`bangun_lepas` atas `b`). `sah` salah = program tidak boleh dipakai.
@@ -97,12 +97,13 @@ fungsi parameter(t: *Bertipe, p: *Penurun, inti: PohonInti, pid: Id)
         peta.taruh<bulat, Id>(&p.slot, indeks(sim), penunjuk)
         kembalikan
     selesai
-    var v = peubah_baru(t, p, inti, pid)
-    jika v >= 0 maka
-        var ts = tipe_skalar(t, tipe)
-        var nilai = bg.bangun_param(&p.b, ts.tipe)
-        bg.bangun_def(&p.b, v, nilai)
+    var ts = tipe_skalar(t, tipe)
+    jika tidak ts.sah maka
+        tandai_gagal(p, pid)
+        kembalikan
     selesai
+    var nilai = bg.bangun_param(&p.b, ts.tipe)
+    ikat_nilai(t, p, inti, pid, nilai)
 selesai
 
 # Hasil `!G`: mencapai akhir badan berarti sukses.
@@ -147,6 +148,22 @@ fungsi badan_fungsi(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, f: 
     selesai
 selesai
 
+# Tandai simbol yang diambil alamatnya lewat `&nama`, sebelum ikatannya diturunkan.
+fungsi tandai_beralamat(p: *Penurun, inti: PohonInti)
+    untuk i dalam 0 .. dft.panjang<ph.Simpul>(inti.pohon.simpul) lakukan
+        var n = dft.ambil<ph.Simpul>(inti.pohon.simpul, i)
+        jika bulat(n.macam) == bulat(JenisSimpul.Alamat) maka
+            var a = ph.pohon_simpul(inti.pohon, n.a)
+            jika bulat(a.macam) == bulat(JenisSimpul.Nama) maka
+                var sim = terikat(&p.kerja, inti, n.a)
+                jika tidak id_kosong_p(sim) maka
+                    peta.taruh<bulat, bulat>(&p.beralamat, indeks(sim), 1)
+                selesai
+            selesai
+        selesai
+    selesai
+selesai
+
 # Menurunkan seluruh fungsi modul `mi`. Hanya dipanggil bila tahap depan tanpa galat.
 # Fitur belum diturunkan = `I0001` di `d`. `titik` = hasil `milik_periksa_modul`, milik pemanggil.
 ekspor fungsi turun_modul(
@@ -185,12 +202,15 @@ ekspor fungsi turun_modul(
         Id>(hash.hash_bulat, hash.sama_bulat, t.benih),
         letak: Letak(isi: peta.baru<bulat, Tata>(hash.hash_bulat, hash.sama_bulat, t.benih)),
         sumber: sumber,
+        beralamat: peta.baru<bulat,
+        bulat>(hash.hash_bulat, hash.sama_bulat, t.benih),
         kerja: kerja_awal(t.benih, bn, mi),
         mi: mi,
         inst: instansi_awal(t),
         gagal: id_kosong(),
     )
     var daftar_ = dft.baru<Fungsinya>()
+    tandai_beralamat(&p, inti)
     titik_siapkan(t, &p)
     var akar = ph.pohon_simpul(inti.pohon, inti.pohon.akar)
     untuk i dalam 0 .. bulat(akar.daftar_jumlah) lakukan
@@ -235,6 +255,7 @@ ekspor fungsi turun_modul(
     peta.lepas<bulat, bulat>(p.titik_mulai)
     peta.lepas<bulat, Id>(p.fungsi_ir)
     peta.lepas<bulat, Id>(p.slot)
+    peta.lepas<bulat, bulat>(p.beralamat)
     peta.lepas<bulat, Id>(p.fungsi_simpul)
     peta.lepas<bulat, Id>(p.fungsi_hasil)
     peta.lepas<bulat, Tata>(p.letak.isi)

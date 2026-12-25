@@ -44,7 +44,8 @@ ekspor rekaman Penurun
     fungsi_ir: peta.Peta<bulat, Id>
     fungsi_simpul: peta.Peta<bulat, Id> # simbol -> simpul fungsi
     fungsi_hasil: peta.Peta<bulat, Id> # simbol -> tipe hasil agregat
-    slot: peta.Peta<bulat, Id> # simbol agregat -> instruksi `slot`
+    slot: peta.Peta<bulat, Id> # simbol agregat atau beralamat -> instruksi `slot`
+    beralamat: peta.Peta<bulat, bulat> # simbol skalar yang diambil `&`-nya
     letak: Letak # tipe -> tata letak
     sumber: sb.DaftarSumber
     kerja: Kerja
@@ -952,6 +953,16 @@ fungsi nama(t: *Bertipe, bn: *Bernama, p: *Penurun, s: *Tumpukan, inti: PohonInt
     selesai
     var v = nilai_atau(peta.cari<bulat, bulat>(p.peubah, indeks(sim)), -1)
     jika v < 0 maka
+        var sl = nilai_atau(peta.cari<bulat, Id>(p.slot, indeks(sim)), id_kosong())
+        jika tidak id_kosong_p(sl) maka
+            var ts = skalar_simpul(t, p, id)
+            jika ts.sah maka
+                taruh_nilai(s, bg.bangun_muat(&p.b, ts.tipe, sl))
+            lainnya
+                tandai_gagal(p, id)
+            selesai
+            kembalikan
+        selesai
         tetap_nilai(t, p, s, id, sim)
         kembalikan
     selesai

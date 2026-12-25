@@ -98,10 +98,7 @@ fungsi deklarasi(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, id: Id
     jika id_kosong_p(nilai) maka
         kembalikan
     selesai
-    var v = peubah_baru(t, p, inti, id)
-    jika v >= 0 maka
-        bg.bangun_def(&p.b, v, nilai)
-    selesai
+    ikat_nilai(t, p, inti, id, nilai)
 selesai
 
 fungsi penugasan(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, id: Id, n: ph.Simpul)
@@ -152,8 +149,17 @@ fungsi jika_(
     bg.bangun_pilih(&p.b, maka_blok)
 selesai
 
-# Ikatan pada simpul `id` bernilai `nilai`.
-fungsi ikat_nilai(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id, nilai: Id)
+# Ikatan pada simpul `id` bernilai `nilai`; simbol beralamat memakai slot.
+ekspor fungsi ikat_nilai(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id, nilai: Id)
+    var sim = terikat(&p.kerja, inti, id)
+    jika tidak id_kosong_p(sim) maka
+        jika peta.memuat<bulat, bulat>(p.beralamat, indeks(sim)) maka
+            var sl = slot_baru(t, p, tipe_sim(t, p, sim))
+            bg.bangun_simpan(&p.b, sl, nilai)
+            peta.taruh<bulat, Id>(&p.slot, indeks(sim), sl)
+            kembalikan
+        selesai
+    selesai
     var v = peubah_baru(t, p, inti, id)
     jika v >= 0 maka
         bg.bangun_def(&p.b, v, nilai)
