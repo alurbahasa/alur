@@ -701,12 +701,23 @@ selesai
 
 # `coba`: galat diteruskan ke pemanggil; tag sama karena himpunan sama (`T0011`).
 # Dengan salinan `tunda` (`isi`) atau titik `lepas`, jalur galat hanya diantrekan.
-fungsi teruskan(p: *Penurun, tag: Tag, isi: Id, asal: Id)
+fungsi teruskan(t: *Bertipe, p: *Penurun, tag: Tag, hasil: Id, tipe: Id, isi: Id, asal: Id)
     var gagal = bg.bangun_blok(&p.b)
     var lanjutan = bg.bangun_blok(&p.b)
     bg.bangun_cabang(&p.b, tag.rusak, gagal, lanjutan)
     bg.bangun_segel(&p.b, gagal)
     bg.bangun_segel(&p.b, lanjutan)
+    var nomor = tag.nomor
+    var x = tipe_ambil(t, tipe)
+    var himpunan = tipe_ambil(t, x.b)
+    jika bulat(himpunan.macam) == bulat(MacamTipe.Jenis) maka
+        # Offset muatan pemanggil dapat berbeda: nilai galat disalin sekarang.
+        var kini = bg.bangun_kini(&p.b)
+        bg.bangun_pilih(&p.b, gagal)
+        var di = muatan_alamat(t, p, p.tujuan, p.tipe_hasil)
+        salin(t, p, di, muatan_alamat(t, p, hasil, tipe), x.b)
+        bg.bangun_pilih(&p.b, kini)
+    selesai
     jika id_kosong_p(isi) dan tidak peta.memuat<bulat, bulat>(p.titik_mulai, indeks(asal)) maka
         bg.bangun_pilih(&p.b, gagal)
         bg.bangun_simpan(&p.b, p.tujuan, tag.nomor)
@@ -743,7 +754,7 @@ fungsi buka_(
     selesai
     var tag = tag_muat(p, f.akhir)
     jika meneruskan maka
-        teruskan(p, tag, n.b, f.simpul)
+        teruskan(t, p, tag, f.akhir, tipe, n.b, f.simpul)
     lainnya
         panik_jika(p, tag.rusak, 8)
     selesai

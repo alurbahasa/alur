@@ -11,7 +11,7 @@ impor depan_alur.tipe_deklarasi ambil terikat
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil TipeIr
 impor tata_letak ambil agregat_p, tata, tipe_skalar
-impor ekspresi ambil Penurun, alamat_geser, nomor_ekspresi, salin, slot_baru, tandai_gagal, tipe_tempat, turun_ekspresi, turun_isi, turun_tempat
+impor ekspresi ambil Penurun, alamat_geser, muatan_alamat, nomor_ekspresi, salin, slot_baru, tandai_gagal, tipe_tempat, turun_ekspresi, turun_isi, turun_tempat
 
 # `kembalikan` pada fungsi `T!G`: tag di offset 0, muatan sesudahnya; salah = bukan `T!G`.
 ekspor fungsi kembalikan_hasil(
@@ -33,6 +33,13 @@ ekspor fungsi kembalikan_hasil(
     jika bernilai maka
         gagal = indeks(tipe_simpul(t, p.mi, n.a)) == indeks(x.b)
     selesai
+    var himpunan = tipe_ambil(t, x.b)
+    jika gagal dan bulat(himpunan.macam) == bulat(MacamTipe.Jenis) maka
+        var satu = bg.bangun_konstan(&p.b, TipeIr.I32, 1)
+        bg.bangun_simpan(&p.b, p.tujuan, satu)
+        turun_isi(t, bn, p, inti, n.a, muatan_alamat(t, p, p.tujuan, p.tipe_hasil), x.b)
+        kembalikan benar
+    selesai
     jika gagal maka
         var nomor = turun_ekspresi(t, bn, p, inti, n.a)
         jika tidak id_kosong_p(nomor) maka
@@ -43,8 +50,7 @@ ekspor fungsi kembalikan_hasil(
     var nol = bg.bangun_konstan(&p.b, TipeIr.I32, 0)
     bg.bangun_simpan(&p.b, p.tujuan, nol)
     jika bernilai maka
-        var w = tata(t, &p.letak, p.tipe_hasil)
-        var alamat = alamat_geser(p, p.tujuan, w.selaras)
+        var alamat = muatan_alamat(t, p, p.tujuan, p.tipe_hasil)
         turun_isi(t, bn, p, inti, n.a, alamat, x.a)
     selesai
     kembalikan benar

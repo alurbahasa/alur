@@ -9,7 +9,7 @@ impor depan_alur.milik_sifat ambil tipe_memuat_milik
 impor lepas ambil lepas_amatan, lepas_di, lepas_muatan
 impor depan_alur.pohon sebagai ph ambil JenisSimpul
 impor depan_alur.simbol sebagai sm ambil Bernama
-impor depan_alur.tipe ambil Bertipe, tipe_simpul
+impor depan_alur.tipe ambil Bertipe, MacamTipe, tipe_ambil, tipe_simpul
 impor depan_alur.token ambil JenisToken
 impor inti_alur.sumber sebagai sb
 impor depan_alur.tipe_deklarasi ambil terikat
@@ -17,7 +17,7 @@ impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil Kondisi, TipeIr
 impor tata_letak ambil agregat_p, tata, tipe_skalar
 impor agregat ambil deklarasi_agregat, kembalikan_hasil, panggilan_agregat, tugaskan
-impor ekspresi ambil Penurun, Tertunda, alamat_geser, hasil_sah, muatan_alamat, muatan_muat, tag_muat, nomor_ekspresi, nomor_varian, salin, skalar_simpul, slot_baru, tandai_gagal, turun_buang, turun_ekspresi, turun_isi, turun_tempat
+impor ekspresi ambil Penurun, Tag, Tertunda, alamat_geser, hasil_sah, muatan_alamat, tag_muat, nomor_ekspresi, nomor_varian, salin, skalar_simpul, slot_baru, tandai_gagal, turun_buang, turun_ekspresi, turun_isi, turun_tempat
 
 jenis Aksi
     Pernyataan
@@ -167,7 +167,20 @@ fungsi ikat_muatan(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id, hasil: Id,
         salin(t, p, sl, muatan_alamat(t, p, hasil, tipe), muatan)
         peta.taruh<bulat, Id>(&p.slot, indeks(sim), sl)
     lainnya
-        ikat_nilai(t, p, inti, id, muatan_muat(t, p, hasil, tipe))
+        var ts = tipe_skalar(t, muatan)
+        var di = muatan_alamat(t, p, hasil, tipe)
+        ikat_nilai(t, p, inti, id, bg.bangun_muat(&p.b, ts.tipe, di))
+    selesai
+selesai
+
+# `galat e`: `e` = tag, atau nilai `jenis` di muatan.
+fungsi ikat_galat(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id, tag: Tag, hasil: Id, tipe: Id)
+    var x = tipe_ambil(t, tipe)
+    var himpunan = tipe_ambil(t, x.b)
+    jika bulat(himpunan.macam) == bulat(MacamTipe.Jenis) maka
+        ikat_muatan(t, p, inti, id, hasil, tipe)
+    lainnya
+        ikat_nilai(t, p, inti, id, tag.nomor)
     selesai
 selesai
 
@@ -210,7 +223,7 @@ fungsi jika_galat_(
     bg.bangun_segel(&p.b, maka_blok)
     bg.bangun_pilih(&p.b, maka_blok)
     jika tidak id_kosong_p(terikat(&p.kerja, inti, id)) maka
-        ikat_nilai(t, p, inti, id, tag.nomor)
+        ikat_galat(t, p, inti, id, tag, sl, tipe)
     selesai
     jadwal(k, Aksi.SesudahMaka, id, lain, gabung)
     badan(k, n.b)

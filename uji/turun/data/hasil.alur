@@ -60,3 +60,55 @@ fungsi pakai(a: bulat): bulat!G
     selesai
     kembalikan 0
 selesai
+jenis Sebab
+    Kosong
+    Angka(bulat)
+selesai
+
+jenis Jenuh
+    Atas
+    Bawah
+selesai
+
+fungsi asal(a: bulat): bulat32!Sebab
+    jika a == 0 maka
+        kembalikan Sebab.Angka(a)
+    selesai
+    kembalikan 1
+selesai
+
+fungsi terus(a: bulat): Titik!Sebab
+    var x = coba asal(a)
+    kembalikan Titik(x: a, y: a)
+selesai
+
+fungsi tangkap(a: bulat)
+    jika terus(a) galat e maka
+        cocokkan e
+            kasus Sebab.Angka(n) maka
+                var m = n
+            kasus _ maka
+                var z = 0
+        selesai
+    lainnya v
+        var q = v.x
+    selesai
+selesai
+
+fungsi tanpa_muatan(a: bulat): !Jenuh
+    jika a == 0 maka
+        kembalikan Jenuh.Bawah
+    selesai
+selesai
+
+fungsi tanpa_muatan_tangkap(a: bulat)
+    coba_tidak(a)
+    jika tanpa_muatan(a) galat e maka
+        var f = e
+    lainnya
+        var w = 0
+    selesai
+selesai
+
+fungsi coba_tidak(a: bulat)
+selesai

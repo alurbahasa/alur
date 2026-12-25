@@ -108,16 +108,17 @@ fungsi bulatkan(n: bulat, selaras: bulat): bulat
 selesai
 
 fungsi tersimpan(c: *Letak, id: Id): boolan
-    var w = nilai_atau(
-        peta.cari<bulat,
-        Tata>(c.isi, indeks(id)),
-        Tata(sah: salah, ukuran: 0, selaras: 0),
-    )
-    kembalikan w.selaras > 0
+    kembalikan peta.memuat<bulat, Tata>(c.isi, indeks(id))
 selesai
 
 fungsi simpan_tata(c: *Letak, id: Id, w: Tata)
     peta.taruh<bulat, Tata>(&c.isi, indeks(id), w)
+selesai
+
+# Himpunan galat bermuatan bentuk `jenis`.
+fungsi galat_jenis(t: *Bertipe, himpunan: Id): boolan
+    var g = tipe_ambil(t, himpunan)
+    kembalikan bulat(g.macam) == bulat(MacamTipe.Jenis)
 selesai
 
 # Anak pertama `id` yang belum punya tata letak; kosong = semua siap.
@@ -126,6 +127,9 @@ fungsi anak_belum(t: *Bertipe, c: *Letak, id: Id): Id
     jika bulat(x.macam) == bulat(MacamTipe.Hasil) maka
         jika bermuatan(t, x.a) dan tidak tersimpan(c, x.a) maka
             kembalikan x.a
+        selesai
+        jika galat_jenis(t, x.b) dan tidak tersimpan(c, x.b) maka
+            kembalikan x.b
         selesai
         kembalikan id_kosong()
     selesai
@@ -176,28 +180,49 @@ fungsi tata_jenis(t: *Bertipe, c: *Letak, mulai: bulat, jumlah: bulat): Tata
     kembalikan Tata(sah: benar, ukuran: ukuran, selaras: selaras)
 selesai
 
-# Tag galat `i32` (0 = sukses), lalu muatan di offset selaras.
+# Tag `i32` (0 = sukses), lalu gabungan `T` dan nilai `jenis` galat di offset selaras.
 fungsi tata_galat(t: *Bertipe, c: *Letak, sukses: Id, himpunan: Id): Tata
-    var g = tipe_ambil(t, himpunan)
-    jika bulat(g.macam) != bulat(MacamTipe.Galat) maka
-        kembalikan tak_sah()
+    var selaras = 4
+    var muatan = 0
+    jika galat_jenis(t, himpunan) maka
+        var g = ambil_tata(c, himpunan)
+        jika tidak g.sah atau tipe_memuat_milik(t, himpunan) maka
+            kembalikan tak_sah()
+        selesai
+        selaras = lebih_besar(selaras, g.selaras)
+        muatan = g.ukuran
+    lainnya
+        var h = tipe_ambil(t, himpunan)
+        jika bulat(h.macam) != bulat(MacamTipe.Galat) maka
+            kembalikan tak_sah()
+        selesai
     selesai
-    jika tidak bermuatan(t, sukses) maka
+    jika bermuatan(t, sukses) maka
+        var e = ambil_tata(c, sukses)
+        jika tidak e.sah maka
+            kembalikan tak_sah()
+        selesai
+        var s = tipe_skalar(t, sukses)
+        jika tidak s.sah dan tipe_memuat_milik(t, sukses) maka
+            kembalikan tak_sah()
+        selesai
+        selaras = lebih_besar(selaras, e.selaras)
+        muatan = lebih_besar(muatan, e.ukuran)
+    selesai
+    jika muatan == 0 maka
         kembalikan Tata(sah: benar, ukuran: 4, selaras: 4)
     selesai
-    var e = ambil_tata(c, sukses)
-    jika tidak e.sah atau e.ukuran > 2147483624 maka
+    jika muatan > 2147483624 maka
         kembalikan tak_sah()
     selesai
-    var s = tipe_skalar(t, sukses)
-    jika tidak s.sah dan tipe_memuat_milik(t, sukses) maka
-        kembalikan tak_sah()
+    kembalikan Tata(sah: benar, ukuran: bulatkan(selaras + muatan, selaras), selaras: selaras)
+selesai
+
+fungsi lebih_besar(a: bulat, b: bulat): bulat
+    jika a > b maka
+        kembalikan a
     selesai
-    var selaras = 4
-    jika e.selaras > selaras maka
-        selaras = e.selaras
-    selesai
-    kembalikan Tata(sah: benar, ukuran: bulatkan(selaras + e.ukuran, selaras), selaras: selaras)
+    kembalikan b
 selesai
 
 # Tata letak `id` bila semua anaknya sudah dihitung; ukuran dibatasi INT32_MAX.
