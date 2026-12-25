@@ -239,7 +239,7 @@ fungsi literal_nilai(n: ph.Simpul): bulat
     kembalikan bulat(n.nilai_bulat)
 selesai
 
-fungsi nama_(t: *Bertipe, bn: *Bernama, k: *Kerja, inti: PohonInti, id: Id): Hasil
+fungsi nama_(t: *Bertipe, bn: *Bernama, k: *Kerja, inti: PohonInti, mi: bulat, id: Id): Hasil
     var sim = terikat(k, inti, id)
     jika id_kosong_p(sim) maka
         kembalikan gagal_(kode_bukan)
@@ -251,7 +251,8 @@ fungsi nama_(t: *Bertipe, bn: *Bernama, k: *Kerja, inti: PohonInti, id: Id): Has
         kembalikan sah_(a)
     selesai
     var s = bernama_simbol(bn, sim)
-    jika bulat(s.macam) == bulat(MacamSimbol.Tetap) maka
+    # `tetap` modul ini yang belum tersimpan = rujuk maju: bukan konstan.
+    jika bulat(s.macam) == bulat(MacamSimbol.Tetap) dan indeks(s.modul) != mi maka
         kembalikan gagal_(kode_belum)
     selesai
     kembalikan gagal_(kode_bukan)
@@ -292,7 +293,7 @@ fungsi hitung_(
                         lainnya jika m == bulat(JenisSimpul.Salah) maka
                             h = sah_(0)
                             lainnya jika m == bulat(JenisSimpul.Nama) maka
-                                h = nama_(t, bn, k, inti, f.simpul)
+                                h = nama_(t, bn, k, inti, mi, f.simpul)
                                 lainnya jika m == bulat(JenisSimpul.Biner) maka
                                     jika f.tahap == 0 maka
                                         selesai_ = salah
