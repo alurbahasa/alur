@@ -1,6 +1,10 @@
 # Pinjaman `&x` (Desain Milik 7b.5), sama dengan `alurc`: hidup sampai pemakaian terakhir peminjam.
 # Semua telusur memakai tumpukan sendiri (CWE-674).
 impor daftar sebagai dft
+impor hash
+impor opsi ambil nilai_atau
+impor peta
+impor milik_pakai ambil Pakai, pakai_akhir_simpul, pakai_awal, pakai_awal_simpul, pakai_bangun, pakai_di, pakai_lepas, pakai_sisa
 impor inti_pohon ambil PohonInti
 impor milik_keadaan ambil Keadaan, lapor_milik
 impor pesan ambil Pesan
@@ -18,6 +22,9 @@ ekspor rekaman Pinjam
     tulis: boolan
     dasar: bulat
     akar_bingkai: bulat
+    mati: boolan
+    sebelum_akar: bulat # rantai per akar dan jenis; -1 = ujung
+    sebelum_pem: bulat # rantai per peminjam
 selesai
 
 # Lingkup (`blok`, `i` = pernyataan berjalan) atau perulangan (`ulang` = simpul `selama`).
@@ -36,14 +43,32 @@ ekspor rekaman Pinjaman
     hidup_: dft.Daftar<Pinjam>
     bk: dft.Daftar<Lingkup>
     dk: dft.Daftar<Dekl>
+    pakai: Pakai
+    kepala_akar: peta.Peta<bulat, bulat>
+    kepala_pem: peta.Peta<bulat, bulat>
+    bingkai_: peta.Peta<bulat, bulat> # simbol -> lingkup deklarasi
+    benih: taktanda64
     tanpa: bulat # > 0: akses tidak diperiksa (sasaran penugasan sudah dihitung)
 selesai
 
-ekspor fungsi pinjaman_awal(): Pinjaman
+fungsi peta_baru(benih: taktanda64): peta.Peta<bulat, bulat>
+    kembalikan peta.baru<bulat, bulat>(hash.hash_bulat, hash.sama_bulat, benih)
+selesai
+
+fungsi cari_angka(m: peta.Peta<bulat, bulat>, k: bulat): bulat
+    kembalikan nilai_atau(peta.cari<bulat, bulat>(m, k), -1)
+selesai
+
+ekspor fungsi pinjaman_awal(benih: taktanda64): Pinjaman
     kembalikan Pinjaman(
         hidup_: dft.baru<Pinjam>(),
         bk: dft.baru<Lingkup>(),
         dk: dft.baru<Dekl>(),
+        pakai: pakai_awal(benih),
+        kepala_akar: peta_baru(benih),
+        kepala_pem: peta_baru(benih),
+        bingkai_: peta_baru(benih),
+        benih: benih,
         tanpa: 0,
     )
 selesai
@@ -52,15 +77,30 @@ ekspor fungsi pinjaman_lepas(p: Pinjaman)
     dft.lepas<Pinjam>(p.hidup_)
     dft.lepas<Lingkup>(p.bk)
     dft.lepas<Dekl>(p.dk)
+    pakai_lepas(p.pakai)
+    peta.lepas<bulat, bulat>(p.kepala_akar)
+    peta.lepas<bulat, bulat>(p.kepala_pem)
+    peta.lepas<bulat, bulat>(p.bingkai_)
 selesai
 
+# Akhir fungsi: keadaan dan indeks dibuang.
 ekspor fungsi pinjaman_kosongkan(p: *Pinjaman)
     selama dft.panjang<Pinjam>(p.hidup_) > 0 lakukan
-        dft.hapus_di(&p.hidup_, dft.panjang<Pinjam>(p.hidup_) - 1)
+        var i = dft.panjang<Pinjam>(p.hidup_) - 1
+        dft.hapus_di(&p.hidup_, i)
     selesai
     selama dft.panjang<Dekl>(p.dk) > 0 lakukan
-        dft.hapus_di(&p.dk, dft.panjang<Dekl>(p.dk) - 1)
+        var i = dft.panjang<Dekl>(p.dk) - 1
+        dft.hapus_di(&p.dk, i)
     selesai
+    pakai_lepas(p.pakai)
+    peta.lepas<bulat, bulat>(p.kepala_akar)
+    peta.lepas<bulat, bulat>(p.kepala_pem)
+    peta.lepas<bulat, bulat>(p.bingkai_)
+    p.pakai = pakai_awal(p.benih)
+    p.kepala_akar = peta_baru(p.benih)
+    p.kepala_pem = peta_baru(p.benih)
+    p.bingkai_ = peta_baru(p.benih)
 selesai
 
 ekspor fungsi lingkup_buka(p: *Pinjaman, blok: Id)
@@ -85,98 +125,156 @@ selesai
 
 ekspor fungsi pinjam_dekl(p: *Pinjaman, sim: Id)
     jika tidak id_kosong_p(sim) maka
-        dft.tambah<Dekl>(&p.dk, Dekl(sim: sim, bingkai: dft.panjang<Lingkup>(p.bk)))
+        var f = dft.panjang<Lingkup>(p.bk)
+        dft.tambah<Dekl>(&p.dk, Dekl(sim: sim, bingkai: f))
+        peta.taruh<bulat, bulat>(&p.bingkai_, indeks(sim), f)
     selesai
 selesai
 
 # Lingkup deklarasi `sim`; -1 = bukan variabel lokal.
 fungsi dekl_bingkai(p: *Pinjaman, sim: Id): bulat
-    var i = dft.panjang<Dekl>(p.dk)
-    selama i > 0 lakukan
-        i = i - 1
-        var d = dft.ambil<Dekl>(p.dk, i)
-        jika indeks(d.sim) == indeks(sim) maka
-            kembalikan d.bingkai
-        selesai
-    selesai
-    kembalikan -1
+    kembalikan cari_angka(p.bingkai_, indeks(sim))
 selesai
 
-fungsi dorong(t: *dft.Daftar<Id>, id: Id)
-    jika tidak id_kosong_p(id) maka
-        dft.tambah<Id>(t, id)
+# Indeks dibangun saat pertama dibutuhkan, dari badan fungsi.
+fungsi siapkan(p: *Pinjaman, kerja: *Kerja, inti: PohonInti)
+    jika tidak p.pakai.siap dan dft.panjang<Lingkup>(p.bk) > 0 maka
+        var badan = dft.ambil<Lingkup>(p.bk, 0)
+        pakai_bangun(&p.pakai, kerja, inti, badan.blok)
     selesai
-selesai
-
-# Benar bila sub-pohon `akar_` memuat nama `sim`.
-fungsi memuat(kerja: *Kerja, inti: PohonInti, akar_: Id, sim: Id): boolan
-    var t = dft.baru<Id>()
-    dorong(&t, akar_)
-    var temu = salah
-    selama tidak temu dan dft.panjang<Id>(t) > 0 lakukan
-        var atas = dft.panjang<Id>(t) - 1
-        var id = dft.ambil<Id>(t, atas)
-        dft.hapus_di(&t, atas)
-        var n = ph.pohon_simpul(inti.pohon, id)
-        jika bulat(n.macam) == bulat(JenisSimpul.Nama) maka
-            var s = terikat(kerja, inti, id)
-            temu = tidak id_kosong_p(s) dan indeks(s) == indeks(sim)
-        selesai
-        dorong(&t, n.a)
-        dorong(&t, n.b)
-        dorong(&t, n.c)
-        untuk i dalam 0 .. bulat(n.daftar_jumlah) lakukan
-            dorong(&t, ph.pohon_anak(inti.pohon, n, i))
-        selesai
-    selesai
-    dft.lepas<Id>(t)
-    kembalikan temu
-selesai
-
-# Pernyataan `st` terhadap `sim`: 0 tidak dipakai, 1 dipakai, 2 ditimpa penuh.
-fungsi pakai_sesudah(kerja: *Kerja, inti: PohonInti, st: Id, sim: Id): bulat
-    var n = ph.pohon_simpul(inti.pohon, st)
-    jika bulat(n.macam) == bulat(JenisSimpul.Penugasan) maka
-        var s = ph.pohon_simpul(inti.pohon, n.a)
-        jika bulat(s.macam) == bulat(JenisSimpul.Nama) maka
-            var x = terikat(kerja, inti, n.a)
-            jika tidak id_kosong_p(x) dan indeks(x) == indeks(sim) maka
-                jika memuat(kerja, inti, n.b, sim) maka
-                    kembalikan 1
-                selesai
-                kembalikan 2
-            selesai
-        selesai
-    selesai
-    jika memuat(kerja, inti, st, sim) maka
-        kembalikan 1
-    selesai
-    kembalikan 0
 selesai
 
 # Benar bila peminjam `x` (dideklarasi saat `dasar` lingkup aktif) masih dipakai sesudah titik ini.
 fungsi masih_hidup(p: *Pinjaman, kerja: *Kerja, inti: PohonInti, x: Id, dasar: bulat): boolan
+    siapkan(p, kerja, inti)
     var f = dft.panjang<Lingkup>(p.bk)
     selama f > 0 lakukan
         f = f - 1
         var k = dft.ambil<Lingkup>(p.bk, f)
         jika id_kosong_p(k.blok) maka
-            jika f >= dasar dan memuat(kerja, inti, k.ulang, x) maka
-                kembalikan benar
+            jika f >= dasar maka
+                var a = pakai_awal_simpul(p.pakai, k.ulang)
+                var z = pakai_akhir_simpul(p.pakai, k.ulang)
+                jika pakai_di(p.pakai, x, a, z) maka
+                    kembalikan benar
+                selesai
             selesai
             lanjut
         selesai
         var n = ph.pohon_simpul(inti.pohon, k.blok)
         var i = k.i + 1
-        selama i < bulat(n.daftar_jumlah) lakukan
-            var r = pakai_sesudah(kerja, inti, ph.pohon_anak(inti.pohon, n, i), x)
+        jika i < bulat(n.daftar_jumlah) maka
+            var a = pakai_awal_simpul(p.pakai, ph.pohon_anak(inti.pohon, n, i))
+            var r = pakai_sisa(p.pakai, x, k.blok, a)
             jika r != 0 maka
                 kembalikan r == 1
             selesai
-            i = i + 1
         selesai
     selesai
     kembalikan salah
+selesai
+
+# Benar bila `x` tidak muncul lagi sejak pernyataan berjalan: pinjamannya mati selamanya.
+fungsi habis(p: *Pinjaman, inti: PohonInti, x: Id, dasar: bulat): boolan
+    var c = dft.panjang<Lingkup>(p.bk)
+    jika c == 0 atau not_siap(p) maka
+        kembalikan salah
+    selesai
+    var atas = dft.ambil<Lingkup>(p.bk, c - 1)
+    jika id_kosong_p(atas.blok) atau atas.i < 0 maka
+        kembalikan salah
+    selesai
+    var f = c
+    selama f > dasar lakukan
+        f = f - 1
+        var k = dft.ambil<Lingkup>(p.bk, f)
+        jika id_kosong_p(k.blok) maka
+            var a = pakai_awal_simpul(p.pakai, k.ulang)
+            var z = pakai_akhir_simpul(p.pakai, k.ulang)
+            jika pakai_di(p.pakai, x, a, z) maka
+                kembalikan salah
+            selesai
+        selesai
+    selesai
+    var n = ph.pohon_simpul(inti.pohon, atas.blok)
+    jika atas.i >= bulat(n.daftar_jumlah) maka
+        kembalikan salah
+    selesai
+    var dari = pakai_awal_simpul(p.pakai, ph.pohon_anak(inti.pohon, n, atas.i))
+    kembalikan tidak pakai_di(p.pakai, x, dari, 9223372036854775807)
+selesai
+
+fungsi not_siap(p: *Pinjaman): boolan
+    kembalikan tidak p.pakai.siap
+selesai
+
+# Rantai baca dan tulis dipisah: akses baca hanya menelusuri pinjaman tulis.
+fungsi kunci_akar(akar_: Id, tulis_: boolan): bulat
+    jika tulis_ maka
+        kembalikan indeks(akar_) * 2 + 1
+    selesai
+    kembalikan indeks(akar_) * 2
+selesai
+
+fungsi pinjam_tambah(
+    p: *Pinjaman,
+    peminjam: Id,
+    akar_: Id,
+    tulis_: boolan,
+    dasar: bulat,
+    akar_bingkai: bulat,
+)
+    var i = dft.panjang<Pinjam>(p.hidup_)
+    var ka = kunci_akar(akar_, tulis_)
+    dft.tambah<Pinjam>(&p.hidup_, Pinjam(
+            peminjam: peminjam,
+            akar: akar_,
+            tulis: tulis_,
+            dasar: dasar,
+            akar_bingkai: akar_bingkai,
+            mati: salah,
+            sebelum_akar: cari_angka(p.kepala_akar, ka),
+            sebelum_pem: cari_angka(p.kepala_pem, indeks(peminjam)),
+        ))
+    peta.taruh<bulat, bulat>(&p.kepala_akar, ka, i)
+    peta.taruh<bulat, bulat>(&p.kepala_pem, indeks(peminjam), i)
+selesai
+
+fungsi matikan(p: *Pinjaman, i: bulat)
+    var l = dft.ambil<Pinjam>(p.hidup_, i)
+    l.mati = benar
+    dft.pasang<Pinjam>(p.hidup_, i, l)
+selesai
+
+# Pinjaman hidup terbaru di satu rantai; -1 = tiada. Yang mati dikeluarkan dari rantai.
+fungsi penghalang_rantai(p: *Pinjaman, kerja: *Kerja, inti: PohonInti, ka: bulat): bulat
+    var lalu = -1
+    var i = cari_angka(p.kepala_akar, ka)
+    selama i >= 0 lakukan
+        var l = dft.ambil<Pinjam>(p.hidup_, i)
+        jika tidak l.mati maka
+            jika masih_hidup(p, kerja, inti, l.peminjam, l.dasar) maka
+                kembalikan i
+            selesai
+            jika habis(p, inti, l.peminjam, l.dasar) maka
+                l.mati = benar
+                dft.pasang<Pinjam>(p.hidup_, i, l)
+            selesai
+        selesai
+        jika l.mati maka
+            jika lalu < 0 maka
+                peta.taruh<bulat, bulat>(&p.kepala_akar, ka, l.sebelum_akar)
+            lainnya
+                var q = dft.ambil<Pinjam>(p.hidup_, lalu)
+                q.sebelum_akar = l.sebelum_akar
+                dft.pasang<Pinjam>(p.hidup_, lalu, q)
+            selesai
+        lainnya
+            lalu = i
+        selesai
+        i = l.sebelum_akar
+    selesai
+    kembalikan -1
 selesai
 
 # Pinjaman hidup atas `akar_` yang melarang akses; -1 = tiada. `baca`: akses hanya membaca.
@@ -187,18 +285,15 @@ fungsi penghalang(
     akar_: Id,
     baca: boolan,
 ): bulat
-    var i = dft.panjang<Pinjam>(p.hidup_)
-    selama i > 0 lakukan
-        i = i - 1
-        var l = dft.ambil<Pinjam>(p.hidup_, i)
-        jika indeks(l.akar) != indeks(akar_) atau (tidak l.tulis dan baca) maka
-            lanjut
-        selesai
-        jika masih_hidup(p, kerja, inti, l.peminjam, l.dasar) maka
-            kembalikan i
-        selesai
+    var a = penghalang_rantai(p, kerja, inti, kunci_akar(akar_, benar))
+    jika baca maka
+        kembalikan a
     selesai
-    kembalikan -1
+    var b = penghalang_rantai(p, kerja, inti, kunci_akar(akar_, salah))
+    jika b > a maka
+        kembalikan b
+    selesai
+    kembalikan a
 selesai
 
 fungsi lapor_dua(
@@ -332,19 +427,22 @@ ekspor fungsi pinjam_isi(
         jika id_kosong_p(sumber) atau indeks(sumber) == indeks(peminjam) maka
             kembalikan
         selesai
-        var n = dft.panjang<Pinjam>(p.hidup_)
-        untuk i dalam 0 .. n lakukan
+        var daftar_ = dft.baru<bulat>()
+        var i = cari_angka(p.kepala_pem, indeks(sumber))
+        selama i >= 0 lakukan
             var l = dft.ambil<Pinjam>(p.hidup_, i)
-            jika indeks(l.peminjam) == indeks(sumber) maka
-                dft.tambah<Pinjam>(&p.hidup_, Pinjam(
-                        peminjam: peminjam,
-                        akar: l.akar,
-                        tulis: mp == 2,
-                        dasar: bp,
-                        akar_bingkai: l.akar_bingkai,
-                    ))
+            jika tidak l.mati maka
+                dft.tambah<bulat>(&daftar_, i)
             selesai
+            i = l.sebelum_pem
         selesai
+        var j = dft.panjang<bulat>(daftar_)
+        selama j > 0 lakukan
+            j = j - 1
+            var l = dft.ambil<Pinjam>(p.hidup_, dft.ambil<bulat>(daftar_, j))
+            pinjam_tambah(p, peminjam, l.akar, mp == 2, bp, l.akar_bingkai)
+        selesai
+        dft.lepas<bulat>(daftar_)
         kembalikan
     selesai
     jika bulat(e.macam) != bulat(JenisSimpul.Alamat) maka
@@ -359,25 +457,23 @@ ekspor fungsi pinjam_isi(
         kembalikan
     selesai
     jika mp == 2 maka
-        var i = dft.panjang<Pinjam>(p.hidup_)
-        selama i > 0 lakukan
-            i = i - 1
+        var i = penghalang_rantai(p, kerja, inti, kunci_akar(akar_, salah))
+        jika i >= 0 maka
             var l = dft.ambil<Pinjam>(p.hidup_, i)
-            jika indeks(l.akar) == indeks(
-                akar_,
-            ) dan tidak l.tulis dan masih_hidup(p, kerja, inti, l.peminjam, l.dasar) maka
-                lapor_dua(k, dg, bn, inti, ekspr, Pesan.PinjamAkses, akar_, l.peminjam)
-                hentikan
-            selesai
+            lapor_dua(k, dg, bn, inti, ekspr, Pesan.PinjamAkses, akar_, l.peminjam)
         selesai
     selesai
-    dft.tambah<Pinjam>(&p.hidup_, Pinjam(
-            peminjam: peminjam,
-            akar: akar_,
-            tulis: mp == 2,
-            dasar: bp,
-            akar_bingkai: ba,
-        ))
+    pinjam_tambah(p, peminjam, akar_, mp == 2, bp, ba)
+selesai
+
+fungsi matikan_peminjam(p: *Pinjaman, peminjam: Id)
+    var i = cari_angka(p.kepala_pem, indeks(peminjam))
+    selama i >= 0 lakukan
+        var l = dft.ambil<Pinjam>(p.hidup_, i)
+        matikan(p, i)
+        i = l.sebelum_pem
+    selesai
+    peta.taruh<bulat, bulat>(&p.kepala_pem, indeks(peminjam), -1)
 selesai
 
 # Penugasan `peminjam = ekspr`: di lingkup deklarasinya menimpa pinjaman lama.
@@ -394,14 +490,7 @@ ekspor fungsi pinjam_ganti(
     ekspr: Id,
 )
     jika dekl_bingkai(p, peminjam) == dft.panjang<Lingkup>(p.bk) maka
-        var i = dft.panjang<Pinjam>(p.hidup_)
-        selama i > 0 lakukan
-            i = i - 1
-            var l = dft.ambil<Pinjam>(p.hidup_, i)
-            jika indeks(l.peminjam) == indeks(peminjam) maka
-                dft.hapus_di(&p.hidup_, i)
-            selesai
-        selesai
+        matikan_peminjam(p, peminjam)
     selesai
     pinjam_isi(p, k, dg, t, bn, kerja, inti, modul, peminjam, ekspr)
 selesai
@@ -435,15 +524,18 @@ fungsi acuan_argumen(
         selesai
         lainnya jika bulat(a.macam) == bulat(JenisSimpul.Nama) maka
             var sim = terikat(kerja, inti, arg)
-            var k = dft.panjang<Pinjam>(p.hidup_)
-            selama k > 0 dan ada_id(sim) lakukan
-                k = k - 1
+            var k = -1
+            jika ada_id(sim) maka
+                k = cari_angka(p.kepala_pem, indeks(sim))
+            selesai
+            selama k >= 0 lakukan
                 var l = dft.ambil<Pinjam>(p.hidup_, k)
-                jika indeks(l.peminjam) == indeks(sim) maka
+                jika tidak l.mati maka
                     hasil.akar = l.akar
                     hasil.tulis = l.tulis
                     hentikan
                 selesai
+                k = l.sebelum_pem
             selesai
     selesai
     kembalikan hasil
@@ -495,7 +587,10 @@ ekspor fungsi pinjam_tumpang(
             selesai
             var aj = ph.pohon_anak(inti.pohon, n, j)
             var sama = ada_id(y.akar) dan indeks(y.akar) == indeks(x.akar)
-            jika sama atau memuat(kerja, inti, aj, x.akar) maka
+            siapkan(p, kerja, inti)
+            var a = pakai_awal_simpul(p.pakai, aj)
+            var z = pakai_akhir_simpul(p.pakai, aj)
+            jika sama atau pakai_di(p.pakai, x.akar, a, z) maka
                 var s = bernama_simbol(bn, x.akar)
                 lapor_milik(k, dg, inti, aj, Pesan.PinjamGanda, s.nama, "")
             selesai
@@ -516,26 +611,6 @@ ekspor fungsi lingkup_tutup(
 )
     var c = dft.panjang<Lingkup>(p.bk)
     dft.hapus_di(&p.bk, c - 1)
-    untuk i dalam 0 .. dft.panjang<Pinjam>(p.hidup_) lakukan
-        var l = dft.ambil<Pinjam>(p.hidup_, i)
-        jika l.akar_bingkai == c dan l.dasar < c dan masih_hidup(
-            p,
-            kerja,
-            inti,
-            l.peminjam,
-            l.dasar,
-        ) maka
-            lapor_dua(k, dg, bn, inti, blok, Pesan.PinjamKeluar, l.akar, l.peminjam)
-        selesai
-    selesai
-    var j = dft.panjang<Pinjam>(p.hidup_)
-    selama j > 0 lakukan
-        j = j - 1
-        var l = dft.ambil<Pinjam>(p.hidup_, j)
-        jika l.dasar >= c atau l.akar_bingkai >= c maka
-            dft.hapus_di(&p.hidup_, j)
-        selesai
-    selesai
     selama dft.panjang<Dekl>(p.dk) > 0 lakukan
         var atas = dft.panjang<Dekl>(p.dk) - 1
         var d = dft.ambil<Dekl>(p.dk, atas)
@@ -543,5 +618,22 @@ ekspor fungsi lingkup_tutup(
             hentikan
         selesai
         dft.hapus_di(&p.dk, atas)
+        peta.hapus<bulat, bulat>(&p.bingkai_, indeks(d.sim))
+        untuk jenis_ dalam 0 .. 2 lakukan
+            var ka = kunci_akar(d.sim, jenis_ == 1)
+            var i = cari_angka(p.kepala_akar, ka)
+            selama i >= 0 lakukan
+                var l = dft.ambil<Pinjam>(p.hidup_, i)
+                jika tidak l.mati dan l.akar_bingkai == c dan l.dasar < c maka
+                    jika masih_hidup(p, kerja, inti, l.peminjam, l.dasar) maka
+                        lapor_dua(k, dg, bn, inti, blok, Pesan.PinjamKeluar, l.akar, l.peminjam)
+                    selesai
+                selesai
+                matikan(p, i)
+                i = l.sebelum_akar
+            selesai
+            peta.taruh<bulat, bulat>(&p.kepala_akar, ka, -1)
+        selesai
+        matikan_peminjam(p, d.sim)
     selesai
 selesai

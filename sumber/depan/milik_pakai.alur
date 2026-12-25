@@ -1,0 +1,236 @@
+# Indeks pemakaian nama satu fungsi (Desain Milik): dibangun sekali, dicari biner.
+# Posisi = nomor praurut; sub-pohon simpul = [awal, akhir). Tanpa rekursi (CWE-674).
+impor daftar sebagai dft
+impor hash
+impor opsi ambil nilai_atau
+impor peta
+impor inti_pohon ambil PohonInti
+impor pohon sebagai ph ambil JenisSimpul
+impor tipe_deklarasi ambil Kerja, terikat
+impor inti_alur.tabel ambil Id, id_kosong_p, indeks
+
+rekaman Butir
+    id: Id
+    keluar: boolan
+selesai
+
+# `st` = penugasan yang menimpa penuh nama ini; -1 = bukan sasaran.
+ekspor rekaman Muncul
+    slot: bulat
+    pos: bulat
+    blok: bulat
+    st: bulat
+selesai
+
+ekspor rekaman Pakai
+    slot: peta.Peta<bulat, bulat>
+    awal_: peta.Peta<bulat, bulat>
+    akhir_: peta.Peta<bulat, bulat>
+    sasaran_blok: peta.Peta<bulat, bulat>
+    sasaran_st: peta.Peta<bulat, bulat>
+    mulai: dft.Daftar<bulat> # per slot: awal rentang di `urut_`
+    jumlah: dft.Daftar<bulat>
+    urut_: dft.Daftar<Muncul> # dikelompokkan per slot, posisi naik
+    benih: taktanda64
+    siap: boolan
+selesai
+
+fungsi peta_baru(benih: taktanda64): peta.Peta<bulat, bulat>
+    kembalikan peta.baru<bulat, bulat>(hash.hash_bulat, hash.sama_bulat, benih)
+selesai
+
+ekspor fungsi pakai_awal(benih: taktanda64): Pakai
+    kembalikan Pakai(
+        slot: peta_baru(benih),
+        awal_: peta_baru(benih),
+        akhir_: peta_baru(benih),
+        sasaran_blok: peta_baru(benih),
+        sasaran_st: peta_baru(benih),
+        mulai: dft.baru<bulat>(),
+        jumlah: dft.baru<bulat>(),
+        urut_: dft.baru<Muncul>(),
+        benih: benih,
+        siap: salah,
+    )
+selesai
+
+ekspor fungsi pakai_lepas(p: Pakai)
+    peta.lepas<bulat, bulat>(p.slot)
+    peta.lepas<bulat, bulat>(p.awal_)
+    peta.lepas<bulat, bulat>(p.akhir_)
+    peta.lepas<bulat, bulat>(p.sasaran_blok)
+    peta.lepas<bulat, bulat>(p.sasaran_st)
+    dft.lepas<bulat>(p.mulai)
+    dft.lepas<bulat>(p.jumlah)
+    dft.lepas<Muncul>(p.urut_)
+selesai
+
+fungsi cari_angka(m: peta.Peta<bulat, bulat>, k: bulat): bulat
+    kembalikan nilai_atau(peta.cari<bulat, bulat>(m, k), -1)
+selesai
+
+fungsi dorong(t: *dft.Daftar<Butir>, id: Id)
+    jika tidak id_kosong_p(id) maka
+        dft.tambah<Butir>(t, Butir(id: id, keluar: salah))
+    selesai
+selesai
+
+# Catat sasaran penugasan yang menjadi anak langsung `induk`.
+fungsi catat_sasaran(p: *Pakai, inti: PohonInti, induk: Id, anak: Id)
+    var n = ph.pohon_simpul(inti.pohon, anak)
+    jika bulat(n.macam) == bulat(JenisSimpul.Penugasan) maka
+        var s = ph.pohon_simpul(inti.pohon, n.a)
+        jika bulat(s.macam) == bulat(JenisSimpul.Nama) maka
+            peta.taruh<bulat, bulat>(&p.sasaran_blok, indeks(n.a), indeks(induk))
+            peta.taruh<bulat, bulat>(&p.sasaran_st, indeks(n.a), indeks(anak))
+        selesai
+    selesai
+selesai
+
+fungsi catat_nama(p: *Pakai, mentah: *dft.Daftar<Muncul>, sim: Id, id: Id, pos: bulat)
+    var s = cari_angka(p.slot, indeks(sim))
+    jika s < 0 maka
+        s = dft.panjang<bulat>(p.jumlah)
+        peta.taruh<bulat, bulat>(&p.slot, indeks(sim), s)
+        dft.tambah<bulat>(&p.jumlah, 0)
+        dft.tambah<bulat>(&p.mulai, 0)
+    selesai
+    dft.pasang<bulat>(p.jumlah, s, dft.ambil<bulat>(p.jumlah, s) + 1)
+    dft.tambah<Muncul>(mentah, Muncul(
+            slot: s,
+            pos: pos,
+            blok: cari_angka(p.sasaran_blok, indeks(id)),
+            st: cari_angka(p.sasaran_st, indeks(id)),
+        ))
+selesai
+
+# Pengelompokan per slot (urutan praurut dipertahankan).
+fungsi kelompokkan(p: *Pakai, mentah: dft.Daftar<Muncul>, total: bulat)
+    var geser = 0
+    var isi = dft.baru<bulat>()
+    untuk s dalam 0 .. dft.panjang<bulat>(p.jumlah) lakukan
+        dft.pasang<bulat>(p.mulai, s, geser)
+        dft.tambah<bulat>(&isi, geser)
+        geser = geser + dft.ambil<bulat>(p.jumlah, s)
+    selesai
+    untuk i dalam 0 .. total lakukan
+        dft.tambah<Muncul>(&p.urut_, Muncul(slot: 0, pos: 0, blok: -1, st: -1))
+    selesai
+    var j = 0
+    selama j < total lakukan
+        var m = dft.ambil<Muncul>(mentah, j)
+        var ke = dft.ambil<bulat>(isi, m.slot)
+        dft.pasang<Muncul>(p.urut_, ke, m)
+        dft.pasang<bulat>(isi, m.slot, ke + 1)
+        j = j + 1
+    selesai
+    dft.lepas<bulat>(isi)
+selesai
+
+ekspor fungsi pakai_bangun(p: *Pakai, kerja: *Kerja, inti: PohonInti, akar_: Id)
+    var t = dft.baru<Butir>()
+    var mentah = dft.baru<Muncul>()
+    var pos = 0
+    var total = 0
+    dorong(&t, akar_)
+    selama dft.panjang<Butir>(t) > 0 lakukan
+        var atas = dft.panjang<Butir>(t) - 1
+        var b = dft.ambil<Butir>(t, atas)
+        dft.hapus_di(&t, atas)
+        jika b.keluar maka
+            peta.taruh<bulat, bulat>(&p.akhir_, indeks(b.id), pos)
+            lanjut
+        selesai
+        peta.taruh<bulat, bulat>(&p.awal_, indeks(b.id), pos)
+        var n = ph.pohon_simpul(inti.pohon, b.id)
+        jika bulat(n.macam) == bulat(JenisSimpul.Nama) maka
+            var sim = terikat(kerja, inti, b.id)
+            jika tidak id_kosong_p(sim) maka
+                catat_nama(p, &mentah, sim, b.id, pos)
+                total = total + 1
+            selesai
+        selesai
+        pos = pos + 1
+        dft.tambah<Butir>(&t, Butir(id: b.id, keluar: benar))
+        var i = bulat(n.daftar_jumlah)
+        selama i > 0 lakukan
+            i = i - 1
+            var anak = ph.pohon_anak(inti.pohon, n, i)
+            catat_sasaran(p, inti, b.id, anak)
+            dorong(&t, anak)
+        selesai
+        dorong(&t, n.c)
+        dorong(&t, n.b)
+        dorong(&t, n.a)
+    selesai
+    kelompokkan(p, mentah, total)
+    dft.lepas<Butir>(t)
+    dft.lepas<Muncul>(mentah)
+    p.siap = benar
+selesai
+
+ekspor fungsi pakai_awal_simpul(p: Pakai, id: Id): bulat
+    kembalikan cari_angka(p.awal_, indeks(id))
+selesai
+
+ekspor fungsi pakai_akhir_simpul(p: Pakai, id: Id): bulat
+    kembalikan cari_angka(p.akhir_, indeks(id))
+selesai
+
+# Indeks `urut_` pemakaian pertama slot `s` pada posisi >= `dari`.
+fungsi batas_bawah(p: Pakai, s: bulat, dari: bulat): bulat
+    var kiri = dft.ambil<bulat>(p.mulai, s)
+    var kanan = kiri + dft.ambil<bulat>(p.jumlah, s)
+    selama kiri < kanan lakukan
+        var tengah_ = kiri + (kanan - kiri) / 2
+        var m = dft.ambil<Muncul>(p.urut_, tengah_)
+        jika m.pos < dari maka
+            kiri = tengah_ + 1
+        lainnya
+            kanan = tengah_
+        selesai
+    selesai
+    kembalikan kiri
+selesai
+
+# Benar bila `sim` dipakai di rentang [dari, sampai).
+ekspor fungsi pakai_di(p: Pakai, sim: Id, dari: bulat, sampai: bulat): boolan
+    var s = cari_angka(p.slot, indeks(sim))
+    jika s < 0 maka
+        kembalikan salah
+    selesai
+    var i = batas_bawah(p, s, dari)
+    jika i >= dft.ambil<bulat>(p.mulai, s) + dft.ambil<bulat>(p.jumlah, s) maka
+        kembalikan salah
+    selesai
+    var m = dft.ambil<Muncul>(p.urut_, i)
+    kembalikan m.pos < sampai
+selesai
+
+# Pemakaian pertama `sim` di sisa `blok`: 0 tiada, 1 dipakai, 2 ditimpa penuh.
+ekspor fungsi pakai_sisa(p: Pakai, sim: Id, blok: Id, dari: bulat): bulat
+    var s = cari_angka(p.slot, indeks(sim))
+    jika s < 0 maka
+        kembalikan 0
+    selesai
+    var i = batas_bawah(p, s, dari)
+    var batas = dft.ambil<bulat>(p.mulai, s) + dft.ambil<bulat>(p.jumlah, s)
+    jika i >= batas maka
+        kembalikan 0
+    selesai
+    var m = dft.ambil<Muncul>(p.urut_, i)
+    jika m.pos >= pakai_akhir_simpul(p, blok) maka
+        kembalikan 0
+    selesai
+    jika m.blok != indeks(blok) maka
+        kembalikan 1
+    selesai
+    # Dipakai di nilai kanan penugasan itu sendiri = bukan timpa.
+    jika i + 1 < batas maka
+        var berikut = dft.ambil<Muncul>(p.urut_, i + 1)
+        jika berikut.pos < cari_angka(p.akhir_, m.st) maka
+            kembalikan 1
+        selesai
+    selesai
+    kembalikan 2
+selesai

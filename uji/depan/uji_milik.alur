@@ -190,6 +190,36 @@ uji "milik: pinjaman pada kedalaman 100.000"
     bgn.lepas(j)
 selesai
 
+# Blok besar: biaya pemeriksaan pinjaman tidak boleh kuadratik.
+uji "milik: pinjaman pada blok besar"
+    var j = bgn.baru()
+    bgn.tambah(&j, "fungsi f(): bulat\n    var x = 1\n    var p = &x\n    p.* = 2\n")
+    untuk i dalam 0 .. 20000 lakukan
+        bgn.tambah(&j, "    x = 3\n")
+    selesai
+    bgn.tambah(&j, "    kembalikan x\nselesai\n")
+    pastikan(sama(bgn.hasil(j), ""), "pinjaman mati")
+    bgn.lepas(j)
+selesai
+
+uji "milik: banyak pinjaman tulis pada satu akar"
+    var j = bgn.baru()
+    bgn.tambah(&j, "fungsi f(): bulat\n    var x = 1\n")
+    untuk i dalam 0 .. 4000 lakukan
+        bgn.tambah(&j, "    var p")
+        bgn.tambah_bulat(&j, i)
+        bgn.tambah(&j, " = &x\n    p")
+        bgn.tambah_bulat(&j, i)
+        bgn.tambah(&j, ".* = 1\n")
+    selesai
+    untuk i dalam 0 .. 4000 lakukan
+        bgn.tambah(&j, "    x = 3\n")
+    selesai
+    bgn.tambah(&j, "    kembalikan x\nselesai\n")
+    pastikan(sama(bgn.hasil(j), ""), "banyak pinjaman")
+    bgn.lepas(j)
+selesai
+
 uji "milik: kasus kode galat"
     jika baca_folder("uji/depan/data/milik") galat e maka
         pastikan(salah, "folder tidak terbaca")

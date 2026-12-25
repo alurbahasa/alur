@@ -24,7 +24,7 @@ ekspor fungsi milik_periksa_modul(
     var m = Milik(
         keadaan: keadaan_awal(t.benih),
         sifat: sifat_milik_awal(t.benih),
-        pinjam: pinjaman_awal(),
+        pinjam: pinjaman_awal(t.benih),
         kerja: kerja_awal(t.benih, bn, mi),
         antre: dft.baru<Butir>(),
         ulang: dft.baru<bulat>(),
