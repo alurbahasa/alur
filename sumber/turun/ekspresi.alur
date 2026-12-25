@@ -6,7 +6,7 @@ impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 impor depan_alur.inti_pohon ambil PohonInti
 impor depan_alur.pohon sebagai ph ambil JenisSimpul
 impor depan_alur.simbol sebagai sm ambil Bernama, MacamSimbol
-impor depan_alur.tipe ambil Bertipe, MacamTipe, Medan, tipe_ambil, tipe_simpul
+impor depan_alur.tipe ambil Bertipe, MacamTipe, Medan, tipe_ambil, tipe_simpul, tipe_tanpa
 impor depan_alur.tipe_deklarasi ambil Kerja, terikat
 impor depan_alur.token ambil JenisToken
 impor tengah_alur.bangun sebagai bg
@@ -268,6 +268,14 @@ fungsi nomor_bentuk(t: *Bertipe, p: *Penurun, inti: PohonInti, mid: Id, tipe: Id
         kembalikan -1
     selesai
     var x = tipe_ambil(t, dasar)
+    # Anggota `galat` bernomor dari 1; 0 = sukses.
+    jika bulat(x.macam) == bulat(MacamTipe.Galat) maka
+        var i = cari_medan(t, p.sumber, x, sb.daftar_sumber_teks(p.sumber, n.nama))
+        jika i < 0 maka
+            kembalikan -1
+        selesai
+        kembalikan i - x.medan_mulai + 1
+    selesai
     jika bulat(x.macam) != bulat(MacamTipe.Jenis) maka
         kembalikan -1
     selesai
@@ -632,8 +640,65 @@ fungsi nama(bn: *Bernama, p: *Penurun, s: *Tumpukan, inti: PohonInti, id: Id)
     taruh_nilai(s, bg.bangun_pakai(&p.b, v))
 selesai
 
-fungsi uner(t: *Bertipe, p: *Penurun, s: *Tumpukan, f: Bingkai, n: ph.Simpul)
+# `tegas e`: panik 8 bila tag bukan 0; nilai = muatan, tanpa nilai bila `!G`.
+fungsi tegas_(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+)
+    var tipe = tipe_simpul(t, p.mi, n.a)
+    jika f.tahap == 0 maka
+        jika not_hasil(t, p, tipe) maka
+            tandai_gagal(p, f.simpul)
+            kembalikan
+        selesai
+        var lagi = f
+        lagi.tahap = 1
+        lagi.tujuan = slot_baru(t, p, tipe)
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta_isi(s, n.a, lagi.tujuan, 0, tipe)
+        kembalikan
+    selesai
+    var tag = bg.bangun_muat(&p.b, TipeIr.I32, f.tujuan)
+    var nol = bg.bangun_konstan(&p.b, TipeIr.I32, 0)
+    var rusak = bg.bangun_banding(&p.b, Kondisi.TakSama, tag, nol)
+    panik_jika(p, rusak, 8)
+    var x = tipe_ambil(t, tipe)
+    jika indeks(x.a) == indeks(tipe_tanpa()) maka
+        kembalikan
+    selesai
+    var ts = tipe_skalar(t, x.a)
+    var w = tata(t, &p.letak, tipe)
+    var alamat = alamat_geser(p, f.tujuan, w.selaras)
+    taruh_nilai(s, bg.bangun_muat(&p.b, ts.tipe, alamat))
+selesai
+
+# Benar bila `tipe` bukan `T!G` yang bisa diturunkan.
+fungsi not_hasil(t: *Bertipe, p: *Penurun, tipe: Id): boolan
+    var w = tata(t, &p.letak, tipe)
+    jika tidak w.sah maka
+        kembalikan benar
+    selesai
+    var x = tipe_ambil(t, tipe)
+    kembalikan bulat(x.macam) != bulat(MacamTipe.Hasil)
+selesai
+
+fungsi uner(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+)
     var o = bulat(n.nilai_op)
+    jika o == bulat(JenisToken.KataTegas) maka
+        tegas_(t, p, s, inti, f, n)
+        kembalikan
+    selesai
     var ts = skalar_simpul(t, p, f.simpul)
     jika tidak ts.sah maka
         tandai_gagal(p, f.simpul)
@@ -970,7 +1035,7 @@ fungsi nilai_(
         lainnya jika m == bulat(JenisSimpul.Nama) maka
             nama(bn, p, s, inti, f.simpul)
             lainnya jika m == bulat(JenisSimpul.Uner) maka
-                uner(t, p, s, f, n)
+                uner(t, p, s, inti, f, n)
                 lainnya jika m == bulat(JenisSimpul.Biner) maka
                     biner(t, p, s, f, n)
                     lainnya jika m == bulat(JenisSimpul.Panggilan) maka
@@ -1040,6 +1105,20 @@ ekspor fungsi turun_ekspresi(
     selesai
     tumpukan_lepas(s)
     kembalikan hasil
+selesai
+
+# `tegas e` sebagai pernyataan: nilai, bila ada, dibuang.
+ekspor fungsi turun_buang(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    inti: PohonInti,
+    akar: Id,
+)
+    var s = tumpukan_baru()
+    minta(&s, akar)
+    jalankan(t, bn, p, inti, &s)
+    tumpukan_lepas(s)
 selesai
 
 # Alamat dan tipe tempat `akar`; alamat kosong bila `p.gagal` terisi.

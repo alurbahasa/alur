@@ -14,8 +14,8 @@ impor depan_alur.tipe_deklarasi ambil terikat
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil Kondisi, TipeIr
 impor tata_letak ambil agregat_p, tata, tipe_skalar
-impor agregat ambil deklarasi_agregat, panggilan_agregat, tugaskan
-impor ekspresi ambil Penurun, alamat_geser, nomor_ekspresi, nomor_varian, salin, skalar_simpul, slot_baru, tandai_gagal, turun_ekspresi, turun_isi, turun_tempat
+impor agregat ambil deklarasi_agregat, kembalikan_hasil, panggilan_agregat, tugaskan
+impor ekspresi ambil Penurun, alamat_geser, nomor_ekspresi, nomor_varian, salin, skalar_simpul, slot_baru, tandai_gagal, turun_buang, turun_ekspresi, turun_isi, turun_tempat
 
 jenis Aksi
     Pernyataan
@@ -403,10 +403,11 @@ fungsi satu(t: *Bertipe, bn: *Bernama, p: *Penurun, k: *Keadaan, inti: PohonInti
                             selama_(t, bn, p, k, inti, id, n)
                             lainnya jika m == bulat(JenisSimpul.Kembalikan) maka
                                 var nilai = id_kosong()
-                                jika tidak id_kosong_p(p.tipe_hasil) maka
-                                    turun_isi(t, bn, p, inti, n.a, p.tujuan, p.tipe_hasil)
-                                    lainnya jika tidak id_kosong_p(n.a) maka
-                                        nilai = turun_ekspresi(t, bn, p, inti, n.a)
+                                jika kembalikan_hasil(t, bn, p, inti, n) maka
+                                    lainnya jika tidak id_kosong_p(p.tipe_hasil) maka
+                                        turun_isi(t, bn, p, inti, n.a, p.tujuan, p.tipe_hasil)
+                                        lainnya jika tidak id_kosong_p(n.a) maka
+                                            nilai = turun_ekspresi(t, bn, p, inti, n.a)
                                 selesai
                                 jika id_kosong_p(p.gagal) maka
                                     bg.bangun_kembalikan(&p.b, nilai)
@@ -431,8 +432,12 @@ fungsi satu(t: *Bertipe, bn: *Bernama, p: *Penurun, k: *Keadaan, inti: PohonInti
                                     selesai
                                     lainnya jika m == bulat(JenisSimpul.Cocokkan) maka
                                         cocokkan_(t, bn, p, k, inti, id, n)
-                                    lainnya
-                                        tandai_gagal(p, id)
+                                        lainnya jika m == bulat(
+                                            JenisSimpul.Uner,
+                                        ) dan bulat(n.nilai_op) == bulat(JenisToken.KataTegas) maka
+                                            turun_buang(t, bn, p, inti, id)
+                                        lainnya
+                                            tandai_gagal(p, id)
     selesai
 selesai
 

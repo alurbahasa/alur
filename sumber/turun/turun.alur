@@ -10,7 +10,7 @@ impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 impor depan_alur.inti_pohon ambil PohonInti, inti_asal
 impor depan_alur.pohon sebagai ph ambil JenisSimpul
 impor depan_alur.simbol sebagai sm ambil Bernama
-impor depan_alur.tipe ambil Bertipe
+impor depan_alur.tipe ambil Bertipe, MacamTipe, tipe_ambil, tipe_tanpa
 impor depan_alur.tipe_deklarasi ambil kerja_awal, kerja_lepas, terikat, tipe_dari_simpul
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil TipeIr
@@ -98,6 +98,15 @@ fungsi parameter(t: *Bertipe, p: *Penurun, inti: PohonInti, pid: Id)
     selesai
 selesai
 
+# Hasil `!G`: mencapai akhir badan berarti sukses.
+fungsi sukses_tanpa(t: *Bertipe, tipe: Id): boolan
+    jika id_kosong_p(tipe) maka
+        kembalikan salah
+    selesai
+    var x = tipe_ambil(t, tipe)
+    kembalikan bulat(x.macam) == bulat(MacamTipe.Hasil) dan indeks(x.a) == indeks(tipe_tanpa())
+selesai
+
 fungsi badan_fungsi(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, f: Fungsinya)
     var n = ph.pohon_simpul(inti.pohon, f.simpul)
     bg.bangun_mulai(&p.b, f.tujuan)
@@ -121,8 +130,12 @@ fungsi badan_fungsi(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, f: 
     # Fungsi bernilai yang secara graf masih jatuh (mis. `selama benar`) tidak boleh mencapai akhir.
     jika bulat(f.hasil) == bulat(TipeIr.Nihil) dan id_kosong_p(f.agregat) maka
         bg.bangun_kembalikan(&p.b, id_kosong())
-    lainnya
-        bg.bangun_tak_terjangkau(&p.b)
+        lainnya jika sukses_tanpa(t, f.agregat) maka
+            var nol = bg.bangun_konstan(&p.b, TipeIr.I32, 0)
+            bg.bangun_simpan(&p.b, p.tujuan, nol)
+            bg.bangun_kembalikan(&p.b, id_kosong())
+        lainnya
+            bg.bangun_tak_terjangkau(&p.b)
     selesai
 selesai
 

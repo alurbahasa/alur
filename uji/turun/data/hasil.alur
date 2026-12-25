@@ -1,0 +1,22 @@
+galat G
+    Kosong
+    Penuh
+selesai
+
+fungsi f(a: bulat): bulat!G
+    jika a == 0 maka
+        kembalikan G.Penuh
+    selesai
+    kembalikan a
+selesai
+
+fungsi g(a: bulat): !G
+    jika a == 0 maka
+        kembalikan G.Kosong
+    selesai
+selesai
+
+fungsi h(a: bulat): bulat
+    tegas g(a)
+    kembalikan tegas f(a)
+selesai

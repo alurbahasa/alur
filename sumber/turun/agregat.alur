@@ -6,11 +6,49 @@ impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 impor depan_alur.inti_pohon ambil PohonInti
 impor depan_alur.pohon sebagai ph ambil JenisSimpul
 impor depan_alur.simbol sebagai sm ambil Bernama
-impor depan_alur.tipe ambil Bertipe
+impor depan_alur.tipe ambil Bertipe, MacamTipe, tipe_ambil, tipe_simpul
 impor depan_alur.tipe_deklarasi ambil terikat
 impor tengah_alur.bangun sebagai bg
-impor tata_letak ambil agregat_p, tipe_skalar
-impor ekspresi ambil Penurun, nomor_ekspresi, salin, slot_baru, tandai_gagal, tipe_tempat, turun_ekspresi, turun_isi, turun_tempat
+impor tengah_alur.ir ambil TipeIr
+impor tata_letak ambil agregat_p, tata, tipe_skalar
+impor ekspresi ambil Penurun, alamat_geser, nomor_ekspresi, salin, slot_baru, tandai_gagal, tipe_tempat, turun_ekspresi, turun_isi, turun_tempat
+
+# `kembalikan` pada fungsi `T!G`: tag di offset 0, muatan sesudahnya; salah = bukan `T!G`.
+ekspor fungsi kembalikan_hasil(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    inti: PohonInti,
+    n: ph.Simpul,
+): boolan
+    jika id_kosong_p(p.tipe_hasil) maka
+        kembalikan salah
+    selesai
+    var x = tipe_ambil(t, p.tipe_hasil)
+    jika bulat(x.macam) != bulat(MacamTipe.Hasil) maka
+        kembalikan salah
+    selesai
+    var bernilai = tidak id_kosong_p(n.a)
+    var gagal = salah
+    jika bernilai maka
+        gagal = indeks(tipe_simpul(t, p.mi, n.a)) == indeks(x.b)
+    selesai
+    jika gagal maka
+        var nomor = turun_ekspresi(t, bn, p, inti, n.a)
+        jika tidak id_kosong_p(nomor) maka
+            bg.bangun_simpan(&p.b, p.tujuan, nomor)
+        selesai
+        kembalikan benar
+    selesai
+    var nol = bg.bangun_konstan(&p.b, TipeIr.I32, 0)
+    bg.bangun_simpan(&p.b, p.tujuan, nol)
+    jika bernilai maka
+        var w = tata(t, &p.letak, p.tipe_hasil)
+        var alamat = alamat_geser(p, p.tujuan, w.selaras)
+        turun_isi(t, bn, p, inti, n.a, alamat, x.a)
+    selesai
+    kembalikan benar
+selesai
 
 # `var x = ..` bertipe agregat: slot baru.
 ekspor fungsi deklarasi_agregat(

@@ -30,6 +30,9 @@ ekspor fungsi tipe_skalar(t: *Bertipe, id: Id): TipeSkalar
     jika m == bulat(MacamTipe.Boolan) maka
         kembalikan skalar(TipeIr.I1, salah)
     selesai
+    jika m == bulat(MacamTipe.Galat) maka
+        kembalikan skalar(TipeIr.I32, salah)
+    selesai
     jika m == bulat(MacamTipe.Jenis) dan tanpa_muatan_semua(t, x.medan_mulai, x.medan_jumlah) maka
         kembalikan skalar(TipeIr.I32, salah)
     selesai
@@ -116,6 +119,12 @@ selesai
 # Anak pertama `id` yang belum punya tata letak; kosong = semua siap.
 fungsi anak_belum(t: *Bertipe, c: *Letak, id: Id): Id
     var x = tipe_ambil(t, id)
+    jika bulat(x.macam) == bulat(MacamTipe.Hasil) maka
+        jika bermuatan(t, x.a) dan tidak tersimpan(c, x.a) maka
+            kembalikan x.a
+        selesai
+        kembalikan id_kosong()
+    selesai
     jika bulat(x.macam) == bulat(MacamTipe.Larik) maka
         jika tidak tersimpan(c, x.a) maka
             kembalikan x.a
@@ -163,6 +172,27 @@ fungsi tata_jenis(t: *Bertipe, c: *Letak, mulai: bulat, jumlah: bulat): Tata
     kembalikan Tata(sah: benar, ukuran: ukuran, selaras: selaras)
 selesai
 
+# Tag galat `i32` (0 = sukses), lalu muatan skalar di offset selaras.
+fungsi tata_galat(t: *Bertipe, c: *Letak, sukses: Id, himpunan: Id): Tata
+    var g = tipe_ambil(t, himpunan)
+    jika bulat(g.macam) != bulat(MacamTipe.Galat) maka
+        kembalikan tak_sah()
+    selesai
+    jika tidak bermuatan(t, sukses) maka
+        kembalikan Tata(sah: benar, ukuran: 4, selaras: 4)
+    selesai
+    var s = tipe_skalar(t, sukses)
+    jika tidak s.sah maka
+        kembalikan tak_sah()
+    selesai
+    var selaras = 4
+    var lebar = lebar_skalar(s.tipe)
+    jika lebar > selaras maka
+        selaras = lebar
+    selesai
+    kembalikan Tata(sah: benar, ukuran: bulatkan(selaras + lebar, selaras), selaras: selaras)
+selesai
+
 # Tata letak `id` bila semua anaknya sudah dihitung; ukuran dibatasi INT32_MAX.
 fungsi hitung(t: *Bertipe, c: *Letak, id: Id): Tata
     var s = tipe_skalar(t, id)
@@ -183,6 +213,9 @@ fungsi hitung(t: *Bertipe, c: *Letak, id: Id): Tata
             kembalikan tak_sah()
         selesai
         kembalikan Tata(sah: benar, ukuran: bulat(x.n) * e.ukuran, selaras: e.selaras)
+    selesai
+    jika bulat(x.macam) == bulat(MacamTipe.Hasil) maka
+        kembalikan tata_galat(t, c, x.a, x.b)
     selesai
     jika bulat(x.macam) == bulat(MacamTipe.Jenis) maka
         kembalikan tata_jenis(t, c, x.medan_mulai, x.medan_jumlah)
@@ -249,7 +282,7 @@ ekspor fungsi geser_medan(t: *Bertipe, c: *Letak, id: Id, minta: bulat): bulat
     kembalikan geser
 selesai
 
-# Larik, rekaman, atau irisan yang tata letaknya sah.
+# Larik, rekaman, irisan, atau `T!G` yang tata letaknya sah.
 ekspor fungsi agregat_p(t: *Bertipe, c: *Letak, id: Id): boolan
     var w = tata(t, c, id)
     jika tidak w.sah maka
@@ -260,6 +293,9 @@ ekspor fungsi agregat_p(t: *Bertipe, c: *Letak, id: Id): boolan
     jika m == bulat(MacamTipe.Jenis) maka
         var s = tipe_skalar(t, id)
         kembalikan tidak s.sah
+    selesai
+    jika m == bulat(MacamTipe.Hasil) maka
+        kembalikan benar
     selesai
     kembalikan m == bulat(
         MacamTipe.Larik,
