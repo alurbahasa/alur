@@ -1,0 +1,17 @@
+rekaman Wadah
+    isi: *bulat
+selesai
+
+fungsi baca(p: *bulat, i: bulat): bulat
+    kembalikan p[i]
+selesai
+
+fungsi tulis_(p: *bulat32, i: bulat32)
+    p[i] = p[i + 1]
+selesai
+
+fungsi medan(w: Wadah): bulat
+    w.isi[0] = 5
+    var q = &w.isi[2]
+    kembalikan q.*
+selesai

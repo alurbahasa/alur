@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: indeks `p[i]` atas penunjuk `*T` berelemen skalar.
 - Kompilator: `&` atas variabel dan parameter skalar.
 - Kompilator: penunjuk `*T`, `.*`, medan lewat penunjuk, dan `&` atas tempat berslot.
 - Kompilator: menimpa rekaman, `jenis`, medan, atau elemen milik melepas nilai lama.

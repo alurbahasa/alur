@@ -413,6 +413,10 @@ fungsi tipe_langkah(t: *Bertipe, p: *Penurun, dasar: Id, n: ph.Simpul): Id
         var md = dft.ambil<Medan>(t.medan, i)
         kembalikan md.tipe
     selesai
+    var lewat = ditunjuk(t, dasar)
+    jika tidak id_kosong_p(lewat) maka
+        kembalikan lewat
+    selesai
     kembalikan tipe_elemen(t, dasar)
 selesai
 
@@ -596,6 +600,16 @@ fungsi alamat_elemen(t: *Bertipe, p: *Penurun, dasar: Tempat, simpul_i: Id, i: I
     var j = lebarkan(t, p, simpul_i, i)
     panik_jika(p, bg.bangun_banding(&p.b, Kondisi.LebihSamaT, j, v.jumlah), 7)
     kembalikan elemen(p, v.data, j, e.ukuran)
+selesai
+
+# `p[i]` atas `*T`: tanpa pemeriksaan batas (C).
+fungsi alamat_penunjuk(t: *Bertipe, p: *Penurun, data: Id, elemen_: Id, simpul_i: Id, i: Id): Id
+    var e = tata(t, &p.letak, elemen_)
+    jika tidak indeks_sah(t, p, simpul_i) atau tidak e.sah maka
+        tandai_gagal(p, simpul_i)
+        kembalikan id_kosong()
+    selesai
+    kembalikan elemen(p, data, lebarkan(t, p, simpul_i, i), e.ukuran)
 selesai
 
 # `x[a:b]` ke irisan di tujuan: sumber, `a`, `b` dinilai berurutan.
@@ -844,7 +858,7 @@ fungsi tempat_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingk
         kembalikan
     selesai
     var lewat = id_kosong()
-    jika m == bulat(JenisSimpul.Medan) maka
+    jika tidak id_kosong_p(n.a) maka
         lewat = ditunjuk(t, tipe_kini(t, p, n.a))
     selesai
     jika f.tahap == 0 maka
@@ -864,6 +878,14 @@ fungsi tempat_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingk
     var i = id_kosong()
     jika m == bulat(JenisSimpul.Indeks) maka
         i = ambil_nilai(s)
+    selesai
+    jika m == bulat(JenisSimpul.Indeks) dan tidak id_kosong_p(lewat) maka
+        var data = ambil_nilai(s)
+        dft.tambah<Tempat>(
+            &s.tempat,
+            Tempat(alamat: alamat_penunjuk(t, p, data, lewat, n.b, i), tipe: lewat),
+        )
+        kembalikan
     selesai
     var dasar = Tempat(alamat: id_kosong(), tipe: lewat)
     jika id_kosong_p(lewat) maka
