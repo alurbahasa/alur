@@ -1,0 +1,40 @@
+fungsi f -> nihil
+b0(v0: ptr, v1: ptr):
+  v2 = slot ptr 8, 8
+  v3 = konstan i64 0
+  v4 = tambah_ptr ptr v2, v3
+  simpan v4, v0
+  v5 = konstan i64 0
+  v6 = konstan i64 1
+  v7 = banding lebih_sama_t i1 v5, v6
+  cabang v7, b1, b2
+b1:
+  panik 7
+b2:
+  v8 = konstan i64 8
+  v9 = kali i64 v5, v8
+  v10 = tambah_ptr ptr v2, v9
+  v11 = muat ptr v10
+  lepas 8, 8 v11
+  simpan v10, v1
+  panggil @lepas.larik.1(v2)
+  kembalikan
+fungsi lepas.larik.1 -> nihil
+b0(v0: ptr):
+  v1 = konstan i64 1
+  lompat b1(v1)
+b1(v2: i64):
+  v3 = konstan i64 0
+  v4 = banding tak_sama i1 v2, v3
+  cabang v4, b2, b3
+b2:
+  v5 = konstan i64 1
+  v6 = kurang i64 v2, v5
+  v7 = konstan i64 8
+  v8 = kali i64 v6, v7
+  v9 = tambah_ptr ptr v0, v8
+  v10 = muat ptr v9
+  lepas 8, 8 v10
+  lompat b1(v6)
+b3:
+  kembalikan

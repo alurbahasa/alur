@@ -1,0 +1,13 @@
+jenis Sebab
+    Kosong
+    Isi(^bulat)
+selesai
+
+rekaman Kotak
+    isi: ^bulat
+selesai
+
+fungsi f(a: ^bulat)
+    var s = Sebab.Isi(a)
+    s = Sebab.Kosong
+selesai

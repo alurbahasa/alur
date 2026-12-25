@@ -1,0 +1,13 @@
+jenis Sebab
+    Kosong
+    Isi(^bulat)
+selesai
+
+rekaman Kotak
+    isi: ^bulat
+selesai
+
+fungsi f(a: ^bulat, b: ^bulat)
+    var k = Kotak(isi: a)
+    k.isi = b
+selesai

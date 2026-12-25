@@ -10,6 +10,7 @@ impor depan_alur.tipe ambil Bertipe, MacamTipe, tipe_ambil
 impor depan_alur.tipe_deklarasi ambil terikat
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil TipeIr
+impor lepas ambil lepas_timpa
 impor tata_letak ambil agregat_p, tata, tipe_skalar
 impor ekspresi ambil Penurun, alamat_geser, muatan_alamat, nomor_ekspresi, permintaan_panggilan, salin, slot_baru, tandai_gagal, tipe_kini, tipe_sim, tipe_tempat, turun_ekspresi, turun_isi, turun_tempat
 
@@ -102,6 +103,7 @@ fungsi tugaskan_agregat(
     bn: *Bernama,
     p: *Penurun,
     inti: PohonInti,
+    id: Id,
     n: ph.Simpul,
     tipe: Id,
 )
@@ -138,6 +140,7 @@ fungsi tugaskan_agregat(
     jika id_kosong_p(tujuan.alamat) atau indeks(tujuan.alamat) == indeks(asal) maka
         kembalikan
     selesai
+    lepas_timpa(t, p, id, tujuan.alamat, tipe)
     salin(t, p, tujuan.alamat, asal, tipe)
 selesai
 
@@ -156,7 +159,7 @@ ekspor fungsi tugaskan(
         kembalikan
     selesai
     jika agregat_p(t, &p.letak, tipe) maka
-        tugaskan_agregat(t, bn, p, inti, n, tipe)
+        tugaskan_agregat(t, bn, p, inti, id, n, tipe)
         kembalikan
     selesai
     var skalar = tipe_skalar(t, tipe)
@@ -170,6 +173,7 @@ ekspor fungsi tugaskan(
     selesai
     var w = turun_tempat(t, bn, p, inti, n.a)
     jika tidak id_kosong_p(w.alamat) maka
+        lepas_timpa(t, p, id, w.alamat, tipe)
         bg.bangun_simpan(&p.b, w.alamat, nilai)
     selesai
 selesai

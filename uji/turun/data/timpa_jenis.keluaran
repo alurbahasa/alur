@@ -1,0 +1,29 @@
+fungsi f -> nihil
+b0(v0: ptr):
+  v1 = slot ptr 16, 8
+  v2 = konstan i32 1
+  simpan v1, v2
+  v3 = konstan i64 8
+  v4 = tambah_ptr ptr v1, v3
+  simpan v4, v0
+  v5 = slot ptr 16, 8
+  v6 = konstan i32 0
+  simpan v5, v6
+  panggil @lepas.Sebab(v1)
+  salin 16, 8 v1, v5
+  panggil @lepas.Sebab(v1)
+  kembalikan
+fungsi lepas.Sebab -> nihil
+b0(v0: ptr):
+  v1 = muat i32 v0
+  v2 = konstan i32 1
+  v3 = banding sama i1 v1, v2
+  cabang v3, b1, b2
+b1:
+  v4 = konstan i64 8
+  v5 = tambah_ptr ptr v0, v4
+  v6 = muat ptr v5
+  lepas 8, 8 v6
+  kembalikan
+b2:
+  kembalikan

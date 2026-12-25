@@ -1,0 +1,4 @@
+fungsi f(a: ^bulat, b: ^bulat)
+    var k = [a]
+    k[0] = b
+selesai

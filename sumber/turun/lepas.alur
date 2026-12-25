@@ -38,16 +38,20 @@ fungsi berpelepas(t: *Bertipe, tipe: Id): boolan
     kembalikan macam_p(t, tipe, MacamTipe.Rekaman) atau macam_p(t, tipe, MacamTipe.Jenis)
 selesai
 
-# `^T`, rekaman, `jenis`, atau larik berisi milik; `TIMPA` hanya `^T`. `MUATAN` diperiksa saat dilepas.
+# `^T`, rekaman, `jenis`, atau larik berisi milik. `MUATAN` dan `TIMPA` atas medan atau elemen
+# (tanpa simbol) diperiksa saat dilepas.
 fungsi titik_sah(t: *Bertipe, p: *Penurun, l: Lepas): boolan
     jika bulat(l.macam) == bulat(JenisLepas.Muatan) maka
+        kembalikan benar
+    selesai
+    jika bulat(l.macam) == bulat(JenisLepas.Timpa) dan id_kosong_p(l.simbol) maka
         kembalikan benar
     selesai
     jika id_kosong_p(l.simbol) maka
         kembalikan salah
     selesai
     var tipe = tipe_sim(t, p, l.simbol)
-    jika bulat(l.macam) != bulat(JenisLepas.Timpa) dan berpelepas(t, tipe) maka
+    jika berpelepas(t, tipe) maka
         kembalikan tipe_memuat_milik(t, tipe)
     selesai
     kembalikan pemilik_sah(t, p, tipe)
@@ -325,7 +329,7 @@ ekspor fungsi lepas_di(t: *Bertipe, p: *Penurun, simpul: Id)
             var penunjuk = bg.bangun_pakai(&p.b, v)
             lepas_penunjuk(t, p, simpul, penunjuk, tipe)
             lainnya jika tidak id_kosong_p(sl) maka
-                lepas_isi(t, p, simpul, sl, tipe)
+                lepas_nilai(t, p, simpul, sl, tipe)
             lainnya
                 tandai_gagal(p, simpul)
         selesai
@@ -333,6 +337,18 @@ ekspor fungsi lepas_di(t: *Bertipe, p: *Penurun, simpul: Id)
             kembalikan
         selesai
         i = i + 1
+    selesai
+selesai
+
+# Titik `TIMPA` atas variabel berslot, medan, atau elemen: lepas nilai lama di `alamat`.
+ekspor fungsi lepas_timpa(t: *Bertipe, p: *Penurun, simpul: Id, alamat: Id, tipe: Id)
+    var i = nilai_atau(peta.cari<bulat, bulat>(p.titik_mulai, indeks(simpul)), -1)
+    jika i < 0 maka
+        kembalikan
+    selesai
+    var l = dft.ambil<Lepas>(p.titik, i)
+    jika bulat(l.macam) == bulat(JenisLepas.Timpa) maka
+        lepas_nilai(t, p, simpul, alamat, tipe)
     selesai
 selesai
 

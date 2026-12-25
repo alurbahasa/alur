@@ -1,0 +1,21 @@
+fungsi f -> nihil
+b0(v0: ptr, v1: ptr):
+  v2 = slot ptr 8, 8
+  v3 = konstan i64 0
+  v4 = tambah_ptr ptr v2, v3
+  simpan v4, v0
+  v5 = slot ptr 8, 8
+  v6 = konstan i64 0
+  v7 = tambah_ptr ptr v5, v6
+  simpan v7, v1
+  panggil @lepas.Kotak(v2)
+  salin 8, 8 v2, v5
+  panggil @lepas.Kotak(v2)
+  kembalikan
+fungsi lepas.Kotak -> nihil
+b0(v0: ptr):
+  v1 = konstan i64 0
+  v2 = tambah_ptr ptr v0, v1
+  v3 = muat ptr v2
+  lepas 8, 8 v3
+  kembalikan
