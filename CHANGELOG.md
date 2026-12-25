@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: irisan diturunkan (potong, indeks, `panjang`, parameter dan hasil).
 - Kompilator: larik dan rekaman sebagai parameter dan hasil fungsi diturunkan.
 - Kompilator: rekaman dan larik bersarang diturunkan.
 - Kompilator: salin dan penugasan ulang larik dan rekaman lokal diturunkan.

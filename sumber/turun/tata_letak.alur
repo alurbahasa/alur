@@ -126,6 +126,9 @@ fungsi hitung(t: *Bertipe, c: *Letak, id: Id): Tata
         kembalikan Tata(sah: benar, ukuran: lebar, selaras: lebar)
     selesai
     var x = tipe_ambil(t, id)
+    jika bulat(x.macam) == bulat(MacamTipe.Irisan) maka
+        kembalikan Tata(sah: benar, ukuran: 16, selaras: 8)
+    selesai
     jika bulat(x.macam) == bulat(MacamTipe.Larik) maka
         var e = ambil_tata(c, x.a)
         jika tidak e.sah atau x.n == taktanda64(0) atau x.n > taktanda64(2147483647 / e.ukuran) maka
@@ -195,14 +198,15 @@ ekspor fungsi geser_medan(t: *Bertipe, c: *Letak, id: Id, minta: bulat): bulat
     kembalikan geser
 selesai
 
-# Larik atau rekaman yang tata letaknya sah.
+# Larik, rekaman, atau irisan yang tata letaknya sah.
 ekspor fungsi agregat_p(t: *Bertipe, c: *Letak, id: Id): boolan
     var w = tata(t, c, id)
     jika tidak w.sah maka
         kembalikan salah
     selesai
     var x = tipe_ambil(t, id)
-    kembalikan bulat(
-        x.macam,
-    ) == bulat(MacamTipe.Larik) atau bulat(x.macam) == bulat(MacamTipe.Rekaman)
+    var m = bulat(x.macam)
+    kembalikan m == bulat(
+        MacamTipe.Larik,
+    ) atau m == bulat(MacamTipe.Rekaman) atau m == bulat(MacamTipe.Irisan)
 selesai

@@ -1,0 +1,17 @@
+rekaman Kotak
+    isi: []bulat
+selesai
+
+fungsi buntut(s: []bulat): []bulat
+    kembalikan s[1:]
+selesai
+
+fungsi f(a: bulat, b: bulat): bulat
+    var l = [1, 2, 3]
+    var s = l[a:b]
+    s = buntut(s)
+    s[0] = a
+    var k = Kotak(isi: l[:])
+    var t = k.isi[:2]
+    kembalikan s[0] + t[1] + panjang(s) + panjang(k.isi)
+selesai

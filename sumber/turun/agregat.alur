@@ -65,7 +65,9 @@ fungsi tugaskan_agregat(
     var m = bulat(isi.macam)
     var baru = m == bulat(
         JenisSimpul.Larik,
-    ) atau m == bulat(JenisSimpul.Pembuatan) atau m == bulat(JenisSimpul.Panggilan)
+    ) atau m == bulat(
+        JenisSimpul.Pembuatan,
+    ) atau m == bulat(JenisSimpul.Panggilan) atau m == bulat(JenisSimpul.Irisan)
     var langsung = m == bulat(JenisSimpul.Nama) dan bulat(tujuan_.macam) == bulat(JenisSimpul.Nama)
     var asal = id_kosong()
     jika baru maka

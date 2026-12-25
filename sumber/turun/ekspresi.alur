@@ -247,7 +247,8 @@ fungsi tipe_langkah(t: *Bertipe, p: *Penurun, dasar: Id, n: ph.Simpul): Id
         kembalikan md.tipe
     selesai
     var x = tipe_ambil(t, dasar)
-    jika bulat(x.macam) != bulat(MacamTipe.Larik) maka
+    var m = bulat(x.macam)
+    jika m != bulat(MacamTipe.Larik) dan m != bulat(MacamTipe.Irisan) maka
         kembalikan id_kosong()
     selesai
     kembalikan x.a
@@ -294,21 +295,156 @@ ekspor fungsi tipe_tempat(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Id
     kembalikan tipe
 selesai
 
+# Data dan panjang larik atau irisan di `dasar`.
+rekaman Pandang
+    data: Id
+    jumlah: Id
+selesai
+
+fungsi muat_jumlah(p: *Penurun, irisan_: Id): Id
+    var alamat = alamat_geser(p, irisan_, 8)
+    kembalikan bg.bangun_muat(&p.b, TipeIr.I64, alamat)
+selesai
+
+fungsi pandang(t: *Bertipe, p: *Penurun, dasar: Tempat): Pandang
+    var x = tipe_ambil(t, dasar.tipe)
+    jika bulat(x.macam) == bulat(MacamTipe.Irisan) maka
+        var data = bg.bangun_muat(&p.b, TipeIr.Ptr, dasar.alamat)
+        var jumlah = muat_jumlah(p, dasar.alamat)
+        kembalikan Pandang(data: data, jumlah: jumlah)
+    selesai
+    var n = bg.bangun_konstan(&p.b, TipeIr.I64, bulat(x.n))
+    kembalikan Pandang(data: dasar.alamat, jumlah: n)
+selesai
+
+fungsi indeks_sah(t: *Bertipe, p: *Penurun, simpul_i: Id): boolan
+    var ti = skalar_simpul(t, p, simpul_i)
+    kembalikan ti.sah dan bulat(ti.tipe) == bulat(TipeIr.I64)
+selesai
+
+fungsi elemen(p: *Penurun, data: Id, i: Id, lebar: bulat): Id
+    var l = bg.bangun_konstan(&p.b, TipeIr.I64, lebar)
+    var geser = bg.bangun_biner(&p.b, Op.Kali, TipeIr.I64, i, l)
+    kembalikan bg.bangun_tambah_ptr(&p.b, data, geser)
+selesai
+
 # Alamat elemen `i` sesudah pemeriksaan batas; indeks wajib 64 bit (`I0001`).
 fungsi alamat_elemen(t: *Bertipe, p: *Penurun, dasar: Tempat, simpul_i: Id, i: Id): Id
-    var ti = skalar_simpul(t, p, simpul_i)
     var w = tata(t, &p.letak, dasar.tipe)
-    jika tidak ti.sah atau bulat(ti.tipe) != bulat(TipeIr.I64) atau tidak w.sah maka
+    jika tidak indeks_sah(t, p, simpul_i) atau tidak w.sah maka
         tandai_gagal(p, simpul_i)
         kembalikan id_kosong()
     selesai
     var x = tipe_ambil(t, dasar.tipe)
     var e = tata(t, &p.letak, x.a)
-    var n = bg.bangun_konstan(&p.b, TipeIr.I64, bulat(x.n))
-    panik_jika(p, bg.bangun_banding(&p.b, Kondisi.LebihSamaT, i, n), 7)
-    var lebar = bg.bangun_konstan(&p.b, TipeIr.I64, e.ukuran)
-    var geser = bg.bangun_biner(&p.b, Op.Kali, TipeIr.I64, i, lebar)
-    kembalikan bg.bangun_tambah_ptr(&p.b, dasar.alamat, geser)
+    jika tidak e.sah maka
+        tandai_gagal(p, simpul_i)
+        kembalikan id_kosong()
+    selesai
+    var v = pandang(t, p, dasar)
+    panik_jika(p, bg.bangun_banding(&p.b, Kondisi.LebihSamaT, i, v.jumlah), 7)
+    kembalikan elemen(p, v.data, i, e.ukuran)
+selesai
+
+# `x[a:b]` ke irisan di tujuan: sumber, `a`, `b` dinilai berurutan.
+fungsi iris_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai, n: ph.Simpul)
+    var ada_a = tidak id_kosong_p(n.b)
+    var ada_b = tidak id_kosong_p(n.c)
+    jika f.tahap == 0 maka
+        jika (ada_a dan tidak indeks_sah(
+                t,
+                p,
+                n.b,
+            )) atau (ada_b dan tidak indeks_sah(t, p, n.c)) maka
+            tandai_gagal(p, f.simpul)
+            kembalikan
+        selesai
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        jika ada_b maka
+            minta(s, n.c)
+        selesai
+        jika ada_a maka
+            minta(s, n.b)
+        selesai
+        minta_tempat(s, n.a)
+        kembalikan
+    selesai
+    var b = id_kosong()
+    jika ada_b maka
+        b = ambil_nilai(s)
+    selesai
+    var a = id_kosong()
+    jika ada_a maka
+        a = ambil_nilai(s)
+    selesai
+    var dasar = ambil_tempat(s)
+    # `teks` belum diturunkan.
+    var tipe = id_kosong()
+    jika tidak id_kosong_p(dasar.tipe) maka
+        var x = tipe_ambil(t, dasar.tipe)
+        var m = bulat(x.macam)
+        jika m == bulat(MacamTipe.Larik) atau m == bulat(MacamTipe.Irisan) maka
+            tipe = x.a
+        selesai
+    selesai
+    var e = tata(t, &p.letak, tipe)
+    jika id_kosong_p(tipe) atau tidak e.sah maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    var v = pandang(t, p, dasar)
+    jika ada_b maka
+        panik_jika(p, bg.bangun_banding(&p.b, Kondisi.LebihT, b, v.jumlah), 7)
+    lainnya
+        b = v.jumlah
+    selesai
+    var data = v.data
+    var jumlah = b
+    jika ada_a maka
+        panik_jika(p, bg.bangun_banding(&p.b, Kondisi.LebihT, a, b), 7)
+        data = elemen(p, v.data, a, e.ukuran)
+        jumlah = bg.bangun_biner(&p.b, Op.Kurang, TipeIr.I64, b, a)
+    selesai
+    var tujuan = alamat_isi(p, f)
+    bg.bangun_simpan(&p.b, tujuan, data)
+    var alamat = alamat_geser(p, tujuan, 8)
+    bg.bangun_simpan(&p.b, alamat, jumlah)
+selesai
+
+# `panjang(x)` atas irisan; `teks` belum diturunkan.
+fungsi panjang_(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+)
+    var arg = ph.pohon_anak(inti.pohon, n, 0)
+    var tipe = tipe_tempat(t, p, inti, arg)
+    jika id_kosong_p(tipe) maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    var x = tipe_ambil(t, tipe)
+    jika bulat(x.macam) != bulat(MacamTipe.Irisan) maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta_tempat(s, arg)
+        kembalikan
+    selesai
+    var w = ambil_tempat(s)
+    var jumlah = muat_jumlah(p, w.alamat)
+    jika bulat(f.mode) == bulat(Mode.Nilai) maka
+        taruh_nilai(s, jumlah)
+    selesai
 selesai
 
 # Bingkai tempat: dasar dinilai lebih dulu, lalu indeks.
@@ -606,6 +742,10 @@ fungsi isi_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai,
         panggilan(t, p, s, inti, f, n)
         kembalikan
     selesai
+    jika agregat dan m == bulat(JenisSimpul.Irisan) maka
+        iris_(t, p, s, inti, f, n)
+        kembalikan
+    selesai
     jika f.tahap == 1 maka
         jika agregat maka
             var asal = ambil_tempat(s)
@@ -668,6 +808,13 @@ fungsi panggilan(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bin
         tujuan = nilai_atau(peta.cari<bulat, Id>(p.fungsi_ir, indeks(sim)), id_kosong())
         simpul_f = nilai_atau(peta.cari<bulat, Id>(p.fungsi_simpul, indeks(sim)), id_kosong())
         hasil = nilai_atau(peta.cari<bulat, Id>(p.fungsi_hasil, indeks(sim)), id_kosong())
+    selesai
+    jika id_kosong_p(tujuan) dan n.daftar_jumlah == 1 maka
+        var yang_dipanggil = ph.pohon_simpul(inti.pohon, n.a)
+        jika sb.daftar_sumber_teks(p.sumber, yang_dipanggil.nama) == "panjang" maka
+            panjang_(t, p, s, inti, f, n)
+            kembalikan
+        selesai
     selesai
     jika id_kosong_p(tujuan) maka
         tandai_gagal(p, f.simpul)
