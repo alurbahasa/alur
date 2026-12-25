@@ -124,7 +124,8 @@ fungsi tulis_instr(k: *bgn.Pembangun, p: *Program, n: *Nomor, id: Id, x: Instr)
         bgn.tambah(k, " ")
         bgn.tambah_bulat(k, bulat(x.selaras))
     selesai
-    jika bulat(x.op) == bulat(Op.Konstan) atau bulat(x.op) == bulat(Op.Panik) atau bulat(x.op) == bulat(Op.AlamatData) maka
+    var o = bulat(x.op)
+    jika o == bulat(Op.Konstan) atau o == bulat(Op.Panik) atau o == bulat(Op.AlamatData) maka
         bgn.tambah(k, " ")
         bgn.tambah_bulat(k, x.imm)
     selesai
