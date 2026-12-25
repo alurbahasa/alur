@@ -1,0 +1,36 @@
+# Uji `ModelObjek`: indeks simbol dan batas relokasi.
+impor daftar sebagai dft
+impor inti_alur.serial sebagai srl
+impor kodegen_alur.objek sebagai ob ambil JenisRelok, JenisSimbol, Relok, Seksi, Simbol
+
+fungsi relok(ofs: bulat, simbol: bulat, jenis_relok: JenisRelok): Relok
+    kembalikan Relok(
+        seksi: Seksi.Kode,
+        ofs: ofs,
+        jenis_relok: jenis_relok,
+        simbol: simbol,
+        tambah: -4,
+    )
+selesai
+
+uji "objek: simbol dan relokasi"
+    var o = ob.objek_baru()
+    var s = Simbol(
+        nama: "f",
+        jenis_simbol: JenisSimbol.Fungsi,
+        seksi: Seksi.Kode,
+        ofs: 0,
+        ukuran: 8,
+    )
+    pastikan(ob.tambah_simbol(&o, s) == 0, "indeks")
+    untuk i dalam 0 .. 8 lakukan
+        srl.tulis_u8(&o.kode, byte(0))
+    selesai
+    pastikan(ob.tambah_relok(&o, relok(4, 0, JenisRelok.Rel32)), "sah")
+    pastikan(ob.tambah_relok(&o, relok(0, 0, JenisRelok.Dir64)), "dir64")
+    pastikan(ob.tambah_relok(&o, relok(5, 0, JenisRelok.Rel32)) == salah, "lewat ujung")
+    pastikan(ob.tambah_relok(&o, relok(-1, 0, JenisRelok.Rel32)) == salah, "negatif")
+    pastikan(ob.tambah_relok(&o, relok(0, 1, JenisRelok.Rel32)) == salah, "simbol")
+    pastikan(dft.panjang<Relok>(o.relok) == 2, "jumlah")
+    ob.objek_lepas(o)
+selesai

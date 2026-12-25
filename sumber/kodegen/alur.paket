@@ -1,0 +1,9 @@
+edisi_manifes = 1
+
+[paket]
+nama = "kodegen_alur"
+versi = "0.0.0"
+stabilitas = "uji"
+
+[dependensi]
+inti_alur = { jalur = "../inti" }

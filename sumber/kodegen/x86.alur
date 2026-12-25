@@ -1,0 +1,345 @@
+# Penyandi x86-64 (Desain Kodegen): bentuk instruksi sebagai data, byte ditambahkan ke `o`.
+# Register = nomor 0..15 (`rax`=0, `rcx`=1, `rdx`=2, `rbx`=3, `rsp`=4, `rbp`=5, `rsi`=6, `rdi`=7).
+# `lebar64` memilih REX.W; lebar memori dalam byte (1, 2, 4, 8).
+impor daftar sebagai dft
+impor inti_alur.serial sebagai srl ambil Penulis
+
+ekspor jenis Alu
+    Tambah
+    Atau
+    Dan
+    Kurang
+    Xor
+    Banding
+    Salin
+selesai
+
+ekspor jenis Unari
+    Bukan
+    Neg
+    Kali
+    KaliTanda
+    Bagi
+    BagiTanda
+selesai
+
+ekspor jenis Geser
+    Kiri
+    Kanan
+    KananTanda
+selesai
+
+# Kode kondisi `jcc` dan `setcc`; `Bawah`/`Atas` = tak bertanda.
+ekspor jenis Syarat
+    Limpah
+    Bawah
+    AtasSama
+    Sama
+    TakSama
+    BawahSama
+    Atas
+    Kurang
+    LebihSama
+    KurangSama
+    Lebih
+selesai
+
+# `indeks` -1 = tanpa indeks; `rsp` (4) dilarang sebagai indeks. `skala` 1, 2, 4, 8.
+ekspor rekaman Alamat
+    basis: bulat
+    indeks: bulat
+    skala: bulat
+    disp: bulat
+selesai
+
+fungsi opcode_alu(op: Alu): bulat
+    var k = bulat(op)
+    jika k == bulat(Alu.Tambah) maka
+        kembalikan 1
+    selesai
+    jika k == bulat(Alu.Atau) maka
+        kembalikan 9
+    selesai
+    jika k == bulat(Alu.Dan) maka
+        kembalikan 33
+    selesai
+    jika k == bulat(Alu.Kurang) maka
+        kembalikan 41
+    selesai
+    jika k == bulat(Alu.Xor) maka
+        kembalikan 49
+    selesai
+    jika k == bulat(Alu.Banding) maka
+        kembalikan 57
+    selesai
+    kembalikan 137
+selesai
+
+# Ekstensi `/n` grup `F7`.
+fungsi ekstensi_unari(op: Unari): bulat
+    var k = bulat(op)
+    jika k == bulat(Unari.Bukan) maka
+        kembalikan 2
+    selesai
+    jika k == bulat(Unari.Neg) maka
+        kembalikan 3
+    selesai
+    jika k == bulat(Unari.Kali) maka
+        kembalikan 4
+    selesai
+    jika k == bulat(Unari.KaliTanda) maka
+        kembalikan 5
+    selesai
+    jika k == bulat(Unari.Bagi) maka
+        kembalikan 6
+    selesai
+    kembalikan 7
+selesai
+
+# Ekstensi `/n` grup `D3`.
+fungsi ekstensi_geser(op: Geser): bulat
+    var k = bulat(op)
+    jika k == bulat(Geser.Kiri) maka
+        kembalikan 4
+    selesai
+    jika k == bulat(Geser.Kanan) maka
+        kembalikan 5
+    selesai
+    kembalikan 7
+selesai
+
+fungsi kode_syarat(s: Syarat): bulat
+    var k = bulat(s)
+    jika k == bulat(Syarat.Limpah) maka
+        kembalikan 0
+    selesai
+    jika k <= bulat(Syarat.Atas) maka
+        kembalikan k + 1 # Bawah=2 .. Atas=7
+    selesai
+    jika k == bulat(Syarat.Kurang) maka
+        kembalikan 12
+    selesai
+    jika k == bulat(Syarat.LebihSama) maka
+        kembalikan 13
+    selesai
+    jika k == bulat(Syarat.KurangSama) maka
+        kembalikan 14
+    selesai
+    kembalikan 15
+selesai
+
+fungsi b8(o: *Penulis, x: bulat)
+    srl.tulis_u8(o, byte(x bit_dan 255))
+selesai
+
+# REX = 0100WRXB; dipancarkan bila ada bit atau `paksa` (`spl`, `bpl`, `sil`, `dil`).
+fungsi rex(o: *Penulis, w: boolan, reg: bulat, indeks: bulat, rm: bulat, paksa: boolan)
+    var v = 0
+    jika w maka
+        v = v bit_atau 8
+    selesai
+    jika reg >= 8 maka
+        v = v bit_atau 4
+    selesai
+    jika indeks >= 8 maka
+        v = v bit_atau 2
+    selesai
+    jika rm >= 8 maka
+        v = v bit_atau 1
+    selesai
+    jika v != 0 atau paksa maka
+        b8(o, 64 bit_atau v)
+    selesai
+selesai
+
+fungsi modrm(o: *Penulis, mode: bulat, reg: bulat, rm: bulat)
+    b8(o, (mode geser_kiri 6) bit_atau ((reg bit_dan 7) geser_kiri 3) bit_atau (rm bit_dan 7))
+selesai
+
+# ModRM, SIB, disp untuk operan memori (Intel SDM jilid 2, tabel 2-2 dan 2-3).
+fungsi operan_memori(o: *Penulis, reg: bulat, a: Alamat)
+    var dasar = a.basis bit_dan 7
+    var mode = 2
+    jika a.disp == 0 dan dasar != 5 maka
+        mode = 0
+        lainnya jika a.disp >= -128 dan a.disp <= 127 maka
+            mode = 1
+    selesai
+    jika a.indeks < 0 dan dasar != 4 maka
+        modrm(o, mode, reg, dasar)
+    lainnya
+        modrm(o, mode, reg, 4)
+        var s = 0
+        jika a.skala == 2 maka
+            s = 1
+            lainnya jika a.skala == 4 maka
+                s = 2
+                lainnya jika a.skala == 8 maka
+                    s = 3
+        selesai
+        var i = 4
+        jika a.indeks >= 0 maka
+            i = a.indeks
+        selesai
+        modrm(o, s, i, dasar)
+    selesai
+    jika mode == 1 maka
+        b8(o, a.disp)
+        lainnya jika mode == 2 maka
+            srl.tulis_u32(o, taktanda32(a.disp))
+    selesai
+selesai
+
+fungsi rex_memori(o: *Penulis, w: boolan, reg: bulat, a: Alamat, paksa: boolan)
+    rex(o, w, reg, a.indeks, a.basis, paksa)
+selesai
+
+# `op tujuan, sumber` (bentuk `r/m, r`).
+ekspor fungsi alu(o: *Penulis, op: Alu, lebar64: boolan, tujuan: bulat, sumber: bulat)
+    rex(o, lebar64, sumber, 0, tujuan, salah)
+    b8(o, opcode_alu(op))
+    modrm(o, 3, sumber, tujuan)
+selesai
+
+# `imul tujuan, sumber` (hasil dipotong selebar operan).
+ekspor fungsi kali(o: *Penulis, lebar64: boolan, tujuan: bulat, sumber: bulat)
+    rex(o, lebar64, tujuan, 0, sumber, salah)
+    b8(o, 15)
+    b8(o, 175)
+    modrm(o, 3, tujuan, sumber)
+selesai
+
+# `Kali`, `Bagi` dan varian bertanda memakai `rdx:rax`.
+ekspor fungsi unari(o: *Penulis, op: Unari, lebar64: boolan, r: bulat)
+    rex(o, lebar64, 0, 0, r, salah)
+    b8(o, 247)
+    modrm(o, 3, ekstensi_unari(op), r)
+selesai
+
+# Jumlah geser di `cl`.
+ekspor fungsi geser(o: *Penulis, op: Geser, lebar64: boolan, r: bulat)
+    rex(o, lebar64, 0, 0, r, salah)
+    b8(o, 211)
+    modrm(o, 3, ekstensi_geser(op), r)
+selesai
+
+# `cqo` (`lebar64`) atau `cdq`: perluas tanda `rax` ke `rdx`.
+ekspor fungsi perluas_rdx(o: *Penulis, lebar64: boolan)
+    rex(o, lebar64, 0, 0, 0, salah)
+    b8(o, 153)
+selesai
+
+# Bentuk terpendek: `mov r32, imm32` (perluas nol), `mov r64, imm32` (perluas tanda), `movabs`.
+ekspor fungsi salin_imm(o: *Penulis, r: bulat, nilai: bulat)
+    jika nilai >= 0 dan nilai <= 4294967295 maka
+        rex(o, salah, 0, 0, r, salah)
+        b8(o, 184 + (r bit_dan 7))
+        srl.tulis_u32(o, taktanda32(nilai))
+        lainnya jika nilai >= -2147483648 dan nilai < 0 maka
+            rex(o, benar, 0, 0, r, salah)
+            b8(o, 199)
+            modrm(o, 3, 0, r)
+            srl.tulis_u32(o, taktanda32(nilai))
+        lainnya
+            rex(o, benar, 0, 0, r, salah)
+            b8(o, 184 + (r bit_dan 7))
+            srl.tulis_u64(o, taktanda64(nilai))
+    selesai
+selesai
+
+# Muat `lebar` byte; 1 dan 2 byte diperluas nol ke 32 bit.
+ekspor fungsi muat(o: *Penulis, lebar: bulat, tujuan: bulat, a: Alamat)
+    rex_memori(o, lebar == 8, tujuan, a, salah)
+    jika lebar == 1 maka
+        b8(o, 15)
+        b8(o, 182)
+        lainnya jika lebar == 2 maka
+            b8(o, 15)
+            b8(o, 183)
+        lainnya
+            b8(o, 139)
+    selesai
+    operan_memori(o, tujuan, a)
+selesai
+
+ekspor fungsi simpan(o: *Penulis, lebar: bulat, a: Alamat, sumber: bulat)
+    jika lebar == 2 maka
+        b8(o, 102) # awalan 66 mendahului REX
+    selesai
+    rex_memori(o, lebar == 8, sumber, a, lebar == 1 dan sumber >= 4)
+    jika lebar == 1 maka
+        b8(o, 136)
+    lainnya
+        b8(o, 137)
+    selesai
+    operan_memori(o, sumber, a)
+selesai
+
+ekspor fungsi lea(o: *Penulis, tujuan: bulat, a: Alamat)
+    rex_memori(o, benar, tujuan, a, salah)
+    b8(o, 141)
+    operan_memori(o, tujuan, a)
+selesai
+
+# `lea tujuan, [rip+0]`. Hasil = offset `disp32` untuk relokasi `REL32`.
+ekspor fungsi lea_rip(o: *Penulis, tujuan: bulat): bulat
+    rex(o, benar, tujuan, 0, 0, salah)
+    b8(o, 141)
+    modrm(o, 0, tujuan, 5)
+    var ofs = dft.panjang<byte>(o.isi)
+    srl.tulis_u32(o, taktanda32(0))
+    kembalikan ofs
+selesai
+
+ekspor fungsi dorong(o: *Penulis, r: bulat)
+    rex(o, salah, 0, 0, r, salah)
+    b8(o, 80 + (r bit_dan 7))
+selesai
+
+ekspor fungsi tarik(o: *Penulis, r: bulat)
+    rex(o, salah, 0, 0, r, salah)
+    b8(o, 88 + (r bit_dan 7))
+selesai
+
+ekspor fungsi kembali(o: *Penulis)
+    b8(o, 195)
+selesai
+
+# `panggil`, `lompat`, `lompat_jika`: `rel32` nol; hasil = offset-nya untuk ditambal.
+fungsi rel32(o: *Penulis): bulat
+    var ofs = dft.panjang<byte>(o.isi)
+    srl.tulis_u32(o, taktanda32(0))
+    kembalikan ofs
+selesai
+
+ekspor fungsi panggil(o: *Penulis): bulat
+    b8(o, 232)
+    kembalikan rel32(o)
+selesai
+
+ekspor fungsi lompat(o: *Penulis): bulat
+    b8(o, 233)
+    kembalikan rel32(o)
+selesai
+
+ekspor fungsi lompat_jika(o: *Penulis, s: Syarat): bulat
+    b8(o, 15)
+    b8(o, 128 + kode_syarat(s))
+    kembalikan rel32(o)
+selesai
+
+# `setcc r8`.
+ekspor fungsi setel_jika(o: *Penulis, s: Syarat, r: bulat)
+    rex(o, salah, 0, 0, r, r >= 4)
+    b8(o, 15)
+    b8(o, 144 + kode_syarat(s))
+    modrm(o, 3, 0, r)
+selesai
+
+# `movzx r32, r8`.
+ekspor fungsi perluas_byte(o: *Penulis, tujuan: bulat, sumber: bulat)
+    rex(o, salah, tujuan, 0, sumber, sumber >= 4)
+    b8(o, 15)
+    b8(o, 182)
+    modrm(o, 3, tujuan, sumber)
+selesai

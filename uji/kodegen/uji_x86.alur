@@ -1,0 +1,212 @@
+# Uji penyandi x86-64: keluaran dibongkar `objdump` (disassembler independen) lalu dibandingkan.
+# Perbandingan tanpa spasi; satu instruksi diakhiri `;`.
+impor berkas sebagai bk ambil ModeBuka
+impor daftar sebagai dft
+impor inti_alur.serial sebagai srl ambil Penulis
+impor proses sebagai pr
+impor teks sebagai tk ambil TeksMilik
+impor galat_os ambil GalatOS
+impor teks.pembangun sebagai bgn
+impor opsi ambil Opsi
+impor kodegen_alur.x86 sebagai x86 ambil Alamat, Alu, Geser, Syarat, Unari
+
+fungsi m(basis: bulat, disp: bulat): Alamat
+    kembalikan Alamat(basis: basis, indeks: -1, skala: 1, disp: disp)
+selesai
+
+fungsi mi(basis: bulat, indeks: bulat, skala: bulat, disp: bulat): Alamat
+    kembalikan Alamat(basis: basis, indeks: indeks, skala: skala, disp: disp)
+selesai
+
+fungsi folder_tmp(): teks
+    cocokkan pr.lingkungan("ALUR_TMP")
+        kasus Opsi.Ada(x) maka
+            kembalikan x
+        kasus Opsi.Tidak maka
+    selesai
+    cocokkan pr.lingkungan("TEMP")
+        kasus Opsi.Ada(x) maka
+            kembalikan x
+        kasus Opsi.Tidak maka
+    selesai
+    kembalikan "/tmp"
+selesai
+
+# Tulis byte ke berkas, bongkar, dan kembalikan instruksi tanpa spasi. Gagal = teks kosong.
+fungsi bongkar(isi: []byte, nama: teks): TeksMilik!GalatOS
+    var bagian = irisan(alokasi<teks>(3), 3)
+    bagian[0] = folder_tmp()
+    bagian[1] = "/"
+    bagian[2] = nama
+    var jalur = tk.gabung(bagian, "")
+    var f = coba bk.buka(tk.lihat(jalur), ModeBuka.Tulis)
+    coba bk.tulis_semua(f, isi)
+    coba bk.tutup(f)
+    var a = irisan(alokasi<teks>(7), 7)
+    a[0] = "-D"
+    a[1] = "-b"
+    a[2] = "binary"
+    a[3] = "-mi386:x86-64"
+    a[4] = "-Mintel"
+    a[5] = "--no-show-raw-insn"
+    a[6] = tk.lihat(jalur)
+    var h = coba pr.jalankan_tangkap("objdump", a)
+    coba bk.hapus(tk.lihat(jalur))
+    var p = bgn.baru()
+    var baris = tk.bagi(tk.lihat(h.keluaran), "\n")
+    untuk i dalam 0 .. dft.panjang<teks>(baris) lakukan
+        var satu = dft.ambil<teks>(baris, i)
+        var kolom = tk.bagi(satu, "\t")
+        jika dft.panjang<teks>(kolom) >= 2 maka
+            var isi_baris = dft.ambil<teks>(kolom, 1)
+            untuk j dalam 0 .. panjang(isi_baris) lakukan
+                var c = isi_baris[j]
+                jika c == byte(35) maka
+                    hentikan
+                selesai
+                jika c != byte(32) dan c != byte(13) maka
+                    bgn.tambah_byte(&p, c)
+                selesai
+            selesai
+            bgn.tambah_byte(&p, byte(59))
+        selesai
+        dft.lepas<teks>(kolom)
+    selesai
+    dft.lepas<teks>(baris)
+    var hasil = bgn.ke_teks(p)
+    bgn.lepas(p)
+    tk.lepas(h.keluaran)
+    tk.lepas(jalur)
+    kembalikan hasil
+selesai
+
+fungsi cocok(o: Penulis, nama: teks, harapan: []teks): boolan
+    var mau = tk.gabung(harapan, ";")
+    jika bongkar(srl.penulis_hasil(o), nama) galat _ maka
+        tk.lepas(mau)
+        kembalikan salah
+    lainnya dapat
+        var n = panjang(tk.lihat(mau))
+        var sama = panjang(
+            tk.lihat(dapat),
+        ) == n + 1 dan tk.mulai_dengan(tk.lihat(dapat), tk.lihat(mau))
+        tk.lepas(dapat)
+        tk.lepas(mau)
+        kembalikan sama
+    selesai
+selesai
+
+uji "x86: aritmetika"
+    var o = srl.penulis_baru()
+    var h = irisan(alokasi<teks>(17), 17)
+    x86.alu(&o, Alu.Salin, benar, 0, 1)
+    h[0] = "movrax,rcx"
+    x86.alu(&o, Alu.Salin, salah, 0, 1)
+    h[1] = "moveax,ecx"
+    x86.alu(&o, Alu.Tambah, benar, 8, 15)
+    h[2] = "addr8,r15"
+    x86.alu(&o, Alu.Atau, salah, 3, 6)
+    h[3] = "orebx,esi"
+    x86.alu(&o, Alu.Dan, benar, 4, 12)
+    h[4] = "andrsp,r12"
+    x86.alu(&o, Alu.Kurang, benar, 13, 5)
+    h[5] = "subr13,rbp"
+    x86.alu(&o, Alu.Xor, salah, 9, 9)
+    h[6] = "xorr9d,r9d"
+    x86.alu(&o, Alu.Banding, benar, 7, 2)
+    h[7] = "cmprdi,rdx"
+    x86.kali(&o, benar, 0, 1)
+    h[8] = "imulrax,rcx"
+    x86.unari(&o, Unari.Neg, benar, 12)
+    h[9] = "negr12"
+    x86.unari(&o, Unari.Bukan, salah, 0)
+    h[10] = "noteax"
+    x86.unari(&o, Unari.BagiTanda, salah, 11)
+    h[11] = "idivr11d"
+    x86.unari(&o, Unari.Bagi, benar, 8)
+    h[12] = "divr8"
+    x86.geser(&o, Geser.Kiri, benar, 0)
+    h[13] = "shlrax,cl"
+    x86.geser(&o, Geser.KananTanda, salah, 2)
+    h[14] = "saredx,cl"
+    x86.perluas_rdx(&o, benar)
+    h[15] = "cqo"
+    x86.perluas_rdx(&o, salah)
+    h[16] = "cdq"
+    pastikan(cocok(o, "alur_x86_aritmetika.bin", h), "aritmetika")
+    srl.penulis_lepas(o)
+selesai
+
+uji "x86: konstanta dan memori"
+    var o = srl.penulis_baru()
+    var h = irisan(alokasi<teks>(17), 17)
+    x86.salin_imm(&o, 0, 1)
+    h[0] = "moveax,0x1"
+    x86.salin_imm(&o, 9, 4294967295)
+    h[1] = "movr9d,0xffffffff"
+    x86.salin_imm(&o, 0, -1)
+    h[2] = "movrax,0xffffffffffffffff"
+    x86.salin_imm(&o, 10, 4294967296)
+    h[3] = "movabsr10,0x100000000"
+    x86.muat(&o, 1, 0, m(4, 0))
+    h[4] = "movzxeax,BYTEPTR[rsp]"
+    x86.muat(&o, 2, 9, m(5, 0))
+    h[5] = "movzxr9d,WORDPTR[rbp+0x0]"
+    x86.muat(&o, 4, 0, m(12, 0))
+    h[6] = "moveax,DWORDPTR[r12]"
+    x86.muat(&o, 8, 14, m(13, 0))
+    h[7] = "movr14,QWORDPTR[r13+0x0]"
+    x86.muat(&o, 8, 0, m(0, 128))
+    h[8] = "movrax,QWORDPTR[rax+0x80]"
+    x86.muat(&o, 8, 1, mi(0, 1, 4, -8))
+    h[9] = "movrcx,QWORDPTR[rax+rcx*4-0x8]"
+    x86.simpan(&o, 1, m(0, 0), 6)
+    h[10] = "movBYTEPTR[rax],sil"
+    x86.simpan(&o, 2, m(4, 8), 10)
+    h[11] = "movWORDPTR[rsp+0x8],r10w"
+    x86.simpan(&o, 4, m(3, 0), 7)
+    h[12] = "movDWORDPTR[rbx],edi"
+    x86.simpan(&o, 8, m(12, 256), 0)
+    h[13] = "movQWORDPTR[r12+0x100],rax"
+    x86.lea(&o, 0, mi(3, 1, 2, 16))
+    h[14] = "learax,[rbx+rcx*2+0x10]"
+    x86.lea(&o, 2, mi(13, 12, 8, 0))
+    h[15] = "leardx,[r13+r12*8+0x0]"
+    var ofs = x86.lea_rip(&o, 0)
+    h[16] = "learax,[rip+0x0]"
+    pastikan(ofs == dft.panjang<byte>(o.isi) - 4, "ofs rip")
+    pastikan(cocok(o, "alur_x86_memori.bin", h), "memori")
+    srl.penulis_lepas(o)
+selesai
+
+uji "x86: alur"
+    var o = srl.penulis_baru()
+    var h = irisan(alokasi<teks>(12), 12)
+    var p = x86.panggil(&o)
+    h[0] = "call0x5"
+    var l = x86.lompat(&o)
+    h[1] = "jmp0xa"
+    var s = x86.lompat_jika(&o, Syarat.Sama)
+    h[2] = "je0x10"
+    x86.lompat_jika(&o, Syarat.Limpah)
+    h[3] = "jo0x16"
+    x86.lompat_jika(&o, Syarat.Kurang)
+    h[4] = "jl0x1c"
+    x86.setel_jika(&o, Syarat.TakSama, 6)
+    h[5] = "setnesil"
+    x86.setel_jika(&o, Syarat.Bawah, 9)
+    h[6] = "setbr9b"
+    x86.perluas_byte(&o, 0, 6)
+    h[7] = "movzxeax,sil"
+    x86.dorong(&o, 5)
+    h[8] = "pushrbp"
+    x86.dorong(&o, 12)
+    h[9] = "pushr12"
+    x86.tarik(&o, 15)
+    h[10] = "popr15"
+    x86.kembali(&o)
+    h[11] = "ret"
+    pastikan(p == 1 dan l == 6 dan s == 12, "ofs rel32")
+    pastikan(cocok(o, "alur_x86_alur.bin", h), "alur")
+    srl.penulis_lepas(o)
+selesai

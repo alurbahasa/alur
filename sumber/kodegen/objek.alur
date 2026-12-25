@@ -1,0 +1,95 @@
+# `ModelObjek` (Desain Kodegen): seksi, simbol, relokasi. Netral PE dan ELF.
+impor daftar sebagai dft
+impor inti_alur.serial sebagai srl ambil Penulis
+
+ekspor jenis Seksi
+    Kode
+    DataBaca
+    Data
+selesai
+
+ekspor jenis JenisSimbol
+    Fungsi
+    Data
+    Luar # tanpa definisi; `ofs` dan `ukuran` 0
+selesai
+
+ekspor jenis JenisRelok
+    Rel32
+    Dir64
+selesai
+
+# `nama` dipinjam dari pemilik program; wajib hidup selama model.
+ekspor rekaman Simbol
+    nama: teks
+    jenis_simbol: JenisSimbol
+    seksi: Seksi
+    ofs: bulat
+    ukuran: bulat
+selesai
+
+ekspor rekaman Relok
+    seksi: Seksi # seksi yang ditambal
+    ofs: bulat
+    jenis_relok: JenisRelok
+    simbol: bulat # indeks `simbol`
+    tambah: bulat
+selesai
+
+ekspor rekaman ModelObjek
+    kode: Penulis
+    data_baca: Penulis
+    data: Penulis
+    simbol: dft.Daftar<Simbol>
+    relok: dft.Daftar<Relok>
+selesai
+
+ekspor fungsi objek_baru(): ModelObjek
+    kembalikan ModelObjek(
+        kode: srl.penulis_baru(),
+        data_baca: srl.penulis_baru(),
+        data: srl.penulis_baru(),
+        simbol: dft.baru<Simbol>(),
+        relok: dft.baru<Relok>(),
+    )
+selesai
+
+ekspor fungsi objek_lepas(o: ModelObjek)
+    srl.penulis_lepas(o.kode)
+    srl.penulis_lepas(o.data_baca)
+    srl.penulis_lepas(o.data)
+    dft.lepas<Simbol>(o.simbol)
+    dft.lepas<Relok>(o.relok)
+selesai
+
+# Hasil = indeks simbol.
+ekspor fungsi tambah_simbol(o: *ModelObjek, s: Simbol): bulat
+    dft.tambah<Simbol>(&o.simbol, s)
+    kembalikan dft.panjang<Simbol>(o.simbol) - 1
+selesai
+
+fungsi panjang_seksi(o: *ModelObjek, s: Seksi): bulat
+    jika bulat(s) == bulat(Seksi.Kode) maka
+        kembalikan dft.panjang<byte>(o.kode.isi)
+    selesai
+    jika bulat(s) == bulat(Seksi.DataBaca) maka
+        kembalikan dft.panjang<byte>(o.data_baca.isi)
+    selesai
+    kembalikan dft.panjang<byte>(o.data.isi)
+selesai
+
+# Salah = simbol tak ada atau tambalan keluar seksi; relokasi tidak dicatat.
+ekspor fungsi tambah_relok(o: *ModelObjek, r: Relok): boolan
+    var lebar = 4
+    jika bulat(r.jenis_relok) == bulat(JenisRelok.Dir64) maka
+        lebar = 8
+    selesai
+    jika r.simbol < 0 atau r.simbol >= dft.panjang<Simbol>(o.simbol) maka
+        kembalikan salah
+    selesai
+    jika r.ofs < 0 atau r.ofs > panjang_seksi(o, r.seksi) - lebar maka
+        kembalikan salah
+    selesai
+    dft.tambah<Relok>(&o.relok, r)
+    kembalikan benar
+selesai

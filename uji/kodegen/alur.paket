@@ -1,0 +1,10 @@
+edisi_manifes = 1
+
+[paket]
+nama = "uji_kodegen"
+versi = "0.0.0"
+stabilitas = "uji"
+
+[dependensi]
+inti_alur = { jalur = "../../sumber/inti" }
+kodegen_alur = { jalur = "../../sumber/kodegen" }
