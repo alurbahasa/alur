@@ -1,0 +1,51 @@
+fungsi daun -> nihil
+b0(v0: ptr):
+  panggil @lepas.Daun(v0)
+  kembalikan
+fungsi pohon -> i64
+b0(v0: i1, v1: ptr):
+  cabang v0, b1, b2
+b1:
+  v2 = konstan i64 1
+  panggil @lepas.Pohon(v1)
+  lepas 32, 8 v1
+  kembalikan v2
+b2:
+  v3 = konstan i64 2
+  panggil @lepas.Pohon(v1)
+  lepas 32, 8 v1
+  kembalikan v3
+fungsi rantai -> nihil
+b0(v0: ptr):
+  v1 = muat ptr v0
+  lepas 4, 4 v1
+  lepas 8, 8 v0
+  kembalikan
+fungsi pindah -> nihil
+b0(v0: ptr):
+  v1 = slot ptr 32, 8
+  salin 32, 8 v1, v0
+  panggil @lepas.Pohon(v1)
+  kembalikan
+fungsi lepas.Daun -> nihil
+b0(v0: ptr):
+  v1 = konstan i64 16
+  v2 = tambah_ptr ptr v0, v1
+  v3 = muat ptr v2
+  lepas 4, 4 v3
+  v4 = konstan i64 0
+  v5 = tambah_ptr ptr v0, v4
+  v6 = muat ptr v5
+  lepas 4, 4 v6
+  kembalikan
+fungsi lepas.Pohon -> nihil
+b0(v0: ptr):
+  v1 = konstan i64 24
+  v2 = tambah_ptr ptr v0, v1
+  v3 = muat ptr v2
+  panggil @lepas.Daun(v3)
+  lepas 24, 8 v3
+  v4 = konstan i64 0
+  v5 = tambah_ptr ptr v0, v4
+  panggil @lepas.Daun(v5)
+  kembalikan

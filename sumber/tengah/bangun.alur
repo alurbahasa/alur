@@ -166,9 +166,30 @@ ekspor fungsi bangun_deklarasi(b: *PembangunIr, nama: teks, hasil: TipeIr): Id
     var id = id_dari_indeks(dft.panjang<Fungsi>(b.p.daftar_fungsi))
     dft.tambah<Fungsi>(
         &b.p.daftar_fungsi,
-        Fungsi(nama: nama, hasil: hasil, masuk: id_kosong(), terakhir: id_kosong()),
+        Fungsi(
+            nama: nama,
+            pelepas: salah,
+            hasil: hasil,
+            masuk: id_kosong(),
+            terakhir: id_kosong(),
+        ),
     )
     kembalikan id
+selesai
+
+# Pelepas tipe: nama diisi `bangun_pelepas_nama` sebelum badannya dibangun.
+ekspor fungsi bangun_pelepas(b: *PembangunIr): Id
+    var id = bangun_deklarasi(b, "", TipeIr.Nihil)
+    var f = dft.ambil<Fungsi>(b.p.daftar_fungsi, indeks(id))
+    f.pelepas = benar
+    dft.pasang<Fungsi>(b.p.daftar_fungsi, indeks(id), f)
+    kembalikan id
+selesai
+
+ekspor fungsi bangun_pelepas_nama(b: *PembangunIr, id: Id, nama: teks)
+    var f = dft.ambil<Fungsi>(b.p.daftar_fungsi, indeks(id))
+    f.nama = nama
+    dft.pasang<Fungsi>(b.p.daftar_fungsi, indeks(id), f)
 selesai
 
 # Memulai badan fungsi `f`; blok masuk tersegel dan aktif.

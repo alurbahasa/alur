@@ -126,6 +126,7 @@ selesai
 
 ekspor rekaman Fungsi
     nama: teks
+    pelepas: boolan # pelepas tipe; `nama` = nama tipe
     hasil: TipeIr
     masuk: Id
     terakhir: Id

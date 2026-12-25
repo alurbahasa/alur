@@ -26,6 +26,13 @@ ekspor rekaman Tertunda
     asal: Id # simpul `coba`, kunci titik `COBA`
 selesai
 
+# Pelepas yang badannya belum dibangun; `simpul` = titik yang pertama memintanya.
+ekspor rekaman Pelepas
+    tipe: Id
+    simpul: Id
+    id: Id # fungsi IR
+selesai
+
 ekspor rekaman Penurun
     b: bg.PembangunIr
     peubah: peta.Peta<bulat, bulat>
@@ -41,6 +48,8 @@ ekspor rekaman Penurun
     tipe_hasil: Id # kosong = hasil bukan agregat
     tertunda: dft.Daftar<Tertunda>
     menguras: boolan
+    pelepas: peta.Peta<bulat, Id> # tipe -> fungsi pelepas
+    antre_lepas: dft.Daftar<Pelepas>
     titik: dft.Daftar<Lepas> # tabel tahap 7b; milik pemanggil
     titik_mulai: peta.Peta<bulat, bulat> # simpul -> entri `titik` pertama
     gagal: Id

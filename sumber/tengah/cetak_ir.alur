@@ -93,6 +93,9 @@ fungsi tulis_instr(k: *bgn.Pembangun, p: *Program, n: *Nomor, id: Id, x: Instr)
     jika bulat(x.op) == bulat(Op.Panggil) maka
         var g = dft.ambil<Fungsi>(p.daftar_fungsi, x.imm)
         bgn.tambah(k, " @")
+        jika g.pelepas maka
+            bgn.tambah(k, "lepas.")
+        selesai
         bgn.tambah(k, g.nama)
         bgn.tambah(k, "(")
         tulis_args(k, p, n, x.arg)
@@ -172,6 +175,9 @@ ekspor fungsi cetak_ir(k: *bgn.Pembangun, p: *Program)
         var f = dft.ambil<Fungsi>(p.daftar_fungsi, i)
         nomori(p, f, &n)
         bgn.tambah(k, "fungsi ")
+        jika f.pelepas maka
+            bgn.tambah(k, "lepas.")
+        selesai
         bgn.tambah(k, f.nama)
         bgn.tambah(k, " -> ")
         bgn.tambah(k, tipe_nama(f.hasil))

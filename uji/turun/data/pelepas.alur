@@ -1,0 +1,27 @@
+rekaman Daun
+    a: ^bulat32
+    n: bulat
+    b: ^bulat32
+selesai
+
+rekaman Pohon
+    kiri: Daun
+    kanan: ^Daun
+selesai
+
+fungsi daun(d: Daun)
+selesai
+
+fungsi pohon(c: boolan, x: ^Pohon): bulat
+    jika c maka
+        kembalikan 1
+    selesai
+    kembalikan 2
+selesai
+
+fungsi rantai(r: ^^bulat32)
+selesai
+
+fungsi pindah(p: Pohon)
+    var q = p
+selesai
