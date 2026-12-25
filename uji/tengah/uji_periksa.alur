@@ -233,3 +233,20 @@ uji "periksa: limpah dan panik"
     harap(&b, Langgar.PenutupDiTengah)
     bg.bangun_lepas(b)
 selesai
+
+uji "periksa: memori"
+    var b = baru(TipeIr.I64)
+    var s = bg.bangun_slot(&b, 8, taktanda32(8))
+    var k = bg.bangun_konstan(&b, TipeIr.I64, 0)
+    var a = bg.bangun_tambah_ptr(&b, s, k)
+    bg.bangun_simpan(&b, a, k)
+    var v = bg.bangun_muat(&b, TipeIr.I64, a)
+    bg.bangun_kembalikan(&b, v)
+    bg.bangun_selesai(&b)
+    harap(&b, Langgar.Sah)
+    var x = dft.ambil<Instr>(b.p.instr, 2)
+    x.tipe = TipeIr.I64
+    dft.pasang<Instr>(b.p.instr, 2, x)
+    harap(&b, Langgar.TipeOperan)
+    bg.bangun_lepas(b)
+selesai

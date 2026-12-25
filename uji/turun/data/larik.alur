@@ -1,0 +1,5 @@
+fungsi f(i: bulat): bulat
+    var a = [10, 20, 30]
+    a[i] = a[0] + 1
+    kembalikan a[i]
+selesai

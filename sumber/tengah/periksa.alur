@@ -143,6 +143,22 @@ fungsi bukan_bulat(t: TipeIr): boolan
     kembalikan k < bulat(TipeIr.I8) atau k > bulat(TipeIr.I64)
 selesai
 
+fungsi memori_sah(a: bulat, x: Instr, pertama: TipeIr, kedua: TipeIr): boolan
+    jika a == bulat(AturanTipe.Slot) maka
+        kembalikan sama_tipe(x.tipe, TipeIr.Ptr) dan x.imm > 0
+    selesai
+    jika tidak sama_tipe(pertama, TipeIr.Ptr) maka
+        kembalikan salah
+    selesai
+    jika a == bulat(AturanTipe.TambahPtr) maka
+        kembalikan sama_tipe(x.tipe, TipeIr.Ptr) dan sama_tipe(kedua, TipeIr.I64)
+    selesai
+    jika a == bulat(AturanTipe.Muat) maka
+        kembalikan tidak sama_tipe(x.tipe, TipeIr.Nihil)
+    selesai
+    kembalikan sama_tipe(x.tipe, TipeIr.Nihil) dan tidak sama_tipe(kedua, TipeIr.Nihil)
+selesai
+
 # `Banding`: urutan hanya untuk angka, varian tak bertanda hanya untuk bulat.
 fungsi kondisi_sah(kondisi: bulat, t: TipeIr): boolan
     jika kondisi < 0 atau kondisi > bulat(Kondisi.LebihSamaT) maka
@@ -181,6 +197,10 @@ fungsi periksa_operan(
     selesai
     var jumlah = 0
     var pertama = TipeIr.Nihil
+    var kedua = TipeIr.Nihil
+    var campur = bulat(inf.aturan) == bulat(AturanTipe.TambahPtr) atau bulat(
+        inf.aturan,
+    ) == bulat(AturanTipe.Simpan)
     var q = x.arg.kepala
     selama tidak id_kosong_p(q) lakukan
         var o = dft.ambil(p.operan, indeks(q))
@@ -192,7 +212,8 @@ fungsi periksa_operan(
         jika jumlah == 0 maka
             pertama = y.tipe
         lainnya
-            jika tidak sama_tipe(pertama, y.tipe) maka
+            kedua = y.tipe
+            jika tidak campur dan tidak sama_tipe(pertama, y.tipe) maka
                 kembalikan Langgar.TipeOperan
             selesai
         selesai
@@ -220,6 +241,12 @@ fungsi periksa_operan(
         jika tidak sama_tipe(pertama, x.tipe) atau tidak aritmetika_p(x.tipe) maka
             kembalikan Langgar.TipeOperan
         selesai
+    selesai
+    jika a >= bulat(AturanTipe.Slot) maka
+        jika memori_sah(a, x, pertama, kedua) maka
+            kembalikan Langgar.Sah
+        selesai
+        kembalikan Langgar.TipeOperan
     selesai
     jika a == bulat(AturanTipe.Limpah) maka
         jika bukan_bulat(pertama) atau tidak sama_tipe(x.tipe, TipeIr.I1) maka

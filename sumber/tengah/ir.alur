@@ -33,6 +33,10 @@ ekspor jenis Op
     Kembalikan
     TakTerjangkau
     Panik
+    Slot
+    TambahPtr
+    Muat
+    Simpan
 selesai
 
 # Kondisi `Banding` (Alur C); akhiran `T` = tak bertanda. Urutan dipakai pemeriksa.
@@ -58,6 +62,10 @@ ekspor jenis AturanTipe
     Hasil
     Panggil
     Limpah
+    Slot
+    TambahPtr
+    Muat
+    Simpan
 selesai
 
 # Satu baris per instruksi: sumber pencetak dan pemeriksa.
@@ -81,7 +89,7 @@ ekspor rekaman Rangkai
     ekor: Id
 selesai
 
-# `imm`: konstanta; `Kondisi` (`Banding`); indeks fungsi (`Panggil`); 1 = bertanda (`Bagi`, `Sisa`, `Limpah*`); kode (`Panik`); variabel sumber `ParamBlok` (-1 = parameter fungsi).
+# `imm`: konstanta; `Kondisi` (`Banding`); indeks fungsi (`Panggil`); 1 = bertanda (`Bagi`, `Sisa`, `Limpah*`); kode (`Panik`); byte (`Slot`); variabel sumber `ParamBlok` (-1 = parameter fungsi).
 # `ganti`: nilai pengganti parameter blok redundan.
 ekspor rekaman Instr
     op: Op
@@ -178,6 +186,18 @@ ekspor fungsi op_info(op: Op): InfoOp
     selesai
     jika k == bulat(Op.Panik) maka
         kembalikan info("panik", 0, 0, salah, benar, AturanTipe.Tanpa)
+    selesai
+    jika k == bulat(Op.Slot) maka
+        kembalikan info("slot", 0, 0, benar, salah, AturanTipe.Slot)
+    selesai
+    jika k == bulat(Op.TambahPtr) maka
+        kembalikan info("tambah_ptr", 2, 0, benar, salah, AturanTipe.TambahPtr)
+    selesai
+    jika k == bulat(Op.Muat) maka
+        kembalikan info("muat", 1, 0, benar, salah, AturanTipe.Muat)
+    selesai
+    jika k == bulat(Op.Simpan) maka
+        kembalikan info("simpan", 2, 0, salah, salah, AturanTipe.Simpan)
     selesai
     jika k == bulat(Op.Banding) maka
         kembalikan info("banding", 2, 0, benar, salah, AturanTipe.Banding)

@@ -1,4 +1,4 @@
-# Tata letak (Desain Turun): tipe Alur ke `TipeIr`. Agregat menyusul (8.4).
+# Tata letak (Desain Turun): tipe Alur ke `TipeIr`. Larik skalar; rekaman menyusul (8.4c).
 impor inti_alur.tabel ambil Id, id_kosong_p, indeks
 impor depan_alur.tipe ambil Bertipe, MacamTipe, tipe_ambil, tipe_tanpa
 impor tengah_alur.ir ambil TipeIr
@@ -43,4 +43,40 @@ ekspor fungsi tipe_skalar(t: *Bertipe, id: Id): TipeSkalar
         kembalikan skalar(TipeIr.I64, x.bertanda)
     selesai
     kembalikan gagal
+selesai
+
+ekspor rekaman TataLarik
+    sah: boolan
+    elemen: TipeSkalar
+    jumlah: bulat
+    lebar: bulat # byte per elemen
+selesai
+
+# Larik berelemen skalar; ukuran total dibatasi INT32_MAX.
+ekspor fungsi tata_larik(t: *Bertipe, id: Id): TataLarik
+    var kosong_ = TipeSkalar(sah: salah, tipe: TipeIr.Nihil, bertanda: salah)
+    var gagal = TataLarik(sah: salah, elemen: kosong_, jumlah: 0, lebar: 0)
+    jika id_kosong_p(id) atau indeks(id) == indeks(tipe_tanpa()) maka
+        kembalikan gagal
+    selesai
+    var x = tipe_ambil(t, id)
+    jika bulat(x.macam) != bulat(MacamTipe.Larik) maka
+        kembalikan gagal
+    selesai
+    var e = tipe_skalar(t, x.a)
+    jika tidak e.sah atau bulat(e.tipe) == bulat(TipeIr.Nihil) maka
+        kembalikan gagal
+    selesai
+    var lebar = 8
+    jika bulat(e.tipe) == bulat(TipeIr.I1) atau bulat(e.tipe) == bulat(TipeIr.I8) maka
+        lebar = 1
+        lainnya jika bulat(e.tipe) == bulat(TipeIr.I16) maka
+            lebar = 2
+            lainnya jika bulat(e.tipe) == bulat(TipeIr.I32) maka
+                lebar = 4
+    selesai
+    jika x.n == taktanda64(0) atau x.n > taktanda64(2147483647 / lebar) maka
+        kembalikan gagal
+    selesai
+    kembalikan TataLarik(sah: benar, elemen: e, jumlah: bulat(x.n), lebar: lebar)
 selesai

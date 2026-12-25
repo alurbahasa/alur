@@ -11,7 +11,7 @@ impor depan_alur.tipe_deklarasi ambil Kerja, terikat
 impor depan_alur.token ambil JenisToken
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil Kondisi, Op, TipeIr
-impor tata_letak ambil TipeSkalar, tipe_skalar
+impor tata_letak ambil TataLarik, TipeSkalar, tata_larik, tipe_skalar
 
 # `peubah`: simbol -> variabel SSA. `fungsi_ir`: simbol -> fungsi IR.
 # `gagal` = simpul pertama yang belum diturunkan (`I0001`).
@@ -19,6 +19,7 @@ ekspor rekaman Penurun
     b: bg.PembangunIr
     peubah: peta.Peta<bulat, bulat>
     fungsi_ir: peta.Peta<bulat, Id>
+    slot: peta.Peta<bulat, Id> # simbol larik -> instruksi `slot`
     kerja: Kerja
     mi: bulat
     gagal: Id
@@ -156,6 +157,71 @@ fungsi kondisi_dari(o: bulat, bertanda: boolan): Kondisi
         kembalikan Kondisi.LebihT
     selesai
     kembalikan Kondisi.LebihSamaT
+selesai
+
+ekspor rekaman Larik_
+    sah: boolan
+    slot: Id
+    tata: TataLarik
+selesai
+
+# Larik lokal di balik simpul nama `id`.
+ekspor fungsi larik_nama(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Larik_
+    var tata = tata_larik(t, id_kosong())
+    var gagal = Larik_(sah: salah, slot: id_kosong(), tata: tata)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    jika bulat(n.macam) != bulat(JenisSimpul.Nama) maka
+        kembalikan gagal
+    selesai
+    var sim = terikat(&p.kerja, inti, id)
+    jika id_kosong_p(sim) maka
+        kembalikan gagal
+    selesai
+    var sl = nilai_atau(peta.cari<bulat, Id>(p.slot, indeks(sim)), id_kosong())
+    jika id_kosong_p(sl) maka
+        kembalikan gagal
+    selesai
+    var w = tata_larik(t, dft.ambil<Id>(t.simbol, indeks(sim)))
+    kembalikan Larik_(sah: w.sah, slot: sl, tata: w)
+selesai
+
+# Alamat elemen `i` sesudah pemeriksaan batas; indeks wajib 64 bit (`I0001`).
+ekspor fungsi alamat_elemen(
+    t: *Bertipe,
+    p: *Penurun,
+    l: Larik_,
+    simpul_i: Id,
+    i: Id,
+): Id
+    var ti = skalar_simpul(t, p, simpul_i)
+    jika tidak ti.sah atau bulat(ti.tipe) != bulat(TipeIr.I64) maka
+        tandai_gagal(p, simpul_i)
+        kembalikan id_kosong()
+    selesai
+    var n = bg.bangun_konstan(&p.b, TipeIr.I64, l.tata.jumlah)
+    panik_jika(p, bg.bangun_banding(&p.b, Kondisi.LebihSamaT, i, n), 7)
+    var lebar = bg.bangun_konstan(&p.b, TipeIr.I64, l.tata.lebar)
+    var geser = bg.bangun_biner(&p.b, Op.Kali, TipeIr.I64, i, lebar)
+    kembalikan bg.bangun_tambah_ptr(&p.b, l.slot, geser)
+selesai
+
+fungsi indeks_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai, n: ph.Simpul)
+    var l = larik_nama(t, p, inti, n.a)
+    jika tidak l.sah maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta(s, n.b)
+        kembalikan
+    selesai
+    var alamat = alamat_elemen(t, p, l, n.b, ambil_nilai(s))
+    jika tidak id_kosong_p(alamat) maka
+        taruh_nilai(s, bg.bangun_muat(&p.b, l.tata.elemen.tipe, alamat))
+    selesai
 selesai
 
 fungsi literal(t: *Bertipe, p: *Penurun, s: *Tumpukan, id: Id, n: ph.Simpul)
@@ -376,8 +442,10 @@ ekspor fungsi turun_ekspresi(
                         biner(t, p, &s, f, n)
                         lainnya jika m == bulat(JenisSimpul.Panggilan) maka
                             panggilan(p, &s, inti, f, n)
-                        lainnya
-                            tandai_gagal(p, f.simpul)
+                            lainnya jika m == bulat(JenisSimpul.Indeks) maka
+                                indeks_(t, p, &s, inti, f, n)
+                            lainnya
+                                tandai_gagal(p, f.simpul)
         selesai
     selesai
     var hasil = id_kosong()

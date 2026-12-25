@@ -107,6 +107,8 @@ ekspor fungsi turun_modul(
         bulat>(hash.hash_bulat, hash.sama_bulat, t.benih),
         fungsi_ir: peta.baru<bulat,
         Id>(hash.hash_bulat, hash.sama_bulat, t.benih),
+        slot: peta.baru<bulat,
+        Id>(hash.hash_bulat, hash.sama_bulat, t.benih),
         kerja: kerja_awal(t.benih, bn, mi),
         mi: mi,
         gagal: id_kosong(),
@@ -139,6 +141,7 @@ ekspor fungsi turun_modul(
     dft.lepas<Fungsinya>(daftar_)
     peta.lepas<bulat, bulat>(p.peubah)
     peta.lepas<bulat, Id>(p.fungsi_ir)
+    peta.lepas<bulat, Id>(p.slot)
     kerja_lepas(p.kerja)
     kembalikan HasilTurun(sah: sah, b: p.b)
 selesai

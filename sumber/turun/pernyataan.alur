@@ -11,8 +11,8 @@ impor depan_alur.tipe ambil Bertipe
 impor depan_alur.tipe_deklarasi ambil terikat
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil TipeIr
-impor tata_letak ambil tipe_skalar
-impor ekspresi ambil Penurun, tandai_gagal, turun_ekspresi
+impor tata_letak ambil TataLarik, tata_larik, tipe_skalar
+impor ekspresi ambil Penurun, alamat_elemen, larik_nama, tandai_gagal, turun_ekspresi
 
 jenis Aksi
     Pernyataan
@@ -67,7 +67,44 @@ ekspor fungsi peubah_baru(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): bu
     kembalikan v
 selesai
 
+# `var a = [..]`: elemen dinilai kiri ke kanan, langsung disimpan ke slot baru.
+fungsi deklarasi_larik(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    inti: PohonInti,
+    id: Id,
+    sim: Id,
+    n: ph.Simpul,
+    w: TataLarik,
+)
+    var isi = ph.pohon_simpul(inti.pohon, n.a)
+    jika bulat(isi.macam) != bulat(JenisSimpul.Larik) atau bulat(isi.daftar_jumlah) != w.jumlah maka
+        tandai_gagal(p, id)
+        kembalikan
+    selesai
+    var sl = bg.bangun_slot(&p.b, w.jumlah * w.lebar, taktanda32(w.lebar))
+    untuk i dalam 0 .. w.jumlah lakukan
+        jika id_kosong_p(p.gagal) maka
+            var nilai = turun_ekspresi(t, bn, p, inti, ph.pohon_anak(inti.pohon, isi, i))
+            jika tidak id_kosong_p(nilai) maka
+                var g = bg.bangun_konstan(&p.b, TipeIr.I64, i * w.lebar)
+                bg.bangun_simpan(&p.b, bg.bangun_tambah_ptr(&p.b, sl, g), nilai)
+            selesai
+        selesai
+    selesai
+    peta.taruh<bulat, Id>(&p.slot, indeks(sim), sl)
+selesai
+
 fungsi deklarasi(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, id: Id, n: ph.Simpul)
+    var sim = terikat(&p.kerja, inti, id)
+    jika tidak id_kosong_p(sim) maka
+        var w = tata_larik(t, dft.ambil<Id>(t.simbol, indeks(sim)))
+        jika w.sah maka
+            deklarasi_larik(t, bn, p, inti, id, sim, n, w)
+            kembalikan
+        selesai
+    selesai
     var nilai = turun_ekspresi(t, bn, p, inti, n.a)
     jika id_kosong_p(nilai) maka
         kembalikan
@@ -78,8 +115,40 @@ fungsi deklarasi(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, id: Id
     selesai
 selesai
 
+fungsi simpan_elemen(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    inti: PohonInti,
+    id: Id,
+    n: ph.Simpul,
+    sasaran: ph.Simpul,
+)
+    var l = larik_nama(t, p, inti, sasaran.a)
+    jika tidak l.sah maka
+        tandai_gagal(p, id)
+        kembalikan
+    selesai
+    var nilai = turun_ekspresi(t, bn, p, inti, n.b)
+    jika id_kosong_p(nilai) maka
+        kembalikan
+    selesai
+    var i = turun_ekspresi(t, bn, p, inti, sasaran.b)
+    jika id_kosong_p(i) maka
+        kembalikan
+    selesai
+    var alamat = alamat_elemen(t, p, l, sasaran.b, i)
+    jika tidak id_kosong_p(alamat) maka
+        bg.bangun_simpan(&p.b, alamat, nilai)
+    selesai
+selesai
+
 fungsi penugasan(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, id: Id, n: ph.Simpul)
     var sasaran = ph.pohon_simpul(inti.pohon, n.a)
+    jika bulat(sasaran.macam) == bulat(JenisSimpul.Indeks) maka
+        simpan_elemen(t, bn, p, inti, id, n, sasaran)
+        kembalikan
+    selesai
     jika bulat(sasaran.macam) != bulat(JenisSimpul.Nama) maka
         tandai_gagal(p, id)
         kembalikan
