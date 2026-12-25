@@ -1,0 +1,15 @@
+fungsi sama<T>(a: T): T
+    var x = a
+    kembalikan x
+selesai
+
+fungsi buang<T>(a: T)
+selesai
+
+fungsi pakai(a: bulat, b: bulat32): bulat
+    var p = sama(a)
+    var q = sama(a)
+    var r = sama<bulat32>(b)
+    buang(r)
+    kembalikan p + q
+selesai

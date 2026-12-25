@@ -187,6 +187,13 @@ ekspor fungsi bangun_pelepas(b: *PembangunIr): Id
     kembalikan id
 selesai
 
+# Pembeda nama fungsi (instansi generik).
+ekspor fungsi bangun_nomor(b: *PembangunIr, id: Id, nomor: bulat)
+    var f = dft.ambil<Fungsi>(b.p.daftar_fungsi, indeks(id))
+    f.nomor = nomor
+    dft.pasang<Fungsi>(b.p.daftar_fungsi, indeks(id), f)
+selesai
+
 ekspor fungsi bangun_pelepas_nama(b: *PembangunIr, id: Id, nama: teks, nomor: bulat)
     var f = dft.ambil<Fungsi>(b.p.daftar_fungsi, indeks(id))
     f.nama = nama

@@ -129,7 +129,7 @@ selesai
 ekspor rekaman Fungsi
     nama: teks
     pelepas: boolan # pelepas tipe; `nama` = nama tipe
-    nomor: bulat # pembeda pelepas larik (mulai 1); 0 = tanpa
+    nomor: bulat # pembeda pelepas larik atau instansi (mulai 1); 0 = tanpa
     hasil: TipeIr
     masuk: Id
     terakhir: Id

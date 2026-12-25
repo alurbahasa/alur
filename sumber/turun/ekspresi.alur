@@ -14,6 +14,7 @@ impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil Kondisi, Op, TipeIr
 impor inti_alur.sumber sebagai sb
 impor depan_alur.tipe_akses ambil cari_medan
+impor instansi ambil Instansi, instansi_dasar, instansi_minta, instansi_tipe
 impor tata_letak ambil Letak, TipeSkalar, agregat_p, geser_medan, tata, tipe_skalar
 
 # `peubah`: simbol -> variabel SSA. `fungsi_ir`: simbol -> fungsi IR.
@@ -52,6 +53,7 @@ ekspor rekaman Penurun
     antre_lepas: dft.Daftar<Pelepas>
     titik: dft.Daftar<Lepas> # tabel tahap 7b; milik pemanggil
     titik_mulai: peta.Peta<bulat, bulat> # simpul -> entri `titik` pertama
+    inst: Instansi
     gagal: Id
 selesai
 
@@ -384,11 +386,11 @@ selesai
 # Tipe tempat `id` tanpa menerbitkan IR; kosong = bukan tempat.
 # Satu pintu baca tipe saat turun (8.6a); substitusi instansi masuk di sini.
 ekspor fungsi tipe_kini(t: *Bertipe, p: *Penurun, id: Id): Id
-    kembalikan tipe_simpul(t, p.mi, id)
+    kembalikan instansi_tipe(t, &p.inst, tipe_simpul(t, p.mi, id))
 selesai
 
 ekspor fungsi tipe_sim(t: *Bertipe, p: *Penurun, sim: Id): Id
-    kembalikan dft.ambil<Id>(t.simbol, indeks(sim))
+    kembalikan instansi_tipe(t, &p.inst, dft.ambil<Id>(t.simbol, indeks(sim)))
 selesai
 
 ekspor fungsi tipe_tempat(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Id
@@ -987,7 +989,15 @@ fungsi antre_rekaman(
 selesai
 
 # Literal diurai, panggilan menulis langsung ke tujuan, tempat disalin, skalar disimpan.
-fungsi isi_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai, n: ph.Simpul)
+fungsi isi_(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+)
     var m = bulat(n.macam)
     var agregat = agregat_p(t, &p.letak, f.tipe)
     jika agregat maka
@@ -998,7 +1008,7 @@ fungsi isi_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai,
         selesai
     selesai
     jika agregat dan m == bulat(JenisSimpul.Panggilan) maka
-        panggilan(t, p, s, inti, f, n)
+        panggilan(t, bn, p, s, inti, f, n)
         kembalikan
     selesai
     var tegas_ = m == bulat(JenisSimpul.Uner) dan bulat(n.nilai_op) == bulat(JenisToken.KataTegas)
@@ -1062,8 +1072,16 @@ fungsi tipe_param(t: *Bertipe, p: *Penurun, inti: PohonInti, fungsi_: ph.Simpul,
     kembalikan tipe_sim(t, p, sim)
 selesai
 
-# Panggilan fungsi Alur non-generik menurut nama; argumen dinilai kiri ke kanan.
-fungsi panggilan(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai, n: ph.Simpul)
+# Panggilan fungsi Alur menurut nama; argumen dinilai kiri ke kanan.
+fungsi panggilan(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+)
     var sim = terikat(&p.kerja, inti, n.a)
     var tujuan = id_kosong()
     var simpul_f = id_kosong()
@@ -1072,6 +1090,19 @@ fungsi panggilan(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bin
         tujuan = nilai_atau(peta.cari<bulat, Id>(p.fungsi_ir, indeks(sim)), id_kosong())
         simpul_f = nilai_atau(peta.cari<bulat, Id>(p.fungsi_simpul, indeks(sim)), id_kosong())
         hasil = nilai_atau(peta.cari<bulat, Id>(p.fungsi_hasil, indeks(sim)), id_kosong())
+    selesai
+    var generik = tidak id_kosong_p(instansi_dasar(t, sim))
+    jika generik maka
+        tujuan = instansi_minta(
+            t,
+            bn,
+            &p.inst,
+            &p.b,
+            &p.letak,
+            sim,
+            simpul_f,
+            tipe_simpul(t, p.mi, n.a),
+        )
     selesai
     jika id_kosong_p(tujuan) dan n.daftar_jumlah == 1 maka
         var yang_dipanggil = ph.pohon_simpul(inti.pohon, n.a)
@@ -1093,9 +1124,12 @@ fungsi panggilan(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bin
         var i = jumlah
         selama i > 0 lakukan
             i = i - 1
-            var tipe = tipe_param(t, p, inti, fungsi_, i)
+            var tipe = id_kosong()
+            jika tidak generik maka
+                tipe = tipe_param(t, p, inti, fungsi_, i)
+            selesai
             var arg_i = ph.pohon_anak(inti.pohon, n, i)
-            jika agregat_p(t, &p.letak, tipe) maka
+            jika tidak generik dan agregat_p(t, &p.letak, tipe) maka
                 dft.tambah<Bingkai>(&s.bingkai, bingkai(arg_i, Mode.Argumen, id_kosong(), 0, tipe))
             lainnya
                 minta(s, arg_i)
@@ -1148,7 +1182,7 @@ fungsi nilai_(
                 lainnya jika m == bulat(JenisSimpul.Biner) maka
                     biner(t, p, s, f, n)
                     lainnya jika m == bulat(JenisSimpul.Panggilan) maka
-                        panggilan(t, p, s, inti, f, n)
+                        panggilan(t, bn, p, s, inti, f, n)
                         lainnya jika m == bulat(JenisSimpul.Coba) maka
                             buka_(t, p, s, inti, f, n)
                             lainnya jika m == bulat(
@@ -1176,7 +1210,7 @@ fungsi jalankan(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, s: *Tum
         jika mode == bulat(Mode.Tempat) maka
             tempat_(t, p, s, inti, f, n)
             lainnya jika mode == bulat(Mode.Isi) maka
-                isi_(t, p, s, inti, f, n)
+                isi_(t, bn, p, s, inti, f, n)
                 lainnya jika mode == bulat(Mode.Argumen) maka
                     argumen_(t, p, s, f)
                 lainnya

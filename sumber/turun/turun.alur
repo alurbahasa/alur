@@ -1,5 +1,5 @@
 # Urutan penurunan (Desain Turun): semua fungsi dideklarasikan dulu, lalu badannya.
-# Keterbatasan 8.3b: generik (8.6), agregat (8.4), `T!G` (8.5) dan `luar` = `I0001`.
+# Keterbatasan 8.3b: `luar`, generik agregat (8.6b-2) dan bersarang (8.6b-3) = `I0001`.
 impor inti_alur.sumber sebagai sb
 impor daftar sebagai dft
 impor hash
@@ -15,6 +15,7 @@ impor depan_alur.tipe ambil Bertipe, MacamTipe, tipe_ambil, tipe_tanpa
 impor depan_alur.tipe_deklarasi ambil kerja_awal, kerja_lepas, terikat, tipe_dari_simpul
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil TipeIr
+impor instansi ambil Antrean, instansi_awal, instansi_dasar, instansi_keluar, instansi_lepas, instansi_masuk
 impor tata_letak ambil Letak, Tata, TipeSkalar, agregat_p, tipe_skalar
 impor ekspresi ambil Pelepas, Penurun, Tertunda, tandai_gagal, tipe_sim
 impor pernyataan ambil peubah_baru, turun_badan
@@ -49,6 +50,10 @@ fungsi deklarasi_fungsi(
 )
     var n = ph.pohon_simpul(inti.pohon, id)
     var sim = terikat_dekl(p, inti, id)
+    jika tidak id_kosong_p(instansi_dasar(t, sim)) maka
+        peta.taruh<bulat, Id>(&p.fungsi_simpul, indeks(sim), id)
+        kembalikan
+    selesai
     jika id_kosong_p(sim) atau tidak id_kosong_p(n.c) atau n.nilai_bulat == ph.fungsi_luar() maka
         tandai_gagal(p, id)
         kembalikan
@@ -180,6 +185,7 @@ ekspor fungsi turun_modul(
         sumber: sumber,
         kerja: kerja_awal(t.benih, bn, mi),
         mi: mi,
+        inst: instansi_awal(t),
         gagal: id_kosong(),
     )
     var daftar_ = dft.baru<Fungsinya>()
@@ -200,6 +206,16 @@ ekspor fungsi turun_modul(
         jika id_kosong_p(p.gagal) maka
             badan_fungsi(t, bn, &p, inti, dft.ambil<Fungsinya>(daftar_, i))
         selesai
+    selesai
+    # Antrean instansi dapat bertambah selama diturunkan.
+    var k = 0
+    selama k < dft.panjang<Antrean>(p.inst.antre) dan id_kosong_p(p.gagal) lakukan
+        var a = dft.ambil<Antrean>(p.inst.antre, k)
+        instansi_masuk(t, &p.inst, a)
+        var f = Fungsinya(simpul: a.simpul, tujuan: a.tujuan, hasil: a.hasil, agregat: id_kosong())
+        badan_fungsi(t, bn, &p, inti, f)
+        instansi_keluar(t, &p.inst)
+        k = k + 1
     selesai
     jika id_kosong_p(p.gagal) maka
         pelepas_bangun(t, bn, &p)
@@ -222,6 +238,7 @@ ekspor fungsi turun_modul(
     dft.lepas<Tertunda>(p.tertunda)
     peta.lepas<bulat, Id>(p.pelepas)
     dft.lepas<Pelepas>(p.antre_lepas)
+    instansi_lepas(p.inst)
     kerja_lepas(p.kerja)
     kembalikan HasilTurun(sah: sah, b: p.b)
 selesai
