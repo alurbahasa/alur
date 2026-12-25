@@ -1,0 +1,6 @@
+tetap dasar = 1.5
+tetap lawan = -dasar
+
+fungsi nilai(): angka
+    kembalikan lawan
+selesai

@@ -47,7 +47,14 @@ fungsi tipe_di(t: *Bertipe, mi: bulat, id: Id): Tipe
 selesai
 
 # `cacah` belum: rentangnya diperiksa terpisah.
+fungsi angka_p(w: Tipe): boolan
+    kembalikan bulat(w.macam) == bulat(MacamTipe.Angka)
+selesai
+
 fungsi skalar_p(w: Tipe): boolan
+    jika angka_p(w) maka
+        kembalikan benar
+    selesai
     jika bulat(w.macam) == bulat(MacamTipe.Boolan) maka
         kembalikan benar
     selesai
@@ -274,68 +281,87 @@ fungsi hitung_(
         var h = gagal_(kode_bukan)
         var selesai_ = benar
         var w = tipe_di(t, mi, f.simpul)
-        jika m == bulat(JenisSimpul.Angka) atau m == bulat(JenisSimpul.Teks) maka
+        jika m == bulat(JenisSimpul.Teks) maka
             h = gagal_(kode_belum)
-            lainnya jika literal_p(m) maka
-                h = sah_(literal_nilai(n))
-                lainnya jika m == bulat(JenisSimpul.Benar) maka
-                    h = sah_(1)
-                    lainnya jika m == bulat(JenisSimpul.Salah) maka
-                        h = sah_(0)
-                        lainnya jika m == bulat(JenisSimpul.Nama) maka
-                            h = nama_(t, bn, k, inti, f.simpul)
-                            lainnya jika m == bulat(JenisSimpul.Biner) maka
-                                jika f.tahap == 0 maka
-                                    selesai_ = salah
-                                    dft.tambah<Butir>(&tugas, Butir(simpul: f.simpul, tahap: 1))
-                                    dft.tambah<Butir>(&tugas, Butir(simpul: n.b, tahap: 0))
-                                    dft.tambah<Butir>(&tugas, Butir(simpul: n.a, tahap: 0))
-                                lainnya
-                                    var ujung = dft.panjang<bulat>(nilai) - 1
-                                    var b = dft.ambil<bulat>(nilai, ujung)
-                                    var a = dft.ambil<bulat>(nilai, ujung - 1)
-                                    dft.hapus_di(&nilai, ujung)
-                                    dft.hapus_di(&nilai, ujung - 1)
-                                    var wa = tipe_di(t, mi, n.a)
-                                    jika skalar_p(wa) maka
-                                        h = biner_(op, a, b, wa)
+            lainnya jika m == bulat(JenisSimpul.Angka) maka
+                h = sah_(bulat(bit_angka(n.nilai_angka)))
+                lainnya jika literal_p(m) maka
+                    h = sah_(literal_nilai(n))
+                    lainnya jika m == bulat(JenisSimpul.Benar) maka
+                        h = sah_(1)
+                        lainnya jika m == bulat(JenisSimpul.Salah) maka
+                            h = sah_(0)
+                            lainnya jika m == bulat(JenisSimpul.Nama) maka
+                                h = nama_(t, bn, k, inti, f.simpul)
+                                lainnya jika m == bulat(JenisSimpul.Biner) maka
+                                    jika f.tahap == 0 maka
+                                        selesai_ = salah
+                                        dft.tambah<Butir>(&tugas, Butir(simpul: f.simpul, tahap: 1))
+                                        dft.tambah<Butir>(&tugas, Butir(simpul: n.b, tahap: 0))
+                                        dft.tambah<Butir>(&tugas, Butir(simpul: n.a, tahap: 0))
                                     lainnya
-                                        h = gagal_(kode_belum)
-                                    selesai
-                                selesai
-                                lainnya jika m == bulat(JenisSimpul.Uner) maka
-                                    var minus = op == bulat(JenisToken.Min)
-                                    var anak = ph.pohon_simpul(inti.pohon, n.a)
-                                    jika minus dan literal_p(bulat(anak.macam)) maka
-                                        # Rentang literal negatif sudah diperiksa tahap Tipe.
-                                        var u = taktanda64(literal_nilai(anak))
-                                        h = sah_(bulat(kurang_bungkus(taktanda64(0), u)))
-                                        lainnya jika f.tahap == 0 maka
-                                            selesai_ = salah
-                                            dft.tambah<Butir>(
-                                                &tugas,
-                                                Butir(simpul: f.simpul, tahap: 1),
-                                            )
-                                            dft.tambah<Butir>(&tugas, Butir(simpul: n.a, tahap: 0))
+                                        var ujung = dft.panjang<bulat>(nilai) - 1
+                                        var b = dft.ambil<bulat>(nilai, ujung)
+                                        var a = dft.ambil<bulat>(nilai, ujung - 1)
+                                        dft.hapus_di(&nilai, ujung)
+                                        dft.hapus_di(&nilai, ujung - 1)
+                                        var wa = tipe_di(t, mi, n.a)
+                                        jika skalar_p(wa) dan tidak angka_p(wa) maka
+                                            h = biner_(op, a, b, wa)
                                         lainnya
-                                            var ujung = dft.panjang<bulat>(nilai) - 1
-                                            var x = dft.ambil<bulat>(nilai, ujung)
-                                            dft.hapus_di(&nilai, ujung)
-                                            jika minus maka
-                                                h = bertanda_hitung(bulat(JenisToken.Min), 0, x, w)
-                                                lainnya jika op == bulat(JenisToken.KataTidak) maka
-                                                    h = boolan_ke(x == 0)
-                                                    lainnya jika op == bulat(
-                                                        JenisToken.KataBitTak,
-                                                    ) maka
-                                                        h = sah_(
-                                                            potong_(
-                                                                taktanda64(x bit_xor (0 - 1)),
-                                                                w,
-                                                            ),
-                                                        )
-                                            selesai
+                                            h = gagal_(kode_belum)
+                                        selesai
                                     selesai
+                                    lainnya jika m == bulat(JenisSimpul.Uner) maka
+                                        var minus = op == bulat(JenisToken.Min)
+                                        var anak = ph.pohon_simpul(inti.pohon, n.a)
+                                        jika minus dan literal_p(bulat(anak.macam)) maka
+                                            # Rentang literal negatif sudah diperiksa tahap Tipe.
+                                            var u = taktanda64(literal_nilai(anak))
+                                            h = sah_(bulat(kurang_bungkus(taktanda64(0), u)))
+                                            lainnya jika f.tahap == 0 maka
+                                                selesai_ = salah
+                                                dft.tambah<Butir>(
+                                                    &tugas,
+                                                    Butir(simpul: f.simpul, tahap: 1),
+                                                )
+                                                dft.tambah<Butir>(
+                                                    &tugas,
+                                                    Butir(simpul: n.a, tahap: 0),
+                                                )
+                                            lainnya
+                                                var ujung = dft.panjang<bulat>(nilai) - 1
+                                                var x = dft.ambil<bulat>(nilai, ujung)
+                                                dft.hapus_di(&nilai, ujung)
+                                                jika minus dan angka_p(w) maka
+                                                    # Balik bit tanda (IEEE 754).
+                                                    h = sah_(
+                                                        x bit_xor (0 - 9223372036854775807 - 1),
+                                                    )
+                                                    lainnya jika minus maka
+                                                        h = bertanda_hitung(
+                                                            bulat(JenisToken.Min),
+                                                            0,
+                                                            x,
+                                                            w,
+                                                        )
+                                                        lainnya jika op == bulat(
+                                                            JenisToken.KataTidak,
+                                                        ) maka
+                                                            h = boolan_ke(x == 0)
+                                                            lainnya jika op == bulat(
+                                                                JenisToken.KataBitTak,
+                                                            ) maka
+                                                                h = sah_(
+                                                                    potong_(
+                                                                        taktanda64(
+                                                                            x bit_xor (0 - 1),
+                                                                        ),
+                                                                        w,
+                                                                    ),
+                                                                )
+                                                selesai
+                                        selesai
         selesai
         jika selesai_ maka
             jika h.kode == kode_sah dan tidak skalar_p(w) maka

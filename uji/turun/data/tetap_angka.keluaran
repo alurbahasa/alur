@@ -1,0 +1,4 @@
+fungsi nilai -> f64
+b0:
+  v0 = konstan f64 -4613937818241073152
+  kembalikan v0
