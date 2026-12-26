@@ -91,13 +91,6 @@ fungsi syarat_dari(v: bulat): Syarat
     kembalikan Syarat.AtasSama
 selesai
 
-fungsi tempat(a: *Alokasi, r: bulat): bulat
-    jika r < MAYA_AWAL maka
-        kembalikan r
-    selesai
-    kembalikan dft.ambil<bulat>(a.reg, r - MAYA_AWAL)
-selesai
-
 fungsi dipakai(masker: bulat, r: bulat): boolan
     var bit = 1
     untuk i dalam 0 .. r lakukan
@@ -449,7 +442,7 @@ fungsi ke_bulat_reg(k: *Penulis, l: bulat): bulat
     kembalikan r
 selesai
 
-fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata)
+fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata, pos: bulat)
     var op = bulat(x.op)
     jika op == bulat(MirOp.Kembalikan) maka
         epilog(k, a, t_.bingkai)
@@ -461,14 +454,14 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata)
         kembalikan
     selesai
     jika op == bulat(MirOp.ArgTumpuk) maka
-        var r = ke_bulat_reg(k, tempat(a, x.sumber))
+        var r = ke_bulat_reg(k, al.lokasi(a, x.sumber, pos))
         x86.simpan(k, 8, alamat_slot(MAYA_AWAL + x.imm), r)
         kembalikan
     selesai
     jika op == bulat(MirOp.ParamTumpuk) maka
         # Di atas bingkai, register tersimpan, dan alamat kembali.
         var atas = t_.bingkai + jumlah_dorong(a) * 8 + 8
-        var l = tempat(a, x.tujuan)
+        var l = al.lokasi(a, x.tujuan, pos)
         var r = l
         jika l >= MAYA_AWAL atau xmm_p(l) maka
             r = RAX
@@ -483,22 +476,22 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata)
         kembalikan
     selesai
     jika op == bulat(MirOp.Simpan) maka
-        var tuju = ke_register(k, tempat(a, x.tujuan), RAX)
-        var nilai = ke_bulat_reg(k, tempat(a, x.sumber))
+        var tuju = ke_register(k, al.lokasi(a, x.tujuan, pos), RAX)
+        var nilai = ke_bulat_reg(k, al.lokasi(a, x.sumber, pos))
         x86.simpan(k, x.varian, alamat_reg(tuju, 0), nilai)
         kembalikan
     selesai
     jika op == bulat(
         MirOp.Muat,
     ) atau op == bulat(MirOp.AlamatSlot) atau op == bulat(MirOp.AlamatData) maka
-        var l = tempat(a, x.tujuan)
+        var l = al.lokasi(a, x.tujuan, pos)
         var t = l
         # Muat pecahan lewat `rax`; `pindah` menyalin bitnya ke `xmm`.
         jika l >= MAYA_AWAL atau xmm_p(l) maka
             t = RAX
         selesai
         jika op == bulat(MirOp.Muat) maka
-            var dari = ke_register(k, tempat(a, x.sumber), R11)
+            var dari = ke_register(k, al.lokasi(a, x.sumber, pos), R11)
             x86.muat(k, x.varian, t, alamat_reg(dari, 0))
             lainnya jika op == bulat(MirOp.AlamatData) maka
                 var ofs = x86.lea_rip(k, t)
@@ -510,8 +503,8 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata)
         kembalikan
     selesai
     jika op == bulat(MirOp.BandingPecahan) maka
-        var kiri = ke_register(k, tempat(a, x.tujuan), XMM14)
-        var kanan = ke_register(k, tempat(a, x.sumber), XMM15)
+        var kiri = ke_register(k, al.lokasi(a, x.tujuan, pos), XMM14)
+        var kanan = ke_register(k, al.lokasi(a, x.sumber, pos), XMM15)
         x86.banding_xmm(k, x.lebar64, nx(kiri), nx(kanan))
         kembalikan
     selesai
@@ -522,7 +515,7 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata)
         jika kelas_p(t_, x.sumber) maka
             cadangan = XMM15
         selesai
-        s = ke_register(k, tempat(a, x.sumber), cadangan)
+        s = ke_register(k, al.lokasi(a, x.sumber, pos), cadangan)
     selesai
     jika op == bulat(MirOp.Bagi) maka
         bagi(k, x, s)
@@ -532,7 +525,7 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata)
         x86.unari(k, Unari.Kali, x.lebar64, s)
         kembalikan
     selesai
-    var l = tempat(a, x.tujuan)
+    var l = al.lokasi(a, x.tujuan, pos)
     var t = l
     jika l >= MAYA_AWAL maka
         t = RAX
@@ -570,11 +563,12 @@ selesai
 # Salinan paralel blok, diurutkan; `rax` memutus siklus. Parameter mati dilewati.
 fungsi salin_tepi(k: *Penulis, a: *Alokasi, f: *MirFungsi, bl: MirBlok)
     var serentak = dft.baru<Salinan>()
+    var pos = (bl.awal + bl.jumlah - 1) * 2
     untuk i dalam bl.salin_awal .. bl.salin_awal + bl.salin_jumlah lakukan
         var x = dft.ambil<Salinan>(f.salinan, i)
-        var t = tempat(a, x.tujuan)
+        var t = al.lokasi(a, x.tujuan, pos)
         jika t >= 0 maka
-            var s = tempat(a, x.sumber)
+            var s = al.lokasi(a, x.sumber, pos)
             dft.tambah<Salinan>(&serentak, Salinan(tujuan: t, sumber: s))
         selesai
     selesai
@@ -595,8 +589,8 @@ fungsi lompat_blok(k: *Penulis, t: *Tata, berikut: bulat, sasaran: bulat)
     selesai
 selesai
 
-fungsi cabang(k: *Penulis, a: *Alokasi, t: *Tata, berikut: bulat, x: MirInstr)
-    var r = ke_register(k, tempat(a, x.sumber), R11)
+fungsi cabang(k: *Penulis, a: *Alokasi, t: *Tata, berikut: bulat, x: MirInstr, pos: bulat)
+    var r = ke_register(k, al.lokasi(a, x.sumber, pos), R11)
     x86.uji_byte(k, r)
     jika x.imm == berikut maka
         var ofs_salah = x86.lompat_jika(k, Syarat.Sama)
@@ -633,13 +627,13 @@ fungsi pancar_blok(k: *Penulis, a: *Alokasi, f: *MirFungsi, t: *Tata, b: bulat, 
             salin_tepi(k, a, f, bl)
             lompat_blok(k, t, berikut, x.imm)
             lainnya jika op == bulat(MirOp.Cabang) maka
-                cabang(k, a, t, berikut, x)
+                cabang(k, a, t, berikut, x, i * 2)
                 lainnya jika op == bulat(MirOp.CabangBendera) maka
                     cabang_bendera(k, t, berikut, x)
                     lainnya jika op == bulat(MirOp.Panik) maka
                         panik_(k, t, x)
                     lainnya
-                        pancar_instr(k, a, x, t)
+                        pancar_instr(k, a, x, t, i * 2)
         selesai
     selesai
 selesai

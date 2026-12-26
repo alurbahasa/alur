@@ -10,14 +10,15 @@ tetap BELUM = -1
 
 rekaman Mesin
     isi: dft.Daftar<bulat> # tempat -> isi
-    reg: dft.Daftar<bulat> # register maya -> tempat
+    al_: Alokasi # register maya -> tempat per posisi
+    pos: bulat # posisi instruksi yang dijalankan
     lebar: bulat # register fisik + slot
     kelas: dft.Daftar<boolan> # register maya -> kelas `xmm`
     sah: boolan
 selesai
 
 fungsi tempat(m: *Mesin, v: bulat): bulat
-    var r = dft.ambil<bulat>(m.reg, v - MAYA_AWAL)
+    var r = al.lokasi(&m.al_, v, m.pos)
     jika r < 0 atau r >= m.lebar maka
         m.sah = salah
         kembalikan 0
@@ -107,6 +108,7 @@ fungsi jalankan_blok(m: *Mesin, a: *Arus, f: *MirFungsi, b: bulat)
     selesai
     var bl = dft.ambil<MirBlok>(f.blok, b)
     untuk i dalam 0 .. bl.jumlah lakukan
+        m.pos = (bl.awal + i) * 2
         jika i == bl.jumlah - 1 maka
             periksa_salinan(m, f, bl)
         selesai
@@ -156,7 +158,13 @@ selesai
 ekspor fungsi periksa_alokasi(f: *MirFungsi, a: *Alokasi): boolan
     var m = Mesin(
         isi: dft.baru<bulat>(),
-        reg: a.reg,
+        al_: Alokasi(
+            reg: a.reg,
+            pecahan: a.pecahan,
+            dipertahankan: a.dipertahankan,
+            jumlah_slot: a.jumlah_slot,
+        ),
+        pos: 0,
         lebar: MAYA_AWAL + a.jumlah_slot,
         kelas: f.kelas_xmm,
         sah: benar,

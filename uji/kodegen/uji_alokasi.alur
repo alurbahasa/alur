@@ -159,3 +159,24 @@ uji "alokasi: slot tumpahan dipakai ulang sesudah selang berakhir"
     al.alokasi_lepas(h)
     mr.mir_fungsi_lepas(f)
 selesai
+
+uji "alokasi: lokasi per posisi, pecahan tanpa salinan ditolak"
+    var f = mr.mir_fungsi_baru("l")
+    mr.blok_baru(&f)
+    var a = mr.maya_baru(&f)
+    isi(&f, MirOp.Konstan, a, -1)
+    isi(&f, MirOp.Salin, 0, a)
+    isi(&f, MirOp.Kembalikan, -1, 0)
+    var h = al.alokasi_fungsi(&f)
+    var awal = al.lokasi(&h, a, 0)
+    al.pecah(&h, a, 4, 2)
+    al.pecah(&h, a, 2, awal)
+    pastikan(al.lokasi(&h, a, 3) == awal, "sebelum pecahan")
+    pastikan(al.lokasi(&h, a, 4) == 2, "sesudah pecahan")
+    pastikan(al.lokasi(&h, 0, 4) == 0, "register fisik tetap")
+    pastikan(pr.periksa_alokasi(&f, &h), "pecahan sesudah pakai terakhir sah")
+    al.pecah(&h, a, 2, 2)
+    pastikan(tidak pr.periksa_alokasi(&f, &h), "nilai tidak dipindah")
+    al.alokasi_lepas(h)
+    mr.mir_fungsi_lepas(f)
+selesai

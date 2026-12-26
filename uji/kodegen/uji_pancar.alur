@@ -276,7 +276,12 @@ uji "pancar: salinan tepi antar slot"
     mr.mir_salinan(&f, Salinan(tujuan: x, sumber: y))
     mr.mir_salinan(&f, Salinan(tujuan: y, sumber: x))
     isi(&f, MirOp.Lompat, -1, -1, 1)
-    var a = Alokasi(reg: dft.baru<bulat>(), dipertahankan: 0, jumlah_slot: 2)
+    var a = Alokasi(
+        reg: dft.baru<bulat>(),
+        pecahan: dft.baru<al.Pecahan>(),
+        dipertahankan: 0,
+        jumlah_slot: 2,
+    )
     dft.tambah<bulat>(&a.reg, MAYA_AWAL)
     dft.tambah<bulat>(&a.reg, MAYA_AWAL + 1)
     pastikan(pr.periksa_alokasi(&f, &a), "sah")
@@ -420,7 +425,12 @@ uji "pancar: tumpahan xmm lewat xmm14"
     isi(&f, MirOp.Konstan, q, -1, 5)
     isi(&f, MirOp.HitungPecahan, p, q, 0)
     isi(&f, MirOp.Kembalikan, -1, -1, 0)
-    var a = Alokasi(reg: dft.baru<bulat>(), dipertahankan: 0, jumlah_slot: 2)
+    var a = Alokasi(
+        reg: dft.baru<bulat>(),
+        pecahan: dft.baru<al.Pecahan>(),
+        dipertahankan: 0,
+        jumlah_slot: 2,
+    )
     dft.tambah<bulat>(&a.reg, MAYA_AWAL)
     dft.tambah<bulat>(&a.reg, 17)
     pastikan(pr.periksa_alokasi(&f, &a), "sah")
@@ -464,7 +474,12 @@ uji "pancar: banding pecahan sama memeriksa paritas"
             imm: 0,
         ))
     isi(&f, MirOp.Kembalikan, -1, -1, 0)
-    var a = Alokasi(reg: dft.baru<bulat>(), dipertahankan: 0, jumlah_slot: 0)
+    var a = Alokasi(
+        reg: dft.baru<bulat>(),
+        pecahan: dft.baru<al.Pecahan>(),
+        dipertahankan: 0,
+        jumlah_slot: 0,
+    )
     dft.tambah<bulat>(&a.reg, 17)
     dft.tambah<bulat>(&a.reg, 18)
     dft.tambah<bulat>(&a.reg, 1)
@@ -496,7 +511,12 @@ uji "pancar: ke_angka bertanda satu instruksi, operan bukan rcx dan rdx"
     isi(&f, MirOp.Konstan, p, -1, 5)
     isi(&f, MirOp.KeAngka, q, p, 0)
     isi(&f, MirOp.Kembalikan, -1, -1, 0)
-    var a = Alokasi(reg: dft.baru<bulat>(), dipertahankan: 0, jumlah_slot: 0)
+    var a = Alokasi(
+        reg: dft.baru<bulat>(),
+        pecahan: dft.baru<al.Pecahan>(),
+        dipertahankan: 0,
+        jumlah_slot: 0,
+    )
     dft.tambah<bulat>(&a.reg, 6)
     dft.tambah<bulat>(&a.reg, 17)
     pastikan(pr.periksa_alokasi(&f, &a), "sah")
@@ -538,7 +558,12 @@ uji "pancar: muat dan simpan pecahan lewat register bulat"
             imm: 0,
         ))
     isi(&f, MirOp.Kembalikan, -1, -1, 0)
-    var a = Alokasi(reg: dft.baru<bulat>(), dipertahankan: 0, jumlah_slot: 0)
+    var a = Alokasi(
+        reg: dft.baru<bulat>(),
+        pecahan: dft.baru<al.Pecahan>(),
+        dipertahankan: 0,
+        jumlah_slot: 0,
+    )
     dft.tambah<bulat>(&a.reg, 6)
     dft.tambah<bulat>(&a.reg, 17)
     pastikan(pr.periksa_alokasi(&f, &a), "sah")

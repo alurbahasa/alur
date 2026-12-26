@@ -4,6 +4,7 @@
 # Register habis: interval yang berakhir paling jauh pindah utuh ke slot.
 # Slot dipakai ulang bila akhir penghuni terakhirnya sebelum `mulai` selang yang masuk.
 impor daftar sebagai dft
+impor inti_alur.fatal ambil galat_internal
 impor mir sebagai mr ambil MirFungsi, MirInstr, XMM_AWAL, MAYA_AWAL
 impor hidup sebagai hd ambil Selang, Hidup
 
@@ -13,8 +14,16 @@ tetap JUMLAH_XMM = 14
 
 # `reg`: indeks = register maya, isi = register fisik, `MAYA_AWAL` + slot, atau -1 (tak dipakai).
 # `dipertahankan`: masker register callee-saved yang dipakai, disimpan `pancar`.
+ekspor rekaman Pecahan
+    reg: bulat
+    mulai: bulat
+    lokasi: bulat
+selesai
+
+# `pecahan` urut (`reg`, `mulai`), mengganti `reg` sejak posisi `mulai`.
 ekspor rekaman Alokasi
     reg: dft.Daftar<bulat>
+    pecahan: dft.Daftar<Pecahan>
     dipertahankan: bulat
     jumlah_slot: bulat
 selesai
@@ -180,7 +189,12 @@ ekspor fungsi alokasi_fungsi(f: *MirFungsi): Alokasi
         slot_dasar: f.arg_tumpuk,
     )
     susun_ruas(&k)
-    var a = Alokasi(reg: dft.baru<bulat>(), dipertahankan: 0, jumlah_slot: f.arg_tumpuk)
+    var a = Alokasi(
+        reg: dft.baru<bulat>(),
+        pecahan: dft.baru<Pecahan>(),
+        dipertahankan: 0,
+        jumlah_slot: f.arg_tumpuk,
+    )
     untuk v dalam 0 .. f.jumlah_maya lakukan
         dft.tambah<bulat>(&a.reg, TANPA)
     selesai
@@ -219,4 +233,52 @@ selesai
 
 ekspor fungsi alokasi_lepas(a: Alokasi)
     dft.lepas<bulat>(a.reg)
+    dft.lepas<Pecahan>(a.pecahan)
+selesai
+
+# Indeks pecahan pertama sesudah kunci (`r`, `pos`).
+fungsi batas_pecahan(a: *Alokasi, r: bulat, pos: bulat): bulat
+    var bawah = 0
+    var atas = dft.panjang<Pecahan>(a.pecahan)
+    selama bawah < atas lakukan
+        var tengah = (bawah + atas) / 2
+        var p = dft.ambil<Pecahan>(a.pecahan, tengah)
+        jika p.reg < r atau (p.reg == r dan p.mulai <= pos) maka
+            bawah = tengah + 1
+        lainnya
+            atas = tengah
+        selesai
+    selesai
+    kembalikan bawah
+selesai
+
+# Tempat register `r` pada posisi `pos`: register fisik, `MAYA_AWAL` + slot, atau -1.
+ekspor fungsi lokasi(a: *Alokasi, r: bulat, pos: bulat): bulat
+    jika r < MAYA_AWAL maka
+        kembalikan r
+    selesai
+    var i = batas_pecahan(a, r, pos)
+    jika i > 0 maka
+        var p = dft.ambil<Pecahan>(a.pecahan, i - 1)
+        jika p.reg == r maka
+            kembalikan p.lokasi
+        selesai
+    selesai
+    kembalikan dft.ambil<bulat>(a.reg, r - MAYA_AWAL)
+selesai
+
+# Pecahan hanya di batas instruksi (posisi genap), agar baca dan tulis setempat.
+ekspor fungsi pecah(a: *Alokasi, r: bulat, mulai: bulat, tujuan: bulat)
+    jika mulai % 2 != 0 maka
+        galat_internal("kodegen", "pecahan di posisi ganjil")
+    selesai
+    var i = batas_pecahan(a, r, mulai)
+    dft.tambah<Pecahan>(&a.pecahan, Pecahan(reg: r, mulai: mulai, lokasi: tujuan))
+    var j = dft.panjang<Pecahan>(a.pecahan) - 1
+    selama j > i lakukan
+        var sebelum = dft.ambil<Pecahan>(a.pecahan, j - 1)
+        dft.pasang<Pecahan>(a.pecahan, j, sebelum)
+        j = j - 1
+    selesai
+    dft.pasang<Pecahan>(a.pecahan, i, Pecahan(reg: r, mulai: mulai, lokasi: tujuan))
 selesai
