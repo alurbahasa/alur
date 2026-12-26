@@ -2,6 +2,7 @@
 # `rsp`, `rbp` (bingkai), `rax`, `r11`, `xmm14`, dan `xmm15` (sementara) tidak dialokasi.
 # Tiap kelas (bulat, `xmm`) hanya memakai registernya sendiri.
 # Register habis: interval yang berakhir paling jauh pindah utuh ke slot.
+# Slot dipakai ulang bila akhir penghuni terakhirnya sebelum `mulai` selang yang masuk.
 impor daftar sebagai dft
 impor mir sebagai mr ambil MirFungsi, MirInstr, XMM_AWAL, MAYA_AWAL
 impor hidup sebagai hd ambil Selang, Hidup
@@ -24,6 +25,8 @@ rekaman Keadaan
     berikut: dft.Daftar<bulat> # ruas tetap -> ruas sesudahnya pada register sama
     akhir: dft.Daftar<bulat> # register fisik -> akhir selang maya yang menempati
     penghuni: dft.Daftar<bulat> # register fisik -> register maya penempat
+    slot_akhir: dft.Daftar<bulat> # slot tumpahan -> akhir selang penghuni terakhir
+    slot_dasar: bulat # jumlah slot argumen keluar, tidak dipakai ulang
 selesai
 
 # Urutan pilihan: caller-saved dulu (`rcx`, `rdx`, `rsi`, `rdi`, `r8`-`r10`),
@@ -99,10 +102,17 @@ fungsi bebas(k: *Keadaan, r: bulat, s: Selang): boolan
     kembalikan bebas_tetap(k, r, s)
 selesai
 
-fungsi slot_baru(a: *Alokasi): bulat
-    var l = MAYA_AWAL + a.jumlah_slot
-    a.jumlah_slot = a.jumlah_slot + 1
-    kembalikan l
+fungsi slot_untuk(k: *Keadaan, a: *Alokasi, s: Selang): bulat
+    var n = dft.panjang<bulat>(k.slot_akhir)
+    untuk i dalam 0 .. n lakukan
+        jika dft.ambil<bulat>(k.slot_akhir, i) < s.mulai maka
+            dft.pasang<bulat>(k.slot_akhir, i, s.akhir)
+            kembalikan MAYA_AWAL + k.slot_dasar + i
+        selesai
+    selesai
+    dft.tambah<bulat>(&k.slot_akhir, s.akhir)
+    a.jumlah_slot = k.slot_dasar + n + 1
+    kembalikan MAYA_AWAL + k.slot_dasar + n
 selesai
 
 # Hasil = register, atau slot bila selang ini yang berakhir paling jauh.
@@ -128,10 +138,10 @@ fungsi cari(k: *Keadaan, a: *Alokasi, s: Selang, xmm: boolan): bulat
         selesai
     selesai
     jika calon == TANPA maka
-        kembalikan slot_baru(a)
+        kembalikan slot_untuk(k, a, s)
     selesai
     var lama = dft.ambil<bulat>(k.penghuni, calon)
-    var slot = slot_baru(a)
+    var slot = slot_untuk(k, a, dft.ambil<Selang>(k.h.maya, lama))
     dft.pasang<bulat>(a.reg, lama, slot)
     kembalikan calon
 selesai
@@ -166,6 +176,8 @@ ekspor fungsi alokasi_fungsi(f: *MirFungsi): Alokasi
         berikut: dft.baru<bulat>(),
         akhir: dft.baru<bulat>(),
         penghuni: dft.baru<bulat>(),
+        slot_akhir: dft.baru<bulat>(),
+        slot_dasar: f.arg_tumpuk,
     )
     susun_ruas(&k)
     var a = Alokasi(reg: dft.baru<bulat>(), dipertahankan: 0, jumlah_slot: f.arg_tumpuk)
@@ -200,6 +212,7 @@ ekspor fungsi alokasi_fungsi(f: *MirFungsi): Alokasi
     dft.lepas<bulat>(k.berikut)
     dft.lepas<bulat>(k.akhir)
     dft.lepas<bulat>(k.penghuni)
+    dft.lepas<bulat>(k.slot_akhir)
     hd.hidup_lepas(k.h)
     kembalikan a
 selesai

@@ -138,3 +138,24 @@ uji "alokasi: xmm melintasi panggilan masuk slot"
     al.alokasi_lepas(h)
     mr.mir_fungsi_lepas(f)
 selesai
+
+uji "alokasi: slot tumpahan dipakai ulang sesudah selang berakhir"
+    var f = mr.mir_fungsi_baru("u")
+    mr.blok_baru(&f)
+    untuk tahap dalam 0 .. 2 lakukan
+        var awal = mr.maya_baru(&f)
+        isi(&f, MirOp.Konstan, awal, -1)
+        untuk i dalam 1 .. 13 lakukan
+            var v = mr.maya_baru(&f)
+            isi(&f, MirOp.Konstan, v, -1)
+        selesai
+        untuk i dalam 1 .. 13 lakukan
+            isi(&f, MirOp.Alu, awal, awal + i)
+        selesai
+    selesai
+    var h = al.alokasi_fungsi(&f)
+    pastikan(h.jumlah_slot == 1, "satu slot untuk dua tumpahan")
+    pastikan(pr.periksa_alokasi(&f, &h), "sah")
+    al.alokasi_lepas(h)
+    mr.mir_fungsi_lepas(f)
+selesai
