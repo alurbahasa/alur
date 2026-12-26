@@ -487,3 +487,28 @@ uji "pancar: banding pecahan sama memeriksa paritas"
     al.alokasi_lepas(a)
     mr.mir_fungsi_lepas(f)
 selesai
+
+uji "pancar: ke_angka bertanda satu instruksi, operan bukan rcx dan rdx"
+    var f = mr.mir_fungsi_baru("a")
+    mr.blok_baru(&f)
+    var p = mr.maya_baru(&f)
+    var q = mr.maya_xmm_baru(&f)
+    isi(&f, MirOp.Konstan, p, -1, 5)
+    isi(&f, MirOp.KeAngka, q, p, 0)
+    isi(&f, MirOp.Kembalikan, -1, -1, 0)
+    var a = Alokasi(reg: dft.baru<bulat>(), dipertahankan: 0, jumlah_slot: 0)
+    dft.tambah<bulat>(&a.reg, 6)
+    dft.tambah<bulat>(&a.reg, 17)
+    pastikan(pr.periksa_alokasi(&f, &a), "sah")
+    var o = ob.objek_baru()
+    pc.pancar_fungsi(&o, &f, &a)
+    var m = srl.penulis_baru()
+    x86.salin_imm(&m, 6, 5)
+    x86.bulat_ke_xmm(&m, benar, benar, 1, 6)
+    x86.kembali(&m)
+    pastikan(sama_tulis(&o, m), "byte")
+    srl.penulis_lepas(m)
+    ob.objek_lepas(o)
+    al.alokasi_lepas(a)
+    mr.mir_fungsi_lepas(f)
+selesai

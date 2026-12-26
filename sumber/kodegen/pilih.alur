@@ -195,6 +195,29 @@ fungsi pilih_pecahan(k: *Keadaan, p: *ir.Program, x: ir.Instr, i: bulat)
     keluar(k, MirOp.HitungPecahan, varian, salah, v, b, 0)
 selesai
 
+# Sumber bulat sempit diperluas ke 64 bit, sehingga hanya 64 bit tak bertanda yang perlu jalur khusus.
+fungsi pilih_konversi(k: *Keadaan, p: *ir.Program, x: ir.Instr, i: bulat)
+    var id = arg_id(p, x, 0)
+    var asal = dft.ambil<ir.Instr>(p.instr, indeks(id))
+    var s = operan(k, p, id)
+    var v = reg_dari(k, p, i)
+    k.lebar64 = benar
+    jika bulat(x.op) == bulat(Op.KeBulat) maka
+        keluar(k, MirOp.KeBulat, lebar_byte(x.tipe), x.imm == 1, v, s, 0)
+        kembalikan
+    selesai
+    var n = lebar_byte(asal.tipe)
+    var lebar_tak = 0
+    jika n < 8 maka
+        var r = mr.maya_baru(&k.f)
+        keluar(k, MirOp.Perluas, n, x.imm == 1, r, s, 0)
+        s = r
+        lainnya jika x.imm != 1 maka
+            lebar_tak = 1
+    selesai
+    keluar(k, MirOp.KeAngka, lebar_tak, salah, v, s, 0)
+selesai
+
 # Tak terurut mengeset `ZF`, `PF`, `CF`: hanya `Atas` dan `AtasSama` yang salah dengan sendirinya.
 fungsi pilih_banding_pecahan(k: *Keadaan, p: *ir.Program, x: ir.Instr, v: bulat)
     var id = arg_id(p, x, 0)
@@ -541,6 +564,10 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
     selesai
     jika op == bulat(Op.Simpan) maka
         pilih_simpan(k, p, x)
+        kembalikan
+    selesai
+    jika op == bulat(Op.KeAngka) atau op == bulat(Op.KeBulat) maka
+        pilih_konversi(k, p, x, i)
         kembalikan
     selesai
     jika pecahan_p(x.tipe) maka

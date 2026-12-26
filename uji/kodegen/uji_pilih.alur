@@ -142,3 +142,20 @@ uji "pilih: tambah dan banding pecahan"
     tk.lepas(gabungan)
     bg.bangun_lepas(b)
 selesai
+
+uji "pilih: konversi bulat dan pecahan"
+    var b = bg.bangun_awal(1, 8)
+    var f = bg.bangun_fungsi(&b, "k", TipeIr.I32)
+    var x = bg.bangun_konstan(&b, TipeIr.I8, 1)
+    var a = bg.bangun_ke_angka(&b, x, benar)
+    var h = bg.bangun_ke_bulat(&b, a, TipeIr.I32, benar)
+    bg.bangun_kembalikan(&b, h)
+    var mau = irisan(alokasi<teks>(3), 3)
+    mau[0] = "mir k\nb0:\n  v0 = konstan d 1\n  v2 = perluas_b q 1 v0\n"
+    mau[1] = "  v1 = ke_angka q 0 v2\n  v3 = ke_bulat q 4 v1\n"
+    mau[2] = "  rax = salin d v3\n  kembalikan d rax\n"
+    var gabungan = tk.gabung(mau, "")
+    periksa_mir(&b, f, tk.lihat(gabungan))
+    tk.lepas(gabungan)
+    bg.bangun_lepas(b)
+selesai

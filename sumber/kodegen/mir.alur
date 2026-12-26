@@ -36,6 +36,8 @@ ekspor jenis MirOp
     HitungPecahan
     BandingPecahan
     SetelPecahan
+    KeAngka
+    KeBulat
 selesai
 
 # Satu baris per op: sumber pencetak dan liveness. Masker bit = register fisik tersirat.
@@ -54,6 +56,8 @@ selesai
 # `AlamatSlot`: `imm` = offset area lokal. `SalinMem`: `imm` = byte, dari `[rsi]` ke `[rdi]`.
 # `HitungPecahan`: `varian` = `Sse`. `BandingPecahan`: hanya bendera. `SetelPecahan`: `Sama`, `TakSama`.
 # Op pecahan: `lebar64` = f64.
+# `KeAngka`: sumber bulat 64 bit; `varian` 1 = tak bertanda 64 bit. `KeBulat`: `varian` = byte hasil,
+# `tanda` = hasil bertanda. Keduanya merusak `rcx`, `rdx`.
 # `tanda`: `Perluas` dan `Bagi` bertanda.
 ekspor rekaman MirInstr
     op: MirOp
@@ -148,6 +152,9 @@ ekspor fungsi mir_info(op: MirOp): InfoMir
     selesai
     jika k == bulat(MirOp.SetelPecahan) maka
         kembalikan info(salah, benar, salah, 0, 0)
+    selesai
+    jika k == bulat(MirOp.KeAngka) atau k == bulat(MirOp.KeBulat) maka
+        kembalikan info(salah, benar, benar, 0, 6)
     selesai
     kembalikan info(salah, salah, benar, 0, 0)
 selesai
@@ -361,6 +368,12 @@ fungsi nama_op(x: MirInstr): teks
     jika k == bulat(MirOp.SetelPecahan) maka
         kembalikan "setel_p"
     selesai
+    jika k == bulat(MirOp.KeAngka) maka
+        kembalikan "ke_angka"
+    selesai
+    jika k == bulat(MirOp.KeBulat) maka
+        kembalikan "ke_bulat"
+    selesai
     jika k == bulat(MirOp.Salin) maka
         kembalikan "salin"
     selesai
@@ -444,6 +457,10 @@ fungsi tulis_blok_ke(k: *bgn.Pembangun, b: bulat)
     bgn.tambah_bulat(k, b)
 selesai
 
+fungsi konversi_p(op: MirOp): boolan
+    kembalikan bulat(op) == bulat(MirOp.KeAngka) atau bulat(op) == bulat(MirOp.KeBulat)
+selesai
+
 fungsi tulis_instr(k: *bgn.Pembangun, x: MirInstr)
     var inf = mir_info(x.op)
     bgn.tambah(k, "  ")
@@ -480,7 +497,9 @@ fungsi tulis_instr(k: *bgn.Pembangun, x: MirInstr)
     var lebar_ = muat_ atau simpan_
     var setel_p = bulat(x.op) == bulat(MirOp.SetelPecahan)
     var banding_p = bulat(x.op) == bulat(MirOp.BandingPecahan)
-    jika pakai_varian atau setel atau luas_ atau panggil_ atau lebar_ atau setel_p maka
+    jika pakai_varian atau setel atau luas_ atau panggil_ atau lebar_ atau setel_p atau konversi_p(
+        x.op,
+    ) maka
         bgn.tambah(k, " ")
         bgn.tambah_bulat(k, x.varian)
     selesai

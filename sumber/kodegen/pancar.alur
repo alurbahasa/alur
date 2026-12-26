@@ -229,6 +229,111 @@ fungsi setel_pecahan(k: *Penulis, syarat: bulat, t: bulat)
     selesai
 selesai
 
+fungsi dua_pangkat(n: bulat): bulat
+    var v = 1
+    untuk i dalam 0 .. n lakukan
+        v = v * 2
+    selesai
+    kembalikan v
+selesai
+
+# Pola bit f64 untuk `2^n`, atau `-2^n` bila `negatif`.
+fungsi bit_pangkat(n: bulat, negatif: boolan): bulat
+    var v = (1023 + n) * dua_pangkat(52)
+    jika negatif maka
+        v = v + ((0 - 9223372036854775807) - 1)
+    selesai
+    kembalikan v
+selesai
+
+# Register bulat `s` (64 bit) ke f64 `t`. Tak bertanda dengan bit tinggi: paruh ganjil lalu dikali 2.
+fungsi ke_angka(k: *Penulis, tak_bertanda: boolan, t: bulat, s: bulat)
+    jika tidak tak_bertanda maka
+        x86.bulat_ke_xmm(k, benar, benar, nx(t), s)
+        kembalikan
+    selesai
+    x86.alu(k, Alu.Xor, salah, RCX, RCX)
+    x86.alu(k, Alu.Banding, benar, s, RCX)
+    var besar = x86.lompat_jika(k, Syarat.Kurang)
+    x86.bulat_ke_xmm(k, benar, benar, nx(t), s)
+    var akhir = x86.lompat(k)
+    x86.tambal_rel32(k, besar, dft.panjang<byte>(k.isi))
+    x86.alu(k, Alu.Salin, benar, RDX, s)
+    x86.salin_imm(k, RCX, 1)
+    x86.geser(k, Geser.Kanan, benar, RDX)
+    x86.alu(k, Alu.Dan, benar, RCX, s)
+    x86.alu(k, Alu.Atau, benar, RDX, RCX)
+    x86.bulat_ke_xmm(k, benar, benar, nx(t), RDX)
+    x86.hitung_sse(k, Sse.Tambah, benar, nx(t), nx(t))
+    x86.tambal_rel32(k, akhir, dft.panjang<byte>(k.isi))
+selesai
+
+fungsi banding_tetap(k: *Penulis, s: bulat, bit: bulat)
+    x86.salin_imm(k, RCX, bit)
+    x86.bit_ke_xmm(k, benar, nx(XMM14), RCX)
+    x86.banding_xmm(k, benar, nx(s), nx(XMM14))
+selesai
+
+# f64 `s` ke bulat `t` selebar `byte_`: jenuh, NaN = 0 (Rust `as`).
+fungsi ke_bulat(k: *Penulis, byte_: bulat, tanda: boolan, t: bulat, s: bulat)
+    var n = byte_ * 8
+    jika tanda maka
+        n = n - 1
+    selesai
+    var maks = -1 # 64 bit tak bertanda: semua bit 1
+    jika n < 63 maka
+        maks = dua_pangkat(n) - 1
+        lainnya jika n == 63 maka
+            maks = 9223372036854775807
+    selesai
+    var min = 0
+    var bawah = 0 # bit f64 0.0
+    jika tanda maka
+        min = (0 - maks) - 1
+        bawah = bit_pangkat(n, benar)
+    selesai
+    x86.banding_xmm(k, benar, nx(s), nx(s))
+    var nan = x86.lompat_jika(k, Syarat.Paritas)
+    banding_tetap(k, s, bit_pangkat(n, salah))
+    var tinggi = x86.lompat_jika(k, Syarat.AtasSama)
+    banding_tetap(k, s, bawah)
+    var rendah = x86.lompat_jika(k, Syarat.BawahSama)
+    var besar = -1
+    jika n == 64 maka
+        banding_tetap(k, s, bit_pangkat(63, salah))
+        besar = x86.lompat_jika(k, Syarat.AtasSama)
+    selesai
+    x86.xmm_ke_bulat(k, benar, benar, t, nx(s))
+    var akhir1 = x86.lompat(k)
+    var akhir2 = -1
+    jika n == 64 maka
+        # Di `[2^63, 2^64)` mantisa digeser 11 bit memberi nilai bulatnya tepat.
+        x86.tambal_rel32(k, besar, dft.panjang<byte>(k.isi))
+        x86.bit_dari_xmm(k, benar, RDX, nx(s))
+        x86.salin_imm(k, RCX, 11)
+        x86.geser(k, Geser.Kiri, benar, RDX)
+        x86.salin_imm(k, RCX, (0 - 9223372036854775807) - 1)
+        x86.alu(k, Alu.Atau, benar, RDX, RCX)
+        x86.alu(k, Alu.Salin, benar, t, RDX)
+        akhir2 = x86.lompat(k)
+    selesai
+    x86.tambal_rel32(k, tinggi, dft.panjang<byte>(k.isi))
+    x86.salin_imm(k, t, maks)
+    var akhir3 = x86.lompat(k)
+    x86.tambal_rel32(k, rendah, dft.panjang<byte>(k.isi))
+    x86.salin_imm(k, t, min)
+    var akhir4 = x86.lompat(k)
+    x86.tambal_rel32(k, nan, dft.panjang<byte>(k.isi))
+    x86.salin_imm(k, t, 0)
+    var ujung = dft.panjang<byte>(k.isi)
+    x86.tambal_rel32(k, akhir1, ujung)
+    jika n == 64 maka
+        x86.tambal_rel32(k, akhir2, ujung)
+    selesai
+    x86.tambal_rel32(k, akhir3, ujung)
+    x86.tambal_rel32(k, akhir4, ujung)
+selesai
+
 # `t` dan `s` sudah berupa register.
 fungsi hitung(k: *Penulis, x: MirInstr, t: bulat, s: bulat)
     var op = bulat(x.op)
@@ -239,6 +344,14 @@ fungsi hitung(k: *Penulis, x: MirInstr, t: bulat, s: bulat)
         selesai
         x86.salin_imm(k, RAX, x.imm)
         x86.bit_ke_xmm(k, x.lebar64, nx(t), RAX)
+        kembalikan
+    selesai
+    jika op == bulat(MirOp.KeAngka) maka
+        ke_angka(k, x.varian == 1, t, s)
+        kembalikan
+    selesai
+    jika op == bulat(MirOp.KeBulat) maka
+        ke_bulat(k, x.varian, x.tanda, t, s)
         kembalikan
     selesai
     jika op == bulat(MirOp.HitungPecahan) maka
