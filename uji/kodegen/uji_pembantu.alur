@@ -1,0 +1,49 @@
+# Uji pembantu kode mesin dan pengikatan simbol runtime.
+impor daftar sebagai dft
+impor teks.pembangun sebagai bgn
+impor kodegen_alur.objek sebagai ob ambil Simbol, Pelepasan, JenisSimbol
+impor kodegen_alur.pembantu ambil pancar_pembantu
+
+uji "pembantu: tidak dipancarkan bila tak dirujuk"
+    var o = ob.objek_baru()
+    pancar_pembantu(&o)
+    pastikan(dft.panjang<byte>(o.kode.isi) == 0, "kosong")
+    ob.objek_lepas(o)
+selesai
+
+uji "pembantu: probe_tumpukan didefinisikan sekali"
+    var o = ob.objek_baru()
+    var s = ob.simbol_luar(&o, "probe_tumpukan")
+    pancar_pembantu(&o)
+    var n = dft.panjang<byte>(o.kode.isi)
+    pancar_pembantu(&o)
+    pastikan(dft.panjang<byte>(o.kode.isi) == n, "sekali")
+    var x = dft.ambil<Simbol>(o.simbol, s)
+    pastikan(bulat(x.jenis_simbol) == bulat(JenisSimbol.Fungsi) dan x.ukuran == n, "simbol")
+    pastikan(dft.panjang<Pelepasan>(o.pelepasan) == 3, "pelepasan")
+    var p = bgn.baru()
+    untuk i dalam 0 .. n lakukan
+        bgn.tambah_bulat(&p, bulat(dft.ambil<byte>(o.kode.isi, i)))
+        bgn.tambah(&p, " ")
+    selesai
+    var mau = "81 82 80 72 141 76 36 32 186 0 16 0 0 72 57 208 15 134 18 0 0 0 72 141 137 0 240 255 255 72 137 17 72 41 208 233 229 255 255 255 72 41 193 72 137 17 88 90 89 195 "
+    pastikan(bgn.hasil(p) == mau, "byte")
+    bgn.lepas(p)
+    ob.objek_lepas(o)
+selesai
+
+uji "objek: simbol runtime sama sebelum dan sesudah definisi"
+    var o = ob.objek_baru()
+    var luar_ = ob.simbol_luar(&o, "panik")
+    pastikan(ob.ikat_runtime(&o, 3, "panik"), "ikat")
+    pastikan(tidak ob.ikat_runtime(&o, 3, "panik"), "ikat ganda")
+    var s = ob.definisi_fungsi(&o, 3, Simbol(
+            nama: "panik",
+            jenis_simbol: JenisSimbol.Fungsi,
+            seksi: ob.Seksi.Kode,
+            ofs: 0,
+            ukuran: 1,
+        ))
+    pastikan(s == luar_ dan ob.simbol_luar(&o, "panik") == s, "satu simbol")
+    ob.objek_lepas(o)
+selesai

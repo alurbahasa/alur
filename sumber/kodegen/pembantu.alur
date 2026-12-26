@@ -1,0 +1,64 @@
+# Pembantu kode mesin yang dipancarkan hanya bila dirujuk (Desain Driver bagian 3).
+impor daftar sebagai dft
+impor x86 sebagai x86 ambil Alu, Syarat, Alamat
+impor objek sebagai ob ambil ModelObjek, Simbol, JenisSimbol, Seksi, Pelepasan
+
+tetap RAX = 0
+tetap RCX = 1
+tetap RDX = 2
+tetap TANPA = -1
+tetap HALAMAN = 4096
+
+fungsi alamat(basis: bulat, geser: bulat): Alamat
+    kembalikan Alamat(basis: basis, indeks: TANPA, skala: 1, disp: geser)
+selesai
+
+fungsi simpan_reg(o: *ModelObjek, s: bulat, awal: bulat, r: bulat)
+    x86.dorong(&o.kode, r)
+    var ofs = dft.panjang<byte>(o.kode.isi) - awal
+    dft.tambah<Pelepasan>(&o.pelepasan, Pelepasan(simbol: s, ofs: ofs, reg: r, ukuran: 0))
+selesai
+
+# Menyentuh tiap halaman dari `rsp` pemanggil sampai `rsp - rax`; semua register tetap.
+fungsi probe_tumpukan(o: *ModelObjek, s: bulat, awal: bulat)
+    simpan_reg(o, s, awal, RCX)
+    simpan_reg(o, s, awal, RDX)
+    simpan_reg(o, s, awal, RAX)
+    # Tiga register dan alamat balik = 32 byte.
+    x86.lea(&o.kode, RCX, alamat(4, 32))
+    x86.salin_imm(&o.kode, RDX, HALAMAN)
+    var ulang = dft.panjang<byte>(o.kode.isi)
+    x86.alu(&o.kode, Alu.Banding, benar, RAX, RDX)
+    var ke_akhir = x86.lompat_jika(&o.kode, Syarat.BawahSama)
+    x86.lea(&o.kode, RCX, alamat(RCX, -HALAMAN))
+    x86.simpan(&o.kode, 8, alamat(RCX, 0), RDX)
+    x86.alu(&o.kode, Alu.Kurang, benar, RAX, RDX)
+    var kembali_ke = x86.lompat(&o.kode)
+    x86.tambal_rel32(&o.kode, kembali_ke, ulang)
+    x86.tambal_rel32(&o.kode, ke_akhir, dft.panjang<byte>(o.kode.isi))
+    x86.alu(&o.kode, Alu.Kurang, benar, RCX, RAX)
+    x86.simpan(&o.kode, 8, alamat(RCX, 0), RDX)
+    x86.tarik(&o.kode, RAX)
+    x86.tarik(&o.kode, RDX)
+    x86.tarik(&o.kode, RCX)
+    x86.kembali(&o.kode)
+selesai
+
+# Dipanggil sekali sesudah semua fungsi dipancarkan.
+ekspor fungsi pancar_pembantu(o: *ModelObjek)
+    untuk i dalam 0 .. dft.panjang<Simbol>(o.simbol) lakukan
+        var x = dft.ambil<Simbol>(o.simbol, i)
+        var luar_ = bulat(x.jenis_simbol) == bulat(JenisSimbol.Luar)
+        jika luar_ dan x.nama == "probe_tumpukan" maka
+            var awal = dft.panjang<byte>(o.kode.isi)
+            probe_tumpukan(o, i, awal)
+            dft.pasang<Simbol>(o.simbol, i, Simbol(
+                    nama: "probe_tumpukan",
+                    jenis_simbol: JenisSimbol.Fungsi,
+                    seksi: Seksi.Kode,
+                    ofs: awal,
+                    ukuran: dft.panjang<byte>(o.kode.isi) - awal,
+                ))
+        selesai
+    selesai
+selesai

@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: pembantu tumpukan dan pengikatan simbol runtime.
 - Pustaka: rutin panik waktu jalan dan tabel kode galat waktu jalan.
 
 - Kompilator: urutan tahap untuk `periksa` dan `cetak` beserta kode keluar.

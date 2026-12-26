@@ -60,6 +60,7 @@ ekspor rekaman ModelObjek
     simbol_dari: dft.Daftar<bulat> # nomor fungsi IR -> indeks simbol; -1 = belum
     data_dari: dft.Daftar<bulat> # indeks data IR -> indeks simbol; -1 = belum
     daftar_impor: dft.Daftar<Impor>
+    runtime: dft.Daftar<bulat> # simbol terikat lewat `ikat_runtime`
 selesai
 
 ekspor fungsi objek_baru(): ModelObjek
@@ -73,6 +74,7 @@ ekspor fungsi objek_baru(): ModelObjek
         simbol_dari: dft.baru<bulat>(),
         data_dari: dft.baru<bulat>(),
         daftar_impor: dft.baru<Impor>(),
+        runtime: dft.baru<bulat>(),
     )
 selesai
 
@@ -86,6 +88,7 @@ ekspor fungsi objek_lepas(o: ModelObjek)
     dft.lepas<bulat>(o.simbol_dari)
     dft.lepas<bulat>(o.data_dari)
     dft.lepas<Impor>(o.daftar_impor)
+    dft.lepas<bulat>(o.runtime)
 selesai
 
 # Hasil = indeks simbol.
@@ -94,12 +97,21 @@ ekspor fungsi tambah_simbol(o: *ModelObjek, s: Simbol): bulat
     kembalikan dft.panjang<Simbol>(o.simbol) - 1
 selesai
 
-# Simbol `Luar` bernama `nama`; dibuat sekali. Hasil = indeks simbol.
+fungsi terikat(o: *ModelObjek, s: bulat): boolan
+    untuk i dalam 0 .. dft.panjang<bulat>(o.runtime) lakukan
+        jika dft.ambil<bulat>(o.runtime, i) == s maka
+            kembalikan benar
+        selesai
+    selesai
+    kembalikan salah
+selesai
+
+# Simbol `Luar` atau runtime bernama `nama`; dibuat sekali. Hasil = indeks simbol.
 ekspor fungsi simbol_luar(o: *ModelObjek, nama: teks): bulat
     untuk i dalam 0 .. dft.panjang<Simbol>(o.simbol) lakukan
         var s = dft.ambil<Simbol>(o.simbol, i)
         var luar_ = bulat(s.jenis_simbol) == bulat(JenisSimbol.Luar)
-        jika luar_ dan s.nama == nama maka
+        jika s.nama == nama dan (luar_ atau terikat(o, i)) maka
             kembalikan i
         selesai
     selesai
@@ -129,6 +141,21 @@ ekspor fungsi simbol_fungsi(o: *ModelObjek, nomor: bulat): bulat
         dft.pasang<bulat>(o.simbol_dari, nomor, s)
     selesai
     kembalikan s
+selesai
+
+# Mengikat fungsi IR `nomor` (runtime) ke simbol bernama `nama`, sebelum atau sesudah dirujuk.
+# Wajib sebelum `nomor` dipancarkan atau dipanggil; salah = `nomor` sudah punya simbol.
+ekspor fungsi ikat_runtime(o: *ModelObjek, nomor: bulat, nama: teks): boolan
+    selama dft.panjang<bulat>(o.simbol_dari) <= nomor lakukan
+        dft.tambah<bulat>(&o.simbol_dari, -1)
+    selesai
+    jika dft.ambil<bulat>(o.simbol_dari, nomor) >= 0 maka
+        kembalikan salah
+    selesai
+    var s = simbol_luar(o, nama)
+    dft.pasang<bulat>(o.simbol_dari, nomor, s)
+    dft.tambah<bulat>(&o.runtime, s)
+    kembalikan benar
 selesai
 
 # Mengikat fungsi IR `nomor` ke simbol `Luar` bernama `nama` dari `pustaka`; sekali per nomor.
