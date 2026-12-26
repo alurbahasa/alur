@@ -6,3 +6,16 @@ selesai
 fungsi awal(s: teks): *byte
     kembalikan data_irisan(s)
 selesai
+
+fungsi geser(p: *bulat, n: bulat): *bulat
+    kembalikan penunjuk_geser<bulat>(p, n)
+selesai
+
+fungsi bolak_balik(p: *byte): *byte
+    var a = bulat_dari_penunjuk(p)
+    kembalikan penunjuk_dari_bulat(a)
+selesai
+
+fungsi lihat(p: *byte, n: bulat): teks
+    kembalikan teks_dari(p, n)
+selesai

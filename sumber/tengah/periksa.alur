@@ -333,6 +333,18 @@ fungsi periksa_operan(
         selesai
         kembalikan Langgar.Sah
     selesai
+    jika a == bulat(AturanTipe.KePtr) maka
+        jika tidak sama_tipe(pertama, TipeIr.I64) atau tidak sama_tipe(x.tipe, TipeIr.Ptr) maka
+            kembalikan Langgar.TipeOperan
+        selesai
+        kembalikan Langgar.Sah
+    selesai
+    jika a == bulat(AturanTipe.DariPtr) maka
+        jika tidak sama_tipe(pertama, TipeIr.Ptr) atau tidak sama_tipe(x.tipe, TipeIr.I64) maka
+            kembalikan Langgar.TipeOperan
+        selesai
+        kembalikan Langgar.Sah
+    selesai
     jika a >= bulat(AturanTipe.Slot) maka
         jika memori_sah(a, x, pertama, kedua) maka
             kembalikan Langgar.Sah

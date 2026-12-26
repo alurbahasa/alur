@@ -51,6 +51,8 @@ ekspor jenis Op
     GeserKanan
     KeAngka
     KeBulat
+    KePtr
+    DariPtr
 selesai
 
 # Kondisi `Banding` (Alur C); akhiran `T` = tak bertanda. Urutan dipakai pemeriksa.
@@ -90,6 +92,8 @@ ekspor jenis AturanTipe
     Bit
     KeAngka
     KeBulat
+    KePtr
+    DariPtr
 selesai
 
 # Satu baris per instruksi: sumber pencetak dan pemeriksa.
@@ -265,6 +269,12 @@ ekspor fungsi op_info(op: Op): InfoOp
     selesai
     jika k == bulat(Op.KeBulat) maka
         kembalikan info("ke_bulat", 1, 0, benar, salah, AturanTipe.KeBulat)
+    selesai
+    jika k == bulat(Op.KePtr) maka
+        kembalikan info("ke_ptr", 1, 0, benar, salah, AturanTipe.KePtr)
+    selesai
+    jika k == bulat(Op.DariPtr) maka
+        kembalikan info("dari_ptr", 1, 0, benar, salah, AturanTipe.DariPtr)
     selesai
     jika k == bulat(Op.AlamatData) maka
         kembalikan info("alamat_data", 0, 0, benar, salah, AturanTipe.AlamatData)

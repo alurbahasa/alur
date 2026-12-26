@@ -802,6 +802,104 @@ fungsi panjang_(
     selesai
 selesai
 
+# Fungsi bawaan menurut nama dan jumlah argumen; salah = bukan bawaan yang diturunkan.
+fungsi bawaan_(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+): boolan
+    var yang_dipanggil = ph.pohon_simpul(inti.pohon, n.a)
+    var nama = sb.daftar_sumber_teks(p.sumber, yang_dipanggil.nama)
+    var satu = n.daftar_jumlah == 1
+    var dua = n.daftar_jumlah == 2
+    jika nama == "panjang" dan satu maka
+        panjang_(t, p, s, inti, f, n)
+        lainnya jika nama == "data_irisan" dan satu maka
+            data_irisan_(t, p, s, inti, f, n)
+            lainnya jika (nama == "irisan" atau nama == "teks_dari") dan dua maka
+                irisan_(t, p, s, inti, f, n)
+                lainnya jika nama == "penunjuk_geser" dan dua maka
+                    penunjuk_geser_(t, p, s, inti, f, n)
+                    lainnya jika (nama == "penunjuk_dari_bulat" atau nama == "bulat_dari_penunjuk") dan satu maka
+                        penunjuk_bulat_(t, p, s, inti, f, n, nama == "penunjuk_dari_bulat")
+                    lainnya
+                        kembalikan salah
+    selesai
+    kembalikan benar
+selesai
+
+# Hasil skalar bawaan: ditaruh sebagai nilai atau disimpan ke tujuan.
+fungsi hasil_skalar(p: *Penurun, s: *Tumpukan, f: Bingkai, v: Id)
+    jika bulat(f.mode) == bulat(Mode.Nilai) maka
+        taruh_nilai(s, v)
+        lainnya jika bulat(f.mode) == bulat(Mode.Isi) maka
+            bg.bangun_simpan(&p.b, alamat_isi(p, f), v)
+    selesai
+selesai
+
+# `penunjuk_geser<T>(p, n)` = `p + n * ukuran(T)`, tanpa pemeriksaan.
+fungsi penunjuk_geser_(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+)
+    var jumlah_simpul = ph.pohon_anak(inti.pohon, n, 1)
+    var x = tipe_ambil(t, tipe_kini(t, p, f.simpul))
+    var w = tata(t, &p.letak, x.a)
+    jika tidak w.sah atau tidak bulat_ir(skalar_simpul(t, p, jumlah_simpul)) maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta(s, jumlah_simpul)
+        minta(s, ph.pohon_anak(inti.pohon, n, 0))
+        kembalikan
+    selesai
+    var jumlah = lebarkan(t, p, jumlah_simpul, ambil_nilai(s))
+    var dasar = ambil_nilai(s)
+    hasil_skalar(p, s, f, elemen(p, dasar, jumlah, w.ukuran))
+selesai
+
+# `penunjuk_dari_bulat(n)` dan `bulat_dari_penunjuk(p)`.
+fungsi penunjuk_bulat_(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+    ke_ptr: boolan,
+)
+    var arg = ph.pohon_anak(inti.pohon, n, 0)
+    jika ke_ptr dan tidak bulat_ir(skalar_simpul(t, p, arg)) maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta(s, arg)
+        kembalikan
+    selesai
+    var v = ambil_nilai(s)
+    jika ke_ptr maka
+        v = bg.bangun_ke_ptr(&p.b, lebarkan(t, p, arg, v))
+    lainnya
+        v = bg.bangun_dari_ptr(&p.b, v)
+    selesai
+    hasil_skalar(p, s, f, v)
+selesai
+
 # `irisan(p, n)`: penunjuk data (offset 0), panjang `i64` (offset 8); tanpa pemeriksaan.
 fungsi irisan_(
     t: *Bertipe,
@@ -1603,22 +1701,10 @@ fungsi panggilan(
     var tujuan = minta_.tujuan
     var hasil = minta_.agregat
     var generik = tidak id_kosong_p(minta_.tanda)
-    jika id_kosong_p(tujuan) maka
-        var yang_dipanggil = ph.pohon_simpul(inti.pohon, n.a)
-        var nama = sb.daftar_sumber_teks(p.sumber, yang_dipanggil.nama)
-        jika nama == "panjang" dan n.daftar_jumlah == 1 maka
-            panjang_(t, p, s, inti, f, n)
-            kembalikan
-        selesai
-        jika nama == "data_irisan" dan n.daftar_jumlah == 1 maka
-            data_irisan_(t, p, s, inti, f, n)
-            kembalikan
-        selesai
-        jika nama == "irisan" dan n.daftar_jumlah == 2 maka
-            irisan_(t, p, s, inti, f, n)
-            kembalikan
-        selesai
+    jika id_kosong_p(tujuan) dan bawaan_(t, p, s, inti, f, n) maka
+        kembalikan
     selesai
+
     jika id_kosong_p(tujuan) maka
         tandai_gagal(p, f.simpul)
         kembalikan

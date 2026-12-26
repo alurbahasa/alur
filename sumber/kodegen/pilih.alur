@@ -693,7 +693,8 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
         keluar(k, MirOp.Konstan, 0, salah, v, TANPA, x.imm)
         kembalikan
     selesai
-    jika op == bulat(Op.Perluas) atau op == bulat(Op.Potong) maka
+    var pindah_bit = op == bulat(Op.KePtr) atau op == bulat(Op.DariPtr)
+    jika op == bulat(Op.Perluas) atau op == bulat(Op.Potong) atau pindah_bit maka
         var id = arg_id(p, x, 0)
         var asal = dft.ambil<ir.Instr>(p.instr, indeks(id))
         var r = operan(k, p, id)

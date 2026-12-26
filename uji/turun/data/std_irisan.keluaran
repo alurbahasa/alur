@@ -11,3 +11,21 @@ fungsi awal -> ptr
 b0(v0: ptr):
   v1 = muat ptr v0
   kembalikan v1
+fungsi geser -> ptr
+b0(v0: ptr, v1: i64):
+  v2 = konstan i64 8
+  v3 = kali i64 v1, v2
+  v4 = tambah_ptr ptr v0, v3
+  kembalikan v4
+fungsi bolak_balik -> ptr
+b0(v0: ptr):
+  v1 = dari_ptr i64 v0
+  v2 = ke_ptr ptr v1
+  kembalikan v2
+fungsi lihat -> nihil
+b0(v0: ptr, v1: ptr, v2: i64):
+  simpan v0, v1
+  v3 = konstan i64 8
+  v4 = tambah_ptr ptr v0, v3
+  simpan v4, v2
+  kembalikan

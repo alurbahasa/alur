@@ -319,6 +319,18 @@ uji "periksa: pesan panik"
     bg.bangun_lepas(b)
 selesai
 
+uji "periksa: ke_ptr dan dari_ptr"
+    var b = baru(TipeIr.I64)
+    var n = bg.bangun_param(&b, TipeIr.I64)
+    var q = bg.bangun_ke_ptr(&b, n)
+    var k = bg.bangun_dari_ptr(&b, q)
+    bg.bangun_kembalikan(&b, k)
+    bg.bangun_selesai(&b)
+    harap(&b, Langgar.Sah)
+    ganti_op(&b, 1, Op.DariPtr)
+    harap(&b, Langgar.TipeOperan)
+    bg.bangun_lepas(b)
+selesai
 uji "periksa: potong"
     var b = baru(TipeIr.I8)
     var n = bg.bangun_param(&b, TipeIr.I64)
