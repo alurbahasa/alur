@@ -1,0 +1,52 @@
+# Uji memori: slot, muat, simpan, dan tambah_ptr.
+impor daftar sebagai dft
+impor teks sebagai tk
+impor teks.pembangun sebagai bgn
+impor inti_alur.tabel ambil Id
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.ir ambil Op, TipeIr
+impor kodegen_alur.mir sebagai mr
+impor kodegen_alur.pilih sebagai pl
+impor kodegen_alur.objek sebagai ob ambil Pelepasan
+impor kodegen_alur.kodegen sebagai kg
+
+# Menulis 7 ke byte ke-8 slot 16 byte, lalu membacanya.
+fungsi tulis_baca(b: *bg.PembangunIr): Id
+    var f = bg.bangun_fungsi(b, "f", TipeIr.I64)
+    var s = bg.bangun_slot(b, 16, 8)
+    var g = bg.bangun_konstan(b, TipeIr.I64, 8)
+    var q = bg.bangun_tambah_ptr(b, s, g)
+    var n = bg.bangun_konstan(b, TipeIr.I64, 7)
+    bg.bangun_simpan(b, q, n)
+    var h = bg.bangun_muat(b, TipeIr.I64, q)
+    bg.bangun_kembalikan(b, h)
+    bg.bangun_selesai(b)
+    kembalikan f
+selesai
+
+uji "memori: pemilihan slot, simpan, dan muat"
+    var b = bg.bangun_awal(1, 8)
+    var f = tulis_baca(&b)
+    var m = pl.pilih_fungsi(&b.p, f)
+    var p = bgn.baru()
+    mr.cetak_mir(&p, &m)
+    var dapat = bgn.ke_teks(p)
+    bgn.lepas(p)
+    var mau = "mir f\nb0:\n  v0 = alamat_slot q 0\n  v1 = konstan q 8\n  v2 = salin q v0\n  v2 = tambah q v1\n  v3 = konstan q 7\n  simpan q 8 v2 v3\n  v4 = muat q 8 v2\n"
+    pastikan(tk.mulai_dengan(tk.lihat(dapat), mau), "isi")
+    tk.lepas(dapat)
+    mr.mir_fungsi_lepas(m)
+    bg.bangun_lepas(b)
+selesai
+
+uji "memori: bingkai slot rata 16"
+    var b = bg.bangun_awal(1, 8)
+    var f = tulis_baca(&b)
+    var o = ob.objek_baru()
+    var s = kg.kodegen_fungsi(&o, &b.p, f)
+    pastikan(dft.panjang<Pelepasan>(o.pelepasan) == 1, "tanpa dorong")
+    var x = dft.ambil<Pelepasan>(o.pelepasan, 0)
+    pastikan(x.ukuran == 24, "ukuran")
+    ob.objek_lepas(o)
+    bg.bangun_lepas(b)
+selesai

@@ -1,5 +1,5 @@
-# Pemilihan instruksi (Desain Kodegen): IR ke MIR, aritmetika bulat dan cabang.
-# Memori dan panggilan `luar` = galat internal.
+# Pemilihan instruksi (Desain Kodegen): IR ke MIR, aritmetika bulat, cabang, panggilan, dan memori.
+# `salin`, data, dan panggilan `luar` = galat internal.
 # Blok MIR: blok IR urut daftar, lalu blok tepi (cabang yang membawa argumen).
 impor daftar sebagai dft
 impor inti_alur.tabel ambil Id, id_kosong_p, indeks
@@ -90,7 +90,7 @@ fungsi luas(k: *Keadaan, r: bulat, byte_: bulat, tanda: boolan): bulat
 selesai
 
 fungsi alu_dari(k: bulat): bulat
-    jika k == bulat(Op.Tambah) maka
+    jika k == bulat(Op.Tambah) atau k == bulat(Op.TambahPtr) maka
         kembalikan bulat(Alu.Tambah)
     selesai
     jika k == bulat(Op.Kurang) maka
@@ -379,6 +379,29 @@ fungsi pilih_param(k: *Keadaan, p: *ir.Program, masuk: ir.Blok)
     selesai
 selesai
 
+# Offset tetap di area lokal; `rsp` rata 16, jadi `selaras` di atas 16 tidak terjamin.
+fungsi pilih_slot(k: *Keadaan, x: ir.Instr, v: bulat)
+    var rata = bulat(x.selaras)
+    jika rata < 1 maka
+        rata = 1
+    selesai
+    jika rata > 16 maka
+        galat_internal("kodegen", "selaras slot di atas 16")
+    selesai
+    var ofs = (k.f.ukuran_slot + rata - 1) / rata * rata
+    k.f.ukuran_slot = ofs + x.imm
+    keluar(k, MirOp.AlamatSlot, 0, salah, v, TANPA, ofs)
+selesai
+
+fungsi pilih_simpan(k: *Keadaan, p: *ir.Program, x: ir.Instr)
+    var id = arg_id(p, x, 1)
+    var asal = dft.ambil<ir.Instr>(p.instr, indeks(id))
+    var byte_ = lebar_byte(asal.tipe)
+    k.lebar64 = byte_ == 8
+    var tuju = operan(k, p, arg_id(p, x, 0))
+    keluar(k, MirOp.Simpan, byte_, salah, tuju, operan(k, p, id), 0)
+selesai
+
 fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
     var x = dft.ambil<ir.Instr>(p.instr, i)
     var op = bulat(x.op)
@@ -406,9 +429,22 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
         pilih_panggil(k, p, x, i)
         kembalikan
     selesai
+    jika op == bulat(Op.Simpan) maka
+        pilih_simpan(k, p, x)
+        kembalikan
+    selesai
     var byte_ = lebar_byte(x.tipe)
     k.lebar64 = byte_ == 8
     var v = reg_dari(k, i)
+    jika op == bulat(Op.Slot) maka
+        pilih_slot(k, x, v)
+        kembalikan
+    selesai
+    jika op == bulat(Op.Muat) maka
+        var dari = operan(k, p, arg_id(p, x, 0))
+        keluar(k, MirOp.Muat, byte_, salah, v, dari, 0)
+        kembalikan
+    selesai
     jika op == bulat(Op.Banding) maka
         pilih_banding(k, p, x, v)
         kembalikan

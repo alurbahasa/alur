@@ -26,6 +26,9 @@ ekspor jenis MirOp
     Panggil
     ArgTumpuk
     ParamTumpuk
+    Muat
+    Simpan
+    AlamatSlot
 selesai
 
 # Satu baris per op: sumber pencetak dan liveness. Masker bit = register fisik tersirat.
@@ -39,6 +42,8 @@ selesai
 
 # `varian`: nomor `Alu`, `Unari`, atau `Geser`; `Perluas`: byte asal; `Banding` dan `Setel`: `Syarat`.
 # `imm`: konstanta; `Panik`: kode; `Lompat`: blok tujuan; `Cabang`: blok benar (`varian`: blok salah).
+# `Muat` dan `Simpan`: `varian` = byte; alamat di `sumber` (muat) atau `tujuan` (simpan).
+# `AlamatSlot`: `imm` = offset area lokal.
 # `tanda`: `Perluas` dan `Bagi` bertanda.
 ekspor rekaman MirInstr
     op: MirOp
@@ -71,6 +76,7 @@ ekspor rekaman MirFungsi
     nomor: bulat # nomor fungsi IR; -1 = tanpa
     jumlah_param: bulat # parameter yang tiba di register
     arg_tumpuk: bulat # kata argumen tumpukan terbanyak yang dikirim
+    ukuran_slot: bulat # byte area lokal (`slot`)
 selesai
 
 fungsi info(baca_t: boolan, tulis_t: boolan, baca_s: boolan, pakai: bulat, rusak: bulat): InfoMir
@@ -106,6 +112,15 @@ ekspor fungsi mir_info(op: MirOp): InfoMir
     selesai
     jika k == bulat(MirOp.Panggil) maka
         kembalikan info(salah, salah, salah, 0, 4039)
+    selesai
+    jika k == bulat(MirOp.Muat) maka
+        kembalikan info(salah, benar, benar, 0, 0)
+    selesai
+    jika k == bulat(MirOp.Simpan) maka
+        kembalikan info(benar, salah, benar, 0, 0)
+    selesai
+    jika k == bulat(MirOp.AlamatSlot) maka
+        kembalikan info(salah, benar, salah, 0, 0)
     selesai
     jika k == bulat(MirOp.ParamTumpuk) maka
         kembalikan info(salah, benar, salah, 0, 0)
@@ -158,6 +173,7 @@ ekspor fungsi mir_fungsi_baru(nama: teks): MirFungsi
         nomor: -1,
         jumlah_param: 0,
         arg_tumpuk: 0,
+        ukuran_slot: 0,
     )
 selesai
 
@@ -310,6 +326,15 @@ fungsi nama_op(x: MirInstr): teks
     jika k == bulat(MirOp.ParamTumpuk) maka
         kembalikan "param_tumpuk"
     selesai
+    jika k == bulat(MirOp.Muat) maka
+        kembalikan "muat"
+    selesai
+    jika k == bulat(MirOp.Simpan) maka
+        kembalikan "simpan"
+    selesai
+    jika k == bulat(MirOp.AlamatSlot) maka
+        kembalikan "alamat_slot"
+    selesai
     jika k == bulat(MirOp.Panik) maka
         kembalikan "panik"
     selesai
@@ -382,17 +407,25 @@ fungsi tulis_instr(k: *bgn.Pembangun, x: MirInstr)
     var setel = bulat(x.op) == bulat(MirOp.Setel)
     var panggil_ = bulat(x.op) == bulat(MirOp.Panggil)
     var luas_ = bulat(x.op) == bulat(MirOp.Perluas)
-    jika pakai_varian atau setel atau luas_ atau panggil_ maka
+    var muat_ = bulat(x.op) == bulat(MirOp.Muat)
+    var simpan_ = bulat(x.op) == bulat(MirOp.Simpan)
+    var lebar_ = muat_ atau simpan_
+    jika pakai_varian atau setel atau luas_ atau panggil_ atau lebar_ maka
         bgn.tambah(k, " ")
         bgn.tambah_bulat(k, x.varian)
     selesai
     var panik = bulat(x.op) == bulat(MirOp.Panik)
     var arg_ = bulat(x.op) == bulat(MirOp.ArgTumpuk)
     var par_ = bulat(x.op) == bulat(MirOp.ParamTumpuk)
-    var imm_ = panggil_ atau arg_ atau par_
+    var slot_ = bulat(x.op) == bulat(MirOp.AlamatSlot)
+    var imm_ = panggil_ atau arg_ atau par_ atau slot_
     jika imm_ atau panik atau bulat(x.op) == bulat(MirOp.Konstan) maka
         bgn.tambah(k, " ")
         bgn.tambah_bulat(k, x.imm)
+    selesai
+    jika simpan_ maka
+        bgn.tambah(k, " ")
+        tulis_reg(k, x.tujuan)
     selesai
     jika inf.baca_sumber dan x.sumber >= 0 maka
         bgn.tambah(k, " ")

@@ -101,6 +101,10 @@ fungsi dipakai(masker: bulat, r: bulat): boolan
     kembalikan (masker / bit) % 2 == 1
 selesai
 
+fungsi alamat_reg(basis: bulat, geser_: bulat): Alamat
+    kembalikan Alamat(basis: basis, indeks: TANPA, skala: 1, disp: geser_)
+selesai
+
 fungsi alamat_slot(l: bulat): Alamat
     kembalikan Alamat(basis: RSP, indeks: TANPA, skala: 1, disp: (l - MAYA_AWAL) * 8)
 selesai
@@ -234,6 +238,27 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata)
         pindah(k, l, r)
         kembalikan
     selesai
+    jika op == bulat(MirOp.Simpan) maka
+        var tuju = ke_register(k, tempat(a, x.tujuan), RAX)
+        var nilai = ke_register(k, tempat(a, x.sumber), R11)
+        x86.simpan(k, x.varian, alamat_reg(tuju, 0), nilai)
+        kembalikan
+    selesai
+    jika op == bulat(MirOp.Muat) atau op == bulat(MirOp.AlamatSlot) maka
+        var l = tempat(a, x.tujuan)
+        var t = l
+        jika l >= MAYA_AWAL maka
+            t = RAX
+        selesai
+        jika op == bulat(MirOp.Muat) maka
+            var dari = ke_register(k, tempat(a, x.sumber), R11)
+            x86.muat(k, x.varian, t, alamat_reg(dari, 0))
+        lainnya
+            x86.lea(k, t, alamat_reg(RSP, t_.lokal + x.imm))
+        selesai
+        pindah(k, l, t)
+        kembalikan
+    selesai
     var inf = mr.mir_info(x.op)
     var s = TANPA
     jika inf.baca_sumber dan x.sumber >= 0 maka
@@ -269,6 +294,7 @@ rekaman Tata
     tambal: dft.Daftar<Tambalan>
     panik: dft.Daftar<bulat> # ofs `rel32` panggilan `panik`
     bingkai: bulat
+    lokal: bulat # offset area `slot` dari `rsp`
     rujuk: dft.Daftar<Tambalan> # panggilan fungsi Alur
 selesai
 
@@ -405,13 +431,23 @@ fungsi jumlah_dorong(a: *Alokasi): bulat
     kembalikan n
 selesai
 
-# Slot, ditambah 8 bila perlu agar `rsp` rata 16 saat memanggil.
+# Area `slot` mulai di atas slot tumpahan, rata 16.
+fungsi awal_lokal(a: *Alokasi): bulat
+    kembalikan (a.jumlah_slot + 1) / 2 * 16
+selesai
+
+# Tumpahan dan area lokal, ditambah 8 bila perlu agar `rsp` rata 16.
 fungsi ukuran_bingkai(f: *MirFungsi, a: *Alokasi): bulat
-    var kata = a.jumlah_slot + jumlah_dorong(a)
-    jika memanggil(f) dan kata % 2 == 0 maka
-        kembalikan a.jumlah_slot * 8 + 8
+    var total = a.jumlah_slot * 8
+    jika f.ukuran_slot > 0 maka
+        total = awal_lokal(a) + (f.ukuran_slot + 7) / 8 * 8
     selesai
-    kembalikan a.jumlah_slot * 8
+    var kata = total / 8 + jumlah_dorong(a)
+    var rata = memanggil(f) atau f.ukuran_slot > 0
+    jika rata dan kata % 2 == 0 maka
+        kembalikan total + 8
+    selesai
+    kembalikan total
 selesai
 
 # Menambah kode, simbol fungsi, relokasi, dan info pelepasan ke `o`. Hasil = indeks simbol.
@@ -436,6 +472,7 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
         tambal: dft.baru<Tambalan>(),
         panik: dft.baru<bulat>(),
         bingkai: ukuran_bingkai(f, a),
+        lokal: awal_lokal(a),
         rujuk: dft.baru<Tambalan>(),
     )
     jika t.bingkai > 0 maka
