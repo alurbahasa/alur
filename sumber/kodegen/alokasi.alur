@@ -1,7 +1,7 @@
 # Alokasi register (Desain Kodegen): linear scan atas selang hidup, urut `mulai`.
 # `rsp`, `rbp` (bingkai), `rax`, `r11`, `xmm14`, dan `xmm15` (sementara) tidak dialokasi.
 # Tiap kelas (bulat, `xmm`) hanya memakai registernya sendiri.
-# Register habis: interval yang berakhir paling jauh ke slot; register dipakai sampai posisi
+# Register habis: interval dengan baca berikutnya terjauh ke slot; register dipakai sampai posisi
 # pecah, selainnya pindah utuh. Beda lokasi antar blok diselesaikan salinan di tepi.
 # Slot dipakai ulang bila akhir penghuni terakhirnya sebelum `mulai` selang yang masuk.
 impor daftar sebagai dft
@@ -153,7 +153,16 @@ fungsi awal_blok(f: *MirFungsi, pos: bulat): boolan
     kembalikan salah
 selesai
 
-# Hasil = register, atau slot bila selang ini yang berakhir paling jauh.
+# Posisi baca berikutnya sejak `pos`; tanpa baca (hidup lewat putaran) = akhir selang.
+fungsi jarak(k: *Keadaan, s: Selang, pos: bulat): bulat
+    var p = hd.pakai_berikut(&k.h, s.reg, pos)
+    jika p == TANPA maka
+        kembalikan s.akhir
+    selesai
+    kembalikan p
+selesai
+
+# Hasil = register, atau slot bila baca berikutnya selang ini yang terjauh.
 fungsi cari(k: *Keadaan, a: *Alokasi, f: *MirFungsi, s: Selang, xmm: boolan): bulat
     var banyak = JUMLAH_PILIHAN
     jika xmm maka
@@ -165,14 +174,19 @@ fungsi cari(k: *Keadaan, a: *Alokasi, f: *MirFungsi, s: Selang, xmm: boolan): bu
             kembalikan r
         selesai
     selesai
+    var potong = s.mulai - s.mulai % 2
     var calon = TANPA
-    var jauh = s.akhir
+    var jauh = jarak(k, s, potong)
     untuk n dalam 0 .. banyak lakukan
         var r = calon_ke(xmm, n)
-        var akhir = dft.ambil<bulat>(k.akhir, r)
-        jika akhir > jauh dan bebas_tetap(k, r, s) maka
-            calon = r
-            jauh = akhir
+        jika dft.ambil<bulat>(k.akhir, r) >= s.mulai dan bebas_tetap(k, r, s) maka
+            var v = dft.ambil<bulat>(k.penghuni, r)
+            var isi = dft.ambil<Selang>(k.h.maya, v)
+            var d = jarak(k, isi, potong)
+            jika d > jauh maka
+                calon = r
+                jauh = d
+            selesai
         selesai
     selesai
     jika calon == TANPA maka
@@ -180,7 +194,6 @@ fungsi cari(k: *Keadaan, a: *Alokasi, f: *MirFungsi, s: Selang, xmm: boolan): bu
     selesai
     var lama = dft.ambil<bulat>(k.penghuni, calon)
     var korban = dft.ambil<Selang>(k.h.maya, lama)
-    var potong = s.mulai - s.mulai % 2
     jika potong > korban.mulai maka
         var sisa = Selang(reg: korban.reg, mulai: potong, akhir: korban.akhir)
         var ke = slot_untuk(k, a, sisa)

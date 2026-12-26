@@ -72,8 +72,9 @@ uji "alokasi: tekanan tinggi memakai callee-saved"
         isi(&f, MirOp.Konstan, v, -1)
     selesai
     untuk i dalam 1 .. 8 lakukan
-        isi(&f, MirOp.Alu, awal, awal + i)
+        isi(&f, MirOp.Alu, awal + i, awal + i)
     selesai
+    isi(&f, MirOp.Salin, 0, awal)
     var h = al.alokasi_fungsi(&f)
     pastikan(reg_dari(&h, awal + 7) == 3, "nilai ke-8 di rbx")
     pastikan(h.dipertahankan == 8, "masker rbx")
@@ -191,8 +192,9 @@ uji "alokasi: korban dipecah, register dipakai sampai posisi pecah"
         isi(&f, MirOp.Konstan, v, -1)
     selesai
     untuk i dalam 1 .. 13 lakukan
-        isi(&f, MirOp.Alu, awal, awal + i)
+        isi(&f, MirOp.Alu, awal + i, awal + i)
     selesai
+    isi(&f, MirOp.Salin, 0, awal)
     var h = al.alokasi_fungsi(&f)
     pastikan(al.lokasi(&h, awal, 1) < MAYA_AWAL, "awal di register")
     pastikan(al.lokasi(&h, awal, 50) >= MAYA_AWAL, "sisanya di slot")
@@ -227,7 +229,7 @@ uji "alokasi: pecahan dalam putaran dipulihkan salinan tepi"
         isi(&f, MirOp.Konstan, v, -1)
     selesai
     untuk i dalam 0 .. 12 lakukan
-        isi(&f, MirOp.Alu, pertama + i, awal)
+        isi(&f, MirOp.Alu, pertama + i, pertama + i)
     selesai
     lompatan(&f, MirOp.Cabang, v, 1, 2)
     mr.blok_baru(&f)
@@ -240,6 +242,28 @@ uji "alokasi: pecahan dalam putaran dipulihkan salinan tepi"
     pastikan(pr.periksa_alokasi(&f, &h), "sah")
     dft.hapus_di<al.Tepi>(&h.tepi, 0)
     pastikan(tidak pr.periksa_alokasi(&f, &h), "tanpa salinan tepi ditolak")
+    al.alokasi_lepas(h)
+    mr.mir_fungsi_lepas(f)
+selesai
+
+uji "alokasi: korban menurut baca berikutnya, bukan akhir selang"
+    var f = mr.mir_fungsi_baru("j")
+    mr.blok_baru(&f)
+    var awal = mr.maya_baru(&f)
+    isi(&f, MirOp.Konstan, awal, -1)
+    untuk i dalam 1 .. 13 lakukan
+        var v = mr.maya_baru(&f)
+        isi(&f, MirOp.Konstan, v, -1)
+    selesai
+    isi(&f, MirOp.Salin, 0, awal)
+    untuk i dalam 1 .. 13 lakukan
+        isi(&f, MirOp.Alu, awal + i, awal + i)
+    selesai
+    isi(&f, MirOp.Salin, 0, awal)
+    var h = al.alokasi_fungsi(&f)
+    pastikan(al.lokasi(&h, awal, 52) < MAYA_AWAL, "berakhir terakhir tetapi segera dibaca")
+    pastikan(reg_dari(&h, awal + 12) >= MAYA_AWAL, "dibaca terjauh ke slot")
+    pastikan(pr.periksa_alokasi(&f, &h), "sah")
     al.alokasi_lepas(h)
     mr.mir_fungsi_lepas(f)
 selesai
