@@ -1,0 +1,11 @@
+tetap satu = angka_bit(4607182418800017408)
+tetap lawan = -satu
+tetap pola = bit_angka(satu)
+
+fungsi nilai(): angka
+    kembalikan lawan
+selesai
+
+fungsi bit(): taktanda64
+    kembalikan pola
+selesai

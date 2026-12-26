@@ -1,0 +1,8 @@
+fungsi nilai -> f64
+b0:
+  v0 = konstan f64 -4616189618054758400
+  kembalikan v0
+fungsi bit -> i64
+b0:
+  v0 = konstan i64 4607182418800017408
+  kembalikan v0

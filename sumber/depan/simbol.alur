@@ -108,6 +108,18 @@ ekspor fungsi bernama_simbol(b: *Bernama, id: Id): Simbol
 selesai
 
 # Sasaran panggilan berupa tipe: konversi `T(x)`.
+# Fungsi bawaan pembaca pola bit (`bit_angka`, `angka_bit`): nilai tetap, hanya tipe berganti.
+ekspor fungsi simbol_pola_bit(b: *Bernama, id: Id): boolan
+    jika id_kosong_p(id) maka
+        kembalikan salah
+    selesai
+    var x = bernama_simbol(b, id)
+    jika bulat(x.macam) != bulat(MacamSimbol.BawaanFungsi) maka
+        kembalikan salah
+    selesai
+    kembalikan x.nama == "bit_angka" atau x.nama == "angka_bit"
+selesai
+
 ekspor fungsi simbol_konversi(b: *Bernama, id: Id): boolan
     jika id_kosong_p(id) maka
         kembalikan salah
