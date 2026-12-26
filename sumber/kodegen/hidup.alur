@@ -27,6 +27,7 @@ ekspor rekaman Hidup
     terbuka: dft.Daftar<bulat> # register fisik -> indeks ruas terakhir
     pakai: dft.Daftar<Pakai>
     kepala: dft.Daftar<bulat> # register maya -> posisi baca pertama
+    masuk: dft.Daftar<boolan> # hidup-masuk: blok * jumlah maya + maya
 selesai
 
 rekaman Arus
@@ -287,6 +288,7 @@ ekspor fungsi hidup_fungsi(f: *MirFungsi): Hidup
         terbuka: dft.baru<bulat>(),
         pakai: dft.baru<Pakai>(),
         kepala: dft.baru<bulat>(),
+        masuk: dft.baru<boolan>(),
     )
     untuk r dalam 0 .. f.jumlah_maya lakukan
         dft.tambah<Selang>(&h.maya, Selang(reg: MAYA_AWAL + r, mulai: TANPA, akhir: TANPA))
@@ -310,6 +312,9 @@ ekspor fungsi hidup_fungsi(f: *MirFungsi): Hidup
         hidup_blok(f, &a, &h, b)
     selesai
     susun_pakai(f, &h)
+    untuk i dalam 0 .. dft.panjang<boolan>(a.masuk) lakukan
+        dft.tambah<boolan>(&h.masuk, dft.ambil<boolan>(a.masuk, i))
+    selesai
     dft.lepas<boolan>(a.masuk)
     dft.lepas<boolan>(a.kini)
     kembalikan h
@@ -321,4 +326,5 @@ ekspor fungsi hidup_lepas(h: Hidup)
     dft.lepas<bulat>(h.terbuka)
     dft.lepas<Pakai>(h.pakai)
     dft.lepas<bulat>(h.kepala)
+    dft.lepas<boolan>(h.masuk)
 selesai

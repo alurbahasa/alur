@@ -7,7 +7,7 @@ impor daftar sebagai dft
 impor inti_alur.serial sebagai srl ambil Penulis
 impor inti_alur.fatal ambil galat_internal
 impor mir sebagai mr ambil MirFungsi, MirInstr, MirOp, MirBlok, Salinan, XMM_AWAL, MAYA_AWAL
-impor alokasi sebagai al ambil Alokasi, Pindahan
+impor alokasi sebagai al ambil Alokasi, Pindahan, Tepi
 impor salinan sebagai sl
 impor objek sebagai ob ambil ModelObjek, Simbol, Pelepasan, JenisSimbol, Seksi, Relok, JenisRelok
 impor x86 sebagai x86 ambil Alu, Geser, Sse, Unari, Syarat, Alamat
@@ -572,12 +572,41 @@ fungsi salin_tepi(k: *Penulis, a: *Alokasi, f: *MirFungsi, bl: MirBlok)
             dft.tambah<Salinan>(&serentak, Salinan(tujuan: t, sumber: s))
         selesai
     selesai
+    pancar_paralel(k, serentak)
+    dft.lepas<Salinan>(serentak)
+selesai
+
+fungsi pancar_paralel(k: *Penulis, serentak: dft.Daftar<Salinan>)
     var urut = sl.urutkan_salinan(serentak, RAX)
     untuk i dalam 0 .. dft.panjang<Salinan>(urut) lakukan
         var x = dft.ambil<Salinan>(urut, i)
         pindah(k, x.tujuan, x.sumber)
     selesai
     dft.lepas<Salinan>(urut)
+selesai
+
+fungsi ada_tepi(a: *Alokasi, b: bulat, ke: bulat): boolan
+    var i = al.batas_tepi(a, b, ke)
+    jika i >= dft.panjang<Tepi>(a.tepi) maka
+        kembalikan salah
+    selesai
+    var p = dft.ambil<Tepi>(a.tepi, i)
+    kembalikan p.blok == b dan p.ke == ke
+selesai
+
+# Salinan penyelesaian tepi ke-`ke` blok `b`.
+fungsi pancar_tepi(k: *Penulis, a: *Alokasi, b: bulat, ke: bulat)
+    var serentak = dft.baru<Salinan>()
+    var i = al.batas_tepi(a, b, ke)
+    selama i < dft.panjang<Tepi>(a.tepi) lakukan
+        var p = dft.ambil<Tepi>(a.tepi, i)
+        jika p.blok != b atau p.ke != ke maka
+            hentikan
+        selesai
+        dft.tambah<Salinan>(&serentak, Salinan(tujuan: p.tujuan, sumber: p.sumber))
+        i = i + 1
+    selesai
+    pancar_paralel(k, serentak)
     dft.lepas<Salinan>(serentak)
 selesai
 
@@ -589,9 +618,40 @@ fungsi lompat_blok(k: *Penulis, t: *Tata, berikut: bulat, sasaran: bulat)
     selesai
 selesai
 
-fungsi cabang(k: *Penulis, a: *Alokasi, t: *Tata, berikut: bulat, x: MirInstr, pos: bulat)
+# Cabang dengan salinan tepi: jalur benar melompat melewati salinan jalur salah.
+fungsi cabang_tepi(
+    k: *Penulis,
+    a: *Alokasi,
+    t: *Tata,
+    berikut: bulat,
+    x: MirInstr,
+    b: bulat,
+    syarat: Syarat,
+)
+    var benar_ = x86.lompat_jika(k, syarat)
+    pancar_tepi(k, a, b, 1)
+    var ofs = x86.lompat(k)
+    tunggu(t, ofs, x.varian)
+    x86.tambal_rel32(k, benar_, dft.panjang<byte>(k.isi))
+    pancar_tepi(k, a, b, 0)
+    lompat_blok(k, t, berikut, x.imm)
+selesai
+
+fungsi cabang(
+    k: *Penulis,
+    a: *Alokasi,
+    t: *Tata,
+    berikut: bulat,
+    x: MirInstr,
+    pos: bulat,
+    b: bulat,
+)
     var r = ke_register(k, al.lokasi(a, x.sumber, pos), R11)
     x86.uji_byte(k, r)
+    jika ada_tepi(a, b, 0) atau ada_tepi(a, b, 1) maka
+        cabang_tepi(k, a, t, berikut, x, b, Syarat.TakSama)
+        kembalikan
+    selesai
     jika x.imm == berikut maka
         var ofs_salah = x86.lompat_jika(k, Syarat.Sama)
         tunggu(t, ofs_salah, x.varian)
@@ -603,7 +663,18 @@ fungsi cabang(k: *Penulis, a: *Alokasi, t: *Tata, berikut: bulat, x: MirInstr, p
 selesai
 
 # Bendera berasal dari instruksi tepat sebelumnya; `mov` tumpahan tidak mengubahnya.
-fungsi cabang_bendera(k: *Penulis, t: *Tata, berikut: bulat, x: MirInstr)
+fungsi cabang_bendera(
+    k: *Penulis,
+    a: *Alokasi,
+    t: *Tata,
+    berikut: bulat,
+    x: MirInstr,
+    b: bulat,
+)
+    jika ada_tepi(a, b, 0) atau ada_tepi(a, b, 1) maka
+        cabang_tepi(k, a, t, berikut, x, b, syarat_dari(x.sumber))
+        kembalikan
+    selesai
     var ofs = x86.lompat_jika(k, syarat_dari(x.sumber))
     tunggu(t, ofs, x.imm)
     lompat_blok(k, t, berikut, x.varian)
@@ -639,11 +710,12 @@ fungsi pancar_blok(k: *Penulis, a: *Alokasi, f: *MirFungsi, t: *Tata, b: bulat, 
         pancar_pindahan(k, a, i * 2)
         jika op == bulat(MirOp.Lompat) maka
             salin_tepi(k, a, f, bl)
+            pancar_tepi(k, a, b, 0)
             lompat_blok(k, t, berikut, x.imm)
             lainnya jika op == bulat(MirOp.Cabang) maka
-                cabang(k, a, t, berikut, x, i * 2)
+                cabang(k, a, t, berikut, x, i * 2, b)
                 lainnya jika op == bulat(MirOp.CabangBendera) maka
-                    cabang_bendera(k, t, berikut, x)
+                    cabang_bendera(k, a, t, berikut, x, b)
                     lainnya jika op == bulat(MirOp.Panik) maka
                         panik_(k, t, x)
                     lainnya

@@ -1,8 +1,8 @@
 # Alokasi register (Desain Kodegen): linear scan atas selang hidup, urut `mulai`.
 # `rsp`, `rbp` (bingkai), `rax`, `r11`, `xmm14`, dan `xmm15` (sementara) tidak dialokasi.
 # Tiap kelas (bulat, `xmm`) hanya memakai registernya sendiri.
-# Register habis: interval yang berakhir paling jauh ke slot; bila selangnya di dalam satu blok,
-# register dipakai sampai posisi pecah, selainnya pindah utuh.
+# Register habis: interval yang berakhir paling jauh ke slot; register dipakai sampai posisi
+# pecah, selainnya pindah utuh. Beda lokasi antar blok diselesaikan salinan di tepi.
 # Slot dipakai ulang bila akhir penghuni terakhirnya sebelum `mulai` selang yang masuk.
 impor daftar sebagai dft
 impor inti_alur.fatal ambil galat_internal
@@ -27,12 +27,22 @@ ekspor rekaman Pindahan
     reg: bulat
 selesai
 
+# Salinan penyelesaian di tepi ke-`ke` blok `blok`; satu tepi bersifat paralel.
+ekspor rekaman Tepi
+    blok: bulat
+    ke: bulat
+    tujuan: bulat
+    sumber: bulat
+selesai
+
+# `tepi` urut (`blok`, `ke`).
 # `pindahan` urut `pos`.
 # `pecahan` urut (`reg`, `mulai`), mengganti `reg` sejak posisi `mulai`.
 ekspor rekaman Alokasi
     reg: dft.Daftar<bulat>
     pecahan: dft.Daftar<Pecahan>
     pindahan: dft.Daftar<Pindahan>
+    tepi: dft.Daftar<Tepi>
     dipertahankan: bulat
     jumlah_slot: bulat
 selesai
@@ -133,12 +143,10 @@ fungsi slot_untuk(k: *Keadaan, a: *Alokasi, s: Selang): bulat
     kembalikan MAYA_AWAL + k.slot_dasar + n
 selesai
 
-# Selang di dalam satu blok dan bukan hidup-masuk: tidak melintasi tepi.
-fungsi satu_blok(f: *MirFungsi, s: Selang): boolan
+fungsi awal_blok(f: *MirFungsi, pos: bulat): boolan
     untuk b dalam 0 .. dft.panjang<MirBlok>(f.blok) lakukan
         var bl = dft.ambil<MirBlok>(f.blok, b)
-        var akhir = (bl.awal + bl.jumlah - 1) * 2 + 1
-        jika s.mulai > bl.awal * 2 dan s.akhir <= akhir maka
+        jika bl.awal * 2 == pos maka
             kembalikan benar
         selesai
     selesai
@@ -173,10 +181,15 @@ fungsi cari(k: *Keadaan, a: *Alokasi, f: *MirFungsi, s: Selang, xmm: boolan): bu
     var lama = dft.ambil<bulat>(k.penghuni, calon)
     var korban = dft.ambil<Selang>(k.h.maya, lama)
     var potong = s.mulai - s.mulai % 2
-    jika potong > korban.mulai dan satu_blok(f, korban) maka
+    jika potong > korban.mulai maka
         var sisa = Selang(reg: korban.reg, mulai: potong, akhir: korban.akhir)
         var ke = slot_untuk(k, a, sisa)
-        pecah(a, korban.reg, potong, ke)
+        # Di awal blok, salinan penyelesaian di tepi yang memindahkan.
+        jika awal_blok(f, potong) maka
+            sisip_pecahan(a, korban.reg, potong, ke)
+        lainnya
+            pecah(a, korban.reg, potong, ke)
+        selesai
     lainnya
         var slot = slot_untuk(k, a, korban)
         dft.pasang<bulat>(a.reg, lama, slot)
@@ -206,6 +219,48 @@ fungsi susun_maya(k: *Keadaan, u: *Urutan, f: *MirFungsi)
     selesai
 selesai
 
+# Nilai hidup-masuk penerus yang lokasinya beda antara akhir pendahulu dan awal penerus.
+fungsi susun_tepi(k: *Keadaan, a: *Alokasi, f: *MirFungsi)
+    untuk b dalam 0 .. dft.panjang<MirBlok>(f.blok) lakukan
+        var bl = dft.ambil<MirBlok>(f.blok, b)
+        var akhir = (bl.awal + bl.jumlah - 1) * 2
+        untuk ke dalam 0 .. 2 lakukan
+            var s = mr.mir_penerus(f, b, ke)
+            jika s >= 0 maka
+                var sb = dft.ambil<MirBlok>(f.blok, s)
+                untuk v dalam 0 .. f.jumlah_maya lakukan
+                    jika dft.ambil<boolan>(k.h.masuk, s * f.jumlah_maya + v) maka
+                        var dari = lokasi(a, MAYA_AWAL + v, akhir)
+                        var tuju = lokasi(a, MAYA_AWAL + v, sb.awal * 2)
+                        jika dari != tuju maka
+                            dft.tambah<Tepi>(
+                                &a.tepi,
+                                Tepi(blok: b, ke: ke, tujuan: tuju, sumber: dari),
+                            )
+                        selesai
+                    selesai
+                selesai
+            selesai
+        selesai
+    selesai
+selesai
+
+# Indeks salinan tepi pertama pada atau sesudah (`blok`, `ke`).
+ekspor fungsi batas_tepi(a: *Alokasi, blok: bulat, ke: bulat): bulat
+    var bawah = 0
+    var atas = dft.panjang<Tepi>(a.tepi)
+    selama bawah < atas lakukan
+        var tengah = (bawah + atas) / 2
+        var p = dft.ambil<Tepi>(a.tepi, tengah)
+        jika p.blok * 2 + p.ke < blok * 2 + ke maka
+            bawah = tengah + 1
+        lainnya
+            atas = tengah
+        selesai
+    selesai
+    kembalikan bawah
+selesai
+
 # Pemanggil melepas hasil dengan `alokasi_lepas`.
 ekspor fungsi alokasi_fungsi(f: *MirFungsi): Alokasi
     var k = Keadaan(
@@ -222,6 +277,7 @@ ekspor fungsi alokasi_fungsi(f: *MirFungsi): Alokasi
         reg: dft.baru<bulat>(),
         pecahan: dft.baru<Pecahan>(),
         pindahan: dft.baru<Pindahan>(),
+        tepi: dft.baru<Tepi>(),
         dipertahankan: 0,
         jumlah_slot: f.arg_tumpuk,
     )
@@ -252,6 +308,7 @@ ekspor fungsi alokasi_fungsi(f: *MirFungsi): Alokasi
     dft.lepas<bulat>(urut.kepala)
     dft.lepas<bulat>(urut.sesudah)
     a.dipertahankan = pakai
+    susun_tepi(&k, &a, f)
     dft.lepas<bulat>(k.kursor)
     dft.lepas<bulat>(k.berikut)
     dft.lepas<bulat>(k.akhir)
@@ -265,6 +322,7 @@ ekspor fungsi alokasi_lepas(a: Alokasi)
     dft.lepas<bulat>(a.reg)
     dft.lepas<Pecahan>(a.pecahan)
     dft.lepas<Pindahan>(a.pindahan)
+    dft.lepas<Tepi>(a.tepi)
 selesai
 
 # Indeks pecahan pertama sesudah kunci (`r`, `pos`).
@@ -328,6 +386,11 @@ selesai
 
 # Pecahan hanya di batas instruksi (posisi genap), agar baca dan tulis setempat.
 ekspor fungsi pecah(a: *Alokasi, r: bulat, mulai: bulat, tujuan: bulat)
+    sisip_pecahan(a, r, mulai, tujuan)
+    catat_pindahan(a, r, mulai)
+selesai
+
+fungsi sisip_pecahan(a: *Alokasi, r: bulat, mulai: bulat, tujuan: bulat)
     jika mulai % 2 != 0 maka
         galat_internal("kodegen", "pecahan di posisi ganjil")
     selesai
@@ -340,5 +403,4 @@ ekspor fungsi pecah(a: *Alokasi, r: bulat, mulai: bulat, tujuan: bulat)
         j = j - 1
     selesai
     dft.pasang<Pecahan>(a.pecahan, i, Pecahan(reg: r, mulai: mulai, lokasi: tujuan))
-    catat_pindahan(a, r, mulai)
 selesai

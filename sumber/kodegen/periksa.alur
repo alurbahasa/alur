@@ -2,7 +2,7 @@
 # Tidak memakai `hidup`, agar galat liveness ikut tertangkap.
 impor daftar sebagai dft
 impor mir sebagai mr ambil MirFungsi, MirBlok, MirInstr, Salinan, XMM_AWAL, MAYA_AWAL
-impor alokasi sebagai al ambil Alokasi, Pindahan
+impor alokasi sebagai al ambil Alokasi, Pindahan, Tepi
 
 # Tempat = register fisik atau slot tumpahan. Isinya: nomor register maya (>= 16), nilai tetap, atau belum ditulis.
 tetap TETAP = 0
@@ -111,10 +111,10 @@ fungsi periksa_pindahan(m: *Mesin, pos: bulat)
             hentikan
         selesai
         m.pos = pos - 1
-        baca(m, p.reg)
+        var asal = tempat(m, p.reg)
         m.pos = pos
         var r = tempat(m, p.reg)
-        dft.pasang<bulat>(m.isi, r, p.reg)
+        dft.pasang<bulat>(m.isi, r, dft.ambil<bulat>(m.isi, asal))
         i = i + 1
     selesai
 selesai
@@ -132,6 +132,35 @@ fungsi jalankan_blok(m: *Mesin, a: *Arus, f: *MirFungsi, b: bulat)
         selesai
         periksa_instr(m, dft.ambil<MirInstr>(f.instr, bl.awal + i))
     selesai
+selesai
+
+# Gabung isi ke blok `s` lewat tepi ke-`ke` blok `b`; isi akhir blok `b` dipulihkan.
+fungsi gabung_tepi(m: *Mesin, a: *Arus, b: bulat, ke: bulat, s: bulat)
+    var baru = dft.baru<bulat>()
+    var lama = dft.baru<bulat>()
+    var awal = al.batas_tepi(&m.al_, b, ke)
+    var i = awal
+    selama i < dft.panjang<Tepi>(m.al_.tepi) lakukan
+        var p = dft.ambil<Tepi>(m.al_.tepi, i)
+        jika p.blok != b atau p.ke != ke maka
+            hentikan
+        selesai
+        dft.tambah<bulat>(&baru, dft.ambil<bulat>(m.isi, p.sumber))
+        dft.tambah<bulat>(&lama, dft.ambil<bulat>(m.isi, p.tujuan))
+        i = i + 1
+    selesai
+    var n = dft.panjang<bulat>(baru)
+    untuk j dalam 0 .. n lakukan
+        var p = dft.ambil<Tepi>(m.al_.tepi, awal + j)
+        dft.pasang<bulat>(m.isi, p.tujuan, dft.ambil<bulat>(baru, j))
+    selesai
+    gabung_ke(m, a, s)
+    untuk j dalam 0 .. n lakukan
+        var p = dft.ambil<Tepi>(m.al_.tepi, awal + j)
+        dft.pasang<bulat>(m.isi, p.tujuan, dft.ambil<bulat>(lama, j))
+    selesai
+    dft.lepas<bulat>(baru)
+    dft.lepas<bulat>(lama)
 selesai
 
 fungsi gabung_ke(m: *Mesin, a: *Arus, s: bulat)
@@ -164,7 +193,7 @@ fungsi arus_isi(m: *Mesin, a: *Arus, f: *MirFungsi)
                 untuk ke dalam 0 .. 2 lakukan
                     var s = mr.mir_penerus(f, b, ke)
                     jika s >= 0 maka
-                        gabung_ke(m, a, s)
+                        gabung_tepi(m, a, b, ke, s)
                     selesai
                 selesai
             selesai
@@ -180,6 +209,7 @@ ekspor fungsi periksa_alokasi(f: *MirFungsi, a: *Alokasi): boolan
             reg: a.reg,
             pecahan: a.pecahan,
             pindahan: a.pindahan,
+            tepi: a.tepi,
             dipertahankan: a.dipertahankan,
             jumlah_slot: a.jumlah_slot,
         ),

@@ -280,6 +280,7 @@ uji "pancar: salinan tepi antar slot"
         reg: dft.baru<bulat>(),
         pecahan: dft.baru<al.Pecahan>(),
         pindahan: dft.baru<al.Pindahan>(),
+        tepi: dft.baru<al.Tepi>(),
         dipertahankan: 0,
         jumlah_slot: 2,
     )
@@ -430,6 +431,7 @@ uji "pancar: tumpahan xmm lewat xmm14"
         reg: dft.baru<bulat>(),
         pecahan: dft.baru<al.Pecahan>(),
         pindahan: dft.baru<al.Pindahan>(),
+        tepi: dft.baru<al.Tepi>(),
         dipertahankan: 0,
         jumlah_slot: 2,
     )
@@ -480,6 +482,7 @@ uji "pancar: banding pecahan sama memeriksa paritas"
         reg: dft.baru<bulat>(),
         pecahan: dft.baru<al.Pecahan>(),
         pindahan: dft.baru<al.Pindahan>(),
+        tepi: dft.baru<al.Tepi>(),
         dipertahankan: 0,
         jumlah_slot: 0,
     )
@@ -518,6 +521,7 @@ uji "pancar: ke_angka bertanda satu instruksi, operan bukan rcx dan rdx"
         reg: dft.baru<bulat>(),
         pecahan: dft.baru<al.Pecahan>(),
         pindahan: dft.baru<al.Pindahan>(),
+        tepi: dft.baru<al.Tepi>(),
         dipertahankan: 0,
         jumlah_slot: 0,
     )
@@ -566,6 +570,7 @@ uji "pancar: muat dan simpan pecahan lewat register bulat"
         reg: dft.baru<bulat>(),
         pecahan: dft.baru<al.Pecahan>(),
         pindahan: dft.baru<al.Pindahan>(),
+        tepi: dft.baru<al.Tepi>(),
         dipertahankan: 0,
         jumlah_slot: 0,
     )
@@ -584,6 +589,136 @@ uji "pancar: muat dan simpan pecahan lewat register bulat"
     x86.kembali(&m)
     pastikan(sama_tulis(&o, m), "byte")
     srl.penulis_lepas(m)
+    ob.objek_lepas(o)
+    al.alokasi_lepas(a)
+    mr.mir_fungsi_lepas(f)
+selesai
+
+uji "pancar: salinan pecahan sebelum instruksi"
+    var f = mr.mir_fungsi_baru("c")
+    mr.blok_baru(&f)
+    var v = mr.maya_baru(&f)
+    isi(&f, MirOp.Konstan, v, -1, 1)
+    isi(&f, MirOp.Salin, 0, v, 0)
+    isi(&f, MirOp.Kembalikan, -1, -1, 0)
+    var a = Alokasi(
+        reg: dft.baru<bulat>(),
+        pecahan: dft.baru<al.Pecahan>(),
+        pindahan: dft.baru<al.Pindahan>(),
+        tepi: dft.baru<al.Tepi>(),
+        dipertahankan: 0,
+        jumlah_slot: 1,
+    )
+    dft.tambah<bulat>(&a.reg, 1)
+    al.pecah(&a, v, 2, MAYA_AWAL)
+    var o = ob.objek_baru()
+    pc.pancar_fungsi(&o, &f, &a)
+    # sub rsp, 8; mov ecx, 1; mov [rsp], rcx; mov r11, [rsp]; mov rax, r11; add rsp, 8; ret
+    var mau = [
+        72,
+        131,
+        236,
+        8,
+        185,
+        1,
+        0,
+        0,
+        0,
+        72,
+        137,
+        12,
+        36,
+        76,
+        139,
+        28,
+        36,
+        76,
+        137,
+        216,
+        72,
+        131,
+        196,
+        8,
+        195,
+    ]
+    pastikan(dft.panjang<byte>(o.kode.isi) == 25, "panjang")
+    pastikan(cocok(&o, irisan(&mau[0], 25)), "byte")
+    ob.objek_lepas(o)
+    al.alokasi_lepas(a)
+    mr.mir_fungsi_lepas(f)
+selesai
+
+uji "pancar: salinan tepi cabang hanya di jalurnya"
+    var f = mr.mir_fungsi_baru("t")
+    mr.blok_baru(&f)
+    var v = mr.maya_baru(&f)
+    isi(&f, MirOp.Konstan, v, -1, 1)
+    mr.mir_tambah(&f, MirInstr(
+            op: MirOp.Cabang,
+            varian: 2,
+            lebar64: salah,
+            tanda: salah,
+            tujuan: -1,
+            sumber: v,
+            imm: 1,
+        ))
+    mr.blok_baru(&f)
+    isi(&f, MirOp.Kembalikan, -1, -1, 0)
+    mr.blok_baru(&f)
+    isi(&f, MirOp.Kembalikan, -1, -1, 0)
+    var a = Alokasi(
+        reg: dft.baru<bulat>(),
+        pecahan: dft.baru<al.Pecahan>(),
+        pindahan: dft.baru<al.Pindahan>(),
+        tepi: dft.baru<al.Tepi>(),
+        dipertahankan: 0,
+        jumlah_slot: 1,
+    )
+    dft.tambah<bulat>(&a.reg, 1)
+    dft.tambah<al.Tepi>(&a.tepi, al.Tepi(blok: 0, ke: 1, tujuan: MAYA_AWAL, sumber: 1))
+    var o = ob.objek_baru()
+    pc.pancar_fungsi(&o, &f, &a)
+    # sub; mov ecx, 1; test cl, cl; jne +9; mov [rsp], rcx; jmp +5; add; ret; add; ret
+    var mau = [
+        72,
+        131,
+        236,
+        8,
+        185,
+        1,
+        0,
+        0,
+        0,
+        132,
+        201,
+        15,
+        133,
+        9,
+        0,
+        0,
+        0,
+        72,
+        137,
+        12,
+        36,
+        233,
+        5,
+        0,
+        0,
+        0,
+        72,
+        131,
+        196,
+        8,
+        195,
+        72,
+        131,
+        196,
+        8,
+        195,
+    ]
+    pastikan(dft.panjang<byte>(o.kode.isi) == 36, "panjang")
+    pastikan(cocok(&o, irisan(&mau[0], 36)), "byte")
     ob.objek_lepas(o)
     al.alokasi_lepas(a)
     mr.mir_fungsi_lepas(f)
