@@ -1,0 +1,13 @@
+fungsi buat -> ptr
+b0(v0: ptr, v1: i64):
+  v2 = slot ptr 16, 8
+  simpan v2, v0
+  v3 = konstan i64 8
+  v4 = tambah_ptr ptr v2, v3
+  simpan v4, v1
+  v5 = muat ptr v2
+  kembalikan v5
+fungsi awal -> ptr
+b0(v0: ptr):
+  v1 = muat ptr v0
+  kembalikan v1

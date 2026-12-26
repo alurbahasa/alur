@@ -22,7 +22,7 @@ impor tengah_alur.periksa ambil Langgar, periksa_ir
 impor turun_alur.turun ambil ModulTurun, turun_program
 
 # Keluaran = IR tercetak, atau kode galat; `LANGGAR` = pemeriksa IR menolak.
-fungsi jalankan(isi: teks): TeksMilik
+fungsi jalankan(isi: teks, standar: boolan): TeksMilik
     var k = kt.katalog_awal()
     var utama = kt.katalog_folder(&k, salah, benar)
     kt.katalog_modul(&k, utama, "konstanta", "uji/turun/modul/konstanta.alur", salah)
@@ -49,7 +49,7 @@ fungsi jalankan(isi: teks): TeksMilik
         var inti = inti_awal()
         sederhanakan(md.pohon, &inti)
         tipe_deklarasi_modul(&t, &b, inti, mi, &d)
-        tipe_periksa_modul(&t, &b, sb.daftar_sumber_nilai(&s), inti, mi, salah, &d)
+        tipe_periksa_modul(&t, &b, sb.daftar_sumber_nilai(&s), inti, mi, standar, &d)
         var titik = milik_periksa_modul(&t, &b, inti, mi, &d)
         dft.tambah<ModulTurun>(&modul_, ModulTurun(mi: mi, inti: inti, titik: titik))
     selesai
@@ -95,7 +95,9 @@ fungsi golden_cocok(nama: teks): boolan
     bgn.tambah(&k, nama[:panjang(nama) - 5])
     bgn.tambah(&k, ".keluaran")
     var g = sb.daftar_sumber_muat(&s, bgn.hasil(k))
-    var keluar = jalankan(sb.sumber_isi(sb.daftar_sumber_ambil(s, h.berkas)))
+    # Berkas `std_*` diperiksa sebagai modul standar (bawaan khusus pustaka).
+    var standar = panjang(nama) > 4 dan nama[0:4] == "std_"
+    var keluar = jalankan(sb.sumber_isi(sb.daftar_sumber_ambil(s, h.berkas)), standar)
     var cocok = banding(lihat(keluar), sb.sumber_isi(sb.daftar_sumber_ambil(s, g.berkas))) == 0
     jika tidak cocok maka
         tulis(nama)
@@ -139,7 +141,7 @@ uji "turun: kedalaman 100.000"
         bgn.tambah(&j, " + 1")
     selesai
     bgn.tambah(&j, "\nselesai\n")
-    var h = jalankan(bgn.hasil(j))
+    var h = jalankan(bgn.hasil(j), salah)
     var t = lihat(h)
     pastikan(panjang(t) > 100000, "tidak diturunkan")
     pastikan(t[0] != 'L' dan t[0] != 'I', "ir ditolak")

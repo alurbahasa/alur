@@ -1,0 +1,8 @@
+fungsi buat(p: *byte, n: bulat): *byte
+    var u = irisan(p, n)
+    kembalikan data_irisan(u)
+selesai
+
+fungsi awal(s: teks): *byte
+    kembalikan data_irisan(s)
+selesai
