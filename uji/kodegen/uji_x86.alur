@@ -298,3 +298,14 @@ uji "x86: sse"
     pastikan(cocok(o, "alur_x86_sse.bin", h), "sse")
     srl.penulis_lepas(o)
 selesai
+
+uji "x86: paritas"
+    var o = srl.penulis_baru()
+    var h = irisan(alokasi<teks>(2), 2)
+    x86.setel_jika(&o, Syarat.Paritas, 1)
+    h[0] = "setpcl"
+    x86.setel_jika(&o, Syarat.TakParitas, 11)
+    h[1] = "setnpr11b"
+    pastikan(cocok(o, "alur_x86_paritas.bin", h), "paritas")
+    srl.penulis_lepas(o)
+selesai

@@ -1,16 +1,16 @@
 # Pancar (Desain Kodegen): MIR teralokasi ke byte x86-64, slot tumpahan di `[rsp + 8k]`.
 # Prolog mendorong register callee-saved lalu memesan slot; epilog kebalikannya.
-# `rax` dan `r11` memuat nilai tumpahan.
+# `rax` dan `r11` memuat nilai tumpahan; `xmm14` dan `xmm15` untuk kelas `xmm`.
 # Blok panik dipancar di akhir; fungsi yang memanggil meratakan tumpukan 16 byte.
 # Cabang memakai `rel32` yang ditambal. Bingkai satu halaman atau lebih memanggil `probe_tumpukan`.
 impor daftar sebagai dft
 impor inti_alur.serial sebagai srl ambil Penulis
 impor inti_alur.fatal ambil galat_internal
-impor mir sebagai mr ambil MirFungsi, MirInstr, MirOp, MirBlok, Salinan, MAYA_AWAL
+impor mir sebagai mr ambil MirFungsi, MirInstr, MirOp, MirBlok, Salinan, XMM_AWAL, MAYA_AWAL
 impor alokasi sebagai al ambil Alokasi
 impor salinan sebagai sl
 impor objek sebagai ob ambil ModelObjek, Simbol, Pelepasan, JenisSimbol, Seksi, Relok, JenisRelok
-impor x86 sebagai x86 ambil Alu, Geser, Unari, Syarat, Alamat
+impor x86 sebagai x86 ambil Alu, Geser, Sse, Unari, Syarat, Alamat
 
 tetap RAX = 0
 tetap RCX = 1
@@ -20,6 +20,8 @@ tetap RDI = 7
 tetap RSP = 4
 tetap R11 = 11
 tetap TANPA = -1
+tetap XMM14 = 30
+tetap XMM15 = 31
 tetap HALAMAN = 4096
 tetap SALIN_SEBARIS = 64
 
@@ -112,17 +114,43 @@ fungsi alamat_slot(l: bulat): Alamat
     kembalikan Alamat(basis: RSP, indeks: TANPA, skala: 1, disp: (l - MAYA_AWAL) * 8)
 selesai
 
+fungsi xmm_p(r: bulat): boolan
+    kembalikan r >= XMM_AWAL dan r < MAYA_AWAL
+selesai
+
+# Nomor `x86` register `xmm`.
+fungsi nx(r: bulat): bulat
+    kembalikan r - XMM_AWAL
+selesai
+
+# Salin bit antar register, kedua kelas.
+fungsi pindah_reg(k: *Penulis, t: bulat, s: bulat)
+    jika xmm_p(t) dan xmm_p(s) maka
+        x86.salin_xmm(k, nx(t), nx(s))
+        lainnya jika xmm_p(t) maka
+            x86.bit_ke_xmm(k, benar, nx(t), s)
+            lainnya jika xmm_p(s) maka
+                x86.bit_dari_xmm(k, benar, t, nx(s))
+            lainnya
+                x86.alu(k, Alu.Salin, benar, t, s)
+    selesai
+selesai
+
 # Salin 64 bit antar tempat (register atau slot); slot ke slot lewat `r11`.
 fungsi pindah(k: *Penulis, t: bulat, s: bulat)
     jika t == s maka
         kembalikan
     selesai
     jika t < MAYA_AWAL dan s < MAYA_AWAL maka
-        x86.alu(k, Alu.Salin, benar, t, s)
+        pindah_reg(k, t, s)
         kembalikan
     selesai
     jika t < MAYA_AWAL maka
-        x86.muat(k, 8, t, alamat_slot(s))
+        jika xmm_p(t) maka
+            x86.muat_xmm(k, benar, nx(t), alamat_slot(s))
+        lainnya
+            x86.muat(k, 8, t, alamat_slot(s))
+        selesai
         kembalikan
     selesai
     var r = s
@@ -130,7 +158,11 @@ fungsi pindah(k: *Penulis, t: bulat, s: bulat)
         x86.muat(k, 8, R11, alamat_slot(s))
         r = R11
     selesai
-    x86.simpan(k, 8, alamat_slot(t), r)
+    jika xmm_p(r) maka
+        x86.simpan_xmm(k, benar, alamat_slot(t), nx(r))
+    lainnya
+        x86.simpan(k, 8, alamat_slot(t), r)
+    selesai
 selesai
 
 # Register yang memuat nilai di `l`; slot dimuat ke `cadangan`.
@@ -165,9 +197,64 @@ fungsi bagi(k: *Penulis, x: MirInstr, penyebut: bulat)
     x86.unari(k, Unari.Bagi, x.lebar64, penyebut)
 selesai
 
+fungsi sse_dari(v: bulat): Sse
+    jika v == bulat(Sse.Tambah) maka
+        kembalikan Sse.Tambah
+    selesai
+    jika v == bulat(Sse.Kurang) maka
+        kembalikan Sse.Kurang
+    selesai
+    jika v == bulat(Sse.Kali) maka
+        kembalikan Sse.Kali
+    selesai
+    kembalikan Sse.Bagi
+selesai
+
+# `==` = `ZF` dan bukan `PF`; `!=` = bukan `ZF` atau `PF`.
+fungsi setel_pecahan(k: *Penulis, syarat: bulat, t: bulat)
+    var sama = syarat == bulat(Syarat.Sama)
+    jika sama maka
+        x86.setel_jika(k, Syarat.Sama, t)
+        x86.setel_jika(k, Syarat.TakParitas, R11)
+    lainnya
+        x86.setel_jika(k, Syarat.TakSama, t)
+        x86.setel_jika(k, Syarat.Paritas, R11)
+    selesai
+    x86.perluas_byte(k, t, t)
+    x86.perluas_byte(k, R11, R11)
+    jika sama maka
+        x86.alu(k, Alu.Dan, salah, t, R11)
+    lainnya
+        x86.alu(k, Alu.Atau, salah, t, R11)
+    selesai
+selesai
+
 # `t` dan `s` sudah berupa register.
 fungsi hitung(k: *Penulis, x: MirInstr, t: bulat, s: bulat)
     var op = bulat(x.op)
+    jika op == bulat(MirOp.Konstan) dan xmm_p(t) maka
+        jika x.imm == 0 maka
+            x86.xor_xmm(k, nx(t), nx(t))
+            kembalikan
+        selesai
+        x86.salin_imm(k, RAX, x.imm)
+        x86.bit_ke_xmm(k, x.lebar64, nx(t), RAX)
+        kembalikan
+    selesai
+    jika op == bulat(MirOp.HitungPecahan) maka
+        x86.hitung_sse(k, sse_dari(x.varian), x.lebar64, nx(t), nx(s))
+        kembalikan
+    selesai
+    jika op == bulat(MirOp.SetelPecahan) maka
+        setel_pecahan(k, x.varian, t)
+        kembalikan
+    selesai
+    jika op == bulat(MirOp.Salin) dan (xmm_p(t) atau xmm_p(s)) maka
+        jika t != s maka
+            pindah_reg(k, t, s)
+        selesai
+        kembalikan
+    selesai
     jika op == bulat(MirOp.Setel) maka
         x86.setel_jika(k, syarat_dari(x.varian), t)
         x86.perluas_byte(k, t, t)
@@ -231,6 +318,14 @@ fungsi salin_mem(k: *Penulis, n: bulat)
     selesai
 selesai
 
+# Kelas `xmm` register MIR (fisik atau maya).
+fungsi kelas_p(t: *Tata, r: bulat): boolan
+    jika r < MAYA_AWAL maka
+        kembalikan xmm_p(r)
+    selesai
+    kembalikan dft.ambil<boolan>(t.kelas, r - MAYA_AWAL)
+selesai
+
 fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata)
     var op = bulat(x.op)
     jika op == bulat(MirOp.Kembalikan) maka
@@ -290,10 +385,20 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata)
         pindah(k, l, t)
         kembalikan
     selesai
+    jika op == bulat(MirOp.BandingPecahan) maka
+        var kiri = ke_register(k, tempat(a, x.tujuan), XMM14)
+        var kanan = ke_register(k, tempat(a, x.sumber), XMM15)
+        x86.banding_xmm(k, x.lebar64, nx(kiri), nx(kanan))
+        kembalikan
+    selesai
     var inf = mr.mir_info(x.op)
     var s = TANPA
     jika inf.baca_sumber dan x.sumber >= 0 maka
-        s = ke_register(k, tempat(a, x.sumber), R11)
+        var cadangan = R11
+        jika kelas_p(t_, x.sumber) maka
+            cadangan = XMM15
+        selesai
+        s = ke_register(k, tempat(a, x.sumber), cadangan)
     selesai
     jika op == bulat(MirOp.Bagi) maka
         bagi(k, x, s)
@@ -307,6 +412,9 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata)
     var t = l
     jika l >= MAYA_AWAL maka
         t = RAX
+        jika kelas_p(t_, x.tujuan) maka
+            t = XMM14
+        selesai
         jika inf.baca_tujuan maka
             pindah(k, t, l)
         selesai
@@ -328,6 +436,7 @@ rekaman Tata
     bingkai: bulat
     lokal: bulat # offset area `slot` dari `rsp`
     rujuk: dft.Daftar<Tambalan> # panggilan fungsi Alur
+    kelas: dft.Daftar<boolan> # register maya -> kelas `xmm`
 selesai
 
 fungsi tunggu(t: *Tata, ofs: bulat, blok: bulat)
@@ -522,6 +631,7 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
         panik: dft.baru<Tambalan>(),
         acuan_data: dft.baru<Tambalan>(),
         bingkai: ukuran_bingkai(f, a),
+        kelas: f.kelas_xmm,
         lokal: awal_lokal(a),
         rujuk: dft.baru<Tambalan>(),
     )

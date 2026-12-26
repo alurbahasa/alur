@@ -7,7 +7,7 @@ impor inti_alur.tabel ambil Id, id_kosong_p, indeks
 impor inti_alur.fatal ambil galat_internal
 impor tengah_alur.ir sebagai ir ambil Op, TipeIr, Kondisi, DataIr
 impor mir sebagai mr ambil MirFungsi, MirBlok, MirInstr, MirOp, Salinan, REG_ARG
-impor x86 ambil Alu, Geser, Syarat
+impor x86 ambil Alu, Geser, Sse, Syarat
 
 tetap RAX = 0
 tetap RCX = 1
@@ -60,15 +60,25 @@ fungsi salin(k: *Keadaan, t: bulat, s: bulat)
     keluar(k, MirOp.Salin, 0, salah, t, s, 0)
 selesai
 
+fungsi pecahan_p(t: TipeIr): boolan
+    var n = bulat(t)
+    kembalikan n == bulat(TipeIr.F32) atau n == bulat(TipeIr.F64)
+selesai
+
 fungsi operan(k: *Keadaan, p: *ir.Program, id: Id): bulat
-    kembalikan reg_dari(k, indeks(id))
+    kembalikan reg_dari(k, p, indeks(id))
 selesai
 
 # Register maya dibuat saat pertama disebut: pemakaian boleh mendahului definisi di daftar.
-fungsi reg_dari(k: *Keadaan, i: bulat): bulat
+fungsi reg_dari(k: *Keadaan, p: *ir.Program, i: bulat): bulat
     var r = dft.ambil<bulat>(k.maya, i)
     jika r == TANPA maka
-        r = mr.maya_baru(&k.f)
+        var x = dft.ambil<ir.Instr>(p.instr, i)
+        jika pecahan_p(x.tipe) maka
+            r = mr.maya_xmm_baru(&k.f)
+        lainnya
+            r = mr.maya_baru(&k.f)
+        selesai
         dft.pasang<bulat>(k.maya, i, r)
     selesai
     kembalikan r
@@ -154,10 +164,72 @@ fungsi syarat_dari(k: bulat): bulat
     kembalikan bulat(Syarat.AtasSama)
 selesai
 
+fungsi sse_dari(op: bulat): bulat
+    jika op == bulat(Op.Tambah) maka
+        kembalikan bulat(Sse.Tambah)
+    selesai
+    jika op == bulat(Op.Kurang) maka
+        kembalikan bulat(Sse.Kurang)
+    selesai
+    jika op == bulat(Op.Kali) maka
+        kembalikan bulat(Sse.Kali)
+    selesai
+    jika op != bulat(Op.Bagi) maka
+        galat_internal("kodegen", "instruksi pecahan belum didukung")
+    selesai
+    kembalikan bulat(Sse.Bagi)
+selesai
+
+# Konstanta dan aritmetika `f32`/`f64` (tanpa panik, IEEE 754).
+fungsi pilih_pecahan(k: *Keadaan, p: *ir.Program, x: ir.Instr, i: bulat)
+    k.lebar64 = bulat(x.tipe) == bulat(TipeIr.F64)
+    var v = reg_dari(k, p, i)
+    jika bulat(x.op) == bulat(Op.Konstan) maka
+        keluar(k, MirOp.Konstan, 0, salah, v, TANPA, x.imm)
+        kembalikan
+    selesai
+    var varian = sse_dari(bulat(x.op))
+    var a = operan(k, p, arg_id(p, x, 0))
+    var b = operan(k, p, arg_id(p, x, 1))
+    salin(k, v, a)
+    keluar(k, MirOp.HitungPecahan, varian, salah, v, b, 0)
+selesai
+
+# Tak terurut mengeset `ZF`, `PF`, `CF`: hanya `Atas` dan `AtasSama` yang salah dengan sendirinya.
+fungsi pilih_banding_pecahan(k: *Keadaan, p: *ir.Program, x: ir.Instr, v: bulat)
+    var id = arg_id(p, x, 0)
+    var asal = dft.ambil<ir.Instr>(p.instr, indeks(id))
+    var a = operan(k, p, id)
+    var b = operan(k, p, arg_id(p, x, 1))
+    var kondisi = x.imm
+    var tukar = kondisi == bulat(Kondisi.Kurang) atau kondisi == bulat(Kondisi.KurangSama)
+    jika tukar maka
+        var c = a
+        a = b
+        b = c
+    selesai
+    k.lebar64 = bulat(asal.tipe) == bulat(TipeIr.F64)
+    keluar(k, MirOp.BandingPecahan, 0, salah, a, b, 0)
+    k.lebar64 = salah
+    jika kondisi == bulat(Kondisi.Sama) atau kondisi == bulat(Kondisi.TakSama) maka
+        keluar(k, MirOp.SetelPecahan, syarat_dari(kondisi), salah, v, TANPA, 0)
+        kembalikan
+    selesai
+    var syarat = bulat(Syarat.Atas)
+    jika kondisi == bulat(Kondisi.KurangSama) atau kondisi == bulat(Kondisi.LebihSama) maka
+        syarat = bulat(Syarat.AtasSama)
+    selesai
+    keluar(k, MirOp.Setel, syarat, salah, v, TANPA, 0)
+selesai
+
 # Lebar dan perluasan operan mengikuti tipe operan, bukan hasil `I1`.
 fungsi pilih_banding(k: *Keadaan, p: *ir.Program, x: ir.Instr, v: bulat)
     var id = arg_id(p, x, 0)
     var asal = dft.ambil<ir.Instr>(p.instr, indeks(id))
+    jika pecahan_p(asal.tipe) maka
+        pilih_banding_pecahan(k, p, x, v)
+        kembalikan
+    selesai
     var byte_ = lebar_byte(asal.tipe)
     var kondisi = x.imm
     var tanda = kondisi >= bulat(Kondisi.Kurang) dan kondisi <= bulat(Kondisi.LebihSama)
@@ -336,6 +408,10 @@ fungsi pilih_panggil(k: *Keadaan, p: *ir.Program, x: ir.Instr, i: bulat)
     var a = x.arg.kepala
     selama tidak id_kosong_p(a) lakukan
         var o = dft.ambil<ir.Operan>(p.operan, indeks(a))
+        var asal = dft.ambil<ir.Instr>(p.instr, indeks(o.nilai))
+        jika pecahan_p(asal.tipe) maka
+            galat_internal("kodegen", "argumen pecahan belum didukung")
+        selesai
         dft.tambah<bulat>(&arg, operan(k, p, o.nilai))
         a = o.berikut
     selesai
@@ -358,7 +434,7 @@ fungsi pilih_panggil(k: *Keadaan, p: *ir.Program, x: ir.Instr, i: bulat)
     keluar(k, MirOp.Panggil, di_reg, salah, TANPA, TANPA, x.imm)
     jika bulat(x.tipe) != bulat(TipeIr.Nihil) maka
         k.lebar64 = lebar_byte(x.tipe) == 8
-        salin(k, reg_dari(k, i), RAX)
+        salin(k, reg_dari(k, p, i), RAX)
     selesai
     dft.lepas<bulat>(arg)
 selesai
@@ -370,6 +446,10 @@ fungsi pilih_param(k: *Keadaan, p: *ir.Program, masuk: ir.Blok)
     k.lebar64 = benar
     selama tidak id_kosong_p(id) lakukan
         var o = dft.ambil<ir.Operan>(p.operan, indeks(id))
+        var asal = dft.ambil<ir.Instr>(p.instr, indeks(o.nilai))
+        jika pecahan_p(asal.tipe) maka
+            galat_internal("kodegen", "parameter pecahan belum didukung")
+        selesai
         var v = operan(k, p, o.nilai)
         jika n < REG_ARG maka
             salin(k, v, mr.mir_reg_arg(n))
@@ -463,9 +543,13 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
         pilih_simpan(k, p, x)
         kembalikan
     selesai
+    jika pecahan_p(x.tipe) maka
+        pilih_pecahan(k, p, x, i)
+        kembalikan
+    selesai
     var byte_ = lebar_byte(x.tipe)
     k.lebar64 = byte_ == 8
-    var v = reg_dari(k, i)
+    var v = reg_dari(k, p, i)
     jika op == bulat(Op.Slot) maka
         pilih_slot(k, x, v)
         kembalikan

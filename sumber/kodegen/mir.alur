@@ -4,7 +4,7 @@
 # Argumen blok = salinan paralel milik blok pendahulu, jalan tepat sebelum `Lompat`.
 impor daftar sebagai dft
 impor teks.pembangun sebagai bgn
-impor x86 ambil Alu, Geser, Unari
+impor x86 ambil Alu, Geser, Sse, Unari
 
 ekspor tetap XMM_AWAL = 16
 ekspor tetap MAYA_AWAL = 32
@@ -33,6 +33,9 @@ ekspor jenis MirOp
     AlamatSlot
     SalinMem
     AlamatData
+    HitungPecahan
+    BandingPecahan
+    SetelPecahan
 selesai
 
 # Satu baris per op: sumber pencetak dan liveness. Masker bit = register fisik tersirat.
@@ -49,6 +52,8 @@ selesai
 # `Muat` dan `Simpan`: `varian` = byte; alamat di `sumber` (muat) atau `tujuan` (simpan).
 # `AlamatData`: `imm` = indeks data. `Panik`: `varian` 1 = berpesan (`rsi`, `rdx`).
 # `AlamatSlot`: `imm` = offset area lokal. `SalinMem`: `imm` = byte, dari `[rsi]` ke `[rdi]`.
+# `HitungPecahan`: `varian` = `Sse`. `BandingPecahan`: hanya bendera. `SetelPecahan`: `Sama`, `TakSama`.
+# Op pecahan: `lebar64` = f64.
 # `tanda`: `Perluas` dan `Bagi` bertanda.
 ekspor rekaman MirInstr
     op: MirOp
@@ -133,6 +138,15 @@ ekspor fungsi mir_info(op: MirOp): InfoMir
         kembalikan info(salah, salah, salah, 192, 194)
     selesai
     jika k == bulat(MirOp.ParamTumpuk) maka
+        kembalikan info(salah, benar, salah, 0, 0)
+    selesai
+    jika k == bulat(MirOp.HitungPecahan) maka
+        kembalikan info(benar, benar, benar, 0, 0)
+    selesai
+    jika k == bulat(MirOp.BandingPecahan) maka
+        kembalikan info(benar, salah, benar, 0, 0)
+    selesai
+    jika k == bulat(MirOp.SetelPecahan) maka
         kembalikan info(salah, benar, salah, 0, 0)
     selesai
     kembalikan info(salah, salah, benar, 0, 0)
@@ -323,8 +337,30 @@ fungsi nama_alu(v: bulat): teks
     kembalikan "salin"
 selesai
 
+fungsi nama_sse(v: bulat): teks
+    jika v == bulat(Sse.Tambah) maka
+        kembalikan "tambah_p"
+    selesai
+    jika v == bulat(Sse.Kurang) maka
+        kembalikan "kurang_p"
+    selesai
+    jika v == bulat(Sse.Kali) maka
+        kembalikan "kali_p"
+    selesai
+    kembalikan "bagi_p"
+selesai
+
 fungsi nama_op(x: MirInstr): teks
     var k = bulat(x.op)
+    jika k == bulat(MirOp.HitungPecahan) maka
+        kembalikan nama_sse(x.varian)
+    selesai
+    jika k == bulat(MirOp.BandingPecahan) maka
+        kembalikan "banding_p"
+    selesai
+    jika k == bulat(MirOp.SetelPecahan) maka
+        kembalikan "setel_p"
+    selesai
     jika k == bulat(MirOp.Salin) maka
         kembalikan "salin"
     selesai
@@ -442,7 +478,9 @@ fungsi tulis_instr(k: *bgn.Pembangun, x: MirInstr)
     var muat_ = bulat(x.op) == bulat(MirOp.Muat)
     var simpan_ = bulat(x.op) == bulat(MirOp.Simpan)
     var lebar_ = muat_ atau simpan_
-    jika pakai_varian atau setel atau luas_ atau panggil_ atau lebar_ maka
+    var setel_p = bulat(x.op) == bulat(MirOp.SetelPecahan)
+    var banding_p = bulat(x.op) == bulat(MirOp.BandingPecahan)
+    jika pakai_varian atau setel atau luas_ atau panggil_ atau lebar_ atau setel_p maka
         bgn.tambah(k, " ")
         bgn.tambah_bulat(k, x.varian)
     selesai
@@ -457,7 +495,7 @@ fungsi tulis_instr(k: *bgn.Pembangun, x: MirInstr)
         bgn.tambah(k, " ")
         bgn.tambah_bulat(k, x.imm)
     selesai
-    jika simpan_ maka
+    jika simpan_ atau banding_p maka
         bgn.tambah(k, " ")
         tulis_reg(k, x.tujuan)
     selesai

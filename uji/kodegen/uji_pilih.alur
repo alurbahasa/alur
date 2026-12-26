@@ -124,3 +124,21 @@ uji "pilih: panik"
     periksa_mir(&b, f, "mir p\nb0:\n  panik d 7\n")
     bg.bangun_lepas(b)
 selesai
+
+uji "pilih: tambah dan banding pecahan"
+    var b = bg.bangun_awal(1, 8)
+    var f = bg.bangun_fungsi(&b, "p", TipeIr.I1)
+    var x = bg.bangun_konstan(&b, TipeIr.F64, 4607182418800017408)
+    var y = bg.bangun_konstan(&b, TipeIr.F64, 4611686018427387904)
+    var s = bg.bangun_biner(&b, Op.Tambah, TipeIr.F64, x, y)
+    var c = bg.bangun_banding(&b, Kondisi.Kurang, s, y)
+    bg.bangun_kembalikan(&b, c)
+    var mau = irisan(alokasi<teks>(3), 3)
+    mau[0] = "mir p\nb0:\n  v0 = konstan q 4607182418800017408\n  v1 = konstan q 4611686018427387904\n"
+    mau[1] = "  v2 = salin q v0\n  v2 = tambah_p q v1\n  banding_p q v1 v2\n  v3 = setel d 6\n"
+    mau[2] = "  rax = salin d v3\n  kembalikan d rax\n"
+    var gabungan = tk.gabung(mau, "")
+    periksa_mir(&b, f, tk.lihat(gabungan))
+    tk.lepas(gabungan)
+    bg.bangun_lepas(b)
+selesai

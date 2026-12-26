@@ -42,6 +42,8 @@ ekspor jenis Syarat
     LebihSama
     KurangSama
     Lebih
+    Paritas
+    TakParitas
 selesai
 
 # `indeks` -1 = tanpa indeks; `rsp` (4) dilarang sebagai indeks. `skala` 1, 2, 4, 8.
@@ -124,6 +126,12 @@ fungsi kode_syarat(s: Syarat): bulat
     selesai
     jika k == bulat(Syarat.KurangSama) maka
         kembalikan 14
+    selesai
+    jika k == bulat(Syarat.Paritas) maka
+        kembalikan 10
+    selesai
+    jika k == bulat(Syarat.TakParitas) maka
+        kembalikan 11
     selesai
     kembalikan 15
 selesai

@@ -1,5 +1,7 @@
 # Uji pancar dan pintu masuk kodegen.
 impor daftar sebagai dft
+impor inti_alur.serial sebagai srl ambil Penulis
+impor kodegen_alur.x86 sebagai x86 ambil Alamat, Alu, Sse, Syarat
 impor inti_alur.tabel ambil Id
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil Op, TipeIr, Kondisi
@@ -400,5 +402,88 @@ uji "pancar: panik di akhir, tumpukan rata, relokasi ke simbol luar"
     pastikan(sim.nama == "panik", "nama")
     pastikan(dft.panjang<Pelepasan>(o.pelepasan) == 1, "pelepasan")
     ob.objek_lepas(o)
+    mr.mir_fungsi_lepas(f)
+selesai
+
+# Harapan disusun dengan penyandi, yang diuji terhadap `objdump` di `uji_x86`.
+fungsi sama_tulis(o: *ModelObjek, mau: Penulis): boolan
+    var h = srl.penulis_hasil(mau)
+    kembalikan sama(o, h)
+selesai
+
+uji "pancar: tumpahan xmm lewat xmm14"
+    var f = mr.mir_fungsi_baru("x")
+    mr.blok_baru(&f)
+    var p = mr.maya_xmm_baru(&f)
+    var q = mr.maya_xmm_baru(&f)
+    isi(&f, MirOp.Konstan, p, -1, 0)
+    isi(&f, MirOp.Konstan, q, -1, 5)
+    isi(&f, MirOp.HitungPecahan, p, q, 0)
+    isi(&f, MirOp.Kembalikan, -1, -1, 0)
+    var a = Alokasi(reg: dft.baru<bulat>(), dipertahankan: 0, jumlah_slot: 2)
+    dft.tambah<bulat>(&a.reg, MAYA_AWAL)
+    dft.tambah<bulat>(&a.reg, 17)
+    pastikan(pr.periksa_alokasi(&f, &a), "sah")
+    var o = ob.objek_baru()
+    pc.pancar_fungsi(&o, &f, &a)
+    var m = srl.penulis_baru()
+    var slot = Alamat(basis: 4, indeks: -1, skala: 1, disp: 0)
+    x86.pesan_tumpukan(&m, 16)
+    x86.xor_xmm(&m, 14, 14)
+    x86.simpan_xmm(&m, benar, slot, 14)
+    x86.salin_imm(&m, 0, 5)
+    x86.bit_ke_xmm(&m, benar, 1, 0)
+    x86.muat_xmm(&m, benar, 14, slot)
+    x86.hitung_sse(&m, Sse.Tambah, benar, 14, 1)
+    x86.simpan_xmm(&m, benar, slot, 14)
+    x86.lepas_tumpukan(&m, 16)
+    x86.kembali(&m)
+    pastikan(sama_tulis(&o, m), "byte")
+    srl.penulis_lepas(m)
+    ob.objek_lepas(o)
+    al.alokasi_lepas(a)
+    mr.mir_fungsi_lepas(f)
+selesai
+
+uji "pancar: banding pecahan sama memeriksa paritas"
+    var f = mr.mir_fungsi_baru("s")
+    mr.blok_baru(&f)
+    var p = mr.maya_xmm_baru(&f)
+    var q = mr.maya_xmm_baru(&f)
+    var v = mr.maya_baru(&f)
+    isi(&f, MirOp.Konstan, p, -1, 0)
+    isi(&f, MirOp.Konstan, q, -1, 0)
+    isi(&f, MirOp.BandingPecahan, p, q, 0)
+    mr.mir_tambah(&f, MirInstr(
+            op: MirOp.SetelPecahan,
+            varian: bulat(Syarat.Sama),
+            lebar64: salah,
+            tanda: salah,
+            tujuan: v,
+            sumber: -1,
+            imm: 0,
+        ))
+    isi(&f, MirOp.Kembalikan, -1, -1, 0)
+    var a = Alokasi(reg: dft.baru<bulat>(), dipertahankan: 0, jumlah_slot: 0)
+    dft.tambah<bulat>(&a.reg, 17)
+    dft.tambah<bulat>(&a.reg, 18)
+    dft.tambah<bulat>(&a.reg, 1)
+    pastikan(pr.periksa_alokasi(&f, &a), "sah")
+    var o = ob.objek_baru()
+    pc.pancar_fungsi(&o, &f, &a)
+    var m = srl.penulis_baru()
+    x86.xor_xmm(&m, 1, 1)
+    x86.xor_xmm(&m, 2, 2)
+    x86.banding_xmm(&m, benar, 1, 2)
+    x86.setel_jika(&m, Syarat.Sama, 1)
+    x86.setel_jika(&m, Syarat.TakParitas, 11)
+    x86.perluas_byte(&m, 1, 1)
+    x86.perluas_byte(&m, 11, 11)
+    x86.alu(&m, Alu.Dan, salah, 1, 11)
+    x86.kembali(&m)
+    pastikan(sama_tulis(&o, m), "byte")
+    srl.penulis_lepas(m)
+    ob.objek_lepas(o)
+    al.alokasi_lepas(a)
     mr.mir_fungsi_lepas(f)
 selesai
