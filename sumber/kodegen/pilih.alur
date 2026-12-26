@@ -6,7 +6,7 @@ impor teks sebagai tk
 impor inti_alur.tabel ambil Id, id_kosong_p, indeks
 impor inti_alur.fatal ambil galat_internal
 impor tengah_alur.ir sebagai ir ambil Op, TipeIr, Kondisi, DataIr
-impor mir sebagai mr ambil MirFungsi, MirBlok, MirInstr, MirOp, Salinan, REG_ARG
+impor mir sebagai mr ambil MirFungsi, MirBlok, MirInstr, MirOp, Salinan, REG_ARG, REG_ARG_XMM, BASIS_XMM, XMM_AWAL
 impor x86 ambil Alu, Geser, Sse, Syarat
 
 tetap RAX = 0
@@ -34,10 +34,10 @@ fungsi lebar_byte(t: TipeIr): bulat
     jika k == bulat(TipeIr.I16) maka
         kembalikan 2
     selesai
-    jika k == bulat(TipeIr.I32) maka
+    jika k == bulat(TipeIr.I32) atau k == bulat(TipeIr.F32) maka
         kembalikan 4
     selesai
-    jika k == bulat(TipeIr.I64) atau k == bulat(TipeIr.Ptr) maka
+    jika k == bulat(TipeIr.I64) atau k == bulat(TipeIr.F64) atau k == bulat(TipeIr.Ptr) maka
         kembalikan 8
     selesai
     galat_internal("kodegen", "tipe belum didukung")
@@ -129,8 +129,12 @@ fungsi pilih_kembalikan(k: *Keadaan, p: *ir.Program, x: ir.Instr)
     var id = arg_id(p, x, 0)
     var asal = dft.ambil<ir.Instr>(p.instr, indeks(id))
     k.lebar64 = lebar_byte(asal.tipe) == 8
-    salin(k, RAX, operan(k, p, id))
-    keluar(k, MirOp.Kembalikan, 0, salah, TANPA, RAX, 0)
+    var hasil = RAX
+    jika pecahan_p(asal.tipe) maka
+        hasil = XMM_AWAL
+    selesai
+    salin(k, hasil, operan(k, p, id))
+    keluar(k, MirOp.Kembalikan, 0, salah, TANPA, hasil, 0)
 selesai
 
 fungsi syarat_dari(k: bulat): bulat
@@ -427,60 +431,73 @@ fungsi pilih_panggil(k: *Keadaan, p: *ir.Program, x: ir.Instr, i: bulat)
     jika id_kosong_p(g.masuk) maka
         galat_internal("kodegen", "panggilan luar belum didukung")
     selesai
-    var arg = dft.baru<bulat>()
+    # Register tujuan dan sumbernya; disalin sesudah semua argumen tumpukan.
+    var tujuan = dft.baru<bulat>()
+    var sumber = dft.baru<bulat>()
+    var n_bulat = 0
+    var n_pecahan = 0
+    var tumpuk = 0
+    k.lebar64 = benar
     var a = x.arg.kepala
     selama tidak id_kosong_p(a) lakukan
         var o = dft.ambil<ir.Operan>(p.operan, indeks(a))
         var asal = dft.ambil<ir.Instr>(p.instr, indeks(o.nilai))
-        jika pecahan_p(asal.tipe) maka
-            galat_internal("kodegen", "argumen pecahan belum didukung")
+        var v = operan(k, p, o.nilai)
+        var pecahan = pecahan_p(asal.tipe)
+        jika pecahan dan n_pecahan < REG_ARG_XMM maka
+            dft.tambah<bulat>(&tujuan, XMM_AWAL + n_pecahan)
+            dft.tambah<bulat>(&sumber, v)
+            n_pecahan = n_pecahan + 1
+            lainnya jika tidak pecahan dan n_bulat < REG_ARG maka
+                dft.tambah<bulat>(&tujuan, mr.mir_reg_arg(n_bulat))
+                dft.tambah<bulat>(&sumber, v)
+                n_bulat = n_bulat + 1
+            lainnya
+                keluar(k, MirOp.ArgTumpuk, 0, salah, TANPA, v, tumpuk)
+                tumpuk = tumpuk + 1
         selesai
-        dft.tambah<bulat>(&arg, operan(k, p, o.nilai))
         a = o.berikut
     selesai
-    var n = dft.panjang<bulat>(arg)
-    var di_reg = n
-    jika n > REG_ARG maka
-        di_reg = REG_ARG
+    untuk j dalam 0 .. dft.panjang<bulat>(tujuan) lakukan
+        salin(k, dft.ambil<bulat>(tujuan, j), dft.ambil<bulat>(sumber, j))
     selesai
-    k.lebar64 = benar
-    untuk j dalam di_reg .. n lakukan
-        var v = dft.ambil<bulat>(arg, j)
-        keluar(k, MirOp.ArgTumpuk, 0, salah, TANPA, v, j - REG_ARG)
+    jika tumpuk > k.f.arg_tumpuk maka
+        k.f.arg_tumpuk = tumpuk
     selesai
-    untuk j dalam 0 .. di_reg lakukan
-        salin(k, mr.mir_reg_arg(j), dft.ambil<bulat>(arg, j))
-    selesai
-    jika n - di_reg > k.f.arg_tumpuk maka
-        k.f.arg_tumpuk = n - di_reg
-    selesai
-    keluar(k, MirOp.Panggil, di_reg, salah, TANPA, TANPA, x.imm)
+    var varian = n_bulat + n_pecahan * BASIS_XMM
+    keluar(k, MirOp.Panggil, varian, salah, TANPA, TANPA, x.imm)
     jika bulat(x.tipe) != bulat(TipeIr.Nihil) maka
         k.lebar64 = lebar_byte(x.tipe) == 8
-        salin(k, reg_dari(k, p, i), RAX)
+        var hasil = RAX
+        jika pecahan_p(x.tipe) maka
+            hasil = XMM_AWAL
+        selesai
+        salin(k, reg_dari(k, p, i), hasil)
     selesai
-    dft.lepas<bulat>(arg)
+    dft.lepas<bulat>(tujuan)
+    dft.lepas<bulat>(sumber)
 selesai
 
 # Parameter fungsi: dari register argumen, sisanya dari tumpukan pemanggil.
 fungsi pilih_param(k: *Keadaan, p: *ir.Program, masuk: ir.Blok)
     var id = masuk.param.kepala
-    var n = 0
+    var tumpuk = 0
     k.lebar64 = benar
     selama tidak id_kosong_p(id) lakukan
         var o = dft.ambil<ir.Operan>(p.operan, indeks(id))
         var asal = dft.ambil<ir.Instr>(p.instr, indeks(o.nilai))
-        jika pecahan_p(asal.tipe) maka
-            galat_internal("kodegen", "parameter pecahan belum didukung")
-        selesai
         var v = operan(k, p, o.nilai)
-        jika n < REG_ARG maka
-            salin(k, v, mr.mir_reg_arg(n))
-            k.f.jumlah_param = n + 1
-        lainnya
-            keluar(k, MirOp.ParamTumpuk, 0, salah, v, TANPA, n - REG_ARG)
+        var pecahan = pecahan_p(asal.tipe)
+        jika pecahan dan k.f.jumlah_param_xmm < REG_ARG_XMM maka
+            salin(k, v, XMM_AWAL + k.f.jumlah_param_xmm)
+            k.f.jumlah_param_xmm = k.f.jumlah_param_xmm + 1
+            lainnya jika tidak pecahan dan k.f.jumlah_param < REG_ARG maka
+                salin(k, v, mr.mir_reg_arg(k.f.jumlah_param))
+                k.f.jumlah_param = k.f.jumlah_param + 1
+            lainnya
+                keluar(k, MirOp.ParamTumpuk, 0, salah, v, TANPA, tumpuk)
+                tumpuk = tumpuk + 1
         selesai
-        n = n + 1
         id = o.berikut
     selesai
 selesai
@@ -570,6 +587,12 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
         pilih_konversi(k, p, x, i)
         kembalikan
     selesai
+    jika op == bulat(Op.Muat) maka
+        k.lebar64 = lebar_byte(x.tipe) == 8
+        var dari = operan(k, p, arg_id(p, x, 0))
+        keluar(k, MirOp.Muat, lebar_byte(x.tipe), salah, reg_dari(k, p, i), dari, 0)
+        kembalikan
+    selesai
     jika pecahan_p(x.tipe) maka
         pilih_pecahan(k, p, x, i)
         kembalikan
@@ -583,11 +606,6 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
     selesai
     jika op == bulat(Op.AlamatData) maka
         keluar(k, MirOp.AlamatData, 0, salah, v, TANPA, x.imm)
-        kembalikan
-    selesai
-    jika op == bulat(Op.Muat) maka
-        var dari = operan(k, p, arg_id(p, x, 0))
-        keluar(k, MirOp.Muat, byte_, salah, v, dari, 0)
         kembalikan
     selesai
     jika op == bulat(Op.Banding) maka

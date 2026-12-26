@@ -512,3 +512,49 @@ uji "pancar: ke_angka bertanda satu instruksi, operan bukan rcx dan rdx"
     al.alokasi_lepas(a)
     mr.mir_fungsi_lepas(f)
 selesai
+
+uji "pancar: muat dan simpan pecahan lewat register bulat"
+    var f = mr.mir_fungsi_baru("b")
+    mr.blok_baru(&f)
+    var p = mr.maya_baru(&f)
+    var q = mr.maya_xmm_baru(&f)
+    isi(&f, MirOp.Konstan, p, -1, 5)
+    mr.mir_tambah(&f, MirInstr(
+            op: MirOp.Muat,
+            varian: 8,
+            lebar64: benar,
+            tanda: salah,
+            tujuan: q,
+            sumber: p,
+            imm: 0,
+        ))
+    mr.mir_tambah(&f, MirInstr(
+            op: MirOp.Simpan,
+            varian: 8,
+            lebar64: benar,
+            tanda: salah,
+            tujuan: p,
+            sumber: q,
+            imm: 0,
+        ))
+    isi(&f, MirOp.Kembalikan, -1, -1, 0)
+    var a = Alokasi(reg: dft.baru<bulat>(), dipertahankan: 0, jumlah_slot: 0)
+    dft.tambah<bulat>(&a.reg, 6)
+    dft.tambah<bulat>(&a.reg, 17)
+    pastikan(pr.periksa_alokasi(&f, &a), "sah")
+    var o = ob.objek_baru()
+    pc.pancar_fungsi(&o, &f, &a)
+    var m = srl.penulis_baru()
+    var alamat = Alamat(basis: 6, indeks: -1, skala: 1, disp: 0)
+    x86.salin_imm(&m, 6, 5)
+    x86.muat(&m, 8, 0, alamat)
+    x86.bit_ke_xmm(&m, benar, 1, 0)
+    x86.bit_dari_xmm(&m, benar, 11, 1)
+    x86.simpan(&m, 8, alamat, 11)
+    x86.kembali(&m)
+    pastikan(sama_tulis(&o, m), "byte")
+    srl.penulis_lepas(m)
+    ob.objek_lepas(o)
+    al.alokasi_lepas(a)
+    mr.mir_fungsi_lepas(f)
+selesai

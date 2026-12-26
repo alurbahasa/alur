@@ -439,6 +439,16 @@ fungsi kelas_p(t: *Tata, r: bulat): boolan
     kembalikan dft.ambil<boolan>(t.kelas, r - MAYA_AWAL)
 selesai
 
+# Nilai untuk disimpan ke memori: register bulat, bit `xmm` dipindah ke `r11`.
+fungsi ke_bulat_reg(k: *Penulis, l: bulat): bulat
+    var r = ke_register(k, l, R11)
+    jika xmm_p(r) maka
+        pindah_reg(k, R11, r)
+        kembalikan R11
+    selesai
+    kembalikan r
+selesai
+
 fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata)
     var op = bulat(x.op)
     jika op == bulat(MirOp.Kembalikan) maka
@@ -451,7 +461,7 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata)
         kembalikan
     selesai
     jika op == bulat(MirOp.ArgTumpuk) maka
-        var r = ke_register(k, tempat(a, x.sumber), R11)
+        var r = ke_bulat_reg(k, tempat(a, x.sumber))
         x86.simpan(k, 8, alamat_slot(MAYA_AWAL + x.imm), r)
         kembalikan
     selesai
@@ -460,7 +470,7 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata)
         var atas = t_.bingkai + jumlah_dorong(a) * 8 + 8
         var l = tempat(a, x.tujuan)
         var r = l
-        jika l >= MAYA_AWAL maka
+        jika l >= MAYA_AWAL atau xmm_p(l) maka
             r = RAX
         selesai
         var dari = Alamat(basis: RSP, indeks: TANPA, skala: 1, disp: atas + x.imm * 8)
@@ -474,7 +484,7 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata)
     selesai
     jika op == bulat(MirOp.Simpan) maka
         var tuju = ke_register(k, tempat(a, x.tujuan), RAX)
-        var nilai = ke_register(k, tempat(a, x.sumber), R11)
+        var nilai = ke_bulat_reg(k, tempat(a, x.sumber))
         x86.simpan(k, x.varian, alamat_reg(tuju, 0), nilai)
         kembalikan
     selesai
@@ -483,7 +493,8 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata)
     ) atau op == bulat(MirOp.AlamatSlot) atau op == bulat(MirOp.AlamatData) maka
         var l = tempat(a, x.tujuan)
         var t = l
-        jika l >= MAYA_AWAL maka
+        # Muat pecahan lewat `rax`; `pindah` menyalin bitnya ke `xmm`.
+        jika l >= MAYA_AWAL atau xmm_p(l) maka
             t = RAX
         selesai
         jika op == bulat(MirOp.Muat) maka

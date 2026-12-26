@@ -90,3 +90,67 @@ uji "panggil: parameter ketujuh dimuat dari tumpukan pemanggil"
     ob.objek_lepas(o)
     bg.bangun_lepas(b)
 selesai
+
+# `g(i64, f64 x n)` mengembalikan parameter terakhir.
+fungsi terakhir_pecahan(b: *bg.PembangunIr, n: bulat): Id
+    var f = bg.bangun_fungsi(b, "g", TipeIr.F64)
+    bg.bangun_param(b, TipeIr.I64)
+    var x = bg.bangun_param(b, TipeIr.F64)
+    untuk i dalam 1 .. n lakukan
+        x = bg.bangun_param(b, TipeIr.F64)
+    selesai
+    bg.bangun_kembalikan(b, x)
+    bg.bangun_selesai(b)
+    kembalikan f
+selesai
+
+fungsi pemanggil_pecahan(b: *bg.PembangunIr, g: Id, n: bulat): Id
+    var f = bg.bangun_fungsi(b, "f", TipeIr.F64)
+    var arg = dft.baru<Id>()
+    var k = bg.bangun_konstan(b, TipeIr.I64, 7)
+    dft.tambah<Id>(&arg, k)
+    untuk i dalam 0 .. n lakukan
+        var v = bg.bangun_konstan(b, TipeIr.F64, i)
+        dft.tambah<Id>(&arg, v)
+    selesai
+    var h = bg.bangun_panggil(b, g, arg)
+    var satu = dft.ambil<Id>(arg, 1)
+    var w = bg.bangun_biner(b, Op.Tambah, TipeIr.F64, h, satu)
+    bg.bangun_kembalikan(b, w)
+    bg.bangun_selesai(b)
+    dft.lepas<Id>(arg)
+    kembalikan f
+selesai
+
+uji "panggil: register bulat dan xmm dihitung terpisah"
+    var b = bg.bangun_awal(1, 8)
+    var g = terakhir_pecahan(&b, 2)
+    var f = pemanggil_pecahan(&b, g, 2)
+    var m = pl.pilih_fungsi(&b.p, f)
+    var p = bgn.baru()
+    mr.cetak_mir(&p, &m)
+    var dapat = bgn.ke_teks(p)
+    bgn.lepas(p)
+    var mau = irisan(alokasi<teks>(3), 3)
+    mau[0] = "mir f\nb0:\n  v0 = konstan q 7\n  v1 = konstan q 0\n  v2 = konstan q 1\n"
+    mau[1] = "  rdi = salin q v0\n  xmm0 = salin q v1\n  xmm1 = salin q v2\n"
+    mau[2] = "  panggil q 33"
+    var gabungan = tk.gabung(mau, "")
+    pastikan(tk.mulai_dengan(tk.lihat(dapat), tk.lihat(gabungan)), "isi")
+    tk.lepas(gabungan)
+    tk.lepas(dapat)
+    mr.mir_fungsi_lepas(m)
+    bg.bangun_lepas(b)
+selesai
+
+uji "panggil: argumen pecahan kesembilan lewat tumpukan lolos alokasi"
+    var b = bg.bangun_awal(1, 8)
+    var g = terakhir_pecahan(&b, 10)
+    var f = pemanggil_pecahan(&b, g, 10)
+    var o = ob.objek_baru()
+    var sf = kg.kodegen_fungsi(&o, &b.p, f)
+    var sg = kg.kodegen_fungsi(&o, &b.p, g)
+    pastikan(sg != sf, "dua fungsi")
+    ob.objek_lepas(o)
+    bg.bangun_lepas(b)
+selesai

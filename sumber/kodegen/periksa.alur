@@ -176,6 +176,9 @@ ekspor fungsi periksa_alokasi(f: *MirFungsi, a: *Alokasi): boolan
     untuk i dalam 0 .. f.jumlah_param lakukan
         dft.pasang<bulat>(arus.masuk, mr.mir_reg_arg(i), TETAP)
     selesai
+    untuk i dalam 0 .. f.jumlah_param_xmm lakukan
+        dft.pasang<bulat>(arus.masuk, XMM_AWAL + i, TETAP)
+    selesai
     arus_isi(&m, &arus, f)
     # Putaran arus membaca isi sementara; hanya putaran akhir yang menilai.
     m.sah = benar

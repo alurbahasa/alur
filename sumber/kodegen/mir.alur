@@ -90,6 +90,7 @@ ekspor rekaman MirFungsi
     kelas_xmm: dft.Daftar<boolan> # register maya -> kelas `xmm`
     nomor: bulat # nomor fungsi IR; -1 = tanpa
     jumlah_param: bulat # parameter yang tiba di register
+    jumlah_param_xmm: bulat # parameter pecahan yang tiba di `xmm`
     arg_tumpuk: bulat # kata argumen tumpukan terbanyak yang dikirim
     ukuran_slot: bulat # byte area lokal (`slot`)
 selesai
@@ -160,6 +161,9 @@ ekspor fungsi mir_info(op: MirOp): InfoMir
 selesai
 
 ekspor tetap REG_ARG = 6
+ekspor tetap REG_ARG_XMM = 8
+# `Panggil`: `varian` = jumlah register bulat + `BASIS_XMM` * jumlah register `xmm`.
+ekspor tetap BASIS_XMM = 16
 
 # Konvensi internal: `rdi`, `rsi`, `rdx`, `rcx`, `r8`, `r9`.
 ekspor fungsi mir_reg_arg(i: bulat): bulat
@@ -178,18 +182,25 @@ ekspor fungsi mir_reg_arg(i: bulat): bulat
     kembalikan i + 4
 selesai
 
+fungsi bit_reg(r: bulat): bulat
+    var bit = 1
+    untuk j dalam 0 .. r lakukan
+        bit = bit * 2
+    selesai
+    kembalikan bit
+selesai
+
 # Efek satu instruksi; `Panggil` memakai register argumen sebanyak `varian`.
 ekspor fungsi mir_efek(x: MirInstr): InfoMir
     var e = mir_info(x.op)
     jika bulat(x.op) != bulat(MirOp.Panggil) maka
         kembalikan e
     selesai
-    untuk i dalam 0 .. x.varian lakukan
-        var bit = 1
-        untuk j dalam 0 .. mir_reg_arg(i) lakukan
-            bit = bit * 2
-        selesai
-        e.pakai_tetap = e.pakai_tetap + bit
+    untuk i dalam 0 .. x.varian % BASIS_XMM lakukan
+        e.pakai_tetap = e.pakai_tetap + bit_reg(mir_reg_arg(i))
+    selesai
+    untuk i dalam 0 .. x.varian / BASIS_XMM lakukan
+        e.pakai_tetap = e.pakai_tetap + bit_reg(XMM_AWAL + i)
     selesai
     kembalikan e
 selesai
@@ -204,6 +215,7 @@ ekspor fungsi mir_fungsi_baru(nama: teks): MirFungsi
         kelas_xmm: dft.baru<boolan>(),
         nomor: -1,
         jumlah_param: 0,
+        jumlah_param_xmm: 0,
         arg_tumpuk: 0,
         ukuran_slot: 0,
     )

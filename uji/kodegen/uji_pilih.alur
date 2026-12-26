@@ -159,3 +159,21 @@ uji "pilih: konversi bulat dan pecahan"
     tk.lepas(gabungan)
     bg.bangun_lepas(b)
 selesai
+
+uji "pilih: pecahan dimuat, disimpan, dan dikembalikan di xmm0"
+    var b = bg.bangun_awal(1, 8)
+    var f = bg.bangun_fungsi(&b, "m", TipeIr.F64)
+    var x = bg.bangun_konstan(&b, TipeIr.F64, 0)
+    var satu = bg.bangun_konstan(&b, TipeIr.I64, 1)
+    var y = bg.bangun_ke_angka(&b, satu, benar)
+    var s = bg.bangun_biner(&b, Op.Tambah, TipeIr.F64, x, y)
+    bg.bangun_kembalikan(&b, s)
+    var mau = irisan(alokasi<teks>(3), 3)
+    mau[0] = "mir m\nb0:\n  v0 = konstan q 0\n  v1 = konstan q 1\n  v2 = ke_angka q 0 v1\n"
+    mau[1] = "  v3 = salin q v0\n  v3 = tambah_p q v2\n  xmm0 = salin q v3\n"
+    mau[2] = "  kembalikan q xmm0\n"
+    var gabungan = tk.gabung(mau, "")
+    periksa_mir(&b, f, tk.lihat(gabungan))
+    tk.lepas(gabungan)
+    bg.bangun_lepas(b)
+selesai
