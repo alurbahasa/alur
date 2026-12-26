@@ -177,3 +177,29 @@ uji "pilih: pecahan dimuat, disimpan, dan dikembalikan di xmm0"
     tk.lepas(gabungan)
     bg.bangun_lepas(b)
 selesai
+
+uji "pilih: limpah yang hanya dicabangkan dilebur ke jo"
+    var b = bg.bangun_awal(1, 8)
+    var f = bg.bangun_fungsi(&b, "j", TipeIr.I64)
+    var x = bg.bangun_konstan(&b, TipeIr.I64, 1)
+    var y = bg.bangun_konstan(&b, TipeIr.I64, 2)
+    var h = bg.bangun_bertanda(&b, Op.LimpahTambah, TipeIr.I1, benar, x, y)
+    var gagal = bg.bangun_blok(&b)
+    var lanjut_ = bg.bangun_blok(&b)
+    bg.bangun_cabang(&b, h, gagal, lanjut_)
+    bg.bangun_segel(&b, gagal)
+    bg.bangun_segel(&b, lanjut_)
+    bg.bangun_pilih(&b, gagal)
+    bg.bangun_panik(&b, 6)
+    bg.bangun_pilih(&b, lanjut_)
+    bg.bangun_kembalikan(&b, x)
+    bg.bangun_selesai(&b)
+    var mau = irisan(alokasi<teks>(3), 3)
+    mau[0] = "mir j\nb0:\n  v0 = konstan q 1\n  v1 = konstan q 2\n  v2 = salin q v0\n"
+    mau[1] = "  v2 = tambah q v1\n  cabang_bendera 0 b1 b2\nb1:\n  panik d 6\n"
+    mau[2] = "b2:\n  rax = salin q v0\n  kembalikan q rax\n"
+    var gabungan = tk.gabung(mau, "")
+    periksa_mir(&b, f, tk.lihat(gabungan))
+    tk.lepas(gabungan)
+    bg.bangun_lepas(b)
+selesai

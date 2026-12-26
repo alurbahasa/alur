@@ -38,6 +38,7 @@ ekspor jenis MirOp
     SetelPecahan
     KeAngka
     KeBulat
+    CabangBendera
 selesai
 
 # Satu baris per op: sumber pencetak dan liveness. Masker bit = register fisik tersirat.
@@ -50,6 +51,7 @@ ekspor rekaman InfoMir
 selesai
 
 # `varian`: nomor `Alu`, `Unari`, atau `Geser`; `Perluas`: byte asal; `Banding` dan `Setel`: `Syarat`.
+# `CabangBendera`: seperti `Cabang`, syarat bendera instruksi sebelumnya di `sumber` (nomor `Syarat`).
 # `imm`: konstanta; `Panik`: kode; `Lompat`: blok tujuan; `Cabang`: blok benar (`varian`: blok salah).
 # `Muat` dan `Simpan`: `varian` = byte; alamat di `sumber` (muat) atau `tujuan` (simpan).
 # `AlamatData`: `imm` = indeks data. `Panik`: `varian` 1 = berpesan (`rsi`, `rdx`).
@@ -153,6 +155,9 @@ ekspor fungsi mir_info(op: MirOp): InfoMir
     selesai
     jika k == bulat(MirOp.SetelPecahan) maka
         kembalikan info(salah, benar, salah, 0, 0)
+    selesai
+    jika k == bulat(MirOp.CabangBendera) maka
+        kembalikan info(salah, salah, salah, 0, 0)
     selesai
     jika k == bulat(MirOp.KeAngka) atau k == bulat(MirOp.KeBulat) maka
         kembalikan info(salah, benar, benar, 0, 6)
@@ -281,7 +286,7 @@ ekspor fungsi mir_penerus(f: *MirFungsi, b: bulat, ke: bulat): bulat
     jika op == bulat(MirOp.Lompat) dan ke == 0 maka
         kembalikan x.imm
     selesai
-    jika op != bulat(MirOp.Cabang) maka
+    jika op != bulat(MirOp.Cabang) dan op != bulat(MirOp.CabangBendera) maka
         kembalikan -1
     selesai
     jika ke == 0 maka
@@ -479,6 +484,14 @@ fungsi tulis_instr(k: *bgn.Pembangun, x: MirInstr)
     jika bulat(x.op) == bulat(MirOp.Lompat) maka
         bgn.tambah(k, "lompat")
         tulis_blok_ke(k, x.imm)
+        bgn.tambah(k, "\n")
+        kembalikan
+    selesai
+    jika bulat(x.op) == bulat(MirOp.CabangBendera) maka
+        bgn.tambah(k, "cabang_bendera ")
+        bgn.tambah_bulat(k, x.sumber)
+        tulis_blok_ke(k, x.imm)
+        tulis_blok_ke(k, x.varian)
         bgn.tambah(k, "\n")
         kembalikan
     selesai

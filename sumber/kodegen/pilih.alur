@@ -19,6 +19,7 @@ tetap TANPA = -1
 rekaman Keadaan
     f: MirFungsi
     maya: dft.Daftar<bulat> # indeks instruksi IR -> register maya
+    pakai: dft.Daftar<bulat> # pemakaian tiap nilai IR
     lebar64: boolan # lebar instruksi IR yang sedang dipilih
     nomor_blok: dft.Daftar<bulat> # indeks blok IR -> blok MIR
     tepi_sasaran: dft.Daftar<Id> # blok tepi tertunda: sasaran IR
@@ -277,7 +278,7 @@ fungsi limpah_sempit(
     a: bulat,
     b: bulat,
     v: bulat,
-)
+): bulat
     k.lebar64 = salah
     var kiri = luas(k, a, byte_, tanda)
     var kanan = luas(k, b, byte_, tanda)
@@ -293,12 +294,17 @@ fungsi limpah_sempit(
         keluar(k, MirOp.Alu, alu, salah, w, kanan, 0)
     selesai
     var utuh = luas(k, w, byte_, tanda)
-    salin(k, v, w)
-    keluar(k, MirOp.Banding, bulat(Syarat.TakSama), salah, v, utuh, 0)
+    jika v == TANPA maka
+        keluar(k, MirOp.Alu, bulat(Alu.Banding), salah, w, utuh, 0)
+    lainnya
+        salin(k, v, w)
+        keluar(k, MirOp.Banding, bulat(Syarat.TakSama), salah, v, utuh, 0)
+    selesai
+    kembalikan bulat(Syarat.TakSama)
 selesai
 
 # 32 dan 64 bit: bendera `CF` (tak bertanda) atau `OF`. `Setel` wajib tepat sesudah operasi.
-fungsi limpah_lebar(k: *Keadaan, op: bulat, tanda: boolan, a: bulat, b: bulat, v: bulat)
+fungsi limpah_lebar(k: *Keadaan, op: bulat, tanda: boolan, a: bulat, b: bulat, v: bulat): bulat
     var syarat = bulat(Syarat.Limpah)
     jika op == bulat(Op.LimpahKali) dan tidak tanda maka
         salin(k, RAX, a)
@@ -319,21 +325,23 @@ fungsi limpah_lebar(k: *Keadaan, op: bulat, tanda: boolan, a: bulat, b: bulat, v
             selesai
         selesai
     selesai
-    keluar(k, MirOp.Setel, syarat, salah, v, TANPA, 0)
+    jika v != TANPA maka
+        keluar(k, MirOp.Setel, syarat, salah, v, TANPA, 0)
+    selesai
+    kembalikan syarat
 selesai
 
-fungsi pilih_limpah(k: *Keadaan, p: *ir.Program, x: ir.Instr, v: bulat)
+fungsi pilih_limpah(k: *Keadaan, p: *ir.Program, x: ir.Instr, v: bulat): bulat
     var id = arg_id(p, x, 0)
     var asal = dft.ambil<ir.Instr>(p.instr, indeks(id))
     var byte_ = lebar_byte(asal.tipe)
     var a = operan(k, p, id)
     var b = operan(k, p, arg_id(p, x, 1))
     jika byte_ < 4 maka
-        limpah_sempit(k, bulat(x.op), byte_, x.imm == 1, a, b, v)
-        kembalikan
+        kembalikan limpah_sempit(k, bulat(x.op), byte_, x.imm == 1, a, b, v)
     selesai
     k.lebar64 = byte_ == 8
-    limpah_lebar(k, bulat(x.op), x.imm == 1, a, b, v)
+    kembalikan limpah_lebar(k, bulat(x.op), x.imm == 1, a, b, v)
 selesai
 
 fungsi nomor(k: *Keadaan, blok: Id): bulat
@@ -381,6 +389,32 @@ fungsi pilih_cabang(k: *Keadaan, p: *ir.Program, x: ir.Instr)
     var tidak_ = tepi(k, x.s2, x.arg2)
     k.lebar64 = salah
     keluar(k, MirOp.Cabang, tidak_, salah, TANPA, syarat, ya)
+selesai
+
+fungsi limpah_p(op: bulat): boolan
+    kembalikan op >= bulat(Op.LimpahTambah) dan op <= bulat(Op.LimpahKali)
+selesai
+
+# `limpah_*` yang satu-satunya pemakainya `cabang` tepat sesudahnya.
+fungsi dapat_dilebur(k: *Keadaan, p: *ir.Program, id: Id, x: ir.Instr): boolan
+    jika tidak limpah_p(bulat(x.op)) atau id_kosong_p(x.berikut) maka
+        kembalikan salah
+    selesai
+    var c = dft.ambil<ir.Instr>(p.instr, indeks(x.berikut))
+    jika bulat(c.op) != bulat(Op.Cabang) atau dft.ambil<bulat>(k.pakai, indeks(id)) != 1 maka
+        kembalikan salah
+    selesai
+    kembalikan indeks(arg_id(p, c, 0)) == indeks(id)
+selesai
+
+# Operasi lalu lompat menurut bendera (`jo`, `jc`, `jne`), tanpa `setcc`.
+fungsi pilih_limpah_cabang(k: *Keadaan, p: *ir.Program, x: ir.Instr)
+    var c = dft.ambil<ir.Instr>(p.instr, indeks(x.berikut))
+    var syarat = pilih_limpah(k, p, x, TANPA)
+    var ya = tepi(k, c.s1, c.arg1)
+    var tidak_ = tepi(k, c.s2, c.arg2)
+    k.lebar64 = salah
+    keluar(k, MirOp.CabangBendera, tidak_, salah, TANPA, syarat, ya)
 selesai
 
 # `Bagi`, `Sisa`, dan geser memakai register tetap; hasil selalu disalin ke maya baru.
@@ -661,9 +695,36 @@ fungsi pilih_blok(k: *Keadaan, p: *ir.Program, blok: ir.Blok)
     selesai
     var id = blok.pertama
     selama tidak id_kosong_p(id) lakukan
-        pilih_instr(k, p, indeks(id))
         var x = dft.ambil<ir.Instr>(p.instr, indeks(id))
-        id = x.berikut
+        jika dapat_dilebur(k, p, id, x) maka
+            pilih_limpah_cabang(k, p, x)
+            var c = dft.ambil<ir.Instr>(p.instr, indeks(x.berikut))
+            id = c.berikut
+        lainnya
+            pilih_instr(k, p, indeks(id))
+            id = x.berikut
+        selesai
+    selesai
+selesai
+
+fungsi hitung_rangkai(k: *Keadaan, p: *ir.Program, r: ir.Rangkai)
+    var q = r.kepala
+    selama tidak id_kosong_p(q) lakukan
+        var o = dft.ambil<ir.Operan>(p.operan, indeks(q))
+        var n = indeks(o.nilai)
+        dft.pasang<bulat>(k.pakai, n, dft.ambil<bulat>(k.pakai, n) + 1)
+        q = o.berikut
+    selesai
+selesai
+
+# Jumlah pemakaian tiap nilai sebagai operan instruksi. Daftar `pred` blok juga di `p.operan`
+# tetapi berisi tepi, bukan nilai, sehingga tidak dihitung.
+fungsi hitung_pakai(k: *Keadaan, p: *ir.Program)
+    untuk i dalam 0 .. dft.panjang<ir.Instr>(p.instr) lakukan
+        var x = dft.ambil<ir.Instr>(p.instr, i)
+        hitung_rangkai(k, p, x.arg)
+        hitung_rangkai(k, p, x.arg1)
+        hitung_rangkai(k, p, x.arg2)
     selesai
 selesai
 
@@ -673,6 +734,7 @@ ekspor fungsi pilih_fungsi(p: *ir.Program, fungsi_: Id): MirFungsi
     var k = Keadaan(
         f: mr.mir_fungsi_baru(g.nama),
         maya: dft.baru<bulat>(),
+        pakai: dft.baru<bulat>(),
         lebar64: salah,
         nomor_blok: dft.baru<bulat>(),
         tepi_sasaran: dft.baru<Id>(),
@@ -681,7 +743,9 @@ ekspor fungsi pilih_fungsi(p: *ir.Program, fungsi_: Id): MirFungsi
     )
     untuk i dalam 0 .. dft.panjang<ir.Instr>(p.instr) lakukan
         dft.tambah<bulat>(&k.maya, TANPA)
+        dft.tambah<bulat>(&k.pakai, 0)
     selesai
+    hitung_pakai(&k, p)
     siapkan_blok(&k, p, g.masuk)
     k.f.nomor = indeks(fungsi_)
     var id = g.masuk
@@ -697,6 +761,7 @@ ekspor fungsi pilih_fungsi(p: *ir.Program, fungsi_: Id): MirFungsi
         lompat_ke(&k, p, sasaran, arg)
     selesai
     dft.lepas<bulat>(k.maya)
+    dft.lepas<bulat>(k.pakai)
     dft.lepas<bulat>(k.nomor_blok)
     dft.lepas<Id>(k.tepi_sasaran)
     dft.lepas<ir.Rangkai>(k.tepi_arg)

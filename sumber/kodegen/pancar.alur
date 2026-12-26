@@ -608,6 +608,13 @@ fungsi cabang(k: *Penulis, a: *Alokasi, t: *Tata, berikut: bulat, x: MirInstr)
     lompat_blok(k, t, berikut, x.varian)
 selesai
 
+# Bendera berasal dari instruksi tepat sebelumnya; `mov` tumpahan tidak mengubahnya.
+fungsi cabang_bendera(k: *Penulis, t: *Tata, berikut: bulat, x: MirInstr)
+    var ofs = x86.lompat_jika(k, syarat_dari(x.sumber))
+    tunggu(t, ofs, x.imm)
+    lompat_blok(k, t, berikut, x.varian)
+selesai
+
 # Kode panik di argumen pertama konvensi internal (`rdi`).
 fungsi panik_(k: *Penulis, t: *Tata, x: MirInstr)
     x86.salin_imm(k, RDI, x.imm)
@@ -627,10 +634,12 @@ fungsi pancar_blok(k: *Penulis, a: *Alokasi, f: *MirFungsi, t: *Tata, b: bulat, 
             lompat_blok(k, t, berikut, x.imm)
             lainnya jika op == bulat(MirOp.Cabang) maka
                 cabang(k, a, t, berikut, x)
-                lainnya jika op == bulat(MirOp.Panik) maka
-                    panik_(k, t, x)
-                lainnya
-                    pancar_instr(k, a, x, t)
+                lainnya jika op == bulat(MirOp.CabangBendera) maka
+                    cabang_bendera(k, t, berikut, x)
+                    lainnya jika op == bulat(MirOp.Panik) maka
+                        panik_(k, t, x)
+                    lainnya
+                        pancar_instr(k, a, x, t)
         selesai
     selesai
 selesai
