@@ -113,3 +113,22 @@ uji "hidup: putaran menahan nilai lintas blok dan pemeriksa menerima"
     al.alokasi_lepas(al_)
     mr.mir_fungsi_lepas(f)
 selesai
+
+uji "hidup: posisi pakai terurut per register maya"
+    var f = mr.mir_fungsi_baru("p")
+    mr.blok_baru(&f)
+    var a = mr.maya_baru(&f)
+    var b = mr.maya_baru(&f)
+    isi(&f, MirOp.Konstan, a, -1)
+    isi(&f, MirOp.Konstan, b, -1)
+    isi(&f, MirOp.Alu, b, a)
+    isi(&f, MirOp.Alu, b, a)
+    isi(&f, MirOp.Kembalikan, -1, b)
+    var h = hd.hidup_fungsi(&f)
+    pastikan(hd.pakai_berikut(&h, a, 0) == 4, "a pertama")
+    pastikan(hd.pakai_berikut(&h, a, 5) == 6, "a kedua")
+    pastikan(hd.pakai_berikut(&h, a, 7) == -1, "a habis")
+    pastikan(hd.pakai_berikut(&h, b, 7) == 8, "b hasil")
+    hd.hidup_lepas(h)
+    mr.mir_fungsi_lepas(f)
+selesai

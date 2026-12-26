@@ -15,10 +15,18 @@ selesai
 
 # `maya`: indeks = nomor register maya; `mulai` -1 = tidak dipakai.
 # `fisik`: ruas register fisik, urut terbentuk; satu register boleh punya banyak ruas.
+# Satu posisi baca; `sesudah` = indeks posisi baca berikutnya pada register sama.
+ekspor rekaman Pakai
+    pos: bulat
+    sesudah: bulat
+selesai
+
 ekspor rekaman Hidup
     maya: dft.Daftar<Selang>
     fisik: dft.Daftar<Selang>
     terbuka: dft.Daftar<bulat> # register fisik -> indeks ruas terakhir
+    pakai: dft.Daftar<Pakai>
+    kepala: dft.Daftar<bulat> # register maya -> posisi baca pertama
 selesai
 
 rekaman Arus
@@ -205,15 +213,84 @@ fungsi hidup_blok(f: *MirFungsi, a: *Arus, h: *Hidup, b: bulat)
     selesai
 selesai
 
+# Menyisipkan posisi baca `r` terurut naik; posisi ganda diabaikan.
+fungsi sisip_pakai(h: *Hidup, r: bulat, pos: bulat)
+    jika r < MAYA_AWAL maka
+        kembalikan
+    selesai
+    var v = r - MAYA_AWAL
+    var lalu = TANPA
+    var i = dft.ambil<bulat>(h.kepala, v)
+    selama i != TANPA lakukan
+        var p = dft.ambil<Pakai>(h.pakai, i)
+        jika p.pos == pos maka
+            kembalikan
+        selesai
+        jika p.pos > pos maka
+            hentikan
+        selesai
+        lalu = i
+        i = p.sesudah
+    selesai
+    var baru = dft.panjang<Pakai>(h.pakai)
+    dft.tambah<Pakai>(&h.pakai, Pakai(pos: pos, sesudah: i))
+    jika lalu == TANPA maka
+        dft.pasang<bulat>(h.kepala, v, baru)
+    lainnya
+        var p = dft.ambil<Pakai>(h.pakai, lalu)
+        p.sesudah = baru
+        dft.pasang<Pakai>(h.pakai, lalu, p)
+    selesai
+selesai
+
+# Instruksi ditelusuri mundur agar sisipan umumnya di kepala.
+fungsi susun_pakai(f: *MirFungsi, h: *Hidup)
+    var n = dft.panjang<MirInstr>(f.instr)
+    untuk j dalam 0 .. n lakukan
+        var i = n - 1 - j
+        var x = dft.ambil<MirInstr>(f.instr, i)
+        var inf = mr.mir_efek(x)
+        jika inf.baca_sumber dan x.sumber >= 0 maka
+            sisip_pakai(h, x.sumber, i * 2)
+        selesai
+        jika inf.baca_tujuan maka
+            sisip_pakai(h, x.tujuan, i * 2)
+        selesai
+    selesai
+    untuk b dalam 0 .. dft.panjang<MirBlok>(f.blok) lakukan
+        var bl = dft.ambil<MirBlok>(f.blok, b)
+        untuk k dalam 0 .. bl.salin_jumlah lakukan
+            var s = dft.ambil<Salinan>(f.salinan, bl.salin_awal + k)
+            sisip_pakai(h, s.sumber, (bl.awal + bl.jumlah - 1) * 2)
+        selesai
+    selesai
+selesai
+
+# Posisi baca pertama register maya `r` pada atau sesudah `pos`; -1 bila tidak ada.
+ekspor fungsi pakai_berikut(h: *Hidup, r: bulat, pos: bulat): bulat
+    var i = dft.ambil<bulat>(h.kepala, r - MAYA_AWAL)
+    selama i != TANPA lakukan
+        var p = dft.ambil<Pakai>(h.pakai, i)
+        jika p.pos >= pos maka
+            kembalikan p.pos
+        selesai
+        i = p.sesudah
+    selesai
+    kembalikan TANPA
+selesai
+
 # Pemanggil melepas hasil dengan `hidup_lepas`.
 ekspor fungsi hidup_fungsi(f: *MirFungsi): Hidup
     var h = Hidup(
         maya: dft.baru<Selang>(),
         fisik: dft.baru<Selang>(),
         terbuka: dft.baru<bulat>(),
+        pakai: dft.baru<Pakai>(),
+        kepala: dft.baru<bulat>(),
     )
     untuk r dalam 0 .. f.jumlah_maya lakukan
         dft.tambah<Selang>(&h.maya, Selang(reg: MAYA_AWAL + r, mulai: TANPA, akhir: TANPA))
+        dft.tambah<bulat>(&h.kepala, TANPA)
     selesai
     untuk r dalam 0 .. MAYA_AWAL lakukan
         dft.tambah<bulat>(&h.terbuka, TANPA)
@@ -232,6 +309,7 @@ ekspor fungsi hidup_fungsi(f: *MirFungsi): Hidup
     untuk b dalam 0 .. dft.panjang<MirBlok>(f.blok) lakukan
         hidup_blok(f, &a, &h, b)
     selesai
+    susun_pakai(f, &h)
     dft.lepas<boolan>(a.masuk)
     dft.lepas<boolan>(a.kini)
     kembalikan h
@@ -241,4 +319,6 @@ ekspor fungsi hidup_lepas(h: Hidup)
     dft.lepas<Selang>(h.maya)
     dft.lepas<Selang>(h.fisik)
     dft.lepas<bulat>(h.terbuka)
+    dft.lepas<Pakai>(h.pakai)
+    dft.lepas<bulat>(h.kepala)
 selesai
