@@ -1,5 +1,5 @@
 # Urutan penurunan (Desain Turun): semua fungsi dideklarasikan dulu, lalu badannya.
-# Keterbatasan 8.3b: `luar` = `I0001`.
+# Keterbatasan: badan `luar fungsi` = `I0001`.
 impor inti_alur.sumber sebagai sb
 impor daftar sebagai dft
 impor hash
@@ -15,6 +15,7 @@ impor depan_alur.tipe ambil Bertipe, MacamTipe, tipe_ambil, tipe_tanpa
 impor depan_alur.tipe_deklarasi ambil kerja_awal, kerja_lepas, terikat, tipe_dari_simpul
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil TipeIr
+impor teks ambil lihat
 impor instansi ambil Antrean, instansi_awal, instansi_dasar, instansi_keluar, instansi_lepas, instansi_masuk
 impor tata_letak ambil Letak, Tata, TipeSkalar, agregat_p, tipe_skalar
 impor ekspresi ambil Pelepas, Penurun, Tertunda, tandai_gagal, tipe_sim
@@ -82,6 +83,45 @@ fungsi deklarasi_fungsi(
     selesai
     var f = Fungsinya(simpul: id, tujuan: tujuan, hasil: hasil, agregat: agregat)
     dft.tambah<Fungsinya>(daftar_, f)
+selesai
+
+# Fungsi di blok `luar`: deklarasi saja; hanya skalar (agregat belum didukung).
+fungsi deklarasi_luar(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    inti: PohonInti,
+    id: Id,
+    pustaka: teks,
+)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var sim = terikat_dekl(p, inti, id)
+    jika id_kosong_p(sim) maka
+        tandai_gagal(p, id)
+        kembalikan
+    selesai
+    untuk i dalam 0 .. bulat(n.daftar_jumlah) lakukan
+        var par = ph.pohon_simpul(inti.pohon, ph.pohon_anak(inti.pohon, n, i))
+        var w = tipe_dari_simpul(t, bn, &p.kerja, inti, par.a)
+        jika agregat_p(t, &p.letak, w) maka
+            tandai_gagal(p, id)
+            kembalikan
+        selesai
+    selesai
+    var hasil = TipeIr.Nihil
+    jika tidak id_kosong_p(n.a) maka
+        var w = tipe_dari_simpul(t, bn, &p.kerja, inti, n.a)
+        var ts = tipe_skalar(t, w)
+        jika agregat_p(t, &p.letak, w) atau tidak ts.sah maka
+            tandai_gagal(p, id)
+            kembalikan
+        selesai
+        hasil = ts.tipe
+    selesai
+    var s = sm.bernama_simbol(bn, sim)
+    var tujuan = bg.bangun_luar(&p.b, s.nama, hasil, pustaka)
+    peta.taruh<bulat, Id>(&p.fungsi_ir, indeks(sim), tujuan)
+    peta.taruh<bulat, Id>(&p.fungsi_simpul, indeks(sim), id)
 selesai
 
 # Parameter agregat = penunjuk ke salinan milik fungsi ini; skalar = variabel SSA.
@@ -222,6 +262,14 @@ ekspor fungsi turun_modul(
         selesai
         jika bulat(n.macam) == bulat(JenisSimpul.Fungsi) dan id_kosong_p(p.gagal) maka
             deklarasi_fungsi(t, bn, &p, inti, id, &daftar_)
+        selesai
+        jika bulat(n.macam) == bulat(JenisSimpul.Luar) maka
+            untuk j dalam 0 .. bulat(n.daftar_jumlah) lakukan
+                jika id_kosong_p(p.gagal) maka
+                    var anak = ph.pohon_anak(inti.pohon, n, j)
+                    deklarasi_luar(t, bn, &p, inti, anak, lihat(n.nilai_teks))
+                selesai
+            selesai
         selesai
     selesai
     untuk i dalam 0 .. dft.panjang<Fungsinya>(daftar_) lakukan

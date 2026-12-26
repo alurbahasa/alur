@@ -45,6 +45,10 @@ selesai
 fungsi periksa_bentuk(p: *Program, k: *Periksa, f: Fungsi, nf: bulat): Langgar
     var bi = f.masuk
     jika id_kosong_p(bi) maka
+        # Fungsi `luar` memang tanpa badan.
+        jika f.pustaka > 0 maka
+            kembalikan Langgar.Sah
+        selesai
         kembalikan Langgar.TanpaBadan
     selesai
     selama tidak id_kosong_p(bi) lakukan
@@ -204,6 +208,19 @@ fungsi periksa_operan(
         var g = dft.ambil<Fungsi>(p.daftar_fungsi, x.imm)
         jika tidak sama_tipe(x.tipe, g.hasil) maka
             kembalikan Langgar.TipeOperan
+        selesai
+        # Sasaran `luar` tanpa parameter di IR: hanya pemakaian argumen yang diperiksa.
+        jika g.pustaka > 0 maka
+            var q = x.arg.kepala
+            selama tidak id_kosong_p(q) lakukan
+                var o = dft.ambil<Operan>(p.operan, indeks(q))
+                var h = periksa_pakai(p, k, d, o.nilai, indeks(x.blok))
+                jika bulat(h) != bulat(Langgar.Sah) maka
+                    kembalikan h
+                selesai
+                q = o.berikut
+            selesai
+            kembalikan Langgar.Sah
         selesai
         kembalikan periksa_argumen(p, k, d, x.arg, g.masuk, indeks(x.blok))
     selesai

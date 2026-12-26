@@ -180,8 +180,19 @@ ekspor fungsi bangun_deklarasi(b: *PembangunIr, nama: teks, hasil: TipeIr): Id
             hasil: hasil,
             masuk: id_kosong(),
             terakhir: id_kosong(),
+            pustaka: 0,
         ),
     )
+    kembalikan id
+selesai
+
+# Fungsi `luar`: tanpa badan; `pustaka` disalin.
+ekspor fungsi bangun_luar(b: *PembangunIr, nama: teks, hasil: TipeIr, pustaka: teks): Id
+    var id = bangun_deklarasi(b, nama, hasil)
+    dft.tambah<DataIr>(&b.p.pustaka, DataIr(isi: salin_teks(pustaka)))
+    var f = dft.ambil<Fungsi>(b.p.daftar_fungsi, indeks(id))
+    f.pustaka = dft.panjang<DataIr>(b.p.pustaka)
+    dft.pasang<Fungsi>(b.p.daftar_fungsi, indeks(id), f)
     kembalikan id
 selesai
 

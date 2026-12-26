@@ -1,0 +1,9 @@
+luar "kernel32.dll" Sleep -> nihil
+luar "kernel32.dll" GetTickCount -> i32
+fungsi utama -> nihil
+b0:
+  v0 = konstan i32 1
+  panggil @Sleep(v0)
+  v1 = panggil i32 @GetTickCount()
+  panggil @Sleep(v1)
+  kembalikan

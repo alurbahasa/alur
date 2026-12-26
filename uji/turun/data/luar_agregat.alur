@@ -1,0 +1,7 @@
+rekaman R
+    a: bulat
+selesai
+
+luar "kernel32.dll"
+    fungsi F(r: R)
+selesai

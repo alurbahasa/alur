@@ -197,7 +197,14 @@ ekspor fungsi cetak_ir(k: *bgn.Pembangun, p: *Program)
     untuk i dalam 0 .. dft.panjang<Fungsi>(p.daftar_fungsi) lakukan
         var f = dft.ambil<Fungsi>(p.daftar_fungsi, i)
         nomori(p, f, &n)
-        bgn.tambah(k, "fungsi ")
+        jika f.pustaka > 0 maka
+            bgn.tambah(k, "luar ")
+            var d = dft.ambil<DataIr>(p.pustaka, f.pustaka - 1)
+            teks_lolos(k, lihat(d.isi))
+            bgn.tambah(k, " ")
+        lainnya
+            bgn.tambah(k, "fungsi ")
+        selesai
         jika f.pelepas maka
             bgn.tambah(k, "lepas.")
         selesai
