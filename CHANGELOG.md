@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: tipe `cacah` diturunkan, konversi di luar selang panik.
 - Kompilator: `tetap` menerima `angka_bit` dan `bit_angka`.
 - Kompilator: pemeriksaan `utama` dan penyusunan titik masuk program.
 - Kompilator: pembantu tumpukan dan pengikatan simbol runtime.

@@ -1,4 +1,4 @@
-# galat_jalan (lapisan 0): satu-satunya tabel kode galat waktu jalan (kode 1-10 sama dengan `alurc`).
+# galat_jalan (lapisan 0): satu-satunya tabel kode galat waktu jalan (kode 1-11 sama dengan `alurc`).
 
 ekspor fungsi pesan_panik(kode: bulat): teks
     jika kode == 1 maka
@@ -30,6 +30,9 @@ ekspor fungsi pesan_panik(kode: bulat): teks
     selesai
     jika kode == 10 maka
         kembalikan "pastikan gagal"
+    selesai
+    jika kode == 11 maka
+        kembalikan "cacah di luar selang"
     selesai
     kembalikan "galat waktu jalan"
 selesai

@@ -46,7 +46,7 @@ ekspor fungsi tipe_skalar(t: *Bertipe, id: Id): TipeSkalar
     jika m == bulat(MacamTipe.Angka) maka
         kembalikan skalar(TipeIr.F64, benar)
     selesai
-    jika m != bulat(MacamTipe.Bulat) atau x.selang maka
+    jika m != bulat(MacamTipe.Bulat) maka
         kembalikan gagal
     selesai
     jika x.bit == 8 maka

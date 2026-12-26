@@ -148,6 +148,9 @@ fungsi taruh_nilai(s: *Tumpukan, v: Id)
     dft.tambah<Id>(&s.nilai, v)
 selesai
 
+tetap CACAH_MAKS = 576460752303423488 # 2^59
+tetap KODE_CACAH = 11
+
 # `syarat` benar = panik `kode`; blok aktif menjadi blok lanjutan.
 fungsi panik_jika(p: *Penurun, syarat: Id, kode: bulat)
     var gagal = bg.bangun_blok(&p.b)
@@ -718,6 +721,12 @@ fungsi konversi_(
     selesai
     jika bulat(hasil.tipe) < bulat(lebar) maka
         v = bg.bangun_potong(&p.b, v, hasil.tipe)
+    selesai
+    var sasaran = tipe_ambil(t, tipe_kini(t, p, f.simpul))
+    jika sasaran.selang dan tidak tipe_ambil(t, tipe_kini(t, p, arg)).selang maka
+        # Banding tak bertanda menolak nilai negatif sekaligus.
+        var batas = bg.bangun_konstan(&p.b, TipeIr.I64, CACAH_MAKS)
+        panik_jika(p, bg.bangun_banding(&p.b, Kondisi.LebihT, v, batas), KODE_CACAH)
     selesai
     jika bulat(f.mode) == bulat(Mode.Nilai) maka
         taruh_nilai(s, v)

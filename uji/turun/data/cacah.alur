@@ -1,0 +1,15 @@
+rekaman Isi
+    n: cacah
+selesai
+
+fungsi buat(x: bulat): Isi
+    kembalikan Isi(n: cacah(x))
+selesai
+
+fungsi baca(i: Isi): bulat
+    kembalikan bulat(i.n)
+selesai
+
+fungsi f(a: cacah): angka
+    kembalikan angka(a)
+selesai
