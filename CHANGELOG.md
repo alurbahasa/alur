@@ -10,6 +10,8 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Pustaka: rutin panik waktu jalan dan tabel kode galat waktu jalan.
+
 - Kompilator: urutan tahap untuk `periksa` dan `cetak` beserta kode keluar.
 - Kompilator: pencarian modul dan dependensi proyek; tautan dalam paket ditolak.
 - Kompilator: pengurai perintah `alur` dan teks bantuan.

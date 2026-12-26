@@ -34,6 +34,8 @@ Istilah baku untuk nama berkas, folder, tipe, fungsi, dan variabel. Tambahkan is
 | `utas` | Jalur eksekusi serentak | thread |
 | `waktu`, `acak`, `matematika` | Waktu, bilangan acak, fungsi matematika | time, random, math |
 | `panggilan` | Fungsi beserta konteksnya | callback |
+| `galat_jalan` | Kode dan pesan galat waktu jalan | runtime error |
+| `panik` | Penghentian program karena galat waktu jalan | panic |
 | `galat_os` | Kesalahan dari sistem operasi | OS error |
 | `os_windows`, `os_linux` | Lapisan sistem operasi per target | platform layer |
 

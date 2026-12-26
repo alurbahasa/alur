@@ -1,0 +1,10 @@
+impor galat_jalan ambil pesan_panik
+
+uji "tiap kode 1..10 punya pesan sendiri"
+    untuk k dalam 1 .. 11 lakukan
+        pastikan(pesan_panik(k) != pesan_panik(0), "kode tanpa pesan")
+        untuk j dalam k + 1 .. 11 lakukan
+            pastikan(pesan_panik(k) != pesan_panik(j), "pesan ganda")
+        selesai
+    selesai
+selesai

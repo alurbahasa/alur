@@ -1,0 +1,45 @@
+# panik (lapisan 4): rutin waktu jalan yang dirujuk kodegen. Hanya bergantung pada `os` dan
+# `galat_jalan`, agar program hasil tidak membawa pustaka lain.
+# Panik tidak menjalankan `tunda`; pesan ke stderr, kode keluar 101.
+impor galat_jalan ambil pesan_panik
+impor os ambil Pegangan, os_konsol, os_tulis, os_keluar
+
+# Gagal menulis ke stderr tidak dapat dilaporkan; sisa teks dibuang dan proses tetap keluar.
+fungsi cetak(h: Pegangan, s: teks)
+    var n = panjang(s)
+    var mem = alokasi<byte>(1)
+    var buf = irisan(mem, 1)
+    var pos = 0
+    selama pos < n lakukan
+        buf[0] = s[pos]
+        jika os_tulis(h, buf) galat e maka
+            pos = n
+        lainnya k
+            pos = pos + k
+        selesai
+    selesai
+    bebaskan(mem, 1)
+selesai
+
+ekspor fungsi panik(kode: bulat)
+    var h = Pegangan(bulat(os_konsol(2)))
+    cetak(h, "panik: ")
+    cetak(h, pesan_panik(kode))
+    cetak(h, "\n")
+    os_keluar(101)
+selesai
+
+ekspor fungsi panik_pesan(kode: bulat, pesan: teks)
+    var h = Pegangan(bulat(os_konsol(2)))
+    cetak(h, "panik: ")
+    cetak(h, pesan_panik(kode))
+    cetak(h, ": ")
+    cetak(h, pesan)
+    cetak(h, "\n")
+    os_keluar(101)
+selesai
+
+# Dipakai `titik_masuk`.
+ekspor fungsi keluar_program(kode: bulat)
+    os_keluar(kode)
+selesai

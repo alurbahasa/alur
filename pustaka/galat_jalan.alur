@@ -1,0 +1,35 @@
+# galat_jalan (lapisan 0): satu-satunya tabel kode galat waktu jalan (kode 1-10 sama dengan `alurc`).
+
+ekspor fungsi pesan_panik(kode: bulat): teks
+    jika kode == 1 maka
+        kembalikan "limpah penjumlahan"
+    selesai
+    jika kode == 2 maka
+        kembalikan "limpah pengurangan"
+    selesai
+    jika kode == 3 maka
+        kembalikan "limpah perkalian"
+    selesai
+    jika kode == 4 maka
+        kembalikan "pembagian dengan nol"
+    selesai
+    jika kode == 5 maka
+        kembalikan "limpah pembagian"
+    selesai
+    jika kode == 6 maka
+        kembalikan "nilai di luar jangkauan"
+    selesai
+    jika kode == 7 maka
+        kembalikan "indeks di luar batas"
+    selesai
+    jika kode == 8 maka
+        kembalikan "tegas atas galat"
+    selesai
+    jika kode == 9 maka
+        kembalikan "jumlah geser di luar jangkauan"
+    selesai
+    jika kode == 10 maka
+        kembalikan "pastikan gagal"
+    selesai
+    kembalikan "galat waktu jalan"
+selesai

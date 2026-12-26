@@ -1,0 +1,9 @@
+impor panik
+
+uji "modul panik terkompilasi"
+    jika salah maka
+        panik.panik(1)
+        panik.panik_pesan(10, "x")
+        panik.keluar_program(0)
+    selesai
+selesai
