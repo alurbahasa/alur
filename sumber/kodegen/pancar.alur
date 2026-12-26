@@ -2,7 +2,7 @@
 # Prolog mendorong register callee-saved lalu memesan slot; epilog kebalikannya.
 # `rax` dan `r11` memuat nilai tumpahan.
 # Blok panik dipancar di akhir; fungsi yang memanggil meratakan tumpukan 16 byte.
-# Cabang memakai `rel32` yang ditambal. Probe menyusul 10.4.
+# Cabang memakai `rel32` yang ditambal. Bingkai satu halaman atau lebih memanggil `probe_tumpukan`.
 impor daftar sebagai dft
 impor inti_alur.serial sebagai srl ambil Penulis
 impor inti_alur.fatal ambil galat_internal
@@ -482,6 +482,23 @@ fungsi ukuran_bingkai(f: *MirFungsi, a: *Alokasi): bulat
     kembalikan total
 selesai
 
+# Ukuran di `rax` (seperti `__chkstk`); pembantu tidak mengubah `rsp` dan register argumen.
+fungsi probe(o: *ModelObjek, n: bulat)
+    x86.salin_imm(&o.kode, RAX, n)
+    var ofs = x86.panggil(&o.kode)
+    var sasaran = ob.simbol_luar(o, "probe_tumpukan")
+    var sah = ob.tambah_relok(o, Relok(
+            seksi: Seksi.Kode,
+            ofs: ofs,
+            jenis_relok: JenisRelok.Rel32,
+            simbol: sasaran,
+            tambah: -4,
+        ))
+    jika tidak sah maka
+        galat_internal("kodegen", "relokasi probe tidak sah")
+    selesai
+selesai
+
 # Menambah kode, simbol fungsi, relokasi, dan info pelepasan ke `o`. Hasil = indeks simbol.
 ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
     var awal = dft.panjang<byte>(o.kode.isi)
@@ -510,7 +527,7 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
     )
     jika t.bingkai > 0 maka
         jika t.bingkai >= HALAMAN maka
-            galat_internal("kodegen", "probe tumpukan belum didukung")
+            probe(o, t.bingkai)
         selesai
         x86.pesan_tumpukan(&o.kode, t.bingkai)
         var ofs = dft.panjang<byte>(o.kode.isi) - awal

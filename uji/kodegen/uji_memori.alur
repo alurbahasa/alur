@@ -136,3 +136,20 @@ uji "memori: data masuk DataBaca dengan relokasi"
     ob.objek_lepas(o)
     bg.bangun_lepas(b)
 selesai
+
+# Jumlah relokasi fungsi berslot `n` byte (dua slot) tanpa panggilan lain.
+fungsi relok_slot(n: bulat): bulat
+    var b = bg.bangun_awal(1, 8)
+    var f = salin_slot(&b, n)
+    var o = ob.objek_baru()
+    var s = kg.kodegen_fungsi(&o, &b.p, f)
+    var jumlah = dft.panjang<Relok>(o.relok)
+    ob.objek_lepas(o)
+    bg.bangun_lepas(b)
+    kembalikan jumlah
+selesai
+
+uji "memori: probe hanya untuk bingkai satu halaman atau lebih"
+    pastikan(relok_slot(2000) == 0, "kecil")
+    pastikan(relok_slot(2048) == 1, "besar")
+selesai
