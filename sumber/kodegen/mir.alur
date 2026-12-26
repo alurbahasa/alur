@@ -20,6 +20,8 @@ ekspor jenis MirOp
     Banding
     Lompat
     Cabang
+    Setel
+    KaliPenuh
 selesai
 
 # Satu baris per op: sumber pencetak dan liveness. Masker bit = register fisik tersirat.
@@ -31,7 +33,7 @@ ekspor rekaman InfoMir
     rusak_tetap: bulat
 selesai
 
-# `varian`: nomor `Alu`, `Unari`, atau `Geser`; `Perluas`: byte asal; `Banding`: `Syarat`.
+# `varian`: nomor `Alu`, `Unari`, atau `Geser`; `Perluas`: byte asal; `Banding` dan `Setel`: `Syarat`.
 # `imm`: konstanta; `Lompat`: blok tujuan; `Cabang`: blok benar (`varian`: blok salah).
 # `tanda`: `Perluas` dan `Bagi` bertanda.
 ekspor rekaman MirInstr
@@ -74,13 +76,13 @@ fungsi info(baca_t: boolan, tulis_t: boolan, baca_s: boolan, pakai: bulat, rusak
     )
 selesai
 
-# `Geser` memakai `rcx` (2); `Bagi` memakai `rax` (1) dan merusak `rax` + `rdx` (5).
+# `Geser` memakai `rcx` (2); `Bagi` dan `KaliPenuh` memakai `rax` (1), merusak `rax` + `rdx` (5).
 ekspor fungsi mir_info(op: MirOp): InfoMir
     var k = bulat(op)
     jika k == bulat(MirOp.Salin) atau k == bulat(MirOp.Perluas) maka
         kembalikan info(salah, benar, benar, 0, 0)
     selesai
-    jika k == bulat(MirOp.Konstan) maka
+    jika k == bulat(MirOp.Konstan) atau k == bulat(MirOp.Setel) maka
         kembalikan info(salah, benar, salah, 0, 0)
     selesai
     jika k == bulat(MirOp.Alu) atau k == bulat(MirOp.Kali) atau k == bulat(MirOp.Banding) maka
@@ -92,7 +94,7 @@ ekspor fungsi mir_info(op: MirOp): InfoMir
     jika k == bulat(MirOp.Geser) maka
         kembalikan info(benar, benar, salah, 2, 0)
     selesai
-    jika k == bulat(MirOp.Bagi) maka
+    jika k == bulat(MirOp.Bagi) atau k == bulat(MirOp.KaliPenuh) maka
         kembalikan info(salah, salah, benar, 1, 5)
     selesai
     kembalikan info(salah, salah, benar, 0, 0)
@@ -248,6 +250,12 @@ fungsi nama_op(x: MirInstr): teks
         selesai
         kembalikan "bukan"
     selesai
+    jika k == bulat(MirOp.Setel) maka
+        kembalikan "setel"
+    selesai
+    jika k == bulat(MirOp.KaliPenuh) maka
+        kembalikan "kali_penuh"
+    selesai
     jika k == bulat(MirOp.Kali) maka
         kembalikan "kali"
     selesai
@@ -308,7 +316,8 @@ fungsi tulis_instr(k: *bgn.Pembangun, x: MirInstr)
         bgn.tambah(k, " d")
     selesai
     var pakai_varian = bulat(x.op) == bulat(MirOp.Banding)
-    jika pakai_varian atau bulat(x.op) == bulat(MirOp.Perluas) maka
+    var setel = bulat(x.op) == bulat(MirOp.Setel)
+    jika pakai_varian atau setel atau bulat(x.op) == bulat(MirOp.Perluas) maka
         bgn.tambah(k, " ")
         bgn.tambah_bulat(k, x.varian)
     selesai

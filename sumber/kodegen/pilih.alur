@@ -166,6 +166,74 @@ fungsi pilih_banding(k: *Keadaan, p: *ir.Program, x: ir.Instr, v: bulat)
     keluar(k, MirOp.Banding, syarat_dari(kondisi), salah, v, b, 0)
 selesai
 
+# 8 dan 16 bit: hitung di 32 bit; limpah bila hasil berubah setelah dipotong dan diperluas.
+fungsi limpah_sempit(
+    k: *Keadaan,
+    op: bulat,
+    byte_: bulat,
+    tanda: boolan,
+    a: bulat,
+    b: bulat,
+    v: bulat,
+)
+    k.lebar64 = salah
+    var kiri = luas(k, a, byte_, tanda)
+    var kanan = luas(k, b, byte_, tanda)
+    var w = mr.maya_baru(&k.f)
+    salin(k, w, kiri)
+    jika op == bulat(Op.LimpahKali) maka
+        keluar(k, MirOp.Kali, 0, salah, w, kanan, 0)
+    lainnya
+        var alu = bulat(Alu.Tambah)
+        jika op == bulat(Op.LimpahKurang) maka
+            alu = bulat(Alu.Kurang)
+        selesai
+        keluar(k, MirOp.Alu, alu, salah, w, kanan, 0)
+    selesai
+    var utuh = luas(k, w, byte_, tanda)
+    salin(k, v, w)
+    keluar(k, MirOp.Banding, bulat(Syarat.TakSama), salah, v, utuh, 0)
+selesai
+
+# 32 dan 64 bit: bendera `CF` (tak bertanda) atau `OF`. `Setel` wajib tepat sesudah operasi.
+fungsi limpah_lebar(k: *Keadaan, op: bulat, tanda: boolan, a: bulat, b: bulat, v: bulat)
+    var syarat = bulat(Syarat.Limpah)
+    jika op == bulat(Op.LimpahKali) dan tidak tanda maka
+        salin(k, RAX, a)
+        keluar(k, MirOp.KaliPenuh, 0, salah, TANPA, b, 0)
+    lainnya
+        var w = mr.maya_baru(&k.f)
+        salin(k, w, a)
+        jika op == bulat(Op.LimpahKali) maka
+            keluar(k, MirOp.Kali, 0, salah, w, b, 0)
+        lainnya
+            var alu = bulat(Alu.Tambah)
+            jika op == bulat(Op.LimpahKurang) maka
+                alu = bulat(Alu.Kurang)
+            selesai
+            keluar(k, MirOp.Alu, alu, salah, w, b, 0)
+            jika tidak tanda maka
+                syarat = bulat(Syarat.Bawah)
+            selesai
+        selesai
+    selesai
+    keluar(k, MirOp.Setel, syarat, salah, v, TANPA, 0)
+selesai
+
+fungsi pilih_limpah(k: *Keadaan, p: *ir.Program, x: ir.Instr, v: bulat)
+    var id = arg_id(p, x, 0)
+    var asal = dft.ambil<ir.Instr>(p.instr, indeks(id))
+    var byte_ = lebar_byte(asal.tipe)
+    var a = operan(k, p, id)
+    var b = operan(k, p, arg_id(p, x, 1))
+    jika byte_ < 4 maka
+        limpah_sempit(k, bulat(x.op), byte_, x.imm == 1, a, b, v)
+        kembalikan
+    selesai
+    k.lebar64 = byte_ == 8
+    limpah_lebar(k, bulat(x.op), x.imm == 1, a, b, v)
+selesai
+
 fungsi nomor(k: *Keadaan, blok: Id): bulat
     kembalikan dft.ambil<bulat>(k.nomor_blok, indeks(blok))
 selesai
@@ -276,6 +344,10 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
     var v = reg_dari(k, i)
     jika op == bulat(Op.Banding) maka
         pilih_banding(k, p, x, v)
+        kembalikan
+    selesai
+    jika op >= bulat(Op.LimpahTambah) dan op <= bulat(Op.LimpahKali) maka
+        pilih_limpah(k, p, x, v)
         kembalikan
     selesai
     jika op == bulat(Op.Konstan) maka

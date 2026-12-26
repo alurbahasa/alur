@@ -209,3 +209,21 @@ uji "pancar: salinan tepi bertukar lewat rax dan lompat mundur"
     ob.objek_lepas(o)
     mr.mir_fungsi_lepas(f)
 selesai
+
+uji "pancar: kali penuh lalu setel bendera"
+    var f = mr.mir_fungsi_baru("k")
+    mr.blok_baru(&f)
+    var v = mr.maya_baru(&f)
+    var h = mr.maya_baru(&f)
+    isi(&f, MirOp.Konstan, v, -1, 1)
+    isi(&f, MirOp.KaliPenuh, -1, v, 0)
+    isi(&f, MirOp.Setel, h, -1, 0)
+    isi(&f, MirOp.Kembalikan, -1, -1, 0)
+    var o = pancar_uji(&f)
+    # mov ecx, 1; mul rcx; seto cl; movzx ecx, cl; ret
+    var mau = [185, 1, 0, 0, 0, 72, 247, 225, 15, 144, 193, 15, 182, 201, 195]
+    pastikan(dft.panjang<byte>(o.kode.isi) == 15, "panjang")
+    pastikan(cocok(&o, irisan(&mau[0], 15)), "byte")
+    ob.objek_lepas(o)
+    mr.mir_fungsi_lepas(f)
+selesai

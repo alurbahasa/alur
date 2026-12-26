@@ -46,6 +46,9 @@ fungsi geser_dari(v: bulat): Geser
 selesai
 
 fungsi syarat_dari(v: bulat): Syarat
+    jika v == bulat(Syarat.Limpah) maka
+        kembalikan Syarat.Limpah
+    selesai
     jika v == bulat(Syarat.Sama) maka
         kembalikan Syarat.Sama
     selesai
@@ -122,7 +125,16 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr)
         bagi(k, x, tempat(a, x.sumber))
         kembalikan
     selesai
+    jika op == bulat(MirOp.KaliPenuh) maka
+        x86.unari(k, Unari.Kali, x.lebar64, tempat(a, x.sumber))
+        kembalikan
+    selesai
     var t = tempat(a, x.tujuan)
+    jika op == bulat(MirOp.Setel) maka
+        x86.setel_jika(k, syarat_dari(x.varian), t)
+        x86.perluas_byte(k, t, t)
+        kembalikan
+    selesai
     jika op == bulat(MirOp.Konstan) maka
         x86.salin_imm(k, t, x.imm)
         kembalikan
