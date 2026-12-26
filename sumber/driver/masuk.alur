@@ -1,0 +1,52 @@
+# `titik_masuk` (Desain Driver bagian 3): memeriksa `utama`, memanggilnya, lalu keluar lewat
+# `keluar_program`. Hasil `utama` di luar 0..255 = panik.
+impor daftar sebagai dft
+impor inti_alur.diagnostik ambil DaftarDiagnostik
+impor inti_alur.tabel ambil Id, id_kosong_p
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.ir ambil TipeIr, Kondisi
+impor turun_alur.turun ambil Utama, HasilUtama
+impor keluar ambil GalatD, lapor_d
+
+tetap KODE_JANGKAUAN = 6
+
+# Salah = diagnostik `D0009` atau `D0010` dicatat.
+ekspor fungsi masuk_periksa(d: *DaftarDiagnostik, u: Utama): boolan
+    jika id_kosong_p(u.id) maka
+        lapor_d(d, GalatD.UtamaTiada, "")
+        kembalikan salah
+    selesai
+    jika u.parameter != 0 atau bulat(u.hasil) == bulat(HasilUtama.Lain) maka
+        lapor_d(d, GalatD.UtamaSalah, "")
+        kembalikan salah
+    selesai
+    kembalikan benar
+selesai
+
+# Hanya sesudah `masuk_periksa` benar. Hasil = fungsi IR `titik_masuk`.
+ekspor fungsi masuk_bangun(b: *bg.PembangunIr, u: Utama, keluar_program: Id): Id
+    var f = bg.bangun_fungsi(b, "titik_masuk", TipeIr.Nihil)
+    var arg = dft.baru<Id>()
+    var hasil = bg.bangun_panggil(b, u.id, arg)
+    jika bulat(u.hasil) == bulat(HasilUtama.Bulat) maka
+        var batas = bg.bangun_konstan(b, TipeIr.I64, 255)
+        # Banding tak bertanda menolak nilai negatif sekaligus.
+        var lebih = bg.bangun_banding(b, Kondisi.LebihT, hasil, batas)
+        var gagal = bg.bangun_blok(b)
+        var sah = bg.bangun_blok(b)
+        bg.bangun_cabang(b, lebih, gagal, sah)
+        bg.bangun_segel(b, gagal)
+        bg.bangun_segel(b, sah)
+        bg.bangun_pilih(b, gagal)
+        bg.bangun_panik(b, KODE_JANGKAUAN)
+        bg.bangun_pilih(b, sah)
+        dft.tambah<Id>(&arg, hasil)
+    lainnya
+        var nol = bg.bangun_konstan(b, TipeIr.I64, 0)
+        dft.tambah<Id>(&arg, nol)
+    selesai
+    var x = bg.bangun_panggil(b, keluar_program, arg)
+    bg.bangun_tak_terjangkau(b)
+    dft.lepas<Id>(arg)
+    kembalikan f
+selesai

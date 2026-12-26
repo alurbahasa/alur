@@ -1,0 +1,89 @@
+# `driver/masuk` (Desain Driver 12.5): periksa `utama` dan IR `titik_masuk`.
+impor daftar sebagai dft
+impor depan_alur.inti_pohon ambil inti_awal, inti_lepas
+impor depan_alur.katalog sebagai kt
+impor depan_alur.milik ambil milik_periksa_modul
+impor depan_alur.modul ambil graf_modul_bangun, graf_modul_lepas
+impor depan_alur.nama ambil bernama_bangun
+impor depan_alur.sederhanakan ambil sederhanakan
+impor depan_alur.simbol sebagai sm
+impor depan_alur.tipe ambil bertipe_awal, bertipe_lepas
+impor depan_alur.tipe_deklarasi ambil tipe_deklarasi_modul
+impor depan_alur.tipe_periksa ambil tipe_periksa_modul
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.sumber sebagai sb
+impor inti_alur.tabel ambil id_kosong
+impor teks ambil lihat
+impor teks.pembangun sebagai bgn
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.periksa ambil Langgar, periksa_ir
+impor tengah_alur.ir ambil TipeIr
+impor turun_alur.turun ambil ModulTurun, turun_program
+impor driver_alur.masuk ambil masuk_periksa, masuk_bangun
+
+# Hasil = kode diagnostik pertama; "" = `titik_masuk` terbangun dan lolos pemeriksa IR.
+fungsi jalankan(isi: teks): teks
+    var k = kt.katalog_awal()
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&s, "u.alur", isi)
+    var d = dg.daftar_diagnostik_awal()
+    var g = graf_modul_bangun(&s, h.berkas, "u", k, &d)
+    var b = bernama_bangun(
+        sb.daftar_sumber_nilai(&s),
+        &g,
+        &d,
+        benar,
+        taktanda64(7),
+        taktanda64(11),
+    )
+    var t = bertipe_awal(dft.panjang(b.simbol), taktanda64(13))
+    var md = dft.ambil(g.modul, 0)
+    var inti = inti_awal()
+    sederhanakan(md.pohon, &inti)
+    tipe_deklarasi_modul(&t, &b, inti, 0, &d)
+    tipe_periksa_modul(&t, &b, sb.daftar_sumber_nilai(&s), inti, 0, salah, &d)
+    var titik = milik_periksa_modul(&t, &b, inti, 0, &d)
+    var modul_ = dft.baru<ModulTurun>()
+    dft.tambah<ModulTurun>(&modul_, ModulTurun(mi: 0, inti: inti, titik: titik))
+    var hasil = turun_program(&t, &b, sb.daftar_sumber_nilai(&s), modul_, &d, taktanda32(8))
+    pastikan(hasil.sah, "turun")
+    var kode = ""
+    jika masuk_periksa(&d, hasil.utama) maka
+        var keluar = bg.bangun_fungsi(&hasil.b, "keluar_program", TipeIr.Nihil)
+        var x = bg.bangun_param(&hasil.b, TipeIr.I64)
+        bg.bangun_kembalikan(&hasil.b, id_kosong())
+        var u = hasil.utama
+        var masuk = masuk_bangun(&hasil.b, u, keluar)
+        bg.bangun_selesai(&hasil.b)
+        jika bulat(periksa_ir(&hasil.b.p)) != bulat(Langgar.Sah) maka
+            kode = "LANGGAR"
+        selesai
+    lainnya
+        var pertama = dft.ambil(d.isi, 0)
+        jika lihat(pertama.kode) == "D0009" maka
+            kode = "D0009"
+        selesai
+        jika lihat(pertama.kode) == "D0010" maka
+            kode = "D0010"
+        selesai
+    selesai
+    # Uji berumur pendek: sisa alokasi dilepas saat proses selesai.
+    kembalikan kode
+selesai
+
+uji "masuk: bentuk utama yang sah"
+    pastikan(jalankan("fungsi utama()\nselesai\n") == "", "tanpa hasil")
+    pastikan(jalankan("fungsi utama(): bulat\n    kembalikan 3\nselesai\n") == "", "bulat")
+selesai
+
+uji "masuk: D0009 tanpa utama"
+    pastikan(jalankan("fungsi lain()\nselesai\n") == "D0009", "D0009")
+selesai
+
+uji "masuk: D0010 tanda tangan salah"
+    pastikan(jalankan("fungsi utama(x: bulat)\nselesai\n") == "D0010", "parameter")
+    pastikan(
+        jalankan("fungsi utama(): boolan\n    kembalikan benar\nselesai\n") == "D0010",
+        "boolan",
+    )
+selesai

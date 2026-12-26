@@ -14,7 +14,7 @@ impor depan_alur.simbol sebagai sm ambil Bernama
 impor depan_alur.tipe ambil Bertipe, MacamTipe, tipe_ambil, tipe_tanpa
 impor depan_alur.tipe_deklarasi ambil kerja_awal, kerja_lepas, terikat, tipe_dari_simpul
 impor tengah_alur.bangun sebagai bg
-impor tengah_alur.ir ambil TipeIr
+impor tengah_alur.ir ambil TipeIr, Fungsi
 impor teks ambil lihat
 impor instansi ambil Antrean, instansi_awal, instansi_dasar, instansi_keluar, instansi_lepas, instansi_masuk
 impor tata_letak ambil Letak, Tata, TipeSkalar, agregat_p, tipe_skalar
@@ -26,6 +26,20 @@ impor lepas ambil lepas_di, pelepas_bangun, titik_siapkan
 ekspor rekaman HasilTurun
     sah: boolan
     b: bg.PembangunIr
+    utama: Utama
+selesai
+
+ekspor jenis HasilUtama
+    Tanpa
+    Bulat
+    Lain
+selesai
+
+# `utama` milik modul utama; `id` kosong = tidak ada.
+ekspor rekaman Utama
+    id: Id
+    parameter: bulat
+    hasil: HasilUtama
 selesai
 
 # Satu modul program; `inti` dan `titik` (hasil `milik_periksa_modul`) milik pemanggil.
@@ -270,6 +284,38 @@ fungsi deklarasi_modul(
     selesai
 selesai
 
+# Dicari di modul utama (`mi` 0) saja; dependensi boleh punya `utama` sendiri.
+fungsi cari_utama(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    modul_: dft.Daftar<ModulTurun>,
+    daftar_: dft.Daftar<Fungsinya>,
+): Utama
+    var u = Utama(id: id_kosong(), parameter: 0, hasil: HasilUtama.Tanpa)
+    untuk i dalam 0 .. dft.panjang<Fungsinya>(daftar_) lakukan
+        var f = dft.ambil<Fungsinya>(daftar_, i)
+        var m = dft.ambil<ModulTurun>(modul_, f.modul)
+        var g = dft.ambil<Fungsi>(p.b.p.daftar_fungsi, indeks(f.tujuan))
+        jika m.mi == 0 dan g.nama == "utama" maka
+            masuk_modul(t, bn, p, m)
+            var n = ph.pohon_simpul(m.inti.pohon, f.simpul)
+            u.id = f.tujuan
+            u.parameter = bulat(n.daftar_jumlah)
+            jika tidak id_kosong_p(n.a) maka
+                var w = tipe_dari_simpul(t, bn, &p.kerja, m.inti, n.a)
+                var ts = tipe_skalar(t, w)
+                var bulat_ = ts.sah dan bulat(ts.tipe) == bulat(TipeIr.I64) dan ts.bertanda
+                u.hasil = HasilUtama.Lain
+                jika bulat_ dan id_kosong_p(f.agregat) maka
+                    u.hasil = HasilUtama.Bulat
+                selesai
+            selesai
+        selesai
+    selesai
+    kembalikan u
+selesai
+
 # Menurunkan seluruh program; `modul_` tidak kosong, urut dependensi (`GrafModul.urutan`).
 # Hanya dipanggil bila tahap depan tanpa galat. Fitur belum diturunkan = `I0001` di `d`.
 ekspor fungsi turun_program(
@@ -325,6 +371,7 @@ ekspor fungsi turun_program(
             deklarasi_modul(t, bn, &p, m.inti, &daftar_, j)
         selesai
     selesai
+    var utama = cari_utama(t, bn, &p, modul_, daftar_)
     var aktif = -1
     untuk i dalam 0 .. dft.panjang<Fungsinya>(daftar_) lakukan
         jika id_kosong_p(p.gagal) maka
@@ -390,5 +437,5 @@ ekspor fungsi turun_program(
     dft.lepas<Pelepas>(p.antre_lepas)
     instansi_lepas(p.inst)
     kerja_lepas(p.kerja)
-    kembalikan HasilTurun(sah: sah, b: p.b)
+    kembalikan HasilTurun(sah: sah, b: p.b, utama: utama)
 selesai
