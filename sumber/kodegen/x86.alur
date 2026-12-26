@@ -333,6 +333,12 @@ ekspor fungsi tarik(o: *Penulis, r: bulat)
     b8(o, 88 + (r bit_dan 7))
 selesai
 
+# `rep movsb`: `rcx` byte dari `[rsi]` ke `[rdi]`.
+ekspor fungsi salin_ulang(o: *Penulis)
+    b8(o, 243)
+    b8(o, 164)
+selesai
+
 ekspor fungsi kembali(o: *Penulis)
     b8(o, 195)
 selesai

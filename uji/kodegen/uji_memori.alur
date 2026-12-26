@@ -50,3 +50,54 @@ uji "memori: bingkai slot rata 16"
     ob.objek_lepas(o)
     bg.bangun_lepas(b)
 selesai
+
+# Menyalin `n` byte antar dua slot.
+fungsi salin_slot(b: *bg.PembangunIr, n: bulat): Id
+    var f = bg.bangun_fungsi(b, "s", TipeIr.I64)
+    var t = bg.bangun_slot(b, n, 8)
+    var s = bg.bangun_slot(b, n, 8)
+    bg.bangun_salin(b, t, s, n, 8)
+    var h = bg.bangun_konstan(b, TipeIr.I64, 0)
+    bg.bangun_kembalikan(b, h)
+    bg.bangun_selesai(b)
+    kembalikan f
+selesai
+
+# Benar bila kode fungsi memuat `rep movsb`.
+fungsi pakai_rep(n: bulat): boolan
+    var b = bg.bangun_awal(1, 8)
+    var f = salin_slot(&b, n)
+    var o = ob.objek_baru()
+    var s = kg.kodegen_fungsi(&o, &b.p, f)
+    var ketemu = salah
+    untuk i dalam 0 .. dft.panjang<byte>(o.kode.isi) - 1 lakukan
+        var satu = bulat(dft.ambil<byte>(o.kode.isi, i))
+        var dua = bulat(dft.ambil<byte>(o.kode.isi, i + 1))
+        jika satu == 243 dan dua == 164 maka
+            ketemu = benar
+        selesai
+    selesai
+    ob.objek_lepas(o)
+    bg.bangun_lepas(b)
+    kembalikan ketemu
+selesai
+
+uji "memori: salin memakai register tetap"
+    var b = bg.bangun_awal(1, 8)
+    var f = salin_slot(&b, 16)
+    var m = pl.pilih_fungsi(&b.p, f)
+    var p = bgn.baru()
+    mr.cetak_mir(&p, &m)
+    var dapat = bgn.ke_teks(p)
+    bgn.lepas(p)
+    var mau = "mir s\nb0:\n  v0 = alamat_slot q 0\n  v1 = alamat_slot q 16\n  rdi = salin q v0\n  rsi = salin q v1\n  salin_mem q 16\n"
+    pastikan(tk.mulai_dengan(tk.lihat(dapat), mau), "isi")
+    tk.lepas(dapat)
+    mr.mir_fungsi_lepas(m)
+    bg.bangun_lepas(b)
+selesai
+
+uji "memori: salin besar memakai rep movsb, kecil tidak"
+    pastikan(pakai_rep(100), "besar")
+    pastikan(tidak pakai_rep(64), "kecil")
+selesai

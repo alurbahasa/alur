@@ -1,5 +1,5 @@
 # Pemilihan instruksi (Desain Kodegen): IR ke MIR, aritmetika bulat, cabang, panggilan, dan memori.
-# `salin`, data, dan panggilan `luar` = galat internal.
+# Data dan panggilan `luar` = galat internal.
 # Blok MIR: blok IR urut daftar, lalu blok tepi (cabang yang membawa argumen).
 impor daftar sebagai dft
 impor inti_alur.tabel ambil Id, id_kosong_p, indeks
@@ -11,6 +11,8 @@ impor x86 ambil Alu, Geser, Syarat
 tetap RAX = 0
 tetap RCX = 1
 tetap RDX = 2
+tetap RSI = 6
+tetap RDI = 7
 tetap TANPA = -1
 
 rekaman Keadaan
@@ -402,6 +404,15 @@ fungsi pilih_simpan(k: *Keadaan, p: *ir.Program, x: ir.Instr)
     keluar(k, MirOp.Simpan, byte_, salah, tuju, operan(k, p, id), 0)
 selesai
 
+fungsi pilih_salin(k: *Keadaan, p: *ir.Program, x: ir.Instr)
+    var tuju = operan(k, p, arg_id(p, x, 0))
+    var dari = operan(k, p, arg_id(p, x, 1))
+    k.lebar64 = benar
+    salin(k, RDI, tuju)
+    salin(k, RSI, dari)
+    keluar(k, MirOp.SalinMem, 0, salah, TANPA, TANPA, x.imm)
+selesai
+
 fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
     var x = dft.ambil<ir.Instr>(p.instr, i)
     var op = bulat(x.op)
@@ -427,6 +438,10 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
     selesai
     jika op == bulat(Op.Panggil) maka
         pilih_panggil(k, p, x, i)
+        kembalikan
+    selesai
+    jika op == bulat(Op.Salin) maka
+        pilih_salin(k, p, x)
         kembalikan
     selesai
     jika op == bulat(Op.Simpan) maka

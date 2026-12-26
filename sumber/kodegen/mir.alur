@@ -29,6 +29,7 @@ ekspor jenis MirOp
     Muat
     Simpan
     AlamatSlot
+    SalinMem
 selesai
 
 # Satu baris per op: sumber pencetak dan liveness. Masker bit = register fisik tersirat.
@@ -43,7 +44,7 @@ selesai
 # `varian`: nomor `Alu`, `Unari`, atau `Geser`; `Perluas`: byte asal; `Banding` dan `Setel`: `Syarat`.
 # `imm`: konstanta; `Panik`: kode; `Lompat`: blok tujuan; `Cabang`: blok benar (`varian`: blok salah).
 # `Muat` dan `Simpan`: `varian` = byte; alamat di `sumber` (muat) atau `tujuan` (simpan).
-# `AlamatSlot`: `imm` = offset area lokal.
+# `AlamatSlot`: `imm` = offset area lokal. `SalinMem`: `imm` = byte, dari `[rsi]` ke `[rdi]`.
 # `tanda`: `Perluas` dan `Bagi` bertanda.
 ekspor rekaman MirInstr
     op: MirOp
@@ -121,6 +122,10 @@ ekspor fungsi mir_info(op: MirOp): InfoMir
     selesai
     jika k == bulat(MirOp.AlamatSlot) maka
         kembalikan info(salah, benar, salah, 0, 0)
+    selesai
+    jika k == bulat(MirOp.SalinMem) maka
+        # Pakai `rsi`, `rdi`; rusak `rcx`, `rsi`, `rdi`.
+        kembalikan info(salah, salah, salah, 192, 194)
     selesai
     jika k == bulat(MirOp.ParamTumpuk) maka
         kembalikan info(salah, benar, salah, 0, 0)
@@ -335,6 +340,9 @@ fungsi nama_op(x: MirInstr): teks
     jika k == bulat(MirOp.AlamatSlot) maka
         kembalikan "alamat_slot"
     selesai
+    jika k == bulat(MirOp.SalinMem) maka
+        kembalikan "salin_mem"
+    selesai
     jika k == bulat(MirOp.Panik) maka
         kembalikan "panik"
     selesai
@@ -418,7 +426,8 @@ fungsi tulis_instr(k: *bgn.Pembangun, x: MirInstr)
     var arg_ = bulat(x.op) == bulat(MirOp.ArgTumpuk)
     var par_ = bulat(x.op) == bulat(MirOp.ParamTumpuk)
     var slot_ = bulat(x.op) == bulat(MirOp.AlamatSlot)
-    var imm_ = panggil_ atau arg_ atau par_ atau slot_
+    var blok_ = bulat(x.op) == bulat(MirOp.SalinMem)
+    var imm_ = panggil_ atau arg_ atau par_ atau slot_ atau blok_
     jika imm_ atau panik atau bulat(x.op) == bulat(MirOp.Konstan) maka
         bgn.tambah(k, " ")
         bgn.tambah_bulat(k, x.imm)

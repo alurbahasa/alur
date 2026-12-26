@@ -13,12 +13,15 @@ impor objek sebagai ob ambil ModelObjek, Simbol, Pelepasan, JenisSimbol, Seksi, 
 impor x86 sebagai x86 ambil Alu, Geser, Unari, Syarat, Alamat
 
 tetap RAX = 0
+tetap RCX = 1
+tetap RSI = 6
 tetap RDX = 2
 tetap RDI = 7
 tetap RSP = 4
 tetap R11 = 11
 tetap TANPA = -1
 tetap HALAMAN = 4096
+tetap SALIN_SEBARIS = 64
 
 fungsi alu_dari(v: bulat): Alu
     jika v == bulat(Alu.Tambah) maka
@@ -209,6 +212,25 @@ fungsi hitung(k: *Penulis, x: MirInstr, t: bulat, s: bulat)
     x86.alu(k, alu_dari(x.varian), x.lebar64, t, s)
 selesai
 
+# Salinan kecil lewat `rcx`; besar lewat `rep movsb` (`DF` = 0 menurut ABI).
+fungsi salin_mem(k: *Penulis, n: bulat)
+    jika n > SALIN_SEBARIS maka
+        x86.salin_imm(k, RCX, n)
+        x86.salin_ulang(k)
+        kembalikan
+    selesai
+    var ofs = 0
+    var lebar = 8
+    selama lebar > 0 lakukan
+        selama n - ofs >= lebar lakukan
+            x86.muat(k, lebar, RCX, alamat_reg(RSI, ofs))
+            x86.simpan(k, lebar, alamat_reg(RDI, ofs), RCX)
+            ofs = ofs + lebar
+        selesai
+        lebar = lebar / 2
+    selesai
+selesai
+
 fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata)
     var op = bulat(x.op)
     jika op == bulat(MirOp.Kembalikan) maka
@@ -236,6 +258,10 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata)
         var dari = Alamat(basis: RSP, indeks: TANPA, skala: 1, disp: atas + x.imm * 8)
         x86.muat(k, 8, r, dari)
         pindah(k, l, r)
+        kembalikan
+    selesai
+    jika op == bulat(MirOp.SalinMem) maka
+        salin_mem(k, x.imm)
         kembalikan
     selesai
     jika op == bulat(MirOp.Simpan) maka
