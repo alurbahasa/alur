@@ -7,7 +7,7 @@ impor daftar sebagai dft
 impor inti_alur.serial sebagai srl ambil Penulis
 impor inti_alur.fatal ambil galat_internal
 impor mir sebagai mr ambil MirFungsi, MirInstr, MirOp, MirBlok, Salinan, XMM_AWAL, MAYA_AWAL
-impor alokasi sebagai al ambil Alokasi
+impor alokasi sebagai al ambil Alokasi, Pindahan
 impor salinan sebagai sl
 impor objek sebagai ob ambil ModelObjek, Simbol, Pelepasan, JenisSimbol, Seksi, Relok, JenisRelok
 impor x86 sebagai x86 ambil Alu, Geser, Sse, Unari, Syarat, Alamat
@@ -617,12 +617,26 @@ fungsi panik_(k: *Penulis, t: *Tata, x: MirInstr)
     x86.jebak(k)
 selesai
 
+# Salinan tersirat pecahan sebelum instruksi di posisi `pos`.
+fungsi pancar_pindahan(k: *Penulis, a: *Alokasi, pos: bulat)
+    var i = al.batas_pindahan(a, pos)
+    selama i < dft.panjang<Pindahan>(a.pindahan) lakukan
+        var p = dft.ambil<Pindahan>(a.pindahan, i)
+        jika p.pos != pos maka
+            hentikan
+        selesai
+        pindah(k, al.lokasi(a, p.reg, pos), al.lokasi(a, p.reg, pos - 1))
+        i = i + 1
+    selesai
+selesai
+
 fungsi pancar_blok(k: *Penulis, a: *Alokasi, f: *MirFungsi, t: *Tata, b: bulat, berikut: bulat)
     var bl = dft.ambil<MirBlok>(f.blok, b)
     dft.pasang<bulat>(t.awal, b, dft.panjang<byte>(k.isi))
     untuk i dalam bl.awal .. bl.awal + bl.jumlah lakukan
         var x = dft.ambil<MirInstr>(f.instr, i)
         var op = bulat(x.op)
+        pancar_pindahan(k, a, i * 2)
         jika op == bulat(MirOp.Lompat) maka
             salin_tepi(k, a, f, bl)
             lompat_blok(k, t, berikut, x.imm)

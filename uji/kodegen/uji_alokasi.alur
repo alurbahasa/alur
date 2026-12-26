@@ -160,7 +160,7 @@ uji "alokasi: slot tumpahan dipakai ulang sesudah selang berakhir"
     mr.mir_fungsi_lepas(f)
 selesai
 
-uji "alokasi: lokasi per posisi, pecahan tanpa salinan ditolak"
+uji "alokasi: lokasi per posisi dan salinan pecahan diperiksa"
     var f = mr.mir_fungsi_baru("l")
     mr.blok_baru(&f)
     var a = mr.maya_baru(&f)
@@ -175,8 +175,28 @@ uji "alokasi: lokasi per posisi, pecahan tanpa salinan ditolak"
     pastikan(al.lokasi(&h, a, 4) == 2, "sesudah pecahan")
     pastikan(al.lokasi(&h, 0, 4) == 0, "register fisik tetap")
     pastikan(pr.periksa_alokasi(&f, &h), "pecahan sesudah pakai terakhir sah")
-    al.pecah(&h, a, 2, 2)
-    pastikan(tidak pr.periksa_alokasi(&f, &h), "nilai tidak dipindah")
+    al.pecah(&h, a, 2, 4)
+    pastikan(tidak pr.periksa_alokasi(&f, &h), "pindah ke rsp ditolak")
+    al.alokasi_lepas(h)
+    mr.mir_fungsi_lepas(f)
+selesai
+
+uji "alokasi: korban satu blok dipecah, register dipakai sampai posisi pecah"
+    var f = mr.mir_fungsi_baru("s")
+    mr.blok_baru(&f)
+    var awal = mr.maya_baru(&f)
+    isi(&f, MirOp.Konstan, awal, -1)
+    untuk i dalam 1 .. 13 lakukan
+        var v = mr.maya_baru(&f)
+        isi(&f, MirOp.Konstan, v, -1)
+    selesai
+    untuk i dalam 1 .. 13 lakukan
+        isi(&f, MirOp.Alu, awal, awal + i)
+    selesai
+    var h = al.alokasi_fungsi(&f)
+    pastikan(al.lokasi(&h, awal, 1) < MAYA_AWAL, "awal di register")
+    pastikan(al.lokasi(&h, awal, 50) >= MAYA_AWAL, "sisanya di slot")
+    pastikan(pr.periksa_alokasi(&f, &h), "sah")
     al.alokasi_lepas(h)
     mr.mir_fungsi_lepas(f)
 selesai

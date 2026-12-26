@@ -279,6 +279,7 @@ uji "pancar: salinan tepi antar slot"
     var a = Alokasi(
         reg: dft.baru<bulat>(),
         pecahan: dft.baru<al.Pecahan>(),
+        pindahan: dft.baru<al.Pindahan>(),
         dipertahankan: 0,
         jumlah_slot: 2,
     )
@@ -428,6 +429,7 @@ uji "pancar: tumpahan xmm lewat xmm14"
     var a = Alokasi(
         reg: dft.baru<bulat>(),
         pecahan: dft.baru<al.Pecahan>(),
+        pindahan: dft.baru<al.Pindahan>(),
         dipertahankan: 0,
         jumlah_slot: 2,
     )
@@ -477,6 +479,7 @@ uji "pancar: banding pecahan sama memeriksa paritas"
     var a = Alokasi(
         reg: dft.baru<bulat>(),
         pecahan: dft.baru<al.Pecahan>(),
+        pindahan: dft.baru<al.Pindahan>(),
         dipertahankan: 0,
         jumlah_slot: 0,
     )
@@ -514,6 +517,7 @@ uji "pancar: ke_angka bertanda satu instruksi, operan bukan rcx dan rdx"
     var a = Alokasi(
         reg: dft.baru<bulat>(),
         pecahan: dft.baru<al.Pecahan>(),
+        pindahan: dft.baru<al.Pindahan>(),
         dipertahankan: 0,
         jumlah_slot: 0,
     )
@@ -561,6 +565,7 @@ uji "pancar: muat dan simpan pecahan lewat register bulat"
     var a = Alokasi(
         reg: dft.baru<bulat>(),
         pecahan: dft.baru<al.Pecahan>(),
+        pindahan: dft.baru<al.Pindahan>(),
         dipertahankan: 0,
         jumlah_slot: 0,
     )

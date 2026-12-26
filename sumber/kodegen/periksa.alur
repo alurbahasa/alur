@@ -2,7 +2,7 @@
 # Tidak memakai `hidup`, agar galat liveness ikut tertangkap.
 impor daftar sebagai dft
 impor mir sebagai mr ambil MirFungsi, MirBlok, MirInstr, Salinan, XMM_AWAL, MAYA_AWAL
-impor alokasi sebagai al ambil Alokasi
+impor alokasi sebagai al ambil Alokasi, Pindahan
 
 # Tempat = register fisik atau slot tumpahan. Isinya: nomor register maya (>= 16), nilai tetap, atau belum ditulis.
 tetap TETAP = 0
@@ -102,12 +102,30 @@ fungsi periksa_salinan(m: *Mesin, f: *MirFungsi, bl: MirBlok)
     selesai
 selesai
 
+# Salinan tersirat pecahan sebelum instruksi di posisi `pos`.
+fungsi periksa_pindahan(m: *Mesin, pos: bulat)
+    var i = al.batas_pindahan(&m.al_, pos)
+    selama i < dft.panjang<Pindahan>(m.al_.pindahan) lakukan
+        var p = dft.ambil<Pindahan>(m.al_.pindahan, i)
+        jika p.pos != pos maka
+            hentikan
+        selesai
+        m.pos = pos - 1
+        baca(m, p.reg)
+        m.pos = pos
+        var r = tempat(m, p.reg)
+        dft.pasang<bulat>(m.isi, r, p.reg)
+        i = i + 1
+    selesai
+selesai
+
 fungsi jalankan_blok(m: *Mesin, a: *Arus, f: *MirFungsi, b: bulat)
     untuk r dalam 0 .. m.lebar lakukan
         dft.pasang<bulat>(m.isi, r, dft.ambil<bulat>(a.masuk, b * m.lebar + r))
     selesai
     var bl = dft.ambil<MirBlok>(f.blok, b)
     untuk i dalam 0 .. bl.jumlah lakukan
+        periksa_pindahan(m, (bl.awal + i) * 2)
         m.pos = (bl.awal + i) * 2
         jika i == bl.jumlah - 1 maka
             periksa_salinan(m, f, bl)
@@ -161,6 +179,7 @@ ekspor fungsi periksa_alokasi(f: *MirFungsi, a: *Alokasi): boolan
         al_: Alokasi(
             reg: a.reg,
             pecahan: a.pecahan,
+            pindahan: a.pindahan,
             dipertahankan: a.dipertahankan,
             jumlah_slot: a.jumlah_slot,
         ),
