@@ -1,11 +1,11 @@
 # Pemilihan instruksi (Desain Kodegen): IR ke MIR, aritmetika bulat dan cabang.
-# Panggilan, parameter fungsi, dan memori = galat internal sampai 10.3 dan 10.4.
+# Memori dan panggilan `luar` = galat internal.
 # Blok MIR: blok IR urut daftar, lalu blok tepi (cabang yang membawa argumen).
 impor daftar sebagai dft
 impor inti_alur.tabel ambil Id, id_kosong_p, indeks
 impor inti_alur.fatal ambil galat_internal
 impor tengah_alur.ir sebagai ir ambil Op, TipeIr, Kondisi
-impor mir sebagai mr ambil MirFungsi, MirInstr, MirOp, Salinan
+impor mir sebagai mr ambil MirFungsi, MirBlok, MirInstr, MirOp, Salinan, REG_ARG
 impor x86 ambil Alu, Geser, Syarat
 
 tetap RAX = 0
@@ -324,6 +324,61 @@ fungsi pilih_biner(k: *Keadaan, p: *ir.Program, x: ir.Instr, v: bulat)
     keluar(k, MirOp.Geser, arah, salah, v, TANPA, 0)
 selesai
 
+fungsi pilih_panggil(k: *Keadaan, p: *ir.Program, x: ir.Instr, i: bulat)
+    var g = dft.ambil<ir.Fungsi>(p.daftar_fungsi, x.imm)
+    jika id_kosong_p(g.masuk) maka
+        galat_internal("kodegen", "panggilan luar belum didukung")
+    selesai
+    var arg = dft.baru<bulat>()
+    var a = x.arg.kepala
+    selama tidak id_kosong_p(a) lakukan
+        var o = dft.ambil<ir.Operan>(p.operan, indeks(a))
+        dft.tambah<bulat>(&arg, operan(k, p, o.nilai))
+        a = o.berikut
+    selesai
+    var n = dft.panjang<bulat>(arg)
+    var di_reg = n
+    jika n > REG_ARG maka
+        di_reg = REG_ARG
+    selesai
+    k.lebar64 = benar
+    untuk j dalam di_reg .. n lakukan
+        var v = dft.ambil<bulat>(arg, j)
+        keluar(k, MirOp.ArgTumpuk, 0, salah, TANPA, v, j - REG_ARG)
+    selesai
+    untuk j dalam 0 .. di_reg lakukan
+        salin(k, mr.mir_reg_arg(j), dft.ambil<bulat>(arg, j))
+    selesai
+    jika n - di_reg > k.f.arg_tumpuk maka
+        k.f.arg_tumpuk = n - di_reg
+    selesai
+    keluar(k, MirOp.Panggil, di_reg, salah, TANPA, TANPA, x.imm)
+    jika bulat(x.tipe) != bulat(TipeIr.Nihil) maka
+        k.lebar64 = lebar_byte(x.tipe) == 8
+        salin(k, reg_dari(k, i), RAX)
+    selesai
+    dft.lepas<bulat>(arg)
+selesai
+
+# Parameter fungsi: dari register argumen, sisanya dari tumpukan pemanggil.
+fungsi pilih_param(k: *Keadaan, p: *ir.Program, masuk: ir.Blok)
+    var id = masuk.param.kepala
+    var n = 0
+    k.lebar64 = benar
+    selama tidak id_kosong_p(id) lakukan
+        var o = dft.ambil<ir.Operan>(p.operan, indeks(id))
+        var v = operan(k, p, o.nilai)
+        jika n < REG_ARG maka
+            salin(k, v, mr.mir_reg_arg(n))
+            k.f.jumlah_param = n + 1
+        lainnya
+            keluar(k, MirOp.ParamTumpuk, 0, salah, v, TANPA, n - REG_ARG)
+        selesai
+        n = n + 1
+        id = o.berikut
+    selesai
+selesai
+
 fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
     var x = dft.ambil<ir.Instr>(p.instr, i)
     var op = bulat(x.op)
@@ -345,6 +400,10 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
         selesai
         k.lebar64 = salah
         keluar(k, MirOp.Panik, 0, salah, TANPA, TANPA, x.imm)
+        kembalikan
+    selesai
+    jika op == bulat(Op.Panggil) maka
+        pilih_panggil(k, p, x, i)
         kembalikan
     selesai
     var byte_ = lebar_byte(x.tipe)
@@ -398,6 +457,9 @@ selesai
 
 fungsi pilih_blok(k: *Keadaan, p: *ir.Program, blok: ir.Blok)
     mr.blok_baru(&k.f)
+    jika dft.panjang<MirBlok>(k.f.blok) == 1 maka
+        pilih_param(k, p, blok)
+    selesai
     var id = blok.pertama
     selama tidak id_kosong_p(id) lakukan
         pilih_instr(k, p, indeks(id))
@@ -422,10 +484,7 @@ ekspor fungsi pilih_fungsi(p: *ir.Program, fungsi_: Id): MirFungsi
         dft.tambah<bulat>(&k.maya, TANPA)
     selesai
     siapkan_blok(&k, p, g.masuk)
-    var masuk = dft.ambil<ir.Blok>(p.blok, indeks(g.masuk))
-    jika tidak id_kosong_p(masuk.param.kepala) maka
-        galat_internal("kodegen", "parameter fungsi belum didukung")
-    selesai
+    k.f.nomor = indeks(fungsi_)
     var id = g.masuk
     selama tidak id_kosong_p(id) lakukan
         var bl = dft.ambil<ir.Blok>(p.blok, indeks(id))

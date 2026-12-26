@@ -41,7 +41,7 @@ fungsi baca(m: *Mesin, x: bulat)
 selesai
 
 fungsi periksa_instr(m: *Mesin, x: MirInstr)
-    var inf = mr.mir_info(x.op)
+    var inf = mr.mir_efek(x)
     jika inf.baca_sumber dan x.sumber >= 0 maka
         baca(m, x.sumber)
     selesai
@@ -160,6 +160,10 @@ ekspor fungsi periksa_alokasi(f: *MirFungsi, a: *Alokasi): boolan
     selesai
     untuk b dalam 0 .. jumlah lakukan
         dft.tambah<boolan>(&arus.dikunjungi, b == 0)
+    selesai
+    # Blok masuk: register parameter sudah berisi.
+    untuk i dalam 0 .. f.jumlah_param lakukan
+        dft.pasang<bulat>(arus.masuk, mr.mir_reg_arg(i), TETAP)
     selesai
     arus_isi(&m, &arus, f)
     # Putaran arus membaca isi sementara; hanya putaran akhir yang menilai.

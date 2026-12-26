@@ -23,6 +23,9 @@ ekspor jenis MirOp
     Setel
     KaliPenuh
     Panik
+    Panggil
+    ArgTumpuk
+    ParamTumpuk
 selesai
 
 # Satu baris per op: sumber pencetak dan liveness. Masker bit = register fisik tersirat.
@@ -65,6 +68,9 @@ ekspor rekaman MirFungsi
     blok: dft.Daftar<MirBlok>
     salinan: dft.Daftar<Salinan>
     jumlah_maya: bulat
+    nomor: bulat # nomor fungsi IR; -1 = tanpa
+    jumlah_param: bulat # parameter yang tiba di register
+    arg_tumpuk: bulat # kata argumen tumpukan terbanyak yang dikirim
 selesai
 
 fungsi info(baca_t: boolan, tulis_t: boolan, baca_s: boolan, pakai: bulat, rusak: bulat): InfoMir
@@ -98,7 +104,48 @@ ekspor fungsi mir_info(op: MirOp): InfoMir
     jika k == bulat(MirOp.Bagi) atau k == bulat(MirOp.KaliPenuh) maka
         kembalikan info(salah, salah, benar, 1, 5)
     selesai
+    jika k == bulat(MirOp.Panggil) maka
+        kembalikan info(salah, salah, salah, 0, 4039)
+    selesai
+    jika k == bulat(MirOp.ParamTumpuk) maka
+        kembalikan info(salah, benar, salah, 0, 0)
+    selesai
     kembalikan info(salah, salah, benar, 0, 0)
+selesai
+
+ekspor tetap REG_ARG = 6
+
+# Konvensi internal: `rdi`, `rsi`, `rdx`, `rcx`, `r8`, `r9`.
+ekspor fungsi mir_reg_arg(i: bulat): bulat
+    jika i == 0 maka
+        kembalikan 7
+    selesai
+    jika i == 1 maka
+        kembalikan 6
+    selesai
+    jika i == 2 maka
+        kembalikan 2
+    selesai
+    jika i == 3 maka
+        kembalikan 1
+    selesai
+    kembalikan i + 4
+selesai
+
+# Efek satu instruksi; `Panggil` memakai register argumen sebanyak `varian`.
+ekspor fungsi mir_efek(x: MirInstr): InfoMir
+    var e = mir_info(x.op)
+    jika bulat(x.op) != bulat(MirOp.Panggil) maka
+        kembalikan e
+    selesai
+    untuk i dalam 0 .. x.varian lakukan
+        var bit = 1
+        untuk j dalam 0 .. mir_reg_arg(i) lakukan
+            bit = bit * 2
+        selesai
+        e.pakai_tetap = e.pakai_tetap + bit
+    selesai
+    kembalikan e
 selesai
 
 ekspor fungsi mir_fungsi_baru(nama: teks): MirFungsi
@@ -108,6 +155,9 @@ ekspor fungsi mir_fungsi_baru(nama: teks): MirFungsi
         blok: dft.baru<MirBlok>(),
         salinan: dft.baru<Salinan>(),
         jumlah_maya: 0,
+        nomor: -1,
+        jumlah_param: 0,
+        arg_tumpuk: 0,
     )
 selesai
 
@@ -251,6 +301,15 @@ fungsi nama_op(x: MirInstr): teks
         selesai
         kembalikan "bukan"
     selesai
+    jika k == bulat(MirOp.Panggil) maka
+        kembalikan "panggil"
+    selesai
+    jika k == bulat(MirOp.ArgTumpuk) maka
+        kembalikan "arg_tumpuk"
+    selesai
+    jika k == bulat(MirOp.ParamTumpuk) maka
+        kembalikan "param_tumpuk"
+    selesai
     jika k == bulat(MirOp.Panik) maka
         kembalikan "panik"
     selesai
@@ -321,12 +380,17 @@ fungsi tulis_instr(k: *bgn.Pembangun, x: MirInstr)
     selesai
     var pakai_varian = bulat(x.op) == bulat(MirOp.Banding)
     var setel = bulat(x.op) == bulat(MirOp.Setel)
-    jika pakai_varian atau setel atau bulat(x.op) == bulat(MirOp.Perluas) maka
+    var panggil_ = bulat(x.op) == bulat(MirOp.Panggil)
+    var luas_ = bulat(x.op) == bulat(MirOp.Perluas)
+    jika pakai_varian atau setel atau luas_ atau panggil_ maka
         bgn.tambah(k, " ")
         bgn.tambah_bulat(k, x.varian)
     selesai
     var panik = bulat(x.op) == bulat(MirOp.Panik)
-    jika panik atau bulat(x.op) == bulat(MirOp.Konstan) maka
+    var arg_ = bulat(x.op) == bulat(MirOp.ArgTumpuk)
+    var par_ = bulat(x.op) == bulat(MirOp.ParamTumpuk)
+    var imm_ = panggil_ atau arg_ atau par_
+    jika imm_ atau panik atau bulat(x.op) == bulat(MirOp.Konstan) maka
         bgn.tambah(k, " ")
         bgn.tambah_bulat(k, x.imm)
     selesai

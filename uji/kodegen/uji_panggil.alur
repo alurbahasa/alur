@@ -1,0 +1,92 @@
+# Uji panggilan: pemilihan, alokasi, argumen tumpukan, dan simbol.
+impor daftar sebagai dft
+impor teks sebagai tk
+impor teks.pembangun sebagai bgn
+impor inti_alur.tabel ambil Id
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.ir ambil Op, TipeIr
+impor kodegen_alur.mir sebagai mr
+impor kodegen_alur.pilih sebagai pl
+impor kodegen_alur.objek sebagai ob ambil Simbol, Relok, JenisSimbol
+impor kodegen_alur.kodegen sebagai kg
+
+# Fungsi `n` parameter yang mengembalikan parameter terakhir.
+fungsi terakhir(b: *bg.PembangunIr, n: bulat): Id
+    var f = bg.bangun_fungsi(b, "g", TipeIr.I64)
+    var x = bg.bangun_param(b, TipeIr.I64)
+    untuk i dalam 1 .. n lakukan
+        x = bg.bangun_param(b, TipeIr.I64)
+    selesai
+    bg.bangun_kembalikan(b, x)
+    bg.bangun_selesai(b)
+    kembalikan f
+selesai
+
+# Memanggil `g` dengan `n` konstanta; argumen pertama hidup melewati panggilan.
+fungsi pemanggil(b: *bg.PembangunIr, g: Id, n: bulat): Id
+    var f = bg.bangun_fungsi(b, "f", TipeIr.I64)
+    var arg = dft.baru<Id>()
+    untuk i dalam 0 .. n lakukan
+        dft.tambah<Id>(&arg, bg.bangun_konstan(b, TipeIr.I64, i))
+    selesai
+    var h = bg.bangun_panggil(b, g, arg)
+    var w = bg.bangun_biner(b, Op.Tambah, TipeIr.I64, h, dft.ambil<Id>(arg, 0))
+    bg.bangun_kembalikan(b, w)
+    bg.bangun_selesai(b)
+    dft.lepas<Id>(arg)
+    kembalikan f
+selesai
+
+uji "panggil: argumen dan hasil lewat register tetap"
+    var b = bg.bangun_awal(1, 8)
+    var g = terakhir(&b, 2)
+    var f = pemanggil(&b, g, 2)
+    var m = pl.pilih_fungsi(&b.p, f)
+    var p = bgn.baru()
+    mr.cetak_mir(&p, &m)
+    var dapat = bgn.ke_teks(p)
+    bgn.lepas(p)
+    var mau = "mir f\nb0:\n  v0 = konstan q 0\n  v1 = konstan q 1\n  rdi = salin q v0\n"
+    pastikan(tk.mulai_dengan(tk.lihat(dapat), mau), "isi")
+    tk.lepas(dapat)
+    mr.mir_fungsi_lepas(m)
+    bg.bangun_lepas(b)
+selesai
+
+uji "panggil: rujukan mendahului definisi menjadi satu simbol"
+    var b = bg.bangun_awal(1, 8)
+    var g = terakhir(&b, 8)
+    var f = pemanggil(&b, g, 8)
+    var o = ob.objek_baru()
+    var sf = kg.kodegen_fungsi(&o, &b.p, f)
+    var sg = kg.kodegen_fungsi(&o, &b.p, g)
+    pastikan(dft.panjang<Simbol>(o.simbol) == 2, "dua simbol")
+    pastikan(dft.panjang<Relok>(o.relok) == 1, "satu relokasi")
+    var r = dft.ambil<Relok>(o.relok, 0)
+    pastikan(r.simbol == sg dan sg != sf, "sasaran")
+    var x = dft.ambil<Simbol>(o.simbol, sg)
+    pastikan(x.nama == "g", "nama")
+    pastikan(bulat(x.jenis_simbol) == bulat(JenisSimbol.Fungsi), "terdefinisi")
+    ob.objek_lepas(o)
+    bg.bangun_lepas(b)
+selesai
+
+uji "panggil: parameter ketujuh dimuat dari tumpukan pemanggil"
+    var b = bg.bangun_awal(1, 8)
+    var g = terakhir(&b, 7)
+    var o = ob.objek_baru()
+    var s = kg.kodegen_fungsi(&o, &b.p, g)
+    var ada_muat = salah
+    # mov r64, [rsp + 8]: 8B modrm 24 08.
+    untuk i dalam 0 .. dft.panjang<byte>(o.kode.isi) - 3 lakukan
+        var op = bulat(dft.ambil<byte>(o.kode.isi, i))
+        var sib = bulat(dft.ambil<byte>(o.kode.isi, i + 2))
+        var geser = bulat(dft.ambil<byte>(o.kode.isi, i + 3))
+        jika op == 139 dan sib == 36 dan geser == 8 maka
+            ada_muat = benar
+        selesai
+    selesai
+    pastikan(ada_muat, "muat tumpukan")
+    ob.objek_lepas(o)
+    bg.bangun_lepas(b)
+selesai

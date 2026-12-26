@@ -51,7 +51,8 @@ fungsi baca(h: *Hidup, r: bulat, pos: bulat)
     selesai
     var i = dft.ambil<bulat>(h.terbuka, r)
     jika i == TANPA maka
-        ruas_baru(h, r, pos, pos)
+        # Dibaca tanpa ditulis = parameter: hidup sejak awal fungsi.
+        ruas_baru(h, r, 0, pos)
         kembalikan
     selesai
     var f = dft.ambil<Selang>(h.fisik, i)
@@ -68,7 +69,7 @@ fungsi tulis(h: *Hidup, r: bulat, pos: bulat)
 selesai
 
 fungsi hidup_instr(h: *Hidup, x: MirInstr, i: bulat)
-    var inf = mr.mir_info(x.op)
+    var inf = mr.mir_efek(x)
     var pos = i * 2
     jika inf.baca_sumber dan x.sumber >= 0 maka
         baca(h, x.sumber, pos)
@@ -131,7 +132,7 @@ fungsi mundur_blok(f: *MirFungsi, a: *Arus, bl: MirBlok)
     selesai
     untuk k dalam 0 .. bl.jumlah lakukan
         var x = dft.ambil<MirInstr>(f.instr, bl.awal + bl.jumlah - 1 - k)
-        var inf = mr.mir_info(x.op)
+        var inf = mr.mir_efek(x)
         jika inf.tulis_tujuan dan tidak inf.baca_tujuan maka
             tandai(a, x.tujuan, salah)
         selesai

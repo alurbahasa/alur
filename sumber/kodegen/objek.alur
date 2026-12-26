@@ -51,6 +51,7 @@ ekspor rekaman ModelObjek
     simbol: dft.Daftar<Simbol>
     relok: dft.Daftar<Relok>
     pelepasan: dft.Daftar<Pelepasan>
+    simbol_dari: dft.Daftar<bulat> # nomor fungsi IR -> indeks simbol; -1 = belum
 selesai
 
 ekspor fungsi objek_baru(): ModelObjek
@@ -61,6 +62,7 @@ ekspor fungsi objek_baru(): ModelObjek
         simbol: dft.baru<Simbol>(),
         relok: dft.baru<Relok>(),
         pelepasan: dft.baru<Pelepasan>(),
+        simbol_dari: dft.baru<bulat>(),
     )
 selesai
 
@@ -71,6 +73,7 @@ ekspor fungsi objek_lepas(o: ModelObjek)
     dft.lepas<Simbol>(o.simbol)
     dft.lepas<Relok>(o.relok)
     dft.lepas<Pelepasan>(o.pelepasan)
+    dft.lepas<bulat>(o.simbol_dari)
 selesai
 
 # Hasil = indeks simbol.
@@ -95,6 +98,35 @@ ekspor fungsi simbol_luar(o: *ModelObjek, nama: teks): bulat
             ofs: 0,
             ukuran: 0,
         ))
+selesai
+
+# Simbol fungsi IR `nomor`; belum didefinisikan = `Luar` tanpa nama.
+ekspor fungsi simbol_fungsi(o: *ModelObjek, nomor: bulat): bulat
+    selama dft.panjang<bulat>(o.simbol_dari) <= nomor lakukan
+        dft.tambah<bulat>(&o.simbol_dari, -1)
+    selesai
+    var s = dft.ambil<bulat>(o.simbol_dari, nomor)
+    jika s < 0 maka
+        s = tambah_simbol(o, Simbol(
+                nama: "",
+                jenis_simbol: JenisSimbol.Luar,
+                seksi: Seksi.Kode,
+                ofs: 0,
+                ukuran: 0,
+            ))
+        dft.pasang<bulat>(o.simbol_dari, nomor, s)
+    selesai
+    kembalikan s
+selesai
+
+# Mendefinisikan fungsi IR `nomor` (-1 = tanpa nomor). Hasil = indeks simbol.
+ekspor fungsi definisi_fungsi(o: *ModelObjek, nomor: bulat, x: Simbol): bulat
+    jika nomor < 0 maka
+        kembalikan tambah_simbol(o, x)
+    selesai
+    var s = simbol_fungsi(o, nomor)
+    dft.pasang<Simbol>(o.simbol, s, x)
+    kembalikan s
 selesai
 
 fungsi panjang_seksi(o: *ModelObjek, s: Seksi): bulat

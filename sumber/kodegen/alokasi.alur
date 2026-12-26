@@ -155,7 +155,7 @@ ekspor fungsi alokasi_fungsi(f: *MirFungsi): Alokasi
         penghuni: dft.baru<bulat>(),
     )
     susun_ruas(&k)
-    var a = Alokasi(reg: dft.baru<bulat>(), dipertahankan: 0, jumlah_slot: 0)
+    var a = Alokasi(reg: dft.baru<bulat>(), dipertahankan: 0, jumlah_slot: f.arg_tumpuk)
     untuk v dalam 0 .. f.jumlah_maya lakukan
         dft.tambah<bulat>(&a.reg, TANPA)
     selesai

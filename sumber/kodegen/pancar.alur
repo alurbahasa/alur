@@ -2,7 +2,7 @@
 # Prolog mendorong register callee-saved lalu memesan slot; epilog kebalikannya.
 # `rax` dan `r11` memuat nilai tumpahan.
 # Blok panik dipancar di akhir; fungsi yang memanggil meratakan tumpukan 16 byte.
-# Cabang memakai `rel32` yang ditambal. Panggilan, probe, dan bingkai menyusul 10.3 dan 10.4.
+# Cabang memakai `rel32` yang ditambal. Probe menyusul 10.4.
 impor daftar sebagai dft
 impor inti_alur.serial sebagai srl ambil Penulis
 impor inti_alur.fatal ambil galat_internal
@@ -205,10 +205,33 @@ fungsi hitung(k: *Penulis, x: MirInstr, t: bulat, s: bulat)
     x86.alu(k, alu_dari(x.varian), x.lebar64, t, s)
 selesai
 
-fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, bingkai: bulat)
+fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata)
     var op = bulat(x.op)
     jika op == bulat(MirOp.Kembalikan) maka
-        epilog(k, a, bingkai)
+        epilog(k, a, t_.bingkai)
+        kembalikan
+    selesai
+    jika op == bulat(MirOp.Panggil) maka
+        var ofs = x86.panggil(k)
+        dft.tambah<Tambalan>(&t_.rujuk, Tambalan(ofs: ofs, blok: x.imm))
+        kembalikan
+    selesai
+    jika op == bulat(MirOp.ArgTumpuk) maka
+        var r = ke_register(k, tempat(a, x.sumber), R11)
+        x86.simpan(k, 8, alamat_slot(MAYA_AWAL + x.imm), r)
+        kembalikan
+    selesai
+    jika op == bulat(MirOp.ParamTumpuk) maka
+        # Di atas bingkai, register tersimpan, dan alamat kembali.
+        var atas = t_.bingkai + jumlah_dorong(a) * 8 + 8
+        var l = tempat(a, x.tujuan)
+        var r = l
+        jika l >= MAYA_AWAL maka
+            r = RAX
+        selesai
+        var dari = Alamat(basis: RSP, indeks: TANPA, skala: 1, disp: atas + x.imm * 8)
+        x86.muat(k, 8, r, dari)
+        pindah(k, l, r)
         kembalikan
     selesai
     var inf = mr.mir_info(x.op)
@@ -235,7 +258,7 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, bingkai: bulat)
     hitung(k, x, t, s)
     pindah(k, l, t)
 selesai
-# `rel32` yang menunggu awal blok `blok`.
+# `rel32` yang menunggu sasaran `blok` (blok, atau nomor fungsi pada `rujuk`).
 rekaman Tambalan
     ofs: bulat
     blok: bulat
@@ -246,6 +269,7 @@ rekaman Tata
     tambal: dft.Daftar<Tambalan>
     panik: dft.Daftar<bulat> # ofs `rel32` panggilan `panik`
     bingkai: bulat
+    rujuk: dft.Daftar<Tambalan> # panggilan fungsi Alur
 selesai
 
 fungsi tunggu(t: *Tata, ofs: bulat, blok: bulat)
@@ -315,7 +339,7 @@ fungsi pancar_blok(k: *Penulis, a: *Alokasi, f: *MirFungsi, t: *Tata, b: bulat, 
                 lainnya jika op == bulat(MirOp.Panik) maka
                     panik_(k, t, x.imm)
                 lainnya
-                    pancar_instr(k, a, x, t.bingkai)
+                    pancar_instr(k, a, x, t)
         selesai
     selesai
 selesai
@@ -363,21 +387,27 @@ selesai
 fungsi memanggil(f: *MirFungsi): boolan
     untuk i dalam 0 .. dft.panjang<MirInstr>(f.instr) lakukan
         var x = dft.ambil<MirInstr>(f.instr, i)
-        jika bulat(x.op) == bulat(MirOp.Panik) maka
+        var panik = bulat(x.op) == bulat(MirOp.Panik)
+        jika panik atau bulat(x.op) == bulat(MirOp.Panggil) maka
             kembalikan benar
         selesai
     selesai
     kembalikan salah
 selesai
 
-# Slot, ditambah 8 bila perlu agar `rsp` rata 16 saat memanggil.
-fungsi ukuran_bingkai(f: *MirFungsi, a: *Alokasi): bulat
-    var kata = a.jumlah_slot
+fungsi jumlah_dorong(a: *Alokasi): bulat
+    var n = 0
     untuk r dalam 0 .. MAYA_AWAL lakukan
         jika dipakai(a.dipertahankan, r) maka
-            kata = kata + 1
+            n = n + 1
         selesai
     selesai
+    kembalikan n
+selesai
+
+# Slot, ditambah 8 bila perlu agar `rsp` rata 16 saat memanggil.
+fungsi ukuran_bingkai(f: *MirFungsi, a: *Alokasi): bulat
+    var kata = a.jumlah_slot + jumlah_dorong(a)
     jika memanggil(f) dan kata % 2 == 0 maka
         kembalikan a.jumlah_slot * 8 + 8
     selesai
@@ -387,7 +417,7 @@ selesai
 # Menambah kode, simbol fungsi, relokasi, dan info pelepasan ke `o`. Hasil = indeks simbol.
 ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
     var awal = dft.panjang<byte>(o.kode.isi)
-    var s = ob.tambah_simbol(o, Simbol(
+    var s = ob.definisi_fungsi(o, f.nomor, Simbol(
             nama: f.nama,
             jenis_simbol: JenisSimbol.Fungsi,
             seksi: Seksi.Kode,
@@ -406,6 +436,7 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
         tambal: dft.baru<Tambalan>(),
         panik: dft.baru<bulat>(),
         bingkai: ukuran_bingkai(f, a),
+        rujuk: dft.baru<Tambalan>(),
     )
     jika t.bingkai > 0 maka
         jika t.bingkai >= HALAMAN maka
@@ -430,6 +461,20 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
             galat_internal("kodegen", "relokasi panik tidak sah")
         selesai
     selesai
+    untuk i dalam 0 .. dft.panjang<Tambalan>(t.rujuk) lakukan
+        var x = dft.ambil<Tambalan>(t.rujuk, i)
+        var sah = ob.tambah_relok(o, Relok(
+                seksi: Seksi.Kode,
+                ofs: x.ofs,
+                jenis_relok: JenisRelok.Rel32,
+                simbol: ob.simbol_fungsi(o, x.blok),
+                tambah: -4,
+            ))
+        jika tidak sah maka
+            galat_internal("kodegen", "relokasi panggilan tidak sah")
+        selesai
+    selesai
+    dft.lepas<Tambalan>(t.rujuk)
     dft.lepas<bulat>(t.awal)
     dft.lepas<Tambalan>(t.tambal)
     dft.lepas<bulat>(t.panik)
