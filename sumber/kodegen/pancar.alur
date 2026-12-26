@@ -1,14 +1,16 @@
-# Pancar (Desain Kodegen): MIR teralokasi ke byte x86-64, satu blok, tanpa slot.
+# Pancar (Desain Kodegen): MIR teralokasi ke byte x86-64, tanpa slot.
 # Prolog mendorong register callee-saved yang dipakai; epilog menariknya terbalik.
-# Cabang, panggilan, probe, dan bingkai menyusul 10.3 dan 10.4.
+# Cabang memakai `rel32` yang ditambal. Panggilan, probe, dan bingkai menyusul 10.3 dan 10.4.
 impor daftar sebagai dft
 impor inti_alur.serial sebagai srl ambil Penulis
 impor inti_alur.fatal ambil galat_internal
-impor mir sebagai mr ambil MirFungsi, MirInstr, MirOp, MAYA_AWAL
+impor mir sebagai mr ambil MirFungsi, MirInstr, MirOp, MirBlok, Salinan, MAYA_AWAL
 impor alokasi sebagai al ambil Alokasi
+impor salinan sebagai sl
 impor objek sebagai ob ambil ModelObjek, Simbol, Pelepasan, JenisSimbol, Seksi
 impor x86 sebagai x86 ambil Alu, Geser, Unari, Syarat
 
+tetap RAX = 0
 tetap RDX = 2
 
 fungsi alu_dari(v: bulat): Alu
@@ -120,9 +122,6 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr)
         bagi(k, x, tempat(a, x.sumber))
         kembalikan
     selesai
-    jika op == bulat(MirOp.Lompat) atau op == bulat(MirOp.Cabang) maka
-        galat_internal("kodegen", "pancar cabang belum didukung")
-    selesai
     var t = tempat(a, x.tujuan)
     jika op == bulat(MirOp.Konstan) maka
         x86.salin_imm(k, t, x.imm)
@@ -164,6 +163,91 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr)
     x86.alu(k, alu_dari(x.varian), x.lebar64, t, s)
 selesai
 
+# `rel32` yang menunggu awal blok `blok`.
+rekaman Tambalan
+    ofs: bulat
+    blok: bulat
+selesai
+
+rekaman Tata
+    awal: dft.Daftar<bulat> # blok -> ofs kode
+    tambal: dft.Daftar<Tambalan>
+selesai
+
+fungsi tunggu(t: *Tata, ofs: bulat, blok: bulat)
+    dft.tambah<Tambalan>(&t.tambal, Tambalan(ofs: ofs, blok: blok))
+selesai
+
+# Salinan paralel blok, diurutkan; `rax` memutus siklus. Parameter mati dilewati.
+fungsi salin_tepi(k: *Penulis, a: *Alokasi, f: *MirFungsi, bl: MirBlok)
+    var serentak = dft.baru<Salinan>()
+    untuk i dalam bl.salin_awal .. bl.salin_awal + bl.salin_jumlah lakukan
+        var x = dft.ambil<Salinan>(f.salinan, i)
+        var t = tempat(a, x.tujuan)
+        jika t >= 0 maka
+            var s = tempat(a, x.sumber)
+            dft.tambah<Salinan>(&serentak, Salinan(tujuan: t, sumber: s))
+        selesai
+    selesai
+    var urut = sl.urutkan_salinan(serentak, RAX)
+    untuk i dalam 0 .. dft.panjang<Salinan>(urut) lakukan
+        var x = dft.ambil<Salinan>(urut, i)
+        x86.alu(k, Alu.Salin, benar, x.tujuan, x.sumber)
+    selesai
+    dft.lepas<Salinan>(urut)
+    dft.lepas<Salinan>(serentak)
+selesai
+
+# Blok `b + 1` dicapai tanpa lompatan.
+fungsi lompat_blok(k: *Penulis, t: *Tata, b: bulat, sasaran: bulat)
+    jika sasaran != b + 1 maka
+        var ofs = x86.lompat(k)
+        tunggu(t, ofs, sasaran)
+    selesai
+selesai
+
+fungsi cabang(k: *Penulis, a: *Alokasi, t: *Tata, b: bulat, x: MirInstr)
+    x86.uji_byte(k, tempat(a, x.sumber))
+    jika x.imm == b + 1 maka
+        var ofs_salah = x86.lompat_jika(k, Syarat.Sama)
+        tunggu(t, ofs_salah, x.varian)
+        kembalikan
+    selesai
+    var ofs = x86.lompat_jika(k, Syarat.TakSama)
+    tunggu(t, ofs, x.imm)
+    lompat_blok(k, t, b, x.varian)
+selesai
+
+fungsi pancar_blok(k: *Penulis, a: *Alokasi, f: *MirFungsi, t: *Tata, b: bulat)
+    var bl = dft.ambil<MirBlok>(f.blok, b)
+    dft.tambah<bulat>(&t.awal, dft.panjang<byte>(k.isi))
+    untuk i dalam bl.awal .. bl.awal + bl.jumlah lakukan
+        var x = dft.ambil<MirInstr>(f.instr, i)
+        var op = bulat(x.op)
+        jika op == bulat(MirOp.Lompat) maka
+            salin_tepi(k, a, f, bl)
+            lompat_blok(k, t, b, x.imm)
+            lainnya jika op == bulat(MirOp.Cabang) maka
+                cabang(k, a, t, b, x)
+            lainnya
+                pancar_instr(k, a, x)
+        selesai
+    selesai
+selesai
+
+fungsi pancar_badan(k: *Penulis, a: *Alokasi, f: *MirFungsi)
+    var t = Tata(awal: dft.baru<bulat>(), tambal: dft.baru<Tambalan>())
+    untuk b dalam 0 .. dft.panjang<MirBlok>(f.blok) lakukan
+        pancar_blok(k, a, f, &t, b)
+    selesai
+    untuk i dalam 0 .. dft.panjang<Tambalan>(t.tambal) lakukan
+        var x = dft.ambil<Tambalan>(t.tambal, i)
+        x86.tambal_rel32(k, x.ofs, dft.ambil<bulat>(t.awal, x.blok))
+    selesai
+    dft.lepas<bulat>(t.awal)
+    dft.lepas<Tambalan>(t.tambal)
+selesai
+
 # Menambah kode, simbol fungsi, dan info pelepasan ke `o`. Hasil = indeks simbol.
 ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
     var awal = dft.panjang<byte>(o.kode.isi)
@@ -181,9 +265,7 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
             dft.tambah<Pelepasan>(&o.pelepasan, Pelepasan(simbol: s, ofs: ofs, reg: r))
         selesai
     selesai
-    untuk i dalam 0 .. dft.panjang<MirInstr>(f.instr) lakukan
-        pancar_instr(&o.kode, a, dft.ambil<MirInstr>(f.instr, i))
-    selesai
+    pancar_badan(&o.kode, a, f)
     var simbol = dft.ambil<Simbol>(o.simbol, s)
     simbol.ukuran = dft.panjang<byte>(o.kode.isi) - awal
     dft.pasang<Simbol>(o.simbol, s, simbol)

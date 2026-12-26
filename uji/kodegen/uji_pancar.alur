@@ -3,7 +3,7 @@ impor daftar sebagai dft
 impor inti_alur.tabel ambil Id
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil Op, TipeIr, Kondisi
-impor kodegen_alur.mir sebagai mr ambil MirFungsi, MirInstr, MirOp, MAYA_AWAL
+impor kodegen_alur.mir sebagai mr ambil MirFungsi, MirInstr, MirOp, Salinan, MAYA_AWAL
 impor kodegen_alur.alokasi sebagai al
 impor kodegen_alur.pancar sebagai pc
 impor kodegen_alur.kodegen sebagai kg
@@ -116,4 +116,96 @@ uji "kodegen: banding menjadi cmp, setcc, movzx"
     pastikan(sete, "sete")
     ob.objek_lepas(o)
     bg.bangun_lepas(b)
+selesai
+
+fungsi cocok(o: *ModelObjek, mau: []bulat): boolan
+    jika dft.panjang<byte>(o.kode.isi) != panjang(mau) maka
+        kembalikan salah
+    selesai
+    untuk i dalam 0 .. panjang(mau) lakukan
+        jika bulat(dft.ambil<byte>(o.kode.isi, i)) != mau[i] maka
+            kembalikan salah
+        selesai
+    selesai
+    kembalikan benar
+selesai
+
+fungsi pancar_uji(f: *MirFungsi): ModelObjek
+    var a = al.alokasi_fungsi(f)
+    var o = ob.objek_baru()
+    pc.pancar_fungsi(&o, f, &a)
+    al.alokasi_lepas(a)
+    kembalikan o
+selesai
+
+uji "pancar: cabang menambal rel32 dan jatuh ke blok benar"
+    var f = mr.mir_fungsi_baru("c")
+    mr.blok_baru(&f)
+    var v = mr.maya_baru(&f)
+    isi(&f, MirOp.Konstan, v, -1, 1)
+    # cabang v: benar = b1, salah = b2
+    mr.mir_tambah(&f, MirInstr(
+            op: MirOp.Cabang,
+            varian: 2,
+            lebar64: salah,
+            tanda: salah,
+            tujuan: -1,
+            sumber: v,
+            imm: 1,
+        ))
+    mr.blok_baru(&f)
+    isi(&f, MirOp.Kembalikan, -1, -1, 0)
+    mr.blok_baru(&f)
+    isi(&f, MirOp.Kembalikan, -1, -1, 0)
+    var o = pancar_uji(&f)
+    # mov ecx, 1; test cl, cl; je +1; ret; ret
+    var mau = [185, 1, 0, 0, 0, 132, 201, 15, 132, 1, 0, 0, 0, 195, 195]
+    pastikan(cocok(&o, irisan(&mau[0], 15)), "byte")
+    ob.objek_lepas(o)
+    mr.mir_fungsi_lepas(f)
+selesai
+
+uji "pancar: salinan tepi bertukar lewat rax dan lompat mundur"
+    var f = mr.mir_fungsi_baru("p")
+    mr.blok_baru(&f)
+    var x = mr.maya_baru(&f)
+    var y = mr.maya_baru(&f)
+    isi(&f, MirOp.Konstan, x, -1, 1)
+    isi(&f, MirOp.Konstan, y, -1, 2)
+    isi(&f, MirOp.Lompat, -1, -1, 1)
+    mr.blok_baru(&f)
+    mr.mir_salinan(&f, Salinan(tujuan: x, sumber: y))
+    mr.mir_salinan(&f, Salinan(tujuan: y, sumber: x))
+    isi(&f, MirOp.Lompat, -1, -1, 1)
+    var o = pancar_uji(&f)
+    # mov ecx, 1; mov edx, 2; mov rax, rcx; mov rcx, rdx; mov rdx, rax; jmp -14
+    var mau = [
+        185,
+        1,
+        0,
+        0,
+        0,
+        186,
+        2,
+        0,
+        0,
+        0,
+        72,
+        137,
+        200,
+        72,
+        137,
+        209,
+        72,
+        137,
+        194,
+        233,
+        242,
+        255,
+        255,
+        255,
+    ]
+    pastikan(cocok(&o, irisan(&mau[0], 24)), "byte")
+    ob.objek_lepas(o)
+    mr.mir_fungsi_lepas(f)
 selesai

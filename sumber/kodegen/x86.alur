@@ -360,6 +360,25 @@ ekspor fungsi lompat_jika(o: *Penulis, s: Syarat): bulat
     kembalikan rel32(o)
 selesai
 
+# Isi `rel32` di `ofs` dengan jarak dari akhirnya ke `sasaran`.
+ekspor fungsi tambal_rel32(o: *Penulis, ofs: bulat, sasaran: bulat)
+    var v = sasaran - (ofs + 4)
+    jika v < 0 maka
+        v = v + 4294967296
+    selesai
+    untuk i dalam 0 .. 4 lakukan
+        dft.pasang<byte>(o.isi, ofs + i, byte(v % 256))
+        v = v / 256
+    selesai
+selesai
+
+# `test r8, r8`.
+ekspor fungsi uji_byte(o: *Penulis, r: bulat)
+    rex(o, salah, r, 0, r, r >= 4)
+    b8(o, 132)
+    modrm(o, 3, r, r)
+selesai
+
 # `setcc r8`.
 ekspor fungsi setel_jika(o: *Penulis, s: Syarat, r: bulat)
     rex(o, salah, 0, 0, r, r >= 4)
