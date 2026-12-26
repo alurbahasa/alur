@@ -6,7 +6,7 @@ impor teks.pembangun sebagai bgn
 impor inti_alur.tabel ambil Id, id_kosong
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil Op, TipeIr
-impor kodegen_alur.mir sebagai mr
+impor kodegen_alur.mir sebagai mr ambil MirOp
 impor kodegen_alur.pilih sebagai pl
 impor kodegen_alur.objek sebagai ob ambil Simbol, Relok, JenisSimbol, Impor
 impor kodegen_alur.kodegen sebagai kg
@@ -211,7 +211,7 @@ uji "panggil: luar Win64 menurut posisi dengan ruang bayangan"
     var cocok = salah
     untuk i dalam 0 .. dft.panjang<mr.MirInstr>(m.instr) lakukan
         var x = dft.ambil<mr.MirInstr>(m.instr, i)
-        jika bulat(x.op) == bulat(mr.MirOp.Panggil) maka
+        jika bulat(x.op) == bulat(MirOp.Panggil) maka
             cocok = x.varian == mau
         selesai
     selesai
