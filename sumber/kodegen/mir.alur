@@ -30,6 +30,7 @@ ekspor jenis MirOp
     Simpan
     AlamatSlot
     SalinMem
+    AlamatData
 selesai
 
 # Satu baris per op: sumber pencetak dan liveness. Masker bit = register fisik tersirat.
@@ -44,6 +45,7 @@ selesai
 # `varian`: nomor `Alu`, `Unari`, atau `Geser`; `Perluas`: byte asal; `Banding` dan `Setel`: `Syarat`.
 # `imm`: konstanta; `Panik`: kode; `Lompat`: blok tujuan; `Cabang`: blok benar (`varian`: blok salah).
 # `Muat` dan `Simpan`: `varian` = byte; alamat di `sumber` (muat) atau `tujuan` (simpan).
+# `AlamatData`: `imm` = indeks data. `Panik`: `varian` 1 = berpesan (`rsi`, `rdx`).
 # `AlamatSlot`: `imm` = offset area lokal. `SalinMem`: `imm` = byte, dari `[rsi]` ke `[rdi]`.
 # `tanda`: `Perluas` dan `Bagi` bertanda.
 ekspor rekaman MirInstr
@@ -120,7 +122,7 @@ ekspor fungsi mir_info(op: MirOp): InfoMir
     jika k == bulat(MirOp.Simpan) maka
         kembalikan info(benar, salah, benar, 0, 0)
     selesai
-    jika k == bulat(MirOp.AlamatSlot) maka
+    jika k == bulat(MirOp.AlamatSlot) atau k == bulat(MirOp.AlamatData) maka
         kembalikan info(salah, benar, salah, 0, 0)
     selesai
     jika k == bulat(MirOp.SalinMem) maka
@@ -340,6 +342,9 @@ fungsi nama_op(x: MirInstr): teks
     jika k == bulat(MirOp.AlamatSlot) maka
         kembalikan "alamat_slot"
     selesai
+    jika k == bulat(MirOp.AlamatData) maka
+        kembalikan "alamat_data"
+    selesai
     jika k == bulat(MirOp.SalinMem) maka
         kembalikan "salin_mem"
     selesai
@@ -427,7 +432,8 @@ fungsi tulis_instr(k: *bgn.Pembangun, x: MirInstr)
     var par_ = bulat(x.op) == bulat(MirOp.ParamTumpuk)
     var slot_ = bulat(x.op) == bulat(MirOp.AlamatSlot)
     var blok_ = bulat(x.op) == bulat(MirOp.SalinMem)
-    var imm_ = panggil_ atau arg_ atau par_ atau slot_ atau blok_
+    var data_ = bulat(x.op) == bulat(MirOp.AlamatData)
+    var imm_ = panggil_ atau arg_ atau par_ atau slot_ atau blok_ atau data_
     jika imm_ atau panik atau bulat(x.op) == bulat(MirOp.Konstan) maka
         bgn.tambah(k, " ")
         bgn.tambah_bulat(k, x.imm)

@@ -7,7 +7,7 @@ impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil Op, TipeIr
 impor kodegen_alur.mir sebagai mr
 impor kodegen_alur.pilih sebagai pl
-impor kodegen_alur.objek sebagai ob ambil Pelepasan
+impor kodegen_alur.objek sebagai ob ambil Pelepasan, Relok
 impor kodegen_alur.kodegen sebagai kg
 
 # Menulis 7 ke byte ke-8 slot 16 byte, lalu membacanya.
@@ -100,4 +100,39 @@ selesai
 uji "memori: salin besar memakai rep movsb, kecil tidak"
     pastikan(pakai_rep(100), "besar")
     pastikan(tidak pakai_rep(64), "kecil")
+selesai
+
+# `alamat_data` lalu `panik` berpesan.
+fungsi panik_data(b: *bg.PembangunIr): Id
+    var f = bg.bangun_fungsi(b, "g", TipeIr.I64)
+    var d = bg.bangun_alamat_data(b, "gagal")
+    bg.bangun_panik_pesan(b, 10, d)
+    bg.bangun_selesai(b)
+    kembalikan f
+selesai
+
+uji "memori: panik berpesan mengisi rsi dan rdx"
+    var b = bg.bangun_awal(1, 8)
+    var f = panik_data(&b)
+    var m = pl.pilih_fungsi(&b.p, f)
+    var p = bgn.baru()
+    mr.cetak_mir(&p, &m)
+    var dapat = bgn.ke_teks(p)
+    bgn.lepas(p)
+    var mau = "mir g\nb0:\n  v0 = alamat_data q 0\n  rsi = salin q v0\n  rdx = konstan q 5\n  panik d 10\n"
+    pastikan(tk.mulai_dengan(tk.lihat(dapat), mau), "isi")
+    tk.lepas(dapat)
+    mr.mir_fungsi_lepas(m)
+    bg.bangun_lepas(b)
+selesai
+
+uji "memori: data masuk DataBaca dengan relokasi"
+    var b = bg.bangun_awal(1, 8)
+    var f = panik_data(&b)
+    var o = ob.objek_baru()
+    var s = kg.kodegen_fungsi(&o, &b.p, f)
+    pastikan(dft.panjang<byte>(o.data_baca.isi) == 5, "data")
+    pastikan(dft.panjang<Relok>(o.relok) == 2, "relokasi")
+    ob.objek_lepas(o)
+    bg.bangun_lepas(b)
 selesai

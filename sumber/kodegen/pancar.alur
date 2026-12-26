@@ -270,7 +270,9 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata)
         x86.simpan(k, x.varian, alamat_reg(tuju, 0), nilai)
         kembalikan
     selesai
-    jika op == bulat(MirOp.Muat) atau op == bulat(MirOp.AlamatSlot) maka
+    jika op == bulat(
+        MirOp.Muat,
+    ) atau op == bulat(MirOp.AlamatSlot) atau op == bulat(MirOp.AlamatData) maka
         var l = tempat(a, x.tujuan)
         var t = l
         jika l >= MAYA_AWAL maka
@@ -279,8 +281,11 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata)
         jika op == bulat(MirOp.Muat) maka
             var dari = ke_register(k, tempat(a, x.sumber), R11)
             x86.muat(k, x.varian, t, alamat_reg(dari, 0))
-        lainnya
-            x86.lea(k, t, alamat_reg(RSP, t_.lokal + x.imm))
+            lainnya jika op == bulat(MirOp.AlamatData) maka
+                var ofs = x86.lea_rip(k, t)
+                dft.tambah<Tambalan>(&t_.acuan_data, Tambalan(ofs: ofs, blok: x.imm))
+            lainnya
+                x86.lea(k, t, alamat_reg(RSP, t_.lokal + x.imm))
         selesai
         pindah(k, l, t)
         kembalikan
@@ -318,7 +323,8 @@ selesai
 rekaman Tata
     awal: dft.Daftar<bulat> # blok -> ofs kode
     tambal: dft.Daftar<Tambalan>
-    panik: dft.Daftar<bulat> # ofs `rel32` panggilan `panik`
+    panik: dft.Daftar<Tambalan> # panggilan `panik`; `blok` 1 = berpesan
+    acuan_data: dft.Daftar<Tambalan> # `blok` = indeks data
     bingkai: bulat
     lokal: bulat # offset area `slot` dari `rsp`
     rujuk: dft.Daftar<Tambalan> # panggilan fungsi Alur
@@ -370,10 +376,10 @@ fungsi cabang(k: *Penulis, a: *Alokasi, t: *Tata, berikut: bulat, x: MirInstr)
 selesai
 
 # Kode panik di argumen pertama konvensi internal (`rdi`).
-fungsi panik_(k: *Penulis, t: *Tata, kode: bulat)
-    x86.salin_imm(k, RDI, kode)
+fungsi panik_(k: *Penulis, t: *Tata, x: MirInstr)
+    x86.salin_imm(k, RDI, x.imm)
     var ofs = x86.panggil(k)
-    dft.tambah<bulat>(&t.panik, ofs)
+    dft.tambah<Tambalan>(&t.panik, Tambalan(ofs: ofs, blok: x.varian))
     x86.jebak(k)
 selesai
 
@@ -389,7 +395,7 @@ fungsi pancar_blok(k: *Penulis, a: *Alokasi, f: *MirFungsi, t: *Tata, b: bulat, 
             lainnya jika op == bulat(MirOp.Cabang) maka
                 cabang(k, a, t, berikut, x)
                 lainnya jika op == bulat(MirOp.Panik) maka
-                    panik_(k, t, x.imm)
+                    panik_(k, t, x)
                 lainnya
                     pancar_instr(k, a, x, t)
         selesai
@@ -496,7 +502,8 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
     var t = Tata(
         awal: dft.baru<bulat>(),
         tambal: dft.baru<Tambalan>(),
-        panik: dft.baru<bulat>(),
+        panik: dft.baru<Tambalan>(),
+        acuan_data: dft.baru<Tambalan>(),
         bingkai: ukuran_bingkai(f, a),
         lokal: awal_lokal(a),
         rujuk: dft.baru<Tambalan>(),
@@ -511,11 +518,16 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
         dft.tambah<Pelepasan>(&o.pelepasan, lepas)
     selesai
     pancar_badan(&o.kode, a, f, &t)
-    untuk i dalam 0 .. dft.panjang<bulat>(t.panik) lakukan
-        var sasaran = ob.simbol_luar(o, "panik")
+    untuk i dalam 0 .. dft.panjang<Tambalan>(t.panik) lakukan
+        var x = dft.ambil<Tambalan>(t.panik, i)
+        var nama = "panik"
+        jika x.blok == 1 maka
+            nama = "panik_pesan"
+        selesai
+        var sasaran = ob.simbol_luar(o, nama)
         var sah = ob.tambah_relok(o, Relok(
                 seksi: Seksi.Kode,
-                ofs: dft.ambil<bulat>(t.panik, i),
+                ofs: x.ofs,
                 jenis_relok: JenisRelok.Rel32,
                 simbol: sasaran,
                 tambah: -4,
@@ -537,10 +549,24 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
             galat_internal("kodegen", "relokasi panggilan tidak sah")
         selesai
     selesai
+    untuk i dalam 0 .. dft.panjang<Tambalan>(t.acuan_data) lakukan
+        var x = dft.ambil<Tambalan>(t.acuan_data, i)
+        var sah = ob.tambah_relok(o, Relok(
+                seksi: Seksi.Kode,
+                ofs: x.ofs,
+                jenis_relok: JenisRelok.Rel32,
+                simbol: ob.simbol_data(o, x.blok),
+                tambah: -4,
+            ))
+        jika tidak sah maka
+            galat_internal("kodegen", "relokasi data tidak sah")
+        selesai
+    selesai
+    dft.lepas<Tambalan>(t.acuan_data)
     dft.lepas<Tambalan>(t.rujuk)
     dft.lepas<bulat>(t.awal)
     dft.lepas<Tambalan>(t.tambal)
-    dft.lepas<bulat>(t.panik)
+    dft.lepas<Tambalan>(t.panik)
     var simbol = dft.ambil<Simbol>(o.simbol, s)
     simbol.ukuran = dft.panjang<byte>(o.kode.isi) - awal
     dft.pasang<Simbol>(o.simbol, s, simbol)

@@ -52,6 +52,7 @@ ekspor rekaman ModelObjek
     relok: dft.Daftar<Relok>
     pelepasan: dft.Daftar<Pelepasan>
     simbol_dari: dft.Daftar<bulat> # nomor fungsi IR -> indeks simbol; -1 = belum
+    data_dari: dft.Daftar<bulat> # indeks data IR -> indeks simbol; -1 = belum
 selesai
 
 ekspor fungsi objek_baru(): ModelObjek
@@ -63,6 +64,7 @@ ekspor fungsi objek_baru(): ModelObjek
         relok: dft.baru<Relok>(),
         pelepasan: dft.baru<Pelepasan>(),
         simbol_dari: dft.baru<bulat>(),
+        data_dari: dft.baru<bulat>(),
     )
 selesai
 
@@ -74,6 +76,7 @@ ekspor fungsi objek_lepas(o: ModelObjek)
     dft.lepas<Relok>(o.relok)
     dft.lepas<Pelepasan>(o.pelepasan)
     dft.lepas<bulat>(o.simbol_dari)
+    dft.lepas<bulat>(o.data_dari)
 selesai
 
 # Hasil = indeks simbol.
@@ -127,6 +130,46 @@ ekspor fungsi definisi_fungsi(o: *ModelObjek, nomor: bulat, x: Simbol): bulat
     var s = simbol_fungsi(o, nomor)
     dft.pasang<Simbol>(o.simbol, s, x)
     kembalikan s
+selesai
+
+# Simbol data IR `nomor`; belum didefinisikan = `Luar` tanpa nama.
+ekspor fungsi simbol_data(o: *ModelObjek, nomor: bulat): bulat
+    selama dft.panjang<bulat>(o.data_dari) <= nomor lakukan
+        dft.tambah<bulat>(&o.data_dari, -1)
+    selesai
+    var s = dft.ambil<bulat>(o.data_dari, nomor)
+    jika s < 0 maka
+        s = tambah_simbol(o, Simbol(
+                nama: "",
+                jenis_simbol: JenisSimbol.Luar,
+                seksi: Seksi.DataBaca,
+                ofs: 0,
+                ukuran: 0,
+            ))
+        dft.pasang<bulat>(o.data_dari, nomor, s)
+    selesai
+    kembalikan s
+selesai
+
+# Menulis `isi` ke `DataBaca` sekali per indeks data.
+ekspor fungsi definisi_data(o: *ModelObjek, nomor: bulat, isi: teks)
+    var s = simbol_data(o, nomor)
+    var lama = dft.ambil<Simbol>(o.simbol, s)
+    jika bulat(lama.jenis_simbol) == bulat(JenisSimbol.Data) maka
+        kembalikan
+    selesai
+    var ofs = dft.panjang<byte>(o.data_baca.isi)
+    var n = panjang(isi)
+    untuk i dalam 0 .. n lakukan
+        srl.tulis_u8(&o.data_baca, isi[i])
+    selesai
+    dft.pasang<Simbol>(o.simbol, s, Simbol(
+            nama: "",
+            jenis_simbol: JenisSimbol.Data,
+            seksi: Seksi.DataBaca,
+            ofs: ofs,
+            ukuran: n,
+        ))
 selesai
 
 fungsi panjang_seksi(o: *ModelObjek, s: Seksi): bulat
