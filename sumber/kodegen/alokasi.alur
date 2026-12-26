@@ -1,19 +1,19 @@
 # Alokasi register (Desain Kodegen): linear scan atas selang hidup, urut `mulai`.
 # `rsp`, `rbp` (bingkai), `rax`, dan `r11` (sementara) tidak dialokasi.
-# Register habis = galat internal sampai tumpahan register (10.3).
+# Register habis: interval yang berakhir paling jauh pindah utuh ke slot.
 impor daftar sebagai dft
-impor inti_alur.fatal ambil galat_internal
 impor mir sebagai mr ambil MirFungsi, MirInstr, MAYA_AWAL
 impor hidup sebagai hd ambil Selang, Hidup
 
 tetap TANPA = -1
 tetap JUMLAH_PILIHAN = 12
 
-# `reg`: indeks = nomor register maya, isi = register fisik; -1 = tidak dipakai.
+# `reg`: indeks = register maya, isi = register fisik, `MAYA_AWAL` + slot, atau -1 (tak dipakai).
 # `dipertahankan`: masker register callee-saved yang dipakai, disimpan `pancar`.
 ekspor rekaman Alokasi
     reg: dft.Daftar<bulat>
     dipertahankan: bulat
+    jumlah_slot: bulat
 selesai
 
 rekaman Keadaan
@@ -21,6 +21,7 @@ rekaman Keadaan
     kursor: dft.Daftar<bulat> # register fisik -> ruas tetap berikutnya
     berikut: dft.Daftar<bulat> # ruas tetap -> ruas sesudahnya pada register sama
     akhir: dft.Daftar<bulat> # register fisik -> akhir selang maya yang menempati
+    penghuni: dft.Daftar<bulat> # register fisik -> register maya penempat
 selesai
 
 # Urutan pilihan: caller-saved dulu (`rcx`, `rdx`, `rsi`, `rdi`, `r8`-`r10`),
@@ -39,7 +40,7 @@ fungsi pilihan(n: bulat): bulat
 selesai
 
 fungsi bit_dipertahankan(r: bulat): bulat
-    jika r != 3 dan r < 12 maka
+    jika r >= MAYA_AWAL atau (r != 3 dan r < 12) maka
         kembalikan 0
     selesai
     var bit = 1
@@ -53,6 +54,7 @@ fungsi susun_ruas(k: *Keadaan)
     untuk r dalam 0 .. MAYA_AWAL lakukan
         dft.tambah<bulat>(&k.kursor, TANPA)
         dft.tambah<bulat>(&k.akhir, TANPA)
+        dft.tambah<bulat>(&k.penghuni, TANPA)
     selesai
     var n = dft.panjang<Selang>(k.h.fisik)
     untuk i dalam 0 .. n lakukan
@@ -67,10 +69,7 @@ fungsi susun_ruas(k: *Keadaan)
 selesai
 
 # Selang maya diproses urut `mulai`, jadi ruas yang sudah lewat tidak dilihat lagi.
-fungsi bebas(k: *Keadaan, r: bulat, s: Selang): boolan
-    jika dft.ambil<bulat>(k.akhir, r) >= s.mulai maka
-        kembalikan salah
-    selesai
+fungsi bebas_tetap(k: *Keadaan, r: bulat, s: Selang): boolan
     var i = dft.ambil<bulat>(k.kursor, r)
     selama i != TANPA lakukan
         var f = dft.ambil<Selang>(k.h.fisik, i)
@@ -84,17 +83,45 @@ fungsi bebas(k: *Keadaan, r: bulat, s: Selang): boolan
     kembalikan benar
 selesai
 
-fungsi cari(k: *Keadaan, s: Selang): bulat
+fungsi bebas(k: *Keadaan, r: bulat, s: Selang): boolan
+    jika dft.ambil<bulat>(k.akhir, r) >= s.mulai maka
+        kembalikan salah
+    selesai
+    kembalikan bebas_tetap(k, r, s)
+selesai
+
+fungsi slot_baru(a: *Alokasi): bulat
+    var l = MAYA_AWAL + a.jumlah_slot
+    a.jumlah_slot = a.jumlah_slot + 1
+    kembalikan l
+selesai
+
+# Hasil = register, atau slot bila selang ini yang berakhir paling jauh.
+fungsi cari(k: *Keadaan, a: *Alokasi, s: Selang): bulat
     untuk n dalam 0 .. JUMLAH_PILIHAN lakukan
         var r = pilihan(n)
         jika bebas(k, r, s) maka
             kembalikan r
         selesai
     selesai
-    galat_internal("kodegen", "register habis; tumpahan belum didukung")
-    kembalikan TANPA
+    var calon = TANPA
+    var jauh = s.akhir
+    untuk n dalam 0 .. JUMLAH_PILIHAN lakukan
+        var r = pilihan(n)
+        var akhir = dft.ambil<bulat>(k.akhir, r)
+        jika akhir > jauh dan bebas_tetap(k, r, s) maka
+            calon = r
+            jauh = akhir
+        selesai
+    selesai
+    jika calon == TANPA maka
+        kembalikan slot_baru(a)
+    selesai
+    var lama = dft.ambil<bulat>(k.penghuni, calon)
+    var slot = slot_baru(a)
+    dft.pasang<bulat>(a.reg, lama, slot)
+    kembalikan calon
 selesai
-
 # Register maya per posisi `mulai`: `kepala` posisi, `sesudah` pada posisi sama.
 rekaman Urutan
     kepala: dft.Daftar<bulat>
@@ -125,9 +152,10 @@ ekspor fungsi alokasi_fungsi(f: *MirFungsi): Alokasi
         kursor: dft.baru<bulat>(),
         berikut: dft.baru<bulat>(),
         akhir: dft.baru<bulat>(),
+        penghuni: dft.baru<bulat>(),
     )
     susun_ruas(&k)
-    var a = Alokasi(reg: dft.baru<bulat>(), dipertahankan: 0)
+    var a = Alokasi(reg: dft.baru<bulat>(), dipertahankan: 0, jumlah_slot: 0)
     untuk v dalam 0 .. f.jumlah_maya lakukan
         dft.tambah<bulat>(&a.reg, TANPA)
     selesai
@@ -138,8 +166,11 @@ ekspor fungsi alokasi_fungsi(f: *MirFungsi): Alokasi
         var v = dft.ambil<bulat>(urut.kepala, pos)
         selama v != TANPA lakukan
             var s = dft.ambil<Selang>(k.h.maya, v)
-            var r = cari(&k, s)
-            dft.pasang<bulat>(k.akhir, r, s.akhir)
+            var r = cari(&k, &a, s)
+            jika r < MAYA_AWAL maka
+                dft.pasang<bulat>(k.akhir, r, s.akhir)
+                dft.pasang<bulat>(k.penghuni, r, v)
+            selesai
             dft.pasang<bulat>(a.reg, v, r)
             var bit = bit_dipertahankan(r)
             jika bit != 0 dan (pakai / bit) % 2 == 0 maka
@@ -154,6 +185,7 @@ ekspor fungsi alokasi_fungsi(f: *MirFungsi): Alokasi
     dft.lepas<bulat>(k.kursor)
     dft.lepas<bulat>(k.berikut)
     dft.lepas<bulat>(k.akhir)
+    dft.lepas<bulat>(k.penghuni)
     hd.hidup_lepas(k.h)
     kembalikan a
 selesai

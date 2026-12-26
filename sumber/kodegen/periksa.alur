@@ -4,19 +4,20 @@ impor daftar sebagai dft
 impor mir sebagai mr ambil MirFungsi, MirBlok, MirInstr, Salinan, MAYA_AWAL
 impor alokasi sebagai al ambil Alokasi
 
-# Isi register: nomor register maya (>= 16), nilai tetap, atau belum ditulis.
+# Tempat = register fisik atau slot tumpahan. Isinya: nomor register maya (>= 16), nilai tetap, atau belum ditulis.
 tetap TETAP = 0
 tetap BELUM = -1
 
 rekaman Mesin
-    isi: dft.Daftar<bulat> # register fisik -> isi
-    reg: dft.Daftar<bulat> # register maya -> register fisik
+    isi: dft.Daftar<bulat> # tempat -> isi
+    reg: dft.Daftar<bulat> # register maya -> tempat
+    lebar: bulat # register fisik + slot
     sah: boolan
 selesai
 
 fungsi tempat(m: *Mesin, v: bulat): bulat
     var r = dft.ambil<bulat>(m.reg, v - MAYA_AWAL)
-    jika r < 0 atau r >= MAYA_AWAL maka
+    jika r < 0 atau r >= m.lebar maka
         m.sah = salah
         kembalikan 0
     selesai
@@ -70,7 +71,7 @@ selesai
 
 # Isi register saat masuk tiap blok; beda antar pendahulu = `BELUM`.
 rekaman Arus
-    masuk: dft.Daftar<bulat> # blok * 16 + register
+    masuk: dft.Daftar<bulat> # blok * lebar + tempat
     dikunjungi: dft.Daftar<boolan>
     ubah: boolan
 selesai
@@ -96,8 +97,8 @@ fungsi periksa_salinan(m: *Mesin, f: *MirFungsi, bl: MirBlok)
 selesai
 
 fungsi jalankan_blok(m: *Mesin, a: *Arus, f: *MirFungsi, b: bulat)
-    untuk r dalam 0 .. MAYA_AWAL lakukan
-        dft.pasang<bulat>(m.isi, r, dft.ambil<bulat>(a.masuk, b * MAYA_AWAL + r))
+    untuk r dalam 0 .. m.lebar lakukan
+        dft.pasang<bulat>(m.isi, r, dft.ambil<bulat>(a.masuk, b * m.lebar + r))
     selesai
     var bl = dft.ambil<MirBlok>(f.blok, b)
     untuk i dalam 0 .. bl.jumlah lakukan
@@ -110,14 +111,14 @@ selesai
 
 fungsi gabung_ke(m: *Mesin, a: *Arus, s: bulat)
     var baru = tidak dft.ambil<boolan>(a.dikunjungi, s)
-    untuk r dalam 0 .. MAYA_AWAL lakukan
-        var lama = dft.ambil<bulat>(a.masuk, s * MAYA_AWAL + r)
+    untuk r dalam 0 .. m.lebar lakukan
+        var lama = dft.ambil<bulat>(a.masuk, s * m.lebar + r)
         var kini = dft.ambil<bulat>(m.isi, r)
         jika baru maka
-            dft.pasang<bulat>(a.masuk, s * MAYA_AWAL + r, kini)
+            dft.pasang<bulat>(a.masuk, s * m.lebar + r, kini)
         lainnya
             jika lama != kini dan lama != BELUM maka
-                dft.pasang<bulat>(a.masuk, s * MAYA_AWAL + r, BELUM)
+                dft.pasang<bulat>(a.masuk, s * m.lebar + r, BELUM)
                 a.ubah = benar
             selesai
         selesai
@@ -148,13 +149,13 @@ selesai
 
 # `salah` = ada nilai yang dibaca dari register berisi nilai lain.
 ekspor fungsi periksa_alokasi(f: *MirFungsi, a: *Alokasi): boolan
-    var m = Mesin(isi: dft.baru<bulat>(), reg: a.reg, sah: benar)
+    var m = Mesin(isi: dft.baru<bulat>(), reg: a.reg, lebar: MAYA_AWAL + a.jumlah_slot, sah: benar)
     var arus = Arus(masuk: dft.baru<bulat>(), dikunjungi: dft.baru<boolan>(), ubah: salah)
     var jumlah = dft.panjang<MirBlok>(f.blok)
-    untuk r dalam 0 .. MAYA_AWAL lakukan
+    untuk r dalam 0 .. m.lebar lakukan
         dft.tambah<bulat>(&m.isi, BELUM)
     selesai
-    untuk i dalam 0 .. jumlah * MAYA_AWAL lakukan
+    untuk i dalam 0 .. jumlah * m.lebar lakukan
         dft.tambah<bulat>(&arus.masuk, BELUM)
     selesai
     untuk b dalam 0 .. jumlah lakukan

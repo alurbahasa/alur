@@ -4,7 +4,8 @@ impor inti_alur.tabel ambil Id
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil Op, TipeIr, Kondisi
 impor kodegen_alur.mir sebagai mr ambil MirFungsi, MirInstr, MirOp, Salinan, MAYA_AWAL
-impor kodegen_alur.alokasi sebagai al
+impor kodegen_alur.alokasi sebagai al ambil Alokasi
+impor kodegen_alur.periksa sebagai pr
 impor kodegen_alur.pancar sebagai pc
 impor kodegen_alur.kodegen sebagai kg
 impor kodegen_alur.objek sebagai ob ambil ModelObjek, Simbol, Pelepasan
@@ -225,5 +226,112 @@ uji "pancar: kali penuh lalu setel bendera"
     pastikan(dft.panjang<byte>(o.kode.isi) == 15, "panjang")
     pastikan(cocok(&o, irisan(&mau[0], 15)), "byte")
     ob.objek_lepas(o)
+    mr.mir_fungsi_lepas(f)
+selesai
+
+uji "pancar: register habis ditumpahkan ke slot"
+    var f = mr.mir_fungsi_baru("t")
+    mr.blok_baru(&f)
+    var awal = mr.maya_baru(&f)
+    isi(&f, MirOp.Konstan, awal, -1, 0)
+    untuk i dalam 1 .. 15 lakukan
+        var v = mr.maya_baru(&f)
+        isi(&f, MirOp.Konstan, v, -1, i)
+    selesai
+    untuk i dalam 1 .. 15 lakukan
+        isi(&f, MirOp.Alu, awal, awal + i, 0)
+    selesai
+    isi(&f, MirOp.Salin, 0, awal, 0)
+    isi(&f, MirOp.Kembalikan, -1, 0, 0)
+    var a = al.alokasi_fungsi(&f)
+    pastikan(a.jumlah_slot == 3, "slot")
+    pastikan(pr.periksa_alokasi(&f, &a), "sah")
+    var o = ob.objek_baru()
+    pc.pancar_fungsi(&o, &f, &a)
+    var n = dft.panjang<byte>(o.kode.isi)
+    pastikan(dft.ambil<byte>(o.kode.isi, 9) == byte(72), "sub rex")
+    pastikan(dft.ambil<byte>(o.kode.isi, 11) == byte(236), "sub rsp")
+    pastikan(dft.ambil<byte>(o.kode.isi, 12) == byte(24), "sub 24")
+    pastikan(dft.ambil<byte>(o.kode.isi, n - 12) == byte(196), "add rsp")
+    pastikan(dft.ambil<byte>(o.kode.isi, n - 11) == byte(24), "add 24")
+    pastikan(dft.panjang<Pelepasan>(o.pelepasan) == 6, "pelepasan")
+    var l = dft.ambil<Pelepasan>(o.pelepasan, 5)
+    pastikan(l.ukuran == 24 dan l.ofs == 13, "alokasi")
+    ob.objek_lepas(o)
+    al.alokasi_lepas(a)
+    mr.mir_fungsi_lepas(f)
+selesai
+
+uji "pancar: salinan tepi antar slot"
+    var f = mr.mir_fungsi_baru("s")
+    mr.blok_baru(&f)
+    var x = mr.maya_baru(&f)
+    var y = mr.maya_baru(&f)
+    isi(&f, MirOp.Konstan, x, -1, 1)
+    isi(&f, MirOp.Konstan, y, -1, 2)
+    isi(&f, MirOp.Lompat, -1, -1, 1)
+    mr.blok_baru(&f)
+    mr.mir_salinan(&f, Salinan(tujuan: x, sumber: y))
+    mr.mir_salinan(&f, Salinan(tujuan: y, sumber: x))
+    isi(&f, MirOp.Lompat, -1, -1, 1)
+    var a = Alokasi(reg: dft.baru<bulat>(), dipertahankan: 0, jumlah_slot: 2)
+    dft.tambah<bulat>(&a.reg, 16)
+    dft.tambah<bulat>(&a.reg, 17)
+    pastikan(pr.periksa_alokasi(&f, &a), "sah")
+    var o = ob.objek_baru()
+    pc.pancar_fungsi(&o, &f, &a)
+    # sub rsp; isi dua slot; rax = [0]; [0] = [8] lewat r11; [8] = rax; jmp -23
+    var mau = [
+        72,
+        131,
+        236,
+        16,
+        184,
+        1,
+        0,
+        0,
+        0,
+        72,
+        137,
+        4,
+        36,
+        184,
+        2,
+        0,
+        0,
+        0,
+        72,
+        137,
+        68,
+        36,
+        8,
+        72,
+        139,
+        4,
+        36,
+        76,
+        139,
+        92,
+        36,
+        8,
+        76,
+        137,
+        28,
+        36,
+        72,
+        137,
+        68,
+        36,
+        8,
+        233,
+        233,
+        255,
+        255,
+        255,
+    ]
+    pastikan(dft.panjang<byte>(o.kode.isi) == 46, "panjang")
+    pastikan(cocok(&o, irisan(&mau[0], 46)), "byte")
+    ob.objek_lepas(o)
+    al.alokasi_lepas(a)
     mr.mir_fungsi_lepas(f)
 selesai

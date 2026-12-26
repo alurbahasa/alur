@@ -360,6 +360,29 @@ ekspor fungsi lompat_jika(o: *Penulis, s: Syarat): bulat
     kembalikan rel32(o)
 selesai
 
+fungsi ubah_rsp(o: *Penulis, ekstensi: bulat, n: bulat)
+    rex(o, benar, 0, 0, 4, salah)
+    jika n < 128 maka
+        b8(o, 131)
+        modrm(o, 3, ekstensi, 4)
+        b8(o, n)
+        kembalikan
+    selesai
+    b8(o, 129)
+    modrm(o, 3, ekstensi, 4)
+    srl.tulis_u32(o, taktanda32(n))
+selesai
+
+# `sub rsp, n`.
+ekspor fungsi pesan_tumpukan(o: *Penulis, n: bulat)
+    ubah_rsp(o, 5, n)
+selesai
+
+# `add rsp, n`: bentuk baku epilog.
+ekspor fungsi lepas_tumpukan(o: *Penulis, n: bulat)
+    ubah_rsp(o, 0, n)
+selesai
+
 # Isi `rel32` di `ofs` dengan jarak dari akhirnya ke `sasaran`.
 ekspor fungsi tambal_rel32(o: *Penulis, ofs: bulat, sasaran: bulat)
     var v = sasaran - (ofs + 4)

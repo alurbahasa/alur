@@ -181,7 +181,7 @@ selesai
 
 uji "x86: alur"
     var o = srl.penulis_baru()
-    var h = irisan(alokasi<teks>(14), 14)
+    var h = irisan(alokasi<teks>(18), 18)
     var p = x86.panggil(&o)
     h[0] = "call0x5"
     var l = x86.lompat(&o)
@@ -210,6 +210,14 @@ uji "x86: alur"
     h[12] = "testcl,cl"
     x86.uji_byte(&o, 6)
     h[13] = "testsil,sil"
+    x86.pesan_tumpukan(&o, 24)
+    h[14] = "subrsp,0x18"
+    x86.lepas_tumpukan(&o, 24)
+    h[15] = "addrsp,0x18"
+    x86.pesan_tumpukan(&o, 512)
+    h[16] = "subrsp,0x200"
+    x86.lepas_tumpukan(&o, 512)
+    h[17] = "addrsp,0x200"
     pastikan(p == 1 dan l == 6 dan s == 12, "ofs rel32")
     pastikan(cocok(o, "alur_x86_alur.bin", h), "alur")
     srl.penulis_lepas(o)

@@ -1,5 +1,6 @@
-# Pancar (Desain Kodegen): MIR teralokasi ke byte x86-64, tanpa slot.
-# Prolog mendorong register callee-saved yang dipakai; epilog menariknya terbalik.
+# Pancar (Desain Kodegen): MIR teralokasi ke byte x86-64, slot tumpahan di `[rsp + 8k]`.
+# Prolog mendorong register callee-saved lalu memesan slot; epilog kebalikannya.
+# `rax` dan `r11` memuat nilai tumpahan.
 # Cabang memakai `rel32` yang ditambal. Panggilan, probe, dan bingkai menyusul 10.3 dan 10.4.
 impor daftar sebagai dft
 impor inti_alur.serial sebagai srl ambil Penulis
@@ -8,10 +9,14 @@ impor mir sebagai mr ambil MirFungsi, MirInstr, MirOp, MirBlok, Salinan, MAYA_AW
 impor alokasi sebagai al ambil Alokasi
 impor salinan sebagai sl
 impor objek sebagai ob ambil ModelObjek, Simbol, Pelepasan, JenisSimbol, Seksi
-impor x86 sebagai x86 ambil Alu, Geser, Unari, Syarat
+impor x86 sebagai x86 ambil Alu, Geser, Unari, Syarat, Alamat
 
 tetap RAX = 0
 tetap RDX = 2
+tetap RSP = 4
+tetap R11 = 11
+tetap TANPA = -1
+tetap HALAMAN = 4096
 
 fungsi alu_dari(v: bulat): Alu
     jika v == bulat(Alu.Tambah) maka
@@ -94,16 +99,52 @@ fungsi dipakai(masker: bulat, r: bulat): boolan
     kembalikan (masker / bit) % 2 == 1
 selesai
 
-fungsi epilog(k: *Penulis, masker: bulat)
+fungsi alamat_slot(l: bulat): Alamat
+    kembalikan Alamat(basis: RSP, indeks: TANPA, skala: 1, disp: (l - MAYA_AWAL) * 8)
+selesai
+
+# Salin 64 bit antar tempat (register atau slot); slot ke slot lewat `r11`.
+fungsi pindah(k: *Penulis, t: bulat, s: bulat)
+    jika t == s maka
+        kembalikan
+    selesai
+    jika t < MAYA_AWAL dan s < MAYA_AWAL maka
+        x86.alu(k, Alu.Salin, benar, t, s)
+        kembalikan
+    selesai
+    jika t < MAYA_AWAL maka
+        x86.muat(k, 8, t, alamat_slot(s))
+        kembalikan
+    selesai
+    var r = s
+    jika s >= MAYA_AWAL maka
+        x86.muat(k, 8, R11, alamat_slot(s))
+        r = R11
+    selesai
+    x86.simpan(k, 8, alamat_slot(t), r)
+selesai
+
+# Register yang memuat nilai di `l`; slot dimuat ke `cadangan`.
+fungsi ke_register(k: *Penulis, l: bulat, cadangan: bulat): bulat
+    jika l < MAYA_AWAL maka
+        kembalikan l
+    selesai
+    pindah(k, cadangan, l)
+    kembalikan cadangan
+selesai
+
+fungsi epilog(k: *Penulis, a: *Alokasi)
+    jika a.jumlah_slot > 0 maka
+        x86.lepas_tumpukan(k, a.jumlah_slot * 8)
+    selesai
     untuk n dalam 0 .. MAYA_AWAL lakukan
         var r = MAYA_AWAL - 1 - n
-        jika dipakai(masker, r) maka
+        jika dipakai(a.dipertahankan, r) maka
             x86.tarik(k, r)
         selesai
     selesai
     x86.kembali(k)
 selesai
-
 # `rdx:rax` disiapkan dulu: perluas tanda, atau nol untuk tak bertanda.
 fungsi bagi(k: *Penulis, x: MirInstr, penyebut: bulat)
     jika x.tanda maka
@@ -115,21 +156,9 @@ fungsi bagi(k: *Penulis, x: MirInstr, penyebut: bulat)
     x86.unari(k, Unari.Bagi, x.lebar64, penyebut)
 selesai
 
-fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr)
+# `t` dan `s` sudah berupa register.
+fungsi hitung(k: *Penulis, x: MirInstr, t: bulat, s: bulat)
     var op = bulat(x.op)
-    jika op == bulat(MirOp.Kembalikan) maka
-        epilog(k, a.dipertahankan)
-        kembalikan
-    selesai
-    jika op == bulat(MirOp.Bagi) maka
-        bagi(k, x, tempat(a, x.sumber))
-        kembalikan
-    selesai
-    jika op == bulat(MirOp.KaliPenuh) maka
-        x86.unari(k, Unari.Kali, x.lebar64, tempat(a, x.sumber))
-        kembalikan
-    selesai
-    var t = tempat(a, x.tujuan)
     jika op == bulat(MirOp.Setel) maka
         x86.setel_jika(k, syarat_dari(x.varian), t)
         x86.perluas_byte(k, t, t)
@@ -151,7 +180,6 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr)
         x86.geser(k, geser_dari(x.varian), x.lebar64, t)
         kembalikan
     selesai
-    var s = tempat(a, x.sumber)
     jika op == bulat(MirOp.Salin) maka
         jika t != s maka
             x86.alu(k, Alu.Salin, x.lebar64, t, s)
@@ -175,6 +203,36 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr)
     x86.alu(k, alu_dari(x.varian), x.lebar64, t, s)
 selesai
 
+fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr)
+    var op = bulat(x.op)
+    jika op == bulat(MirOp.Kembalikan) maka
+        epilog(k, a)
+        kembalikan
+    selesai
+    var inf = mr.mir_info(x.op)
+    var s = TANPA
+    jika inf.baca_sumber dan x.sumber >= 0 maka
+        s = ke_register(k, tempat(a, x.sumber), R11)
+    selesai
+    jika op == bulat(MirOp.Bagi) maka
+        bagi(k, x, s)
+        kembalikan
+    selesai
+    jika op == bulat(MirOp.KaliPenuh) maka
+        x86.unari(k, Unari.Kali, x.lebar64, s)
+        kembalikan
+    selesai
+    var l = tempat(a, x.tujuan)
+    var t = l
+    jika l >= MAYA_AWAL maka
+        t = RAX
+        jika inf.baca_tujuan maka
+            pindah(k, t, l)
+        selesai
+    selesai
+    hitung(k, x, t, s)
+    pindah(k, l, t)
+selesai
 # `rel32` yang menunggu awal blok `blok`.
 rekaman Tambalan
     ofs: bulat
@@ -204,7 +262,7 @@ fungsi salin_tepi(k: *Penulis, a: *Alokasi, f: *MirFungsi, bl: MirBlok)
     var urut = sl.urutkan_salinan(serentak, RAX)
     untuk i dalam 0 .. dft.panjang<Salinan>(urut) lakukan
         var x = dft.ambil<Salinan>(urut, i)
-        x86.alu(k, Alu.Salin, benar, x.tujuan, x.sumber)
+        pindah(k, x.tujuan, x.sumber)
     selesai
     dft.lepas<Salinan>(urut)
     dft.lepas<Salinan>(serentak)
@@ -219,7 +277,8 @@ fungsi lompat_blok(k: *Penulis, t: *Tata, b: bulat, sasaran: bulat)
 selesai
 
 fungsi cabang(k: *Penulis, a: *Alokasi, t: *Tata, b: bulat, x: MirInstr)
-    x86.uji_byte(k, tempat(a, x.sumber))
+    var r = ke_register(k, tempat(a, x.sumber), R11)
+    x86.uji_byte(k, r)
     jika x.imm == b + 1 maka
         var ofs_salah = x86.lompat_jika(k, Syarat.Sama)
         tunggu(t, ofs_salah, x.varian)
@@ -274,8 +333,17 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
         jika dipakai(a.dipertahankan, r) maka
             x86.dorong(&o.kode, r)
             var ofs = dft.panjang<byte>(o.kode.isi) - awal
-            dft.tambah<Pelepasan>(&o.pelepasan, Pelepasan(simbol: s, ofs: ofs, reg: r))
+            dft.tambah<Pelepasan>(&o.pelepasan, Pelepasan(simbol: s, ofs: ofs, reg: r, ukuran: 0))
         selesai
+    selesai
+    jika a.jumlah_slot > 0 maka
+        var n = a.jumlah_slot * 8
+        jika n >= HALAMAN maka
+            galat_internal("kodegen", "probe tumpukan belum didukung")
+        selesai
+        x86.pesan_tumpukan(&o.kode, n)
+        var ofs = dft.panjang<byte>(o.kode.isi) - awal
+        dft.tambah<Pelepasan>(&o.pelepasan, Pelepasan(simbol: s, ofs: ofs, reg: TANPA, ukuran: n))
     selesai
     pancar_badan(&o.kode, a, f)
     var simbol = dft.ambil<Simbol>(o.simbol, s)

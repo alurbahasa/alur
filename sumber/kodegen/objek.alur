@@ -36,11 +36,12 @@ ekspor rekaman Relok
     tambah: bulat
 selesai
 
-# Info pelepasan: `push reg` yang berakhir di `ofs` byte dari awal fungsi `simbol`.
+# Info pelepasan: `push reg` atau `sub rsp` yang berakhir di `ofs` byte dari awal fungsi `simbol`.
 ekspor rekaman Pelepasan
     simbol: bulat
     ofs: bulat
-    reg: bulat
+    reg: bulat # -1 = alokasi tumpukan sebesar `ukuran`
+    ukuran: bulat
 selesai
 
 ekspor rekaman ModelObjek
