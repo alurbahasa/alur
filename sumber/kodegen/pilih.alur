@@ -1,5 +1,5 @@
 # Pemilihan instruksi (Desain Kodegen): IR ke MIR, aritmetika bulat, cabang, panggilan, dan memori.
-# Panggilan `luar`: System V saja; Win64 = galat internal.
+# Panggilan `luar` mengikuti `Abi` target.
 # Blok MIR: blok IR urut daftar, lalu blok tepi (cabang yang membawa argumen).
 impor daftar sebagai dft
 impor teks sebagai tk
@@ -7,7 +7,7 @@ impor inti_alur.tabel ambil Id, id_kosong_p, indeks
 impor inti_alur.fatal ambil galat_internal
 impor inti_alur.target ambil Abi
 impor tengah_alur.ir sebagai ir ambil Op, TipeIr, Kondisi, DataIr
-impor mir sebagai mr ambil MirFungsi, MirBlok, MirInstr, MirOp, Salinan, REG_ARG, REG_ARG_XMM, BASIS_XMM, XMM_AWAL
+impor mir sebagai mr ambil MirFungsi, MirBlok, MirInstr, MirOp, Salinan, REG_ARG, REG_ARG_XMM, XMM_AWAL
 impor x86 ambil Alu, Geser, Sse, Syarat
 
 tetap RAX = 0
@@ -16,6 +16,7 @@ tetap RDX = 2
 tetap RSI = 6
 tetap RDI = 7
 tetap TANPA = -1
+tetap REG_ARG_WIN = 4 # juga jumlah kata ruang bayangan
 
 rekaman Keadaan
     f: MirFungsi
@@ -462,12 +463,19 @@ fungsi pilih_biner(k: *Keadaan, p: *ir.Program, x: ir.Instr, v: bulat)
     keluar(k, MirOp.Geser, arah, salah, v, TANPA, 0)
 selesai
 
+# Register bulat Win64 ke-`i`: `rcx`, `rdx`, `r8`, `r9`.
+fungsi reg_win(i: bulat): bulat
+    jika i < 2 maka
+        kembalikan i + 1
+    selesai
+    kembalikan i + 6
+selesai
+
 fungsi pilih_panggil(k: *Keadaan, p: *ir.Program, x: ir.Instr, i: bulat)
     var g = dft.ambil<ir.Fungsi>(p.daftar_fungsi, x.imm)
     var luar_ = g.pustaka > 0
-    jika luar_ dan bulat(k.abi) != bulat(Abi.SysvAmd64) maka
-        galat_internal("kodegen", "panggilan luar Win64 belum didukung")
-    selesai
+    # Win64: register menurut posisi; argumen tumpukan di atas ruang bayangan.
+    var win = luar_ dan bulat(k.abi) == bulat(Abi.WindowsX64)
     jika tidak luar_ dan id_kosong_p(g.masuk) maka
         galat_internal("kodegen", "panggilan fungsi tanpa badan")
     selesai
@@ -477,6 +485,10 @@ fungsi pilih_panggil(k: *Keadaan, p: *ir.Program, x: ir.Instr, i: bulat)
     var n_bulat = 0
     var n_pecahan = 0
     var tumpuk = 0
+    var posisi = 0
+    jika win maka
+        tumpuk = REG_ARG_WIN
+    selesai
     k.lebar64 = benar
     var a = x.arg.kepala
     selama tidak id_kosong_p(a) lakukan
@@ -484,28 +496,38 @@ fungsi pilih_panggil(k: *Keadaan, p: *ir.Program, x: ir.Instr, i: bulat)
         var asal = dft.ambil<ir.Instr>(p.instr, indeks(o.nilai))
         var v = operan(k, p, o.nilai)
         var pecahan = pecahan_p(asal.tipe)
-        jika pecahan dan n_pecahan < REG_ARG_XMM maka
-            dft.tambah<bulat>(&tujuan, XMM_AWAL + n_pecahan)
+        jika win dan posisi < REG_ARG_WIN maka
+            var reg = reg_win(posisi)
+            jika pecahan maka
+                reg = XMM_AWAL + posisi
+            selesai
+            dft.tambah<bulat>(&tujuan, reg)
             dft.tambah<bulat>(&sumber, v)
-            n_pecahan = n_pecahan + 1
-            lainnya jika tidak pecahan dan n_bulat < REG_ARG maka
-                dft.tambah<bulat>(&tujuan, mr.mir_reg_arg(n_bulat))
+            lainnya jika tidak win dan pecahan dan n_pecahan < REG_ARG_XMM maka
+                dft.tambah<bulat>(&tujuan, XMM_AWAL + n_pecahan)
                 dft.tambah<bulat>(&sumber, v)
-                n_bulat = n_bulat + 1
-            lainnya
-                keluar(k, MirOp.ArgTumpuk, 0, salah, TANPA, v, tumpuk)
-                tumpuk = tumpuk + 1
+                n_pecahan = n_pecahan + 1
+                lainnya jika tidak win dan tidak pecahan dan n_bulat < REG_ARG maka
+                    dft.tambah<bulat>(&tujuan, mr.mir_reg_arg(n_bulat))
+                    dft.tambah<bulat>(&sumber, v)
+                    n_bulat = n_bulat + 1
+                lainnya
+                    keluar(k, MirOp.ArgTumpuk, 0, salah, TANPA, v, tumpuk)
+                    tumpuk = tumpuk + 1
         selesai
+        posisi = posisi + 1
         a = o.berikut
     selesai
+    var pakai = 0
     untuk j dalam 0 .. dft.panjang<bulat>(tujuan) lakukan
-        salin(k, dft.ambil<bulat>(tujuan, j), dft.ambil<bulat>(sumber, j))
+        var reg = dft.ambil<bulat>(tujuan, j)
+        salin(k, reg, dft.ambil<bulat>(sumber, j))
+        pakai = pakai + mr.mir_bit_reg(reg)
     selesai
     jika tumpuk > k.f.arg_tumpuk maka
         k.f.arg_tumpuk = tumpuk
     selesai
-    var varian = n_bulat + n_pecahan * BASIS_XMM
-    keluar(k, MirOp.Panggil, varian, salah, TANPA, TANPA, x.imm)
+    keluar(k, MirOp.Panggil, pakai, salah, TANPA, TANPA, x.imm)
     jika bulat(x.tipe) != bulat(TipeIr.Nihil) maka
         k.lebar64 = lebar_byte(x.tipe) == 8
         var hasil = RAX

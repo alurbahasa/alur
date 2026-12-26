@@ -167,8 +167,7 @@ selesai
 
 ekspor tetap REG_ARG = 6
 ekspor tetap REG_ARG_XMM = 8
-# `Panggil`: `varian` = jumlah register bulat + `BASIS_XMM` * jumlah register `xmm`.
-ekspor tetap BASIS_XMM = 16
+# `Panggil`: `varian` = jumlah `mir_bit_reg` tiap register argumen (bergantung ABI).
 
 # Konvensi internal: `rdi`, `rsi`, `rdx`, `rcx`, `r8`, `r9`.
 ekspor fungsi mir_reg_arg(i: bulat): bulat
@@ -187,7 +186,7 @@ ekspor fungsi mir_reg_arg(i: bulat): bulat
     kembalikan i + 4
 selesai
 
-fungsi bit_reg(r: bulat): bulat
+ekspor fungsi mir_bit_reg(r: bulat): bulat
     var bit = 1
     untuk j dalam 0 .. r lakukan
         bit = bit * 2
@@ -195,18 +194,13 @@ fungsi bit_reg(r: bulat): bulat
     kembalikan bit
 selesai
 
-# Efek satu instruksi; `Panggil` memakai register argumen sebanyak `varian`.
+# Efek satu instruksi; `Panggil` memakai register argumen di `varian`.
 ekspor fungsi mir_efek(x: MirInstr): InfoMir
     var e = mir_info(x.op)
     jika bulat(x.op) != bulat(MirOp.Panggil) maka
         kembalikan e
     selesai
-    untuk i dalam 0 .. x.varian % BASIS_XMM lakukan
-        e.pakai_tetap = e.pakai_tetap + bit_reg(mir_reg_arg(i))
-    selesai
-    untuk i dalam 0 .. x.varian / BASIS_XMM lakukan
-        e.pakai_tetap = e.pakai_tetap + bit_reg(XMM_AWAL + i)
-    selesai
+    e.pakai_tetap = e.pakai_tetap + x.varian
     kembalikan e
 selesai
 

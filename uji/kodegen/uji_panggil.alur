@@ -3,7 +3,7 @@ impor inti_alur.target ambil Abi
 impor daftar sebagai dft
 impor teks sebagai tk
 impor teks.pembangun sebagai bgn
-impor inti_alur.tabel ambil Id
+impor inti_alur.tabel ambil Id, id_kosong
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil Op, TipeIr
 impor kodegen_alur.mir sebagai mr
@@ -135,7 +135,7 @@ uji "panggil: register bulat dan xmm dihitung terpisah"
     var mau = irisan(alokasi<teks>(3), 3)
     mau[0] = "mir f\nb0:\n  v0 = konstan q 7\n  v1 = konstan q 0\n  v2 = konstan q 1\n"
     mau[1] = "  rdi = salin q v0\n  xmm0 = salin q v1\n  xmm1 = salin q v2\n"
-    mau[2] = "  panggil q 33"
+    mau[2] = "  panggil q 196736"
     var gabungan = tk.gabung(mau, "")
     pastikan(tk.mulai_dengan(tk.lihat(dapat), tk.lihat(gabungan)), "isi")
     tk.lepas(gabungan)
@@ -186,6 +186,40 @@ uji "panggil: luar System V menjadi simbol bernama beserta pustaka"
     pastikan(dft.panjang<Impor>(o.daftar_impor) == 1, "satu impor")
     var im = dft.ambil<Impor>(o.daftar_impor, 0)
     pastikan(im.pustaka == "libc.so.6", "pustaka")
+    ob.objek_lepas(o)
+    bg.bangun_lepas(b)
+selesai
+
+uji "panggil: luar Win64 menurut posisi dengan ruang bayangan"
+    var b = bg.bangun_awal(1, 8)
+    var g = bg.bangun_luar(&b, "F", TipeIr.Nihil, "kernel32.dll")
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.Nihil)
+    var arg = dft.baru<Id>()
+    dft.tambah<Id>(&arg, bg.bangun_konstan(&b, TipeIr.I64, 1))
+    dft.tambah<Id>(&arg, bg.bangun_konstan(&b, TipeIr.F64, 0))
+    dft.tambah<Id>(&arg, bg.bangun_konstan(&b, TipeIr.I64, 3))
+    dft.tambah<Id>(&arg, bg.bangun_konstan(&b, TipeIr.I64, 4))
+    dft.tambah<Id>(&arg, bg.bangun_konstan(&b, TipeIr.I64, 5))
+    var h = bg.bangun_panggil(&b, g, arg)
+    bg.bangun_kembalikan(&b, id_kosong())
+    bg.bangun_selesai(&b)
+    dft.lepas<Id>(arg)
+    var m = pl.pilih_fungsi(&b.p, f, Abi.WindowsX64)
+    pastikan(m.arg_tumpuk == 5, "bayangan dan satu argumen")
+    # rcx, xmm1, r8, r9
+    var mau = mr.mir_bit_reg(1) + mr.mir_bit_reg(17) + mr.mir_bit_reg(8) + mr.mir_bit_reg(9)
+    var cocok = salah
+    untuk i dalam 0 .. dft.panjang<mr.MirInstr>(m.instr) lakukan
+        var x = dft.ambil<mr.MirInstr>(m.instr, i)
+        jika bulat(x.op) == bulat(mr.MirOp.Panggil) maka
+            cocok = x.varian == mau
+        selesai
+    selesai
+    pastikan(cocok, "register argumen")
+    mr.mir_fungsi_lepas(m)
+    var o = ob.objek_baru()
+    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.WindowsX64)
+    pastikan(dft.panjang<Impor>(o.daftar_impor) == 1, "satu impor")
     ob.objek_lepas(o)
     bg.bangun_lepas(b)
 selesai
