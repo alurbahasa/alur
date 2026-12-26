@@ -12,6 +12,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 - Kompilator: fungsi aritmetika bulat satu blok menjadi kode x86-64.
 - Kompilator: deklarasi fungsi `luar` berparameter skalar diturunkan ke IR.
+- Kompilator: panggilan `luar` konvensi System V menjadi kode dengan simbol dan pustakanya.
 - Kompilator: alokasi register linear scan dengan pemeriksa alokasi (satu blok).
 - Kompilator: penyandi x86-64 dan model objek (awal pembangkit kode).
 - Kompilator: kerangka pass optimasi (urutan sebagai data, pemeriksaan IR tiap pass, batas jumlah pass).

@@ -1,4 +1,5 @@
 # Uji pancar dan pintu masuk kodegen.
+impor inti_alur.target ambil Abi
 impor daftar sebagai dft
 impor inti_alur.serial sebagai srl ambil Penulis
 impor kodegen_alur.x86 sebagai x86 ambil Alamat, Alu, Sse, Syarat
@@ -42,7 +43,7 @@ uji "kodegen: konstanta dikembalikan"
     var x = bg.bangun_konstan(&b, TipeIr.I64, 7)
     bg.bangun_kembalikan(&b, x)
     var o = ob.objek_baru()
-    var s = kg.kodegen_fungsi(&o, &b.p, f)
+    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64)
     # mov ecx, 7; mov rax, rcx; ret
     var mau = irisan(alokasi<byte>(9), 9)
     mau[0] = byte(185)
@@ -101,7 +102,7 @@ uji "kodegen: banding menjadi cmp, setcc, movzx"
     var h = bg.bangun_banding(&b, Kondisi.Sama, x, y)
     bg.bangun_kembalikan(&b, h)
     var o = ob.objek_baru()
-    kg.kodegen_fungsi(&o, &b.p, f)
+    kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64)
     # ... cmp r64, r64 (48 39); sete r8 (0F 94)
     var cmp = salah
     var sete = salah

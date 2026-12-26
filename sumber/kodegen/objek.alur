@@ -44,6 +44,12 @@ ekspor rekaman Pelepasan
     ukuran: bulat
 selesai
 
+# Pustaka asal simbol `Luar`; `pustaka` dipinjam seperti `Simbol.nama`.
+ekspor rekaman Impor
+    simbol: bulat
+    pustaka: teks
+selesai
+
 ekspor rekaman ModelObjek
     kode: Penulis
     data_baca: Penulis
@@ -53,6 +59,7 @@ ekspor rekaman ModelObjek
     pelepasan: dft.Daftar<Pelepasan>
     simbol_dari: dft.Daftar<bulat> # nomor fungsi IR -> indeks simbol; -1 = belum
     data_dari: dft.Daftar<bulat> # indeks data IR -> indeks simbol; -1 = belum
+    daftar_impor: dft.Daftar<Impor>
 selesai
 
 ekspor fungsi objek_baru(): ModelObjek
@@ -65,6 +72,7 @@ ekspor fungsi objek_baru(): ModelObjek
         pelepasan: dft.baru<Pelepasan>(),
         simbol_dari: dft.baru<bulat>(),
         data_dari: dft.baru<bulat>(),
+        daftar_impor: dft.baru<Impor>(),
     )
 selesai
 
@@ -77,6 +85,7 @@ ekspor fungsi objek_lepas(o: ModelObjek)
     dft.lepas<Pelepasan>(o.pelepasan)
     dft.lepas<bulat>(o.simbol_dari)
     dft.lepas<bulat>(o.data_dari)
+    dft.lepas<Impor>(o.daftar_impor)
 selesai
 
 # Hasil = indeks simbol.
@@ -120,6 +129,19 @@ ekspor fungsi simbol_fungsi(o: *ModelObjek, nomor: bulat): bulat
         dft.pasang<bulat>(o.simbol_dari, nomor, s)
     selesai
     kembalikan s
+selesai
+
+# Mengikat fungsi IR `nomor` ke simbol `Luar` bernama `nama` dari `pustaka`; sekali per nomor.
+ekspor fungsi definisi_luar(o: *ModelObjek, nomor: bulat, nama: teks, pustaka: teks)
+    selama dft.panjang<bulat>(o.simbol_dari) <= nomor lakukan
+        dft.tambah<bulat>(&o.simbol_dari, -1)
+    selesai
+    jika dft.ambil<bulat>(o.simbol_dari, nomor) >= 0 maka
+        kembalikan
+    selesai
+    var s = simbol_luar(o, nama)
+    dft.pasang<bulat>(o.simbol_dari, nomor, s)
+    dft.tambah<Impor>(&o.daftar_impor, Impor(simbol: s, pustaka: pustaka))
 selesai
 
 # Mendefinisikan fungsi IR `nomor` (-1 = tanpa nomor). Hasil = indeks simbol.

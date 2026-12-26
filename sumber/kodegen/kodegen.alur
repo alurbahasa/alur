@@ -3,6 +3,7 @@ impor daftar sebagai dft
 impor teks sebagai tk
 impor inti_alur.tabel ambil Id
 impor inti_alur.fatal ambil galat_internal
+impor inti_alur.target ambil Abi
 impor tengah_alur.ir sebagai ir ambil DataIr
 impor mir sebagai mr ambil MirInstr, MirOp
 impor pilih sebagai pl
@@ -12,14 +13,24 @@ impor pancar sebagai pc
 impor objek sebagai ob ambil ModelObjek
 
 # Hasil = indeks simbol fungsi di `o`. `p` wajib hidup selama `o` (nama dipinjam).
-ekspor fungsi kodegen_fungsi(o: *ModelObjek, p: *ir.Program, fungsi_: Id): bulat
-    var m = pl.pilih_fungsi(p, fungsi_)
+ekspor fungsi kodegen_fungsi(o: *ModelObjek, p: *ir.Program, fungsi_: Id, abi: Abi): bulat
+    var m = pl.pilih_fungsi(p, fungsi_, abi)
     untuk i dalam 0 .. dft.panjang<MirInstr>(m.instr) lakukan
         var x = dft.ambil<MirInstr>(m.instr, i)
         jika bulat(x.op) == bulat(MirOp.AlamatData) maka
             var d = dft.ambil<DataIr>(p.data, x.imm)
             var isi = tk.lihat(d.isi)
             ob.definisi_data(o, x.imm, isi)
+        selesai
+    selesai
+    untuk i dalam 0 .. dft.panjang<MirInstr>(m.instr) lakukan
+        var x = dft.ambil<MirInstr>(m.instr, i)
+        jika bulat(x.op) == bulat(MirOp.Panggil) maka
+            var g = dft.ambil<ir.Fungsi>(p.daftar_fungsi, x.imm)
+            jika g.pustaka > 0 maka
+                var d = dft.ambil<DataIr>(p.pustaka, g.pustaka - 1)
+                ob.definisi_luar(o, x.imm, g.nama, tk.lihat(d.isi))
+            selesai
         selesai
     selesai
     var a = al.alokasi_fungsi(&m)

@@ -1,4 +1,5 @@
 # Uji memori: slot, muat, simpan, dan tambah_ptr.
+impor inti_alur.target ambil Abi
 impor daftar sebagai dft
 impor teks sebagai tk
 impor teks.pembangun sebagai bgn
@@ -27,7 +28,7 @@ selesai
 uji "memori: pemilihan slot, simpan, dan muat"
     var b = bg.bangun_awal(1, 8)
     var f = tulis_baca(&b)
-    var m = pl.pilih_fungsi(&b.p, f)
+    var m = pl.pilih_fungsi(&b.p, f, Abi.SysvAmd64)
     var p = bgn.baru()
     mr.cetak_mir(&p, &m)
     var dapat = bgn.ke_teks(p)
@@ -43,7 +44,7 @@ uji "memori: bingkai slot rata 16"
     var b = bg.bangun_awal(1, 8)
     var f = tulis_baca(&b)
     var o = ob.objek_baru()
-    var s = kg.kodegen_fungsi(&o, &b.p, f)
+    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64)
     pastikan(dft.panjang<Pelepasan>(o.pelepasan) == 1, "tanpa dorong")
     var x = dft.ambil<Pelepasan>(o.pelepasan, 0)
     pastikan(x.ukuran == 24, "ukuran")
@@ -68,7 +69,7 @@ fungsi pakai_rep(n: bulat): boolan
     var b = bg.bangun_awal(1, 8)
     var f = salin_slot(&b, n)
     var o = ob.objek_baru()
-    var s = kg.kodegen_fungsi(&o, &b.p, f)
+    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64)
     var ketemu = salah
     untuk i dalam 0 .. dft.panjang<byte>(o.kode.isi) - 1 lakukan
         var satu = bulat(dft.ambil<byte>(o.kode.isi, i))
@@ -85,7 +86,7 @@ selesai
 uji "memori: salin memakai register tetap"
     var b = bg.bangun_awal(1, 8)
     var f = salin_slot(&b, 16)
-    var m = pl.pilih_fungsi(&b.p, f)
+    var m = pl.pilih_fungsi(&b.p, f, Abi.SysvAmd64)
     var p = bgn.baru()
     mr.cetak_mir(&p, &m)
     var dapat = bgn.ke_teks(p)
@@ -114,7 +115,7 @@ selesai
 uji "memori: panik berpesan mengisi rsi dan rdx"
     var b = bg.bangun_awal(1, 8)
     var f = panik_data(&b)
-    var m = pl.pilih_fungsi(&b.p, f)
+    var m = pl.pilih_fungsi(&b.p, f, Abi.SysvAmd64)
     var p = bgn.baru()
     mr.cetak_mir(&p, &m)
     var dapat = bgn.ke_teks(p)
@@ -130,7 +131,7 @@ uji "memori: data masuk DataBaca dengan relokasi"
     var b = bg.bangun_awal(1, 8)
     var f = panik_data(&b)
     var o = ob.objek_baru()
-    var s = kg.kodegen_fungsi(&o, &b.p, f)
+    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64)
     pastikan(dft.panjang<byte>(o.data_baca.isi) == 5, "data")
     pastikan(dft.panjang<Relok>(o.relok) == 2, "relokasi")
     ob.objek_lepas(o)
@@ -142,7 +143,7 @@ fungsi relok_slot(n: bulat): bulat
     var b = bg.bangun_awal(1, 8)
     var f = salin_slot(&b, n)
     var o = ob.objek_baru()
-    var s = kg.kodegen_fungsi(&o, &b.p, f)
+    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64)
     var jumlah = dft.panjang<Relok>(o.relok)
     ob.objek_lepas(o)
     bg.bangun_lepas(b)

@@ -1,4 +1,5 @@
 # Uji golden pemilihan instruksi.
+impor inti_alur.target ambil Abi
 impor teks sebagai tk
 impor teks.pembangun sebagai bgn
 impor inti_alur.tabel ambil Id
@@ -8,7 +9,7 @@ impor kodegen_alur.mir sebagai mr
 impor kodegen_alur.pilih sebagai pl
 
 fungsi periksa_mir(b: *bg.PembangunIr, f: Id, mau: teks)
-    var m = pl.pilih_fungsi(&b.p, f)
+    var m = pl.pilih_fungsi(&b.p, f, Abi.SysvAmd64)
     var p = bgn.baru()
     mr.cetak_mir(&p, &m)
     var dapat = bgn.ke_teks(p)
@@ -39,7 +40,7 @@ uji "pilih: geser kanan 8 bit memperluas dulu"
     var h = bg.bangun_biner(&b, Op.GeserKanan, TipeIr.I8, x, y)
     bg.bangun_kembalikan(&b, h)
     var mau = "mir g\nb0:\n  v0 = konstan d 9\n  v1 = konstan d 1\n  v3 = perluas_t d 1 v0\n  rcx = salin d v1\n  v2 = salin d v3\n  v2 = geser_kanan_t d\n"
-    var m = pl.pilih_fungsi(&b.p, f)
+    var m = pl.pilih_fungsi(&b.p, f, Abi.SysvAmd64)
     var p = bgn.baru()
     mr.cetak_mir(&p, &m)
     var dapat = bgn.ke_teks(p)

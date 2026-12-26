@@ -1,10 +1,11 @@
 # Pemilihan instruksi (Desain Kodegen): IR ke MIR, aritmetika bulat, cabang, panggilan, dan memori.
-# Panggilan `luar` = galat internal.
+# Panggilan `luar`: System V saja; Win64 = galat internal.
 # Blok MIR: blok IR urut daftar, lalu blok tepi (cabang yang membawa argumen).
 impor daftar sebagai dft
 impor teks sebagai tk
 impor inti_alur.tabel ambil Id, id_kosong_p, indeks
 impor inti_alur.fatal ambil galat_internal
+impor inti_alur.target ambil Abi
 impor tengah_alur.ir sebagai ir ambil Op, TipeIr, Kondisi, DataIr
 impor mir sebagai mr ambil MirFungsi, MirBlok, MirInstr, MirOp, Salinan, REG_ARG, REG_ARG_XMM, BASIS_XMM, XMM_AWAL
 impor x86 ambil Alu, Geser, Sse, Syarat
@@ -25,6 +26,7 @@ rekaman Keadaan
     tepi_sasaran: dft.Daftar<Id> # blok tepi tertunda: sasaran IR
     tepi_arg: dft.Daftar<ir.Rangkai> # dan argumennya
     jumlah_blok: bulat # blok IR fungsi ini
+    abi: Abi # konvensi panggilan `luar`
 selesai
 
 fungsi lebar_byte(t: TipeIr): bulat
@@ -462,8 +464,12 @@ selesai
 
 fungsi pilih_panggil(k: *Keadaan, p: *ir.Program, x: ir.Instr, i: bulat)
     var g = dft.ambil<ir.Fungsi>(p.daftar_fungsi, x.imm)
-    jika id_kosong_p(g.masuk) maka
-        galat_internal("kodegen", "panggilan luar belum didukung")
+    var luar_ = g.pustaka > 0
+    jika luar_ dan bulat(k.abi) != bulat(Abi.SysvAmd64) maka
+        galat_internal("kodegen", "panggilan luar Win64 belum didukung")
+    selesai
+    jika tidak luar_ dan id_kosong_p(g.masuk) maka
+        galat_internal("kodegen", "panggilan fungsi tanpa badan")
     selesai
     # Register tujuan dan sumbernya; disalin sesudah semua argumen tumpukan.
     var tujuan = dft.baru<bulat>()
@@ -506,7 +512,14 @@ fungsi pilih_panggil(k: *Keadaan, p: *ir.Program, x: ir.Instr, i: bulat)
         jika pecahan_p(x.tipe) maka
             hasil = XMM_AWAL
         selesai
-        salin(k, reg_dari(k, p, i), hasil)
+        var tuju = reg_dari(k, p, i)
+        var lebar = lebar_byte(x.tipe)
+        # ABI C tidak menjamin bit atas hasil sempit.
+        jika luar_ dan lebar < 4 maka
+            keluar(k, MirOp.Perluas, lebar, salah, tuju, hasil, 0)
+        lainnya
+            salin(k, tuju, hasil)
+        selesai
     selesai
     dft.lepas<bulat>(tujuan)
     dft.lepas<bulat>(sumber)
@@ -729,7 +742,7 @@ fungsi hitung_pakai(k: *Keadaan, p: *ir.Program)
 selesai
 
 # Pemanggil melepas hasil dengan `mir_fungsi_lepas`.
-ekspor fungsi pilih_fungsi(p: *ir.Program, fungsi_: Id): MirFungsi
+ekspor fungsi pilih_fungsi(p: *ir.Program, fungsi_: Id, abi: Abi): MirFungsi
     var g = dft.ambil<ir.Fungsi>(p.daftar_fungsi, indeks(fungsi_))
     var k = Keadaan(
         f: mr.mir_fungsi_baru(g.nama),
@@ -740,6 +753,7 @@ ekspor fungsi pilih_fungsi(p: *ir.Program, fungsi_: Id): MirFungsi
         tepi_sasaran: dft.baru<Id>(),
         tepi_arg: dft.baru<ir.Rangkai>(),
         jumlah_blok: 0,
+        abi: abi,
     )
     untuk i dalam 0 .. dft.panjang<ir.Instr>(p.instr) lakukan
         dft.tambah<bulat>(&k.maya, TANPA)
