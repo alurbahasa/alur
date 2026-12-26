@@ -1,12 +1,14 @@
 # Alokasi register (Desain Kodegen): linear scan atas selang hidup, urut `mulai`.
-# `rsp`, `rbp` (bingkai), `rax`, dan `r11` (sementara) tidak dialokasi.
+# `rsp`, `rbp` (bingkai), `rax`, `r11`, `xmm14`, dan `xmm15` (sementara) tidak dialokasi.
+# Tiap kelas (bulat, `xmm`) hanya memakai registernya sendiri.
 # Register habis: interval yang berakhir paling jauh pindah utuh ke slot.
 impor daftar sebagai dft
-impor mir sebagai mr ambil MirFungsi, MirInstr, MAYA_AWAL
+impor mir sebagai mr ambil MirFungsi, MirInstr, XMM_AWAL, MAYA_AWAL
 impor hidup sebagai hd ambil Selang, Hidup
 
 tetap TANPA = -1
 tetap JUMLAH_PILIHAN = 12
+tetap JUMLAH_XMM = 14
 
 # `reg`: indeks = register maya, isi = register fisik, `MAYA_AWAL` + slot, atau -1 (tak dipakai).
 # `dipertahankan`: masker register callee-saved yang dipakai, disimpan `pancar`.
@@ -40,7 +42,7 @@ fungsi pilihan(n: bulat): bulat
 selesai
 
 fungsi bit_dipertahankan(r: bulat): bulat
-    jika r >= MAYA_AWAL atau (r != 3 dan r < 12) maka
+    jika r >= XMM_AWAL atau (r != 3 dan r < 12) maka
         kembalikan 0
     selesai
     var bit = 1
@@ -48,6 +50,13 @@ fungsi bit_dipertahankan(r: bulat): bulat
         bit = bit * 2
     selesai
     kembalikan bit
+selesai
+
+fungsi calon_ke(xmm: boolan, n: bulat): bulat
+    jika xmm maka
+        kembalikan XMM_AWAL + n
+    selesai
+    kembalikan pilihan(n)
 selesai
 
 fungsi susun_ruas(k: *Keadaan)
@@ -97,17 +106,21 @@ fungsi slot_baru(a: *Alokasi): bulat
 selesai
 
 # Hasil = register, atau slot bila selang ini yang berakhir paling jauh.
-fungsi cari(k: *Keadaan, a: *Alokasi, s: Selang): bulat
-    untuk n dalam 0 .. JUMLAH_PILIHAN lakukan
-        var r = pilihan(n)
+fungsi cari(k: *Keadaan, a: *Alokasi, s: Selang, xmm: boolan): bulat
+    var banyak = JUMLAH_PILIHAN
+    jika xmm maka
+        banyak = JUMLAH_XMM
+    selesai
+    untuk n dalam 0 .. banyak lakukan
+        var r = calon_ke(xmm, n)
         jika bebas(k, r, s) maka
             kembalikan r
         selesai
     selesai
     var calon = TANPA
     var jauh = s.akhir
-    untuk n dalam 0 .. JUMLAH_PILIHAN lakukan
-        var r = pilihan(n)
+    untuk n dalam 0 .. banyak lakukan
+        var r = calon_ke(xmm, n)
         var akhir = dft.ambil<bulat>(k.akhir, r)
         jika akhir > jauh dan bebas_tetap(k, r, s) maka
             calon = r
@@ -166,7 +179,8 @@ ekspor fungsi alokasi_fungsi(f: *MirFungsi): Alokasi
         var v = dft.ambil<bulat>(urut.kepala, pos)
         selama v != TANPA lakukan
             var s = dft.ambil<Selang>(k.h.maya, v)
-            var r = cari(&k, &a, s)
+            var xmm = dft.ambil<boolan>(f.kelas_xmm, v)
+            var r = cari(&k, &a, s, xmm)
             jika r < MAYA_AWAL maka
                 dft.pasang<bulat>(k.akhir, r, s.akhir)
                 dft.pasang<bulat>(k.penghuni, r, v)

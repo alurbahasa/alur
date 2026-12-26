@@ -1,6 +1,6 @@
 # Uji alokasi register dan pemeriksanya.
 impor daftar sebagai dft
-impor kodegen_alur.mir sebagai mr ambil MirFungsi, MirInstr, MirOp, MAYA_AWAL
+impor kodegen_alur.mir sebagai mr ambil MirFungsi, MirInstr, MirOp, XMM_AWAL, MAYA_AWAL
 impor kodegen_alur.alokasi sebagai al ambil Alokasi
 impor kodegen_alur.periksa sebagai pr
 
@@ -93,6 +93,48 @@ uji "periksa: dua nilai hidup di satu register ditolak"
     var h = al.alokasi_fungsi(&f)
     dft.pasang<bulat>(h.reg, 1, reg_dari(&h, a))
     pastikan(tidak pr.periksa_alokasi(&f, &h), "harus ditolak")
+    al.alokasi_lepas(h)
+    mr.mir_fungsi_lepas(f)
+selesai
+
+uji "alokasi: kelas xmm terpisah, tekanan tinggi menumpahkan satu"
+    var f = mr.mir_fungsi_baru("x")
+    mr.blok_baru(&f)
+    var bulat_ = mr.maya_baru(&f)
+    isi(&f, MirOp.Konstan, bulat_, -1)
+    var awal = mr.maya_xmm_baru(&f)
+    isi(&f, MirOp.Konstan, awal, -1)
+    untuk i dalam 1 .. 15 lakukan
+        var v = mr.maya_xmm_baru(&f)
+        isi(&f, MirOp.Konstan, v, -1)
+    selesai
+    untuk i dalam 1 .. 15 lakukan
+        isi(&f, MirOp.Alu, awal, awal + i)
+    selesai
+    isi(&f, MirOp.Salin, 0, bulat_)
+    var h = al.alokasi_fungsi(&f)
+    pastikan(reg_dari(&h, bulat_) == 1, "bulat di rcx")
+    pastikan(reg_dari(&h, awal + 1) == XMM_AWAL + 1, "xmm1")
+    pastikan(h.jumlah_slot == 1, "satu tumpahan")
+    pastikan(h.dipertahankan == 0, "tanpa callee-saved")
+    pastikan(pr.periksa_alokasi(&f, &h), "sah")
+    dft.pasang<bulat>(h.reg, awal + 1 - MAYA_AWAL, 2)
+    pastikan(tidak pr.periksa_alokasi(&f, &h), "kelas salah ditolak")
+    al.alokasi_lepas(h)
+    mr.mir_fungsi_lepas(f)
+selesai
+
+uji "alokasi: xmm melintasi panggilan masuk slot"
+    var f = mr.mir_fungsi_baru("y")
+    mr.blok_baru(&f)
+    var a = mr.maya_xmm_baru(&f)
+    var b = mr.maya_xmm_baru(&f)
+    isi(&f, MirOp.Konstan, a, -1)
+    isi(&f, MirOp.Panggil, -1, -1)
+    isi(&f, MirOp.Salin, b, a)
+    var h = al.alokasi_fungsi(&f)
+    pastikan(reg_dari(&h, a) >= MAYA_AWAL, "a di slot")
+    pastikan(pr.periksa_alokasi(&f, &h), "sah")
     al.alokasi_lepas(h)
     mr.mir_fungsi_lepas(f)
 selesai

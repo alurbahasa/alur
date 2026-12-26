@@ -1,7 +1,7 @@
 # Pemeriksa alokasi (Desain Kodegen): jalankan MIR secara simbolis, lintas blok.
 # Tidak memakai `hidup`, agar galat liveness ikut tertangkap.
 impor daftar sebagai dft
-impor mir sebagai mr ambil MirFungsi, MirBlok, MirInstr, Salinan, MAYA_AWAL
+impor mir sebagai mr ambil MirFungsi, MirBlok, MirInstr, Salinan, XMM_AWAL, MAYA_AWAL
 impor alokasi sebagai al ambil Alokasi
 
 # Tempat = register fisik atau slot tumpahan. Isinya: nomor register maya (>= 16), nilai tetap, atau belum ditulis.
@@ -12,6 +12,7 @@ rekaman Mesin
     isi: dft.Daftar<bulat> # tempat -> isi
     reg: dft.Daftar<bulat> # register maya -> tempat
     lebar: bulat # register fisik + slot
+    kelas: dft.Daftar<boolan> # register maya -> kelas `xmm`
     sah: boolan
 selesai
 
@@ -21,7 +22,11 @@ fungsi tempat(m: *Mesin, v: bulat): bulat
         m.sah = salah
         kembalikan 0
     selesai
-    jika r == 0 atau r == 4 atau r == 5 atau r == 11 maka
+    jika r == 0 atau r == 4 atau r == 5 atau r == 11 atau r == 30 atau r == 31 maka
+        m.sah = salah
+    selesai
+    var xmm = dft.ambil<boolan>(m.kelas, v - MAYA_AWAL)
+    jika r < MAYA_AWAL dan (r >= XMM_AWAL) != xmm maka
         m.sah = salah
     selesai
     kembalikan r
@@ -149,7 +154,13 @@ selesai
 
 # `salah` = ada nilai yang dibaca dari register berisi nilai lain.
 ekspor fungsi periksa_alokasi(f: *MirFungsi, a: *Alokasi): boolan
-    var m = Mesin(isi: dft.baru<bulat>(), reg: a.reg, lebar: MAYA_AWAL + a.jumlah_slot, sah: benar)
+    var m = Mesin(
+        isi: dft.baru<bulat>(),
+        reg: a.reg,
+        lebar: MAYA_AWAL + a.jumlah_slot,
+        kelas: f.kelas_xmm,
+        sah: benar,
+    )
     var arus = Arus(masuk: dft.baru<bulat>(), dikunjungi: dft.baru<boolan>(), ubah: salah)
     var jumlah = dft.panjang<MirBlok>(f.blok)
     untuk r dalam 0 .. m.lebar lakukan

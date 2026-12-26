@@ -1,11 +1,13 @@
 # Model MIR dan pencetak (Desain Kodegen): instruksi dua alamat atas register fisik dan maya.
-# Register < 16 = fisik (nomor `x86`); >= 16 = maya; -1 = tanpa. Instruksi satu blok berurutan.
+# Register 0..15 = bulat, 16..31 = `xmm` (nomor `x86` + 16); >= 32 = maya; -1 = tanpa.
+# Instruksi satu blok berurutan.
 # Argumen blok = salinan paralel milik blok pendahulu, jalan tepat sebelum `Lompat`.
 impor daftar sebagai dft
 impor teks.pembangun sebagai bgn
 impor x86 ambil Alu, Geser, Unari
 
-ekspor tetap MAYA_AWAL = 16
+ekspor tetap XMM_AWAL = 16
+ekspor tetap MAYA_AWAL = 32
 
 ekspor jenis MirOp
     Salin
@@ -76,6 +78,7 @@ ekspor rekaman MirFungsi
     blok: dft.Daftar<MirBlok>
     salinan: dft.Daftar<Salinan>
     jumlah_maya: bulat
+    kelas_xmm: dft.Daftar<boolan> # register maya -> kelas `xmm`
     nomor: bulat # nomor fungsi IR; -1 = tanpa
     jumlah_param: bulat # parameter yang tiba di register
     arg_tumpuk: bulat # kata argumen tumpukan terbanyak yang dikirim
@@ -114,7 +117,7 @@ ekspor fungsi mir_info(op: MirOp): InfoMir
         kembalikan info(salah, salah, benar, 1, 5)
     selesai
     jika k == bulat(MirOp.Panggil) maka
-        kembalikan info(salah, salah, salah, 0, 4039)
+        kembalikan info(salah, salah, salah, 0, 4294905799)
     selesai
     jika k == bulat(MirOp.Muat) maka
         kembalikan info(salah, benar, benar, 0, 0)
@@ -177,6 +180,7 @@ ekspor fungsi mir_fungsi_baru(nama: teks): MirFungsi
         blok: dft.baru<MirBlok>(),
         salinan: dft.baru<Salinan>(),
         jumlah_maya: 0,
+        kelas_xmm: dft.baru<boolan>(),
         nomor: -1,
         jumlah_param: 0,
         arg_tumpuk: 0,
@@ -188,12 +192,22 @@ ekspor fungsi mir_fungsi_lepas(f: MirFungsi)
     dft.lepas<MirInstr>(f.instr)
     dft.lepas<MirBlok>(f.blok)
     dft.lepas<Salinan>(f.salinan)
+    dft.lepas<boolan>(f.kelas_xmm)
+selesai
+
+fungsi maya_kelas(f: *MirFungsi, xmm: boolan): bulat
+    var r = MAYA_AWAL + f.jumlah_maya
+    f.jumlah_maya = f.jumlah_maya + 1
+    dft.tambah<boolan>(&f.kelas_xmm, xmm)
+    kembalikan r
 selesai
 
 ekspor fungsi maya_baru(f: *MirFungsi): bulat
-    var r = MAYA_AWAL + f.jumlah_maya
-    f.jumlah_maya = f.jumlah_maya + 1
-    kembalikan r
+    kembalikan maya_kelas(f, salah)
+selesai
+
+ekspor fungsi maya_xmm_baru(f: *MirFungsi): bulat
+    kembalikan maya_kelas(f, benar)
 selesai
 
 # Instruksi berikutnya masuk blok baru ini.
@@ -272,6 +286,11 @@ fungsi tulis_reg(k: *bgn.Pembangun, r: bulat)
     jika r >= MAYA_AWAL maka
         bgn.tambah(k, "v")
         bgn.tambah_bulat(k, r - MAYA_AWAL)
+        kembalikan
+    selesai
+    jika r >= XMM_AWAL maka
+        bgn.tambah(k, "xmm")
+        bgn.tambah_bulat(k, r - XMM_AWAL)
         kembalikan
     selesai
     jika r >= 8 maka
