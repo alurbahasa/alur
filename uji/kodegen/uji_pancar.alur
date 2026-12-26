@@ -8,7 +8,7 @@ impor kodegen_alur.alokasi sebagai al ambil Alokasi
 impor kodegen_alur.periksa sebagai pr
 impor kodegen_alur.pancar sebagai pc
 impor kodegen_alur.kodegen sebagai kg
-impor kodegen_alur.objek sebagai ob ambil ModelObjek, Simbol, Pelepasan
+impor kodegen_alur.objek sebagai ob ambil ModelObjek, Simbol, Pelepasan, Relok
 
 fungsi isi(f: *MirFungsi, op: MirOp, t: bulat, s: bulat, imm: bulat)
     mr.mir_tambah(f, MirInstr(
@@ -333,5 +333,72 @@ uji "pancar: salinan tepi antar slot"
     pastikan(cocok(&o, irisan(&mau[0], 46)), "byte")
     ob.objek_lepas(o)
     al.alokasi_lepas(a)
+    mr.mir_fungsi_lepas(f)
+selesai
+
+uji "pancar: panik di akhir, tumpukan rata, relokasi ke simbol luar"
+    var f = mr.mir_fungsi_baru("p")
+    mr.blok_baru(&f)
+    var v = mr.maya_baru(&f)
+    isi(&f, MirOp.Konstan, v, -1, 1)
+    mr.mir_tambah(&f, MirInstr(
+            op: MirOp.Cabang,
+            varian: 2,
+            lebar64: salah,
+            tanda: salah,
+            tujuan: -1,
+            sumber: v,
+            imm: 1,
+        ))
+    mr.blok_baru(&f)
+    isi(&f, MirOp.Panik, -1, -1, 1)
+    mr.blok_baru(&f)
+    isi(&f, MirOp.Kembalikan, -1, -1, 0)
+    var o = pancar_uji(&f)
+    # sub rsp, 8; mov ecx, 1; test cl, cl; jne +5; add rsp, 8; ret; mov edi, 1; call; int3
+    var mau = [
+        72,
+        131,
+        236,
+        8,
+        185,
+        1,
+        0,
+        0,
+        0,
+        132,
+        201,
+        15,
+        133,
+        5,
+        0,
+        0,
+        0,
+        72,
+        131,
+        196,
+        8,
+        195,
+        191,
+        1,
+        0,
+        0,
+        0,
+        232,
+        0,
+        0,
+        0,
+        0,
+        204,
+    ]
+    pastikan(dft.panjang<byte>(o.kode.isi) == 33, "panjang")
+    pastikan(cocok(&o, irisan(&mau[0], 33)), "byte")
+    pastikan(dft.panjang<Relok>(o.relok) == 1, "relokasi")
+    var r = dft.ambil<Relok>(o.relok, 0)
+    pastikan(r.ofs == 28 dan r.tambah == -4, "ofs")
+    var sim = dft.ambil<Simbol>(o.simbol, r.simbol)
+    pastikan(sim.nama == "panik", "nama")
+    pastikan(dft.panjang<Pelepasan>(o.pelepasan) == 1, "pelepasan")
+    ob.objek_lepas(o)
     mr.mir_fungsi_lepas(f)
 selesai

@@ -339,6 +339,14 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
         pilih_cabang(k, p, x)
         kembalikan
     selesai
+    jika op == bulat(Op.Panik) maka
+        jika tidak id_kosong_p(x.arg.kepala) maka
+            galat_internal("kodegen", "panik berpesan belum didukung")
+        selesai
+        k.lebar64 = salah
+        keluar(k, MirOp.Panik, 0, salah, TANPA, TANPA, x.imm)
+        kembalikan
+    selesai
     var byte_ = lebar_byte(x.tipe)
     k.lebar64 = byte_ == 8
     var v = reg_dari(k, i)

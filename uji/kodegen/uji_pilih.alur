@@ -116,3 +116,11 @@ uji "pilih: limpah kurang 8 bit dibandingkan setelah dipotong"
     tk.lepas(gabungan)
     bg.bangun_lepas(b)
 selesai
+
+uji "pilih: panik"
+    var b = bg.bangun_awal(1, 8)
+    var f = bg.bangun_fungsi(&b, "p", TipeIr.I64)
+    bg.bangun_panik(&b, 7)
+    periksa_mir(&b, f, "mir p\nb0:\n  panik d 7\n")
+    bg.bangun_lepas(b)
+selesai

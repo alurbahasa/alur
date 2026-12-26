@@ -402,6 +402,11 @@ ekspor fungsi uji_byte(o: *Penulis, r: bulat)
     modrm(o, 3, r, r)
 selesai
 
+# `int3`: penjaga sesudah panggilan yang tidak kembali.
+ekspor fungsi jebak(o: *Penulis)
+    b8(o, 204)
+selesai
+
 # `setcc r8`.
 ekspor fungsi setel_jika(o: *Penulis, s: Syarat, r: bulat)
     rex(o, salah, 0, 0, r, r >= 4)

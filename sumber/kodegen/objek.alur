@@ -79,6 +79,24 @@ ekspor fungsi tambah_simbol(o: *ModelObjek, s: Simbol): bulat
     kembalikan dft.panjang<Simbol>(o.simbol) - 1
 selesai
 
+# Simbol `Luar` bernama `nama`; dibuat sekali. Hasil = indeks simbol.
+ekspor fungsi simbol_luar(o: *ModelObjek, nama: teks): bulat
+    untuk i dalam 0 .. dft.panjang<Simbol>(o.simbol) lakukan
+        var s = dft.ambil<Simbol>(o.simbol, i)
+        var luar_ = bulat(s.jenis_simbol) == bulat(JenisSimbol.Luar)
+        jika luar_ dan s.nama == nama maka
+            kembalikan i
+        selesai
+    selesai
+    kembalikan tambah_simbol(o, Simbol(
+            nama: nama,
+            jenis_simbol: JenisSimbol.Luar,
+            seksi: Seksi.Kode,
+            ofs: 0,
+            ukuran: 0,
+        ))
+selesai
+
 fungsi panjang_seksi(o: *ModelObjek, s: Seksi): bulat
     jika bulat(s) == bulat(Seksi.Kode) maka
         kembalikan dft.panjang<byte>(o.kode.isi)

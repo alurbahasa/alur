@@ -22,6 +22,7 @@ ekspor jenis MirOp
     Cabang
     Setel
     KaliPenuh
+    Panik
 selesai
 
 # Satu baris per op: sumber pencetak dan liveness. Masker bit = register fisik tersirat.
@@ -34,7 +35,7 @@ ekspor rekaman InfoMir
 selesai
 
 # `varian`: nomor `Alu`, `Unari`, atau `Geser`; `Perluas`: byte asal; `Banding` dan `Setel`: `Syarat`.
-# `imm`: konstanta; `Lompat`: blok tujuan; `Cabang`: blok benar (`varian`: blok salah).
+# `imm`: konstanta; `Panik`: kode; `Lompat`: blok tujuan; `Cabang`: blok benar (`varian`: blok salah).
 # `tanda`: `Perluas` dan `Bagi` bertanda.
 ekspor rekaman MirInstr
     op: MirOp
@@ -250,6 +251,9 @@ fungsi nama_op(x: MirInstr): teks
         selesai
         kembalikan "bukan"
     selesai
+    jika k == bulat(MirOp.Panik) maka
+        kembalikan "panik"
+    selesai
     jika k == bulat(MirOp.Setel) maka
         kembalikan "setel"
     selesai
@@ -321,7 +325,8 @@ fungsi tulis_instr(k: *bgn.Pembangun, x: MirInstr)
         bgn.tambah(k, " ")
         bgn.tambah_bulat(k, x.varian)
     selesai
-    jika bulat(x.op) == bulat(MirOp.Konstan) maka
+    var panik = bulat(x.op) == bulat(MirOp.Panik)
+    jika panik atau bulat(x.op) == bulat(MirOp.Konstan) maka
         bgn.tambah(k, " ")
         bgn.tambah_bulat(k, x.imm)
     selesai
