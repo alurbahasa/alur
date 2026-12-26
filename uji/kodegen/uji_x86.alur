@@ -8,7 +8,7 @@ impor teks sebagai tk ambil TeksMilik
 impor galat_os ambil GalatOS
 impor teks.pembangun sebagai bgn
 impor opsi ambil Opsi
-impor kodegen_alur.x86 sebagai x86 ambil Alamat, Alu, Geser, Syarat, Unari
+impor kodegen_alur.x86 sebagai x86 ambil Alamat, Alu, Geser, Sse, Syarat, Unari
 
 fungsi m(basis: bulat, disp: bulat): Alamat
     kembalikan Alamat(basis: basis, indeks: -1, skala: 1, disp: disp)
@@ -243,5 +243,58 @@ uji "x86: perluas"
     x86.perluas(&o, 4, benar, benar, 0, 1)
     h[6] = "movsxdrax,ecx"
     pastikan(cocok(o, "alur_x86_perluas.bin", h), "perluas")
+    srl.penulis_lepas(o)
+selesai
+
+uji "x86: sse"
+    var o = srl.penulis_baru()
+    var h = irisan(alokasi<teks>(23), 23)
+    x86.salin_xmm(&o, 1, 10)
+    h[0] = "movapsxmm1,xmm10"
+    x86.muat_xmm(&o, benar, 0, m(0, 0))
+    h[1] = "movsdxmm0,QWORDPTR[rax]"
+    x86.muat_xmm(&o, salah, 9, m(12, 0))
+    h[2] = "movssxmm9,DWORDPTR[r12]"
+    x86.simpan_xmm(&o, benar, m(4, 8), 15)
+    h[3] = "movsdQWORDPTR[rsp+0x8],xmm15"
+    x86.simpan_xmm(&o, salah, m(5, 0), 1)
+    h[4] = "movssDWORDPTR[rbp+0x0],xmm1"
+    x86.hitung_sse(&o, Sse.Tambah, benar, 0, 1)
+    h[5] = "addsdxmm0,xmm1"
+    x86.hitung_sse(&o, Sse.Kurang, salah, 8, 2)
+    h[6] = "subssxmm8,xmm2"
+    x86.hitung_sse(&o, Sse.Kali, benar, 3, 12)
+    h[7] = "mulsdxmm3,xmm12"
+    x86.hitung_sse(&o, Sse.Bagi, salah, 15, 14)
+    h[8] = "divssxmm15,xmm14"
+    x86.banding_xmm(&o, benar, 0, 1)
+    h[9] = "ucomisdxmm0,xmm1"
+    x86.banding_xmm(&o, salah, 8, 9)
+    h[10] = "ucomissxmm8,xmm9"
+    x86.xor_xmm(&o, 5, 5)
+    h[11] = "xorpsxmm5,xmm5"
+    x86.bulat_ke_xmm(&o, benar, benar, 0, 0)
+    h[12] = "cvtsi2sdxmm0,rax"
+    x86.bulat_ke_xmm(&o, salah, salah, 9, 1)
+    h[13] = "cvtsi2ssxmm9,ecx"
+    x86.xmm_ke_bulat(&o, benar, benar, 0, 1)
+    h[14] = "cvttsd2sirax,xmm1"
+    x86.xmm_ke_bulat(&o, salah, salah, 10, 8)
+    h[15] = "cvttss2sir10d,xmm8"
+    x86.ubah_presisi(&o, salah, 1, 2)
+    h[16] = "cvtsd2ssxmm1,xmm2"
+    x86.ubah_presisi(&o, benar, 10, 3)
+    h[17] = "cvtss2sdxmm10,xmm3"
+    x86.bit_ke_xmm(&o, benar, 0, 0)
+    h[18] = "movqxmm0,rax"
+    x86.bit_ke_xmm(&o, salah, 9, 8)
+    h[19] = "movdxmm9,r8d"
+    x86.bit_dari_xmm(&o, benar, 0, 1)
+    h[20] = "movqrax,xmm1"
+    x86.bit_dari_xmm(&o, salah, 11, 12)
+    h[21] = "movdr11d,xmm12"
+    x86.hitung_sse(&o, Sse.Tambah, salah, 0, 7)
+    h[22] = "addssxmm0,xmm7"
+    pastikan(cocok(o, "alur_x86_sse.bin", h), "sse")
     srl.penulis_lepas(o)
 selesai

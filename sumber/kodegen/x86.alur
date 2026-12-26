@@ -428,3 +428,119 @@ ekspor fungsi perluas_byte(o: *Penulis, tujuan: bulat, sumber: bulat)
     b8(o, 182)
     modrm(o, 3, tujuan, sumber)
 selesai
+
+# SSE2 (Intel SDM jilid 2). Register `xmm` = nomor 0..15; `ganda` = f64, selain itu f32.
+ekspor jenis Sse
+    Tambah
+    Kali
+    Kurang
+    Bagi
+selesai
+
+fungsi opcode_sse(op: Sse): bulat
+    var k = bulat(op)
+    jika k == bulat(Sse.Tambah) maka
+        kembalikan 88
+    selesai
+    jika k == bulat(Sse.Kali) maka
+        kembalikan 89
+    selesai
+    jika k == bulat(Sse.Kurang) maka
+        kembalikan 92
+    selesai
+    kembalikan 94
+selesai
+
+# Awalan skalar: `F2` = sd, `F3` = ss.
+fungsi awalan_skalar(ganda: boolan): bulat
+    jika ganda maka
+        kembalikan 242
+    selesai
+    kembalikan 243
+selesai
+
+# Awalan wajib mendahului REX; `awalan` 0 = tanpa.
+fungsi sse_reg(o: *Penulis, awalan: bulat, op: bulat, w: boolan, reg: bulat, rm: bulat)
+    jika awalan != 0 maka
+        b8(o, awalan)
+    selesai
+    rex(o, w, reg, 0, rm, salah)
+    b8(o, 15)
+    b8(o, op)
+    modrm(o, 3, reg, rm)
+selesai
+
+fungsi sse_memori(o: *Penulis, awalan: bulat, op: bulat, reg: bulat, a: Alamat)
+    b8(o, awalan)
+    rex_memori(o, salah, reg, a, salah)
+    b8(o, 15)
+    b8(o, op)
+    operan_memori(o, reg, a)
+selesai
+
+ekspor fungsi hitung_sse(o: *Penulis, op: Sse, ganda: boolan, tujuan: bulat, sumber: bulat)
+    sse_reg(o, awalan_skalar(ganda), opcode_sse(op), salah, tujuan, sumber)
+selesai
+
+# `movaps`: salin seluruh register, tanpa ketergantungan pada isi lama.
+ekspor fungsi salin_xmm(o: *Penulis, tujuan: bulat, sumber: bulat)
+    sse_reg(o, 0, 40, salah, tujuan, sumber)
+selesai
+
+ekspor fungsi muat_xmm(o: *Penulis, ganda: boolan, tujuan: bulat, a: Alamat)
+    sse_memori(o, awalan_skalar(ganda), 16, tujuan, a)
+selesai
+
+ekspor fungsi simpan_xmm(o: *Penulis, ganda: boolan, a: Alamat, sumber: bulat)
+    sse_memori(o, awalan_skalar(ganda), 17, sumber, a)
+selesai
+
+# `ucomisd` atau `ucomiss`: tak terurut mengeset `ZF`, `PF`, `CF`.
+ekspor fungsi banding_xmm(o: *Penulis, ganda: boolan, a: bulat, b: bulat)
+    var awalan = 0
+    jika ganda maka
+        awalan = 102
+    selesai
+    sse_reg(o, awalan, 46, salah, a, b)
+selesai
+
+# `xorps`: nol bila kedua register sama.
+ekspor fungsi xor_xmm(o: *Penulis, tujuan: bulat, sumber: bulat)
+    sse_reg(o, 0, 87, salah, tujuan, sumber)
+selesai
+
+# `cvtsi2sd` atau `cvtsi2ss`; `lebar64` = lebar bulat.
+ekspor fungsi bulat_ke_xmm(
+    o: *Penulis,
+    ganda: boolan,
+    lebar64: boolan,
+    tujuan: bulat,
+    sumber: bulat,
+)
+    sse_reg(o, awalan_skalar(ganda), 42, lebar64, tujuan, sumber)
+selesai
+
+# `cvttsd2si` atau `cvttss2si`: pembulatan ke nol.
+ekspor fungsi xmm_ke_bulat(
+    o: *Penulis,
+    ganda: boolan,
+    lebar64: boolan,
+    tujuan: bulat,
+    sumber: bulat,
+)
+    sse_reg(o, awalan_skalar(ganda), 44, lebar64, tujuan, sumber)
+selesai
+
+# `cvtss2sd` (`ke_ganda`) atau `cvtsd2ss`.
+ekspor fungsi ubah_presisi(o: *Penulis, ke_ganda: boolan, tujuan: bulat, sumber: bulat)
+    sse_reg(o, awalan_skalar(tidak ke_ganda), 90, salah, tujuan, sumber)
+selesai
+
+# `movq` (`lebar64`) atau `movd`: pindah bit tanpa konversi.
+ekspor fungsi bit_ke_xmm(o: *Penulis, lebar64: boolan, tujuan: bulat, sumber: bulat)
+    sse_reg(o, 102, 110, lebar64, tujuan, sumber)
+selesai
+
+ekspor fungsi bit_dari_xmm(o: *Penulis, lebar64: boolan, tujuan: bulat, sumber: bulat)
+    sse_reg(o, 102, 126, lebar64, sumber, tujuan)
+selesai
