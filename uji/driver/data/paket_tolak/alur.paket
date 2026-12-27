@@ -1,0 +1,5 @@
+edisi_manifes = 1
+
+[paket]
+nama = "tolak"
+versi = "0.1.0"

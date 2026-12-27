@@ -1,0 +1,6 @@
+impor b
+impor os
+
+ekspor fungsi g(): bulat
+    kembalikan b.f(os.kode())
+selesai

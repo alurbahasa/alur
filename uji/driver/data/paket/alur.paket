@@ -1,0 +1,9 @@
+edisi_manifes = 1
+
+[paket]
+nama = "contoh"
+versi = "1.2.0"
+stabilitas = "uji"
+
+[varian]
+os = { os-windows = "os_windows", os-linux = "os_linux" }

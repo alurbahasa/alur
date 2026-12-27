@@ -2,11 +2,18 @@
 # Diagnostik galat sesudah suatu tahap menghentikan tahap berikutnya.
 impor daftar sebagai dft ambil Daftar
 impor jalur ambil nama_berkas
-impor teks ambil akhir_dengan, lihat
+impor teks ambil TeksMilik, akhir_dengan, banding, lepas, lihat, salin_teks
 impor teks.pembangun sebagai bgn ambil Pembangun
 impor argumen ambil Argumen, Perintah
 impor keluar ambil GalatD, lapor_d
-impor pencari ambil pencari_susun, pencari_periksa_impor, pencari_tolak_taut
+impor pencari ambil IsiPaket, InfoPaket, ModulPaket, hash_folder, isi_paket_awal, isi_paket_lepas, pencari_susun, pencari_susun_paket, pencari_periksa_impor, pencari_tolak_taut
+impor alp_susun ambil alp_susun
+impor paket_alur.alp sebagai wd
+impor paket_alur.alp_isi ambil Butir, Kepala
+impor paket_alur.manifes ambil versi_identitas
+impor urut ambil urut
+impor inti_alur.versi ambil VERSI
+impor tengah_alur.ir_serial ambil TENGAH_VERSI_IR
 impor alp_muat ambil AlpMuat, alp_muat_lepas_semua
 impor alp_taut ambil alp_taut, alp_taut_lengkap
 impor inti_alur.diagnostik sebagai dg
@@ -21,7 +28,7 @@ impor depan_alur.cetak_token ambil leksikal_cetak
 impor depan_alur.pohon ambil pohon_awal, pohon_lepas
 impor depan_alur.sintaksis ambil sintaksis
 impor depan_alur.cetak_pohon ambil pohon_cetak
-impor depan_alur.modul ambil GrafModul, graf_modul_bangun, graf_modul_lepas, lapor_alp
+impor depan_alur.modul ambil GrafModul, Modul, graf_modul_bangun, graf_modul_bangun_paket, graf_modul_lepas, lapor_alp
 impor depan_alur.antarmuka_muat ambil antarmuka_muat_tipe
 impor depan_alur.cetak_modul ambil graf_modul_cetak
 impor depan_alur.nama ambil bernama_bangun
@@ -61,6 +68,14 @@ tetap T_MILIK = 6
 tetap T_IR = 7
 # Sasaran `bangun`: `kodegen` lalu `format`; tidak dapat dicetak.
 tetap T_BINER = 8
+tetap T_PAKET = 9
+
+# Satu .alp hasil lur paket; identitas = 1: isinya.
+ekspor rekaman HasilAlp
+    nama: TeksMilik
+    identitas: TeksMilik
+    isi: Penulis
+selesai
 
 # Satu kali jalan: sumber, diagnostik, keluaran tercetak, dan jumlah diagnostik yang sudah dipancarkan.
 ekspor rekaman Sesi
@@ -69,6 +84,8 @@ ekspor rekaman Sesi
     keluaran: Pembangun
     terpancar: bulat
     biner: Penulis # isi berkas hasil `bangun`; kosong = tidak ada
+    paket: IsiPaket # masukan `alur paket`
+    alp: Daftar<HasilAlp> # hasil `alur paket`; kosong bila satu modul gagal
 selesai
 
 ekspor fungsi sesi_awal(): Sesi
@@ -78,10 +95,24 @@ ekspor fungsi sesi_awal(): Sesi
         keluaran: bgn.baru(),
         terpancar: 0,
         biner: srl.penulis_baru(),
+        paket: isi_paket_awal(),
+        alp: dft.baru<HasilAlp>(),
     )
 selesai
 
+fungsi alp_hasil_lepas(x: Daftar<HasilAlp>)
+    untuk i dalam 0 .. dft.panjang<HasilAlp>(x) lakukan
+        var h = dft.ambil<HasilAlp>(x, i)
+        lepas(h.nama)
+        lepas(h.identitas)
+        srl.penulis_lepas(h.isi)
+    selesai
+    dft.lepas<HasilAlp>(x)
+selesai
+
 ekspor fungsi sesi_lepas(s: Sesi)
+    alp_hasil_lepas(s.alp)
+    isi_paket_lepas(s.paket)
     srl.penulis_lepas(s.biner)
     bgn.lepas(s.keluaran)
     dg.daftar_diagnostik_lepas(s.diag)
@@ -231,6 +262,159 @@ fungsi taut_alp(
     kembalikan sah
 selesai
 
+# `a1:` hasil sesama paket bernama `nama`; "" = belum disusun.
+fungsi identitas_hasil(x: Daftar<HasilAlp>, nama: teks): teks
+    var hasil = ""
+    untuk i dalam 0 .. dft.panjang<HasilAlp>(x) lakukan
+        var h = dft.ambil<HasilAlp>(x, i)
+        jika lihat(h.nama) == nama maka
+            hasil = lihat(h.identitas)
+        selesai
+    selesai
+    kembalikan hasil
+selesai
+
+fungsi butir_kurang(a: Butir, b: Butir): boolan
+    kembalikan banding(a.nama, b.nama) < 0
+selesai
+
+# `DEPENDENSI` modul `md` (F22). Teks dipinjam; `major` milik `pemilik`.
+fungsi susun_butir(
+    s: *Sesi,
+    g: *GrafModul,
+    k: kt.Katalog,
+    muat: Daftar<AlpMuat>,
+    md: Modul,
+    cache: *Daftar<TeksMilik>,
+    pemilik: *Daftar<TeksMilik>,
+): Daftar<Butir>
+    var hasil = dft.baru<Butir>()
+    untuk j dalam 0 .. md.impor_jumlah lakukan
+        var sisi = dft.ambil(g.sisi, md.impor_mulai + j)
+        jika tidak sisi.lewati maka
+            var tujuan = dft.ambil(g.modul, indeks(sisi.modul))
+            var identitas = ""
+            jika tujuan.alp >= 0 maka
+                var a = dft.ambil(muat, kt.cari_alp(k, tujuan.folder, lihat(tujuan.kunci)))
+                identitas = lihat(a.id)
+                lainnya jika tujuan.folder == 0 maka
+                    identitas = identitas_hasil(s.alp, lihat(tujuan.nama))
+                lainnya
+                    identitas = hash_folder(k, tujuan.folder, cache)
+            selesai
+            var info = dft.ambil<InfoPaket>(s.paket.paket, tujuan.folder)
+            var major = ""
+            jika panjang(lihat(info.versi)) > 0 maka
+                var m = versi_identitas(lihat(info.versi))
+                major = lihat(m)
+                dft.tambah<TeksMilik>(pemilik, m)
+            selesai
+            dft.tambah<Butir>(
+                &hasil,
+                Butir(
+                    nama: lihat(tujuan.nama),
+                    nama_paket: lihat(info.nama),
+                    major: major,
+                    identitas: identitas,
+                ),
+            )
+        selesai
+    selesai
+    urut<Butir>(dft.lihat<Butir>(hasil), butir_kurang)
+    kembalikan hasil
+selesai
+
+fungsi modul_paket(x: IsiPaket, nama: teks): ModulPaket
+    var ms = dft.lihat<ModulPaket>(x.modul)
+    var hasil = 0
+    untuk i dalam 0 .. panjang(ms) lakukan
+        jika lihat(ms[i].nama) == nama maka
+            hasil = i
+        selesai
+    selesai
+    kembalikan ms[hasil]
+selesai
+
+# Menyusun `.alp` tiap modul paket urut dependensi; satu gagal = tanpa hasil.
+fungsi susun_paket(
+    s: *Sesi,
+    g: *GrafModul,
+    t: *Bertipe,
+    b: *sm.Bernama,
+    p: *ir.Program,
+    k: kt.Katalog,
+    muat: Daftar<AlpMuat>,
+    target: Target,
+)
+    var cache = dft.baru<TeksMilik>()
+    untuk i dalam 0 .. dft.panjang(k.folder) lakukan
+        dft.tambah<TeksMilik>(&cache, salin_teks(""))
+    selesai
+    var sumber = sb.daftar_sumber_nilai(&s.sumber)
+    var sah = benar
+    untuk j dalam 0 .. dft.panjang(g.urutan) lakukan
+        var mi = indeks(dft.ambil(g.urutan, j))
+        var md = dft.ambil(g.modul, mi)
+        jika sah dan mi > 0 dan md.folder == 0 dan md.alp < 0 maka
+            var pemilik = dft.baru<TeksMilik>()
+            var butir = susun_butir(s, g, k, muat, md, &cache, &pemilik)
+            var info = dft.ambil<InfoPaket>(s.paket.paket, 0)
+            var mp = modul_paket(s.paket, lihat(md.nama))
+            var kepala = Kepala(
+                versi_kompilator: VERSI,
+                versi_ir: TENGAH_VERSI_IR,
+                nama_target: target.nama,
+                nama_paket: lihat(info.nama),
+                versi_paket: lihat(info.versi),
+                edisi: lihat(info.edisi),
+                modul: lihat(md.nama),
+                sumber: hash_folder(k, 0, &cache),
+            )
+            var w = srl.penulis_baru()
+            var sebab = alp_susun(
+                t,
+                b,
+                g,
+                sumber,
+                mi,
+                p,
+                kepala,
+                mp.stabilitas,
+                mp.internal,
+                dft.lihat<Butir>(butir),
+                &w,
+            )
+            jika sebab == "" maka
+                var h = HasilAlp(
+                    nama: salin_teks(lihat(md.nama)),
+                    identitas: wd.identitas(srl.penulis_hasil(w)),
+                    isi: w,
+                )
+                dft.tambah<HasilAlp>(&s.alp, h)
+            lainnya
+                pencari_tolak_taut(&s.diag, lihat(md.nama), sebab)
+                srl.penulis_lepas(w)
+                sah = salah
+            selesai
+            dft.lepas<Butir>(butir)
+            untuk i dalam 0 .. dft.panjang<TeksMilik>(pemilik) lakukan
+                var x = dft.ambil<TeksMilik>(pemilik, i)
+                lepas(x)
+            selesai
+            dft.lepas<TeksMilik>(pemilik)
+        selesai
+    selesai
+    jika tidak sah maka
+        alp_hasil_lepas(s.alp)
+        s.alp = dft.baru<HasilAlp>()
+    selesai
+    untuk i dalam 0 .. dft.panjang<TeksMilik>(cache) lakukan
+        var x = dft.ambil<TeksMilik>(cache, i)
+        lepas(x)
+    selesai
+    dft.lepas<TeksMilik>(cache)
+selesai
+
 fungsi turunkan(
     s: *Sesi,
     g: *GrafModul,
@@ -255,8 +439,10 @@ fungsi turunkan(
             selesai
             jika sasaran == T_IR maka
                 cetak_ir(&s.keluaran, &hasil.b.p)
-            lainnya
-                binerkan(s, g, &hasil, target)
+                lainnya jika sasaran == T_PAKET maka
+                    susun_paket(s, g, t, b, &hasil.b.p, k, muat, target)
+                lainnya
+                    binerkan(s, g, &hasil, target)
             selesai
         selesai
     selesai
@@ -377,6 +563,42 @@ ekspor fungsi batang(j: teks): teks
     kembalikan n
 selesai
 
+fungsi sesudah_graf(
+    s: *Sesi,
+    g: *GrafModul,
+    a: Argumen,
+    sasaran: bulat,
+    k: kt.Katalog,
+    muat: Daftar<AlpMuat>,
+)
+    var isi = sb.daftar_sumber_nilai(&s.sumber)
+    jika bersih(s) maka
+        pencari_periksa_impor(&s.diag, g, k, muat)
+    selesai
+    jika bersih(s) maka
+        jika sasaran == T_MODUL maka
+            graf_modul_cetak(g.*, isi, &s.keluaran)
+        lainnya
+            var b = bernama_bangun(
+                isi,
+                g,
+                &s.diag,
+                salah,
+                taktanda64(7),
+                taktanda64(11),
+            )
+            jika bersih(s) maka
+                jika sasaran == T_NAMA maka
+                    bernama_cetak(b, g.*, isi, &s.keluaran)
+                lainnya
+                    per_modul(s, g, &b, a, sasaran, k, muat)
+                selesai
+            selesai
+            sm.bernama_lepas(b)
+        selesai
+    selesai
+selesai
+
 fungsi seluruh_program(
     s: *Sesi,
     a: Argumen,
@@ -391,34 +613,8 @@ fungsi seluruh_program(
     var muat = dft.baru<AlpMuat>()
     var k = pencari_susun(&s.sumber, &s.diag, a.masukan, folder, a.pustaka, a.target, &muat)
     jika bersih(s) maka
-        var isi = sb.daftar_sumber_nilai(&s.sumber)
         var g = graf_modul_bangun(&s.sumber, berkas.berkas, batang(a.masukan), k, &s.diag)
-        isi = sb.daftar_sumber_nilai(&s.sumber)
-        jika bersih(s) maka
-            pencari_periksa_impor(&s.diag, &g, k, muat)
-        selesai
-        jika bersih(s) maka
-            jika sasaran == T_MODUL maka
-                graf_modul_cetak(g, isi, &s.keluaran)
-            lainnya
-                var b = bernama_bangun(
-                    isi,
-                    &g,
-                    &s.diag,
-                    salah,
-                    taktanda64(7),
-                    taktanda64(11),
-                )
-                jika bersih(s) maka
-                    jika sasaran == T_NAMA maka
-                        bernama_cetak(b, g, isi, &s.keluaran)
-                    lainnya
-                        per_modul(s, &g, &b, a, sasaran, k, muat)
-                    selesai
-                selesai
-                sm.bernama_lepas(b)
-            selesai
-        selesai
+        sesudah_graf(s, &g, a, sasaran, k, muat)
         graf_modul_lepas(g)
     selesai
     kt.katalog_lepas(k)
@@ -448,4 +644,36 @@ ekspor fungsi tahap_jalankan(s: *Sesi, a: Argumen, standar: teks)
     lainnya
         seluruh_program(s, a, standar, berkas, sasaran)
     selesai
+selesai
+
+# `alur paket`: hasil di `s.alp`; `standar` = folder pustaka standar bila tanpa `--pustaka-standar`.
+ekspor fungsi tahap_paket(s: *Sesi, a: Argumen, standar: teks)
+    var folder = standar
+    jika panjang(a.pustaka_standar) > 0 maka
+        folder = a.pustaka_standar
+    selesai
+    var muat = dft.baru<AlpMuat>()
+    var k = pencari_susun_paket(
+        &s.sumber,
+        &s.diag,
+        a.masukan,
+        folder,
+        a.pustaka,
+        a.target,
+        &muat,
+        &s.paket,
+    )
+    jika bersih(s) maka
+        var nama = dft.baru<teks>()
+        untuk i dalam 0 .. dft.panjang<ModulPaket>(s.paket.modul) lakukan
+            var m = dft.ambil<ModulPaket>(s.paket.modul, i)
+            dft.tambah<teks>(&nama, lihat(m.nama))
+        selesai
+        var g = graf_modul_bangun_paket(&s.sumber, dft.lihat<teks>(nama), "(paket)", k, &s.diag)
+        sesudah_graf(s, &g, a, T_PAKET, k, muat)
+        graf_modul_lepas(g)
+        dft.lepas<teks>(nama)
+    selesai
+    kt.katalog_lepas(k)
+    alp_muat_lepas_semua(muat)
 selesai

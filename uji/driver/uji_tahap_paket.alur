@@ -1,0 +1,84 @@
+# Desain Paket bagian 7: `alur paket` menyusun tiap modul paket.
+impor berkas ambil ModeBuka, buka, hapus, tulis_semua, tutup
+impor daftar sebagai dft
+impor driver_alur.argumen ambil argumen_urai
+impor driver_alur.alp_muat ambil AlpMuat, alp_muat, alp_muat_baru, alp_muat_lepas_semua, alp_periksa_graf
+impor driver_alur.tahap sebagai th
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.serial ambil penulis_hasil
+impor teks ambil lihat
+impor teks.pembangun sebagai bgn
+
+fungsi paket(folder: teks, s: *th.Sesi)
+    # Target tetap: menurunkan pustaka standar di target lain belum didukung.
+    var isi = ["paket", folder, "--target", "windows-x86_64"]
+    var a = argumen_urai(isi[0:], &s.diag)
+    pastikan(dg.daftar_diagnostik_jumlah(s.diag) == 0, "argumen")
+    th.tahap_paket(s, a, "pustaka")
+selesai
+
+# Menulis hasil ke berkas sementara lalu memuatnya.
+fungsi muat_hasil(h: th.HasilAlp, a: *AlpMuat)
+    var j = bgn.baru()
+    bgn.tambah(&j, "uji/driver/data/")
+    bgn.tambah(&j, lihat(h.nama))
+    bgn.tambah(&j, ".alp")
+    var jalur_ = bgn.hasil(j)
+    jika buka(jalur_, ModeBuka.Tulis) galat e maka
+        pastikan(salah, "buka")
+    lainnya b
+        jika tulis_semua(b, penulis_hasil(h.isi)) galat e2 maka
+            pastikan(salah, "tulis")
+        lainnya ok
+            pastikan(ok, "tulis")
+        selesai
+        jika tutup(b) galat e3 maka
+            pastikan(salah, "tutup")
+        lainnya ok2
+            pastikan(ok2, "tutup")
+        selesai
+    selesai
+    pastikan(alp_muat(jalur_, lihat(h.nama), "windows-x86_64", a) == "", "muat")
+    jika hapus(jalur_) galat e4 maka
+        pastikan(salah, "hapus")
+    lainnya ok3
+        pastikan(ok3, "hapus")
+    selesai
+    bgn.lepas(j)
+selesai
+
+uji "tahap paket: modul paket disusun, urut dependensi, graf a1 cocok"
+    var s = th.sesi_awal()
+    paket("uji/driver/data/paket", &s)
+    pastikan(dg.daftar_diagnostik_jumlah(s.diag) == 0, "bergalat")
+    var n = dft.panjang<th.HasilAlp>(s.alp)
+    pastikan(n == 3, "a, b, dan varian terpilih")
+    var muat = dft.baru<AlpMuat>()
+    untuk i dalam 0 .. n lakukan
+        var h = dft.ambil<th.HasilAlp>(s.alp, i)
+        var a = alp_muat_baru()
+        muat_hasil(h, &a)
+        dft.tambah(&muat, a)
+    selesai
+    var terakhir = dft.ambil<th.HasilAlp>(s.alp, n - 1)
+    pastikan(lihat(terakhir.nama) == "a", "pengimpor terakhir")
+    pastikan(alp_periksa_graf(dft.lihat(muat)) == "", "graf")
+    alp_muat_lepas_semua(muat)
+    th.sesi_lepas(s)
+selesai
+
+uji "tahap paket: satu modul ditolak, tanpa hasil"
+    var s = th.sesi_awal()
+    paket("uji/driver/data/paket_tolak", &s)
+    pastikan(dg.daftar_diagnostik_jumlah(s.diag) == 1, "M0030")
+    pastikan(dft.panjang<th.HasilAlp>(s.alp) == 0, "hasil tersisa")
+    th.sesi_lepas(s)
+selesai
+
+uji "tahap paket: folder tanpa manifes ditolak"
+    var s = th.sesi_awal()
+    paket("uji/driver/data/susun", &s)
+    pastikan(dg.daftar_diagnostik_jumlah(s.diag) == 1, "D")
+    pastikan(dft.panjang<th.HasilAlp>(s.alp) == 0, "hasil tersisa")
+    th.sesi_lepas(s)
+selesai

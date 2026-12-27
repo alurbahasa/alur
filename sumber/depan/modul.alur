@@ -76,6 +76,7 @@ rekaman Bangun
     g: *GrafModul
     tumpukan: Daftar<Bingkai>
     batas_dilapor: boolan
+    akar_paket: boolan
 selesai
 
 fungsi lapor(b: *Bangun, p: Pesan, r: Rentang, a: teks, c: teks)
@@ -393,7 +394,8 @@ fungsi selesaikan(b: *Bangun, m: bulat, slot: bulat)
         lapor(b, Pesan.NamaModul, r, nm, "")
         kembalikan
     selesai
-    var hanya_sendiri = salah
+    # Akar graf paket (modul 0) hanya mengimpor modul paketnya sendiri.
+    var hanya_sendiri = b.akar_paket dan m == 0
     var alias = cari_alias(b.k, asal.folder, nm)
     jika alias >= 0 maka
         var f = dft.ambil(b.k.folder, asal.folder)
@@ -532,6 +534,17 @@ ekspor fungsi graf_modul_bangun(
     k: Katalog,
     diag: *DaftarDiagnostik,
 ): GrafModul
+    kembalikan graf_bangun(sumber, utama, nama_utama, k, diag, salah)
+selesai
+
+fungsi graf_bangun(
+    sumber: *DaftarSumber,
+    utama: Id,
+    nama_utama: teks,
+    k: Katalog,
+    diag: *DaftarDiagnostik,
+    akar_paket: boolan,
+): GrafModul
     var g = GrafModul(
         modul: dft.baru<Modul>(),
         sisi: dft.baru<Impor>(),
@@ -545,6 +558,7 @@ ekspor fungsi graf_modul_bangun(
         g: &g,
         tumpukan: dft.baru<Bingkai>(),
         batas_dilapor: salah,
+        akar_paket: akar_paket,
     )
     var akar = buat_modul(&b, utama, nama_utama, 0, nama_utama, "", salah)
     dorong(&b, akar)
@@ -582,7 +596,7 @@ ekspor fungsi graf_modul_bangun_paket(
     var akar = daftar_sumber_tambah(sumber, jalur, bgn.hasil(p))
     pastikan(bulat(akar.status) == bulat(StatusSumber.Berhasil), "sumber semu paket")
     bgn.lepas(p)
-    kembalikan graf_modul_bangun(sumber, akar.berkas, "", k, diag)
+    kembalikan graf_bangun(sumber, akar.berkas, "", k, diag, benar)
 selesai
 ekspor fungsi graf_modul_lepas(g: GrafModul)
     untuk i dalam 0 .. dft.panjang(g.modul) lakukan

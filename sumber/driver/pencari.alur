@@ -19,7 +19,7 @@ impor depan_alur.katalog sebagai kt
 impor depan_alur.modul ambil GrafModul
 impor paket_alur.kunci ambil StatusHash, hash_pohon
 impor depan_alur.pesan ambil Pesan, pesan_isi, pesan_kode
-impor paket_alur.manifes ambil Manifes, StatusVarian, manifes_kosong, manifes_lepas, manifes_urai, manifes_varian
+impor paket_alur.manifes ambil Manifes, Stabilitas, StatusVarian, manifes_dalam, manifes_kosong, manifes_lepas, manifes_stabilitas, manifes_urai, manifes_varian
 
 tetap BATAS_ENTRI = 20000
 tetap BATAS_DALAM = 64
@@ -596,7 +596,7 @@ ekspor fungsi pencari_vendor(
 selesai
 
 # `h1:` folder paket `f`, dihitung sekali; "" = gagal. `cache` milik pemanggil.
-fungsi hash_folder(k: kt.Katalog, f: bulat, cache: *Daftar<TeksMilik>): teks
+ekspor fungsi hash_folder(k: kt.Katalog, f: bulat, cache: *Daftar<TeksMilik>): teks
     var simpanan = dft.ambil<TeksMilik>(cache.*, f)
     jika panjang(lihat(simpanan)) == 0 maka
         var folder = dft.ambil(k.folder, f)
@@ -653,4 +653,142 @@ ekspor fungsi pencari_periksa_impor(
         lepas(h)
     selesai
     dft.lepas<TeksMilik>(cache)
+selesai
+
+# Manifes satu paket graf; teks kosong = tanpa manifes. Sejajar nomor folder katalog.
+ekspor rekaman InfoPaket
+    nama: TeksMilik
+    versi: TeksMilik
+    edisi: TeksMilik
+selesai
+
+ekspor rekaman ModulPaket
+    nama: TeksMilik
+    stabilitas: Stabilitas
+    internal: boolan
+selesai
+
+# `modul` = modul paket masukan (folder 0), urut byte nama.
+ekspor rekaman IsiPaket
+    paket: Daftar<InfoPaket>
+    modul: Daftar<ModulPaket>
+selesai
+
+ekspor fungsi isi_paket_awal(): IsiPaket
+    kembalikan IsiPaket(paket: dft.baru<InfoPaket>(), modul: dft.baru<ModulPaket>())
+selesai
+
+ekspor fungsi isi_paket_lepas(x: IsiPaket)
+    untuk i dalam 0 .. dft.panjang<InfoPaket>(x.paket) lakukan
+        var a = dft.ambil<InfoPaket>(x.paket, i)
+        lepas(a.nama)
+        lepas(a.versi)
+        lepas(a.edisi)
+    selesai
+    untuk i dalam 0 .. dft.panjang<ModulPaket>(x.modul) lakukan
+        var m = dft.ambil<ModulPaket>(x.modul, i)
+        lepas(m.nama)
+    selesai
+    dft.lepas<InfoPaket>(x.paket)
+    dft.lepas<ModulPaket>(x.modul)
+selesai
+
+# Benar bila `nama` tujuan `[varian]` yang tidak terpilih untuk `t`.
+fungsi varian_lain(m: Manifes, nama: teks, t: Target): boolan
+    var disebut = salah
+    var terpilih = salah
+    untuk i dalam 0 .. dft.panjang(m.varian) lakukan
+        var e = dft.ambil(m.varian, i)
+        jika e.modul == nama maka
+            disebut = benar
+            var h = manifes_varian(m, e.alias, t)
+            jika bulat(h.status) == bulat(StatusVarian.Ada) maka
+                terpilih = terpilih atau h.modul == nama
+            selesai
+        selesai
+    selesai
+    kembalikan disebut dan tidak terpilih
+selesai
+
+# Benar bila modul berada di bawah folder `bangun`, `vendor`, atau subfolder ber-manifes.
+fungsi di_luar_paket(akar: teks, nama: teks): boolan
+    var jalur_ = salin_teks(akar)
+    var awal = 0
+    var hasil = salah
+    untuk i dalam 0 .. panjang(nama) lakukan
+        jika nama[i] == byte(46) dan tidak hasil maka
+            var ruas = nama[awal:i]
+            var lanjutan = sambung(lihat(jalur_), "/", ruas)
+            lepas(jalur_)
+            jalur_ = lanjutan
+            hasil = ruas == "bangun" atau ruas == "vendor" atau punya_manifes(lihat(jalur_))
+            awal = i + 1
+        selesai
+    selesai
+    lepas(jalur_)
+    kembalikan hasil
+selesai
+
+fungsi modul_kurang(a: ModulPaket, b: ModulPaket): boolan
+    kembalikan banding(lihat(a.nama), lihat(b.nama)) < 0
+selesai
+
+fungsi kumpul_paket(p: *Pencari, t: Target, isi: *IsiPaket)
+    untuk i dalam 0 .. dft.panjang<Paket>(p.paket) lakukan
+        var x = dft.ambil<Paket>(p.paket, i)
+        dft.tambah<InfoPaket>(
+            &isi.paket,
+            InfoPaket(
+                nama: salin_teks(x.m.nama),
+                versi: salin_teks(x.m.versi),
+                edisi: salin_teks(x.m.edisi),
+            ),
+        )
+    selesai
+    var akar = dft.ambil<Paket>(p.paket, 0)
+    var folder = dft.ambil(p.k.folder, 0)
+    untuk i dalam 0 .. dft.panjang(folder.modul) lakukan
+        var e = dft.ambil(folder.modul, i)
+        var nama = lihat(e.nama)
+        jika tidak varian_lain(
+            akar.m,
+            nama,
+            t,
+        ) dan tidak di_luar_paket(lihat(akar.jalur), nama) maka
+            dft.tambah<ModulPaket>(
+                &isi.modul,
+                ModulPaket(
+                    nama: salin_teks(nama),
+                    stabilitas: manifes_stabilitas(akar.m, nama),
+                    internal: manifes_dalam(akar.m, nama),
+                ),
+            )
+        selesai
+    selesai
+    urut<ModulPaket>(dft.lihat<ModulPaket>(isi.modul), modul_kurang)
+selesai
+
+# Seperti `pencari_susun` dengan akar folder paket `folder` (wajib ber-`alur.paket`); mengisi `isi`.
+ekspor fungsi pencari_susun_paket(
+    sumber: *DaftarSumber,
+    dg: *DaftarDiagnostik,
+    folder: teks,
+    standar: teks,
+    pustaka: teks,
+    t: Target,
+    muat: *Daftar<AlpMuat>,
+    isi: *IsiPaket,
+): kt.Katalog
+    var p = pencari_awal(sumber, dg, muat, t.nama)
+    var utama = sambung(folder, "/", "(paket)")
+    graf_paket(&p, lihat(utama), standar, pustaka, t)
+    jika punya_manifes(folder) maka
+        kumpul_paket(&p, t, isi)
+    lainnya
+        lapor_d(dg, GalatD.FolderTakTerbaca, folder)
+    selesai
+    lepas(utama)
+    var k = p.k
+    graf_paket_lepas(p)
+    kembalikan k
 selesai
