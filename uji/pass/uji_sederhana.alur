@@ -30,6 +30,8 @@ uji "sederhana: banding konstan dilipat"
     pastikan(kurang.imm == 1, "benar")
     var lebih = lipat(Kondisi.LebihSama, 2, 3)
     pastikan(lebih.imm == 0, "lebih sama")
+    var negatif = lipat(Kondisi.Sama, 1000003, 0 - 1)
+    pastikan(bulat(negatif.op) == bulat(Op.Konstan) dan negatif.imm == 0, "negatif tak sama")
 selesai
 
 uji "sederhana: konstanta negatif dibiarkan"

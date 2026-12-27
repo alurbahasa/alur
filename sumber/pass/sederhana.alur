@@ -33,6 +33,18 @@ fungsi dapat_dibanding(x: Instr): boolan
     kembalikan x.imm >= 0 dan x.imm <= atas
 selesai
 
+# Kesetaraan juga sah atas konstanta negatif: pola bitnya tunggal dalam jangkauan bertanda (kecuali `I1`).
+fungsi dapat_disamakan(x: Instr): boolan
+    jika bulat(x.op) != bulat(Op.Konstan) maka
+        kembalikan salah
+    selesai
+    var atas = batas(x.tipe)
+    jika atas <= 1 maka
+        kembalikan dapat_dibanding(x)
+    selesai
+    kembalikan x.imm >= 0 - atas - 1 dan x.imm <= atas
+selesai
+
 # Hasil `banding` atas nilai tak negatif: kondisi bertanda dan tak bertanda setara.
 fungsi banding_nilai(kondisi: bulat, a: bulat, b: bulat): boolan
     jika kondisi == bulat(Kondisi.Sama) maka
@@ -61,6 +73,10 @@ fungsi lipat_banding(p: *Program, i: bulat)
     var b = dft.ambil<Instr>(p.instr, indeks(kanan.nilai))
     var kiri_sah = dapat_dibanding(a)
     var kanan_sah = dapat_dibanding(b)
+    jika x.imm == bulat(Kondisi.Sama) atau x.imm == bulat(Kondisi.TakSama) maka
+        kiri_sah = dapat_disamakan(a)
+        kanan_sah = dapat_disamakan(b)
+    selesai
     jika kiri_sah dan kanan_sah maka
         var benar_ = banding_nilai(x.imm, a.imm, b.imm)
         x.op = Op.Konstan
