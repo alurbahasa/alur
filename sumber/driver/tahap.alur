@@ -6,6 +6,7 @@ impor teks ambil TeksMilik, akhir_dengan, banding, lepas, lihat, salin_teks
 impor teks.pembangun sebagai bgn ambil Pembangun
 impor argumen ambil Argumen, Perintah
 impor pass_alur.rencana ambil Pass, Profil, daftar_profil, jalankan_pass
+impor pass_alur.mati ambil fungsi_hidup
 impor keluar ambil GalatD, lapor_d
 impor pencari ambil IsiPaket, InfoPaket, ModulPaket, hash_folder, isi_paket_awal, isi_paket_lepas, pencari_susun, pencari_susun_paket, pencari_periksa_impor, pencari_tolak_taut
 impor alp_susun ambil alp_susun
@@ -185,8 +186,9 @@ fungsi wajib_cari(g: *GrafModul, daftar_: Daftar<FungsiModul>, modul: teks, nama
     kembalikan id
 selesai
 
-# Simbol runtime diikat sebelum fungsi mana pun dipancarkan.
-fungsi ikat_rutin(o: *ModelObjek, g: *GrafModul, daftar_: Daftar<FungsiModul>)
+# Simbol runtime diikat sebelum fungsi mana pun dipancarkan. Hasil = indeks fungsi rutin.
+fungsi ikat_rutin(o: *ModelObjek, g: *GrafModul, daftar_: Daftar<FungsiModul>): Daftar<bulat>
+    var hasil = dft.baru<bulat>()
     var rutin = [Runtime.Panik, Runtime.PanikPesan, Runtime.Alokasi, Runtime.Lepas]
     var asal = ["panik", "panik", "memori_jalan", "memori_jalan"]
     untuk i dalam 0 .. 4 lakukan
@@ -195,7 +197,9 @@ fungsi ikat_rutin(o: *ModelObjek, g: *GrafModul, daftar_: Daftar<FungsiModul>)
         jika tidak ob.ikat_runtime(o, indeks(id), nama) maka
             galat_internal("driver", "rutin runtime sudah terikat")
         selesai
+        dft.tambah<bulat>(&hasil, indeks(id))
     selesai
+    kembalikan hasil
 selesai
 
 # Tahap `kodegen` dan `format` atas IR yang sah; hasil di `s.biner`.
@@ -212,14 +216,20 @@ fungsi binerkan(s: *Sesi, g: *GrafModul, hasil: *HasilTurun, sasaran: Target)
         galat_internal("driver", "IR ditolak pemeriksa")
     selesai
     var o = ob.objek_baru()
-    ikat_rutin(&o, g, hasil.per_modul)
+    # Akar pangkas: rutin runtime dan `titik_masuk`.
+    var akar_ = ikat_rutin(&o, g, hasil.per_modul)
+    dft.tambah<bulat>(&akar_, indeks(masuk))
+    var hidup = fungsi_hidup(&hasil.b.p, akar_)
+    var pangkas = bulat(s.profil) == bulat(Profil.Rilis)
     var n = dft.panjang<ir.Fungsi>(hasil.b.p.daftar_fungsi)
     untuk i dalam 0 .. n lakukan
         var f = dft.ambil<ir.Fungsi>(hasil.b.p.daftar_fungsi, i)
-        jika f.pustaka == 0 maka
+        var dipakai = tidak pangkas atau dft.ambil<boolan>(hidup, i)
+        jika f.pustaka == 0 dan dipakai maka
             var x = kodegen_fungsi(&o, &hasil.b.p, id_dari_indeks(i), sasaran.abi)
         selesai
     selesai
+    dft.lepas<boolan>(hidup)
     pancar_pembantu(&o)
     srl.penulis_lepas(s.biner)
     s.biner = format_tulis(&o, sasaran, "titik_masuk", &s.diag)
