@@ -11,6 +11,8 @@ impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah
 impor inti_alur.posisi ambil rentang_tanpa
 impor inti_alur.sumber ambil DaftarSumber, StatusSumber, daftar_sumber_muat, daftar_sumber_nilai
 impor inti_alur.target ambil Target
+impor inti_alur.versi ambil VERSI
+impor proses ambil folder_biner
 impor depan_alur.katalog sebagai kt
 impor depan_alur.pesan ambil Pesan, pesan_isi, pesan_kode
 impor paket_alur.manifes ambil Manifes, StatusVarian, manifes_kosong, manifes_lepas, manifes_urai, manifes_varian
@@ -410,6 +412,14 @@ fungsi periksa_siklus(p: *Pencari)
     dft.lepas<boolan>(selesai_)
 selesai
 
+# Folder `pustaka` di folder biner kompilator. Milik pemanggil.
+ekspor fungsi pencari_standar_bawaan(): TeksMilik
+    var f = folder_biner()
+    var hasil = sambung(lihat(f), "/", "pustaka")
+    lepas(f)
+    kembalikan hasil
+selesai
+
 # `utama` = jalur berkas masukan; `standar` dan `pustaka` = folder pencarian, kosong = tidak dipakai.
 # Galat dicatat di `dg`. Hasil milik pemanggil (`katalog_lepas`); `sumber` memuat manifes.
 ekspor fungsi pencari_susun(
@@ -433,6 +443,11 @@ ekspor fungsi pencari_susun(
     jika panjang(standar) > 0 maka
         var s = baku(standar)
         x = folder_baru(&p, lihat(s), benar, benar, t)
+        # Tanpa manifes: versi kosong, ikut ditolak.
+        var y = dft.ambil<Paket>(p.paket, x)
+        jika y.m.versi != VERSI maka
+            lapor_d(dg, GalatD.PustakaVersi, lihat(s))
+        selesai
         lepas(s)
         # Rutin waktu jalan yang dirujuk kodegen.
         kt.katalog_wajib(&p.k, "panik")

@@ -299,7 +299,11 @@ fungsi seluruh_program(
     berkas: sb.HasilSumber,
     sasaran: bulat,
 )
-    var k = pencari_susun(&s.sumber, &s.diag, a.masukan, standar, a.pustaka, a.target)
+    var folder = standar
+    jika panjang(a.pustaka_standar) > 0 maka
+        folder = a.pustaka_standar
+    selesai
+    var k = pencari_susun(&s.sumber, &s.diag, a.masukan, folder, a.pustaka, a.target)
     jika bersih(s) maka
         var isi = sb.daftar_sumber_nilai(&s.sumber)
         var g = graf_modul_bangun(&s.sumber, berkas.berkas, batang(a.masukan), k, &s.diag)
@@ -331,7 +335,7 @@ fungsi seluruh_program(
     kt.katalog_lepas(k)
 selesai
 
-# Menjalankan `periksa`, `cetak`, atau `bangun`; `standar` = folder pustaka standar. Hasil ada di `s`.
+# Menjalankan `periksa`, `cetak`, atau `bangun`; `standar` = folder pustaka standar bila tanpa `--pustaka-standar`. Hasil ada di `s`.
 ekspor fungsi tahap_jalankan(s: *Sesi, a: Argumen, standar: teks)
     var sasaran = T_MILIK
     jika bulat(a.perintah) == bulat(Perintah.Cetak) maka

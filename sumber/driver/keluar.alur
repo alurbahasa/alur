@@ -23,6 +23,7 @@ ekspor jenis GalatD
     UtamaSalah
     KeluaranGagal
     KeluaranSumber
+    PustakaVersi
 selesai
 
 fungsi pesan_d(g: GalatD): teks
@@ -55,6 +56,8 @@ fungsi pesan_d(g: GalatD): teks
             kembalikan "keluaran gagal ditulis"
         kasus GalatD.KeluaranSumber maka
             kembalikan "keluaran sama dengan sumber"
+        kasus GalatD.PustakaVersi maka
+            kembalikan "versi pustaka standar berbeda dari kompilator, atau manifesnya tidak ada"
     selesai
     kembalikan ""
 selesai
@@ -80,6 +83,9 @@ ekspor fungsi lapor_d(d: *DaftarDiagnostik, g: GalatD, nilai: teks)
     selesai
     jika bulat(g) == bulat(GalatD.KeluaranSumber) maka
         kode = "D0004"
+    selesai
+    jika bulat(g) == bulat(GalatD.PustakaVersi) maka
+        kode = "D0006"
     selesai
     jika bulat(g) == bulat(GalatD.UtamaTiada) maka
         kode = "D0009"

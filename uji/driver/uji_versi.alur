@@ -1,0 +1,61 @@
+# Versi kompilator, pustaka standar, dan CHANGELOG (Desain Paket bagian 2).
+impor driver_alur.argumen ambil argumen_urai
+impor driver_alur.keluar ambil kode_keluar_hasil
+impor driver_alur.pencari ambil pencari_standar_bawaan
+impor driver_alur.tahap sebagai th
+impor inti_alur.sumber sebagai sb
+impor inti_alur.versi ambil VERSI
+impor teks ambil akhir_dengan, lepas, lihat
+
+# Benar = kemunculan pertama `awalan` + satu angka diikuti persis VERSI lalu `penutup`.
+fungsi versi_di(jalur: teks, awalan: teks, penutup: bulat): boolan
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_muat(&s, jalur)
+    pastikan(bulat(h.status) == bulat(sb.StatusSumber.Berhasil), "berkas tak terbaca")
+    var isi = sb.sumber_isi(sb.daftar_sumber_ambil(sb.daftar_sumber_nilai(&s), h.berkas))
+    var sah = salah
+    var ketemu = salah
+    var n = panjang(awalan)
+    var i = 0
+    selama tidak ketemu dan i + n < panjang(isi) lakukan
+        var a = i + n
+        jika isi[i:a] == awalan dan bulat(isi[a]) >= 48 dan bulat(isi[a]) <= 57 maka
+            ketemu = benar
+            var b = a + panjang(VERSI)
+            jika b < panjang(isi) maka
+                sah = isi[a:b] == VERSI dan bulat(isi[b]) == penutup
+            selesai
+        selesai
+        i = i + 1
+    selesai
+    sb.daftar_sumber_lepas(s)
+    kembalikan sah
+selesai
+
+uji "versi: pustaka standar dan CHANGELOG sama dengan kompilator"
+    pastikan(versi_di("pustaka/alur.paket", "\nversi = \"", 34), "manifes")
+    # Judul rilis teratas; `[Unreleased]` dilewati karena tanpa angka.
+    pastikan(versi_di("CHANGELOG.md", "\n## [", 93), "CHANGELOG")
+selesai
+
+fungsi periksa_standar(folder: teks): bulat
+    var s = th.sesi_awal()
+    var isi = ["periksa", "uji/driver/data/tahap/utama.alur", "--pustaka-standar", folder]
+    var a = argumen_urai(isi[0:], &s.diag)
+    th.tahap_jalankan(&s, a, "")
+    var k = kode_keluar_hasil(s.diag)
+    th.sesi_lepas(s)
+    kembalikan k
+selesai
+
+uji "versi: --pustaka-standar dan D0006"
+    pastikan(periksa_standar("pustaka") == 0, "sama")
+    pastikan(periksa_standar("uji/driver/data/versi") == 2, "beda")
+    pastikan(periksa_standar("uji/driver/data/tahap") == 2, "tanpa manifes")
+selesai
+
+uji "versi: folder standar bawaan di folder biner"
+    var f = pencari_standar_bawaan()
+    pastikan(akhir_dengan(lihat(f), "/pustaka"), "akhiran")
+    lepas(f)
+selesai

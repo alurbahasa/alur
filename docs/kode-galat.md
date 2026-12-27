@@ -131,6 +131,7 @@ Kode tidak dipakai ulang. Pesan lengkap milik berkas di kolom Pemilik (dalam `su
 | D0003 | keluaran gagal ditulis | `driver/keluar` |
 | D0004 | keluaran sama dengan sumber | `driver/keluar` |
 | D0005 | target tidak dikenal | `driver/keluar` |
+| D0006 | versi pustaka standar berbeda dari kompilator | `driver/keluar` |
 | D0009 | modul utama tanpa `utama` | `driver/keluar` |
 | D0010 | tanda tangan `utama` salah | `driver/keluar` |
 

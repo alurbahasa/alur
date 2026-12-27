@@ -8,6 +8,10 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
 ## [Unreleased]
 
+### Added
+
+- Kompilator: opsi `--pustaka-standar`; versi pustaka standar diperiksa terhadap kompilator (`D0006`).
+
 ### Fixed
 
 - Kompilator: nama modul pengguna tidak lagi bentrok dengan modul dalam pustaka standar (`M0002`).
