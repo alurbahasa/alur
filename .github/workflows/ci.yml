@@ -3,7 +3,7 @@ name: ci
 on:
   push:
     branches: [main]
-    paths: &jalur ['sumber/**', 'pustaka/**', 'uji/**', 'Makefile', '.github/workflows/ci.yml']
+    paths: &jalur ['sumber/**', 'pustaka/**', 'uji/**', 'docs/kode-galat.md', 'Makefile', '.github/workflows/ci.yml']
   pull_request:
     paths: *jalur
   workflow_dispatch:

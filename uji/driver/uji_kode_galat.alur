@@ -1,0 +1,121 @@
+# Indeks `docs/kode-galat.md` sama dengan kode di `sumber` (Desain Penanganan Galat bagian 8).
+impor berkas ambil baca_folder
+impor daftar sebagai dft ambil Daftar
+impor inti_alur.sumber sebagai sb
+impor teks ambil akhir_dengan, lepas, lihat
+impor teks.pembangun sebagai bgn
+
+fungsi huruf_tahap(c: bulat): boolan
+    var huruf = "LSMNRTKIPFDX"
+    untuk i dalam 0 .. panjang(huruf) lakukan
+        jika bulat(huruf[i]) == c maka
+            kembalikan benar
+        selesai
+    selesai
+    kembalikan salah
+selesai
+
+# Nomor kode pada `isi[i:]` diapit `pembuka` dan `penutup`; -1 = bukan kode.
+fungsi kode_di(isi: teks, i: bulat, pembuka: bulat, penutup: bulat): bulat
+    jika i + 7 > panjang(isi) maka
+        kembalikan -1
+    selesai
+    jika bulat(isi[i]) != pembuka atau bulat(isi[i + 6]) != penutup maka
+        kembalikan -1
+    selesai
+    var huruf = bulat(isi[i + 1])
+    jika tidak huruf_tahap(huruf) maka
+        kembalikan -1
+    selesai
+    var nomor = 0
+    untuk j dalam i + 2 .. i + 6 lakukan
+        var c = bulat(isi[j])
+        jika c < 48 atau c > 57 maka
+            kembalikan -1
+        selesai
+        nomor = nomor * 10 + c - 48
+    selesai
+    kembalikan huruf * 10000 + nomor
+selesai
+
+fungsi ada_nilai(d: Daftar<bulat>, x: bulat): boolan
+    untuk i dalam 0 .. dft.panjang(d) lakukan
+        jika dft.ambil(d, i) == x maka
+            kembalikan benar
+        selesai
+    selesai
+    kembalikan salah
+selesai
+
+fungsi kumpulkan(isi: teks, pembuka: bulat, penutup: bulat, d: *Daftar<bulat>)
+    untuk i dalam 0 .. panjang(isi) lakukan
+        var k = kode_di(isi, i, pembuka, penutup)
+        jika k >= 0 dan tidak ada_nilai(d.*, k) maka
+            dft.tambah(d, k)
+        selesai
+    selesai
+selesai
+
+fungsi baca_kode(jalur: teks, pembuka: bulat, penutup: bulat, d: *Daftar<bulat>)
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_muat(&s, jalur)
+    pastikan(bulat(h.status) == bulat(sb.StatusSumber.Berhasil), "berkas tak terbaca")
+    var berkas = sb.daftar_sumber_ambil(sb.daftar_sumber_nilai(&s), h.berkas)
+    kumpulkan(sb.sumber_isi(berkas), pembuka, penutup, d)
+    sb.daftar_sumber_lepas(s)
+selesai
+
+# Kode berupa literal teks di semua `.alur` di bawah `folder`; nama berawalan titik dilewati.
+fungsi telusuri(folder: teks, d: *Daftar<bulat>)
+    jika baca_folder(folder) galat _ maka
+        pastikan(salah, "folder tak terbaca")
+    lainnya isi
+        untuk i dalam 0 .. dft.panjang(isi) lakukan
+            var nama = dft.ambil(isi, i)
+            var x = lihat(nama)
+            jika x[0] != byte(46) maka
+                var j = bgn.baru()
+                bgn.tambah(&j, folder)
+                bgn.tambah(&j, "/")
+                bgn.tambah(&j, x)
+                jika akhir_dengan(x, ".alur") maka
+                    baca_kode(bgn.hasil(j), 34, 34, d)
+                    lainnya jika tidak akhir_dengan(x, ".paket") maka
+                        telusuri(bgn.hasil(j), d)
+                selesai
+                bgn.lepas(j)
+            selesai
+            lepas(nama)
+        selesai
+        dft.lepas(isi)
+    selesai
+selesai
+
+uji "kode galat: indeks sama dengan sumber"
+    var di_sumber = dft.baru<bulat>()
+    var di_indeks = dft.baru<bulat>()
+    telusuri("sumber", &di_sumber)
+    # Baris tabel: `| X0000 |`.
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_muat(&s, "docs/kode-galat.md")
+    pastikan(bulat(h.status) == bulat(sb.StatusSumber.Berhasil), "indeks tak terbaca")
+    var berkas = sb.daftar_sumber_ambil(sb.daftar_sumber_nilai(&s), h.berkas)
+    var isi = sb.sumber_isi(berkas)
+    untuk i dalam 0 .. panjang(isi) lakukan
+        jika bulat(isi[i]) == 124 maka
+            var k = kode_di(isi, i + 1, 32, 32)
+            jika k >= 0 maka
+                pastikan(tidak ada_nilai(di_indeks, k), "kode ganda di indeks")
+                dft.tambah(&di_indeks, k)
+            selesai
+        selesai
+    selesai
+    pastikan(dft.panjang(di_sumber) > 90, "sumber tidak tertelusur")
+    untuk i dalam 0 .. dft.panjang(di_sumber) lakukan
+        pastikan(ada_nilai(di_indeks, dft.ambil(di_sumber, i)), "kode tanpa baris indeks")
+    selesai
+    pastikan(dft.panjang(di_indeks) == dft.panjang(di_sumber), "indeks memuat kode tak terpakai")
+    sb.daftar_sumber_lepas(s)
+    dft.lepas(di_sumber)
+    dft.lepas(di_indeks)
+selesai
