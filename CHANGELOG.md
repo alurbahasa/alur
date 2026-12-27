@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: pengode bagian `IR` `.alp` (potongan per modul) beserta pembacanya yang tervalidasi.
 - Kompilator: representasi antara mencatat modul asal tiap fungsi, persiapan penautan paket `.alp`.
 - Kompilator: pengode antarmuka modul `.alp`, ekstraksinya dari tahap Tipe, dan pemuatannya kembali.
 - Kompilator: pengode isi `.alp` (kepala, tabel teks, dependensi).

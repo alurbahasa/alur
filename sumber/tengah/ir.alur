@@ -159,6 +159,8 @@ ekspor rekaman Fungsi
     terakhir: Id
     pustaka: bulat # fungsi `luar`: 1 + indeks `Program.pustaka`; 0 = fungsi Alur
     modul: bulat # indeks `Program.modul` asal; 0 = utama atau runtime
+    tanda_awal: bulat # tipe parameter deklarasi tanpa badan, di `Program.tanda`
+    tanda_jumlah: bulat
 selesai
 
 # Data global baca-saja (byte tanpa NUL).
@@ -174,6 +176,8 @@ ekspor rekaman Program
     data: dft.Daftar<DataIr>
     pustaka: dft.Daftar<DataIr> # nama pustaka fungsi `luar`
     modul: dft.Daftar<DataIr> # nama stabil modul, urut indeks graf
+    tanda: dft.Daftar<TipeIr>
+    nama: dft.Daftar<DataIr> # pemilik nama fungsi hasil baca
 selesai
 
 fungsi info(
@@ -381,6 +385,148 @@ ekspor fungsi tipe_nama(t: TipeIr): teks
     kembalikan "nihil"
 selesai
 
+# `k` = urutan varian; di luar selang = varian terakhir.
+ekspor fungsi tipe_dari(k: bulat): TipeIr
+    jika k == 0 maka
+        kembalikan TipeIr.Nihil
+    selesai
+    jika k == 1 maka
+        kembalikan TipeIr.I1
+    selesai
+    jika k == 2 maka
+        kembalikan TipeIr.I8
+    selesai
+    jika k == 3 maka
+        kembalikan TipeIr.I16
+    selesai
+    jika k == 4 maka
+        kembalikan TipeIr.I32
+    selesai
+    jika k == 5 maka
+        kembalikan TipeIr.I64
+    selesai
+    jika k == 6 maka
+        kembalikan TipeIr.F32
+    selesai
+    jika k == 7 maka
+        kembalikan TipeIr.F64
+    selesai
+    kembalikan TipeIr.Ptr
+selesai
+
+# `k` = urutan varian; di luar selang = varian terakhir.
+ekspor fungsi op_dari(k: bulat): Op
+    jika k == 0 maka
+        kembalikan Op.ParamBlok
+    selesai
+    jika k == 1 maka
+        kembalikan Op.Konstan
+    selesai
+    jika k == 2 maka
+        kembalikan Op.Tambah
+    selesai
+    jika k == 3 maka
+        kembalikan Op.Kurang
+    selesai
+    jika k == 4 maka
+        kembalikan Op.Kali
+    selesai
+    jika k == 5 maka
+        kembalikan Op.Bagi
+    selesai
+    jika k == 6 maka
+        kembalikan Op.Sisa
+    selesai
+    jika k == 7 maka
+        kembalikan Op.LimpahTambah
+    selesai
+    jika k == 8 maka
+        kembalikan Op.LimpahKurang
+    selesai
+    jika k == 9 maka
+        kembalikan Op.LimpahKali
+    selesai
+    jika k == 10 maka
+        kembalikan Op.Banding
+    selesai
+    jika k == 11 maka
+        kembalikan Op.Panggil
+    selesai
+    jika k == 12 maka
+        kembalikan Op.Lompat
+    selesai
+    jika k == 13 maka
+        kembalikan Op.Cabang
+    selesai
+    jika k == 14 maka
+        kembalikan Op.Kembalikan
+    selesai
+    jika k == 15 maka
+        kembalikan Op.TakTerjangkau
+    selesai
+    jika k == 16 maka
+        kembalikan Op.Panik
+    selesai
+    jika k == 17 maka
+        kembalikan Op.Slot
+    selesai
+    jika k == 18 maka
+        kembalikan Op.TambahPtr
+    selesai
+    jika k == 19 maka
+        kembalikan Op.Muat
+    selesai
+    jika k == 20 maka
+        kembalikan Op.Simpan
+    selesai
+    jika k == 21 maka
+        kembalikan Op.Salin
+    selesai
+    jika k == 22 maka
+        kembalikan Op.Lepas
+    selesai
+    jika k == 23 maka
+        kembalikan Op.LepasUkur
+    selesai
+    jika k == 24 maka
+        kembalikan Op.Perluas
+    selesai
+    jika k == 25 maka
+        kembalikan Op.AlamatData
+    selesai
+    jika k == 26 maka
+        kembalikan Op.Potong
+    selesai
+    jika k == 27 maka
+        kembalikan Op.Dan
+    selesai
+    jika k == 28 maka
+        kembalikan Op.Atau
+    selesai
+    jika k == 29 maka
+        kembalikan Op.Xor
+    selesai
+    jika k == 30 maka
+        kembalikan Op.GeserKiri
+    selesai
+    jika k == 31 maka
+        kembalikan Op.GeserKanan
+    selesai
+    jika k == 32 maka
+        kembalikan Op.KeAngka
+    selesai
+    jika k == 33 maka
+        kembalikan Op.KeBulat
+    selesai
+    jika k == 34 maka
+        kembalikan Op.KePtr
+    selesai
+    jika k == 35 maka
+        kembalikan Op.DariPtr
+    selesai
+    kembalikan Op.Alokasi
+selesai
+
 ekspor fungsi program_awal(): Program
     kembalikan Program(
         instr: dft.baru<Instr>(),
@@ -390,6 +536,8 @@ ekspor fungsi program_awal(): Program
         data: dft.baru<DataIr>(),
         pustaka: dft.baru<DataIr>(),
         modul: dft.baru<DataIr>(),
+        tanda: dft.baru<TipeIr>(),
+        nama: dft.baru<DataIr>(),
     )
 selesai
 
@@ -413,6 +561,12 @@ ekspor fungsi program_lepas(p: Program)
         lepas(d.isi)
     selesai
     dft.lepas<DataIr>(p.modul)
+    dft.lepas<TipeIr>(p.tanda)
+    untuk i dalam 0 .. dft.panjang<DataIr>(p.nama) lakukan
+        var d = dft.ambil<DataIr>(p.nama, i)
+        lepas(d.isi)
+    selesai
+    dft.lepas<DataIr>(p.nama)
 selesai
 
 ekspor fungsi rangkai_kosong(): Rangkai

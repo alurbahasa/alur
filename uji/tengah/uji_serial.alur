@@ -1,0 +1,114 @@
+# Uji Desain IR Serial: pulang-pergi byte dan penolakan data rusak.
+impor daftar sebagai dft
+impor teks.pembangun sebagai bgn
+impor inti_alur.serial ambil penulis_baru, penulis_hasil, penulis_lepas
+impor inti_alur.tabel ambil Id
+impor tengah_alur.ir ambil Kondisi, Op, TipeIr, program_lepas
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.cetak_ir ambil cetak_ir
+impor tengah_alur.ir_serial ambil baca_ir, tulis_ir
+
+fungsi contoh(): bg.PembangunIr
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var h = bg.bangun_deklarasi(&b, "dobel", TipeIr.I64)
+    var f = bg.bangun_fungsi(&b, "utama", TipeIr.I64)
+    var x = bg.bangun_konstan(&b, TipeIr.I64, -4)
+    var d = bg.bangun_alamat_data(&b, "halo")
+    var nol = bg.bangun_konstan(&b, TipeIr.I64, 0)
+    var c = bg.bangun_banding(&b, Kondisi.Kurang, x, nol)
+    var ya = bg.bangun_blok(&b)
+    var tidak_ = bg.bangun_blok(&b)
+    bg.bangun_cabang(&b, c, ya, tidak_)
+    bg.bangun_segel(&b, ya)
+    bg.bangun_segel(&b, tidak_)
+    bg.bangun_pilih(&b, ya)
+    var arg = dft.baru<Id>()
+    dft.tambah<Id>(&arg, x)
+    var r = bg.bangun_panggil(&b, h, arg)
+    bg.bangun_kembalikan(&b, r)
+    bg.bangun_pilih(&b, tidak_)
+    bg.bangun_kembalikan(&b, x)
+    bg.bangun_mulai(&b, h)
+    var q = bg.bangun_param(&b, TipeIr.I64)
+    var j = bg.bangun_biner(&b, Op.Tambah, TipeIr.I64, q, q)
+    bg.bangun_kembalikan(&b, j)
+    bg.bangun_selesai(&b)
+    dft.lepas<Id>(arg)
+    kembalikan b
+selesai
+
+fungsi sama_byte(a: []byte, b: []byte): boolan
+    jika panjang(a) != panjang(b) maka
+        kembalikan salah
+    selesai
+    untuk i dalam 0 .. panjang(a) lakukan
+        jika a[i] != b[i] maka
+            kembalikan salah
+        selesai
+    selesai
+    kembalikan benar
+selesai
+
+uji "ir serial: pulang-pergi"
+    var b = contoh()
+    var w = penulis_baru()
+    tulis_ir(&w, &b.p, 0)
+    var byte_ = penulis_hasil(w)
+    var h = baca_ir(byte_)
+    pastikan(h.sah, "ditolak")
+    var w2 = penulis_baru()
+    tulis_ir(&w2, &h.p, 0)
+    var ulang = penulis_hasil(w2)
+    pastikan(sama_byte(byte_, ulang), "byte beda")
+    var k = bgn.baru()
+    cetak_ir(&k, &h.p)
+    var teks_ = bgn.hasil(k)
+    pastikan(panjang(teks_) > 0, "tanpa cetak")
+    bgn.lepas(k)
+    program_lepas(h.p)
+    penulis_lepas(w2)
+    penulis_lepas(w)
+    bg.bangun_lepas(b)
+selesai
+
+uji "ir serial: data terpotong ditolak"
+    var b = contoh()
+    var w = penulis_baru()
+    tulis_ir(&w, &b.p, 0)
+    var byte_ = penulis_hasil(w)
+    var lolos = 0
+    untuk i dalam 0 .. panjang(byte_) lakukan
+        var h = baca_ir(byte_[0:i])
+        jika h.sah maka
+            lolos = lolos + 1
+        selesai
+        program_lepas(h.p)
+    selesai
+    pastikan(lolos == 0, "potongan diterima")
+    penulis_lepas(w)
+    bg.bangun_lepas(b)
+selesai
+
+uji "ir serial: modul pustaka bukan indeks 0"
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    bg.bangun_modul(&b, "utama", salah)
+    bg.bangun_modul(&b, "pust", salah)
+    var f = bg.bangun_fungsi(&b, "nol", TipeIr.I64)
+    bg.bangun_asal(&b, f, 1)
+    var x = bg.bangun_konstan(&b, TipeIr.I64, 0)
+    bg.bangun_kembalikan(&b, x)
+    bg.bangun_selesai(&b)
+    var w = penulis_baru()
+    tulis_ir(&w, &b.p, 1)
+    var byte_ = penulis_hasil(w)
+    var h = baca_ir(byte_)
+    pastikan(h.sah, "ditolak")
+    var w2 = penulis_baru()
+    tulis_ir(&w2, &h.p, 1)
+    var ulang = penulis_hasil(w2)
+    pastikan(sama_byte(byte_, ulang), "byte beda")
+    program_lepas(h.p)
+    penulis_lepas(w2)
+    penulis_lepas(w)
+    bg.bangun_lepas(b)
+selesai

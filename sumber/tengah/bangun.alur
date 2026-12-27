@@ -143,6 +143,8 @@ ekspor fungsi bangun_deklarasi(b: *PembangunIr, nama: teks, hasil: TipeIr): Id
         terakhir: id_kosong(),
         pustaka: 0,
         modul: 0,
+        tanda_awal: 0,
+        tanda_jumlah: 0,
     )
     kembalikan rk.rakit_fungsi(&b.p, f)
 selesai

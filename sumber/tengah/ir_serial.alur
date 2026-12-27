@@ -1,0 +1,538 @@
+# Bagian `IR` `.alp` (Desain IR Serial): potongan satu modul. Teks ditulis di tempat (panjang + byte).
+impor daftar sebagai dft ambil Daftar
+impor teks ambil lepas, lihat, salin_teks
+impor inti_alur.serial ambil Pembaca, Penulis, baca_sleb, baca_teks, baca_u8, baca_uleb, pembaca_awal, sisa, teks_dari_byte, tulis_sleb, tulis_teks, tulis_u8, tulis_uleb
+impor inti_alur.posisi ambil rentang_tanpa
+impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
+impor ir ambil DataIr, Fungsi, Instr, Op, Program, Rangkai, TipeIr, op_dari, op_info, program_awal, rangkai_kosong, rangkai_tambah, tipe_dari
+impor ir_rakit sebagai rk
+impor periksa ambil Langgar, periksa_ir
+
+ekspor tetap TENGAH_VERSI_IR = 1
+tetap MAKS_TEKS = 1048576
+
+# `sah` salah = data ditolak. Pemanggil selalu melepas `p` dengan `program_lepas`.
+ekspor rekaman HasilIr
+    sah: boolan
+    p: Program
+selesai
+
+# Fungsi terpilih (indeks program) beserta apakah badannya ikut; `data` = indeks data yang dirujuk.
+rekaman Pilihan
+    daftar_fungsi: Daftar<bulat>
+    badan: Daftar<boolan>
+    data: Daftar<bulat>
+selesai
+
+fungsi posisi(d: Daftar<bulat>, x: bulat): bulat
+    untuk i dalam 0 .. dft.panjang(d) lakukan
+        jika dft.ambil(d, i) == x maka
+            kembalikan i
+        selesai
+    selesai
+    kembalikan -1
+selesai
+
+fungsi punya_badan(f: Fungsi): boolan
+    kembalikan tidak id_kosong_p(f.masuk)
+selesai
+
+fungsi pilih_fungsi(s: *Pilihan, p: *Program, i: bulat, modul: bulat)
+    jika posisi(s.daftar_fungsi, i) >= 0 maka
+        kembalikan
+    selesai
+    var f = dft.ambil(p.daftar_fungsi, i)
+    var lokal = f.pelepas dan f.modul == 0
+    var ikut = punya_badan(f) dan (f.modul == modul atau lokal)
+    dft.tambah(&s.daftar_fungsi, i)
+    dft.tambah(&s.badan, ikut)
+selesai
+
+# Instruksi fungsi `f` dalam urutan tulis: per blok, parameter lalu rantai instruksi.
+fungsi urutan_instr(p: *Program, f: Fungsi): Daftar<bulat>
+    var hasil = dft.baru<bulat>()
+    var b = f.masuk
+    selama tidak id_kosong_p(b) lakukan
+        var bl = dft.ambil(p.blok, indeks(b))
+        var o = bl.param.kepala
+        selama tidak id_kosong_p(o) lakukan
+            var x = dft.ambil(p.operan, indeks(o))
+            dft.tambah(&hasil, indeks(x.nilai))
+            o = x.berikut
+        selesai
+        var i = bl.pertama
+        selama tidak id_kosong_p(i) lakukan
+            dft.tambah(&hasil, indeks(i))
+            var ins = dft.ambil(p.instr, indeks(i))
+            i = ins.berikut
+        selesai
+        b = bl.berikut
+    selesai
+    kembalikan hasil
+selesai
+
+# Menutup himpunan fungsi dan data yang dirujuk badan terpilih.
+fungsi tutup(s: *Pilihan, p: *Program, modul: bulat)
+    var k = 0
+    selama k < dft.panjang(s.daftar_fungsi) lakukan
+        jika dft.ambil(s.badan, k) maka
+            var f = dft.ambil(p.daftar_fungsi, dft.ambil(s.daftar_fungsi, k))
+            var u = urutan_instr(p, f)
+            untuk j dalam 0 .. dft.panjang(u) lakukan
+                var x = dft.ambil(p.instr, dft.ambil(u, j))
+                jika bulat(x.op) == bulat(Op.Panggil) maka
+                    pilih_fungsi(s, p, x.imm, modul)
+                selesai
+                jika bulat(x.op) == bulat(Op.AlamatData) maka
+                    jika posisi(s.data, x.imm) < 0 maka
+                        dft.tambah(&s.data, x.imm)
+                    selesai
+                selesai
+            selesai
+            dft.lepas(u)
+        selesai
+        k = k + 1
+    selesai
+selesai
+
+fungsi nomor_blok(p: *Program, f: Fungsi): Daftar<bulat>
+    var hasil = dft.baru<bulat>()
+    var b = f.masuk
+    selama tidak id_kosong_p(b) lakukan
+        dft.tambah(&hasil, indeks(b))
+        var bl = dft.ambil(p.blok, indeks(b))
+        b = bl.berikut
+    selesai
+    kembalikan hasil
+selesai
+
+fungsi panjang_rangkai(p: *Program, r: Rangkai): bulat
+    var n = 0
+    var o = r.kepala
+    selama tidak id_kosong_p(o) lakukan
+        var x = dft.ambil(p.operan, indeks(o))
+        n = n + 1
+        o = x.berikut
+    selesai
+    kembalikan n
+selesai
+
+# Parameter fungsi: dari blok masuk bila berbadan, selain itu dari `tanda`.
+fungsi tulis_tanda(w: *Penulis, p: *Program, f: Fungsi)
+    jika tidak punya_badan(f) maka
+        tulis_uleb(w, taktanda64(f.tanda_jumlah))
+        untuk i dalam 0 .. f.tanda_jumlah lakukan
+            tulis_u8(w, byte(bulat(dft.ambil(p.tanda, f.tanda_awal + i))))
+        selesai
+        kembalikan
+    selesai
+    var bl = dft.ambil(p.blok, indeks(f.masuk))
+    var n = panjang_rangkai(p, bl.param)
+    tulis_uleb(w, taktanda64(n))
+    var o = bl.param.kepala
+    selama tidak id_kosong_p(o) lakukan
+        var x = dft.ambil(p.operan, indeks(o))
+        var ins = dft.ambil(p.instr, indeks(x.nilai))
+        tulis_u8(w, byte(bulat(ins.tipe)))
+        o = x.berikut
+    selesai
+selesai
+
+fungsi tulis_rangkai(w: *Penulis, p: *Program, r: Rangkai, urut: Daftar<bulat>)
+    var n = panjang_rangkai(p, r)
+    tulis_uleb(w, taktanda64(n))
+    var o = r.kepala
+    selama tidak id_kosong_p(o) lakukan
+        var x = dft.ambil(p.operan, indeks(o))
+        var lokal = posisi(urut, indeks(x.nilai))
+        tulis_uleb(w, taktanda64(lokal))
+        o = x.berikut
+    selesai
+selesai
+
+# 0 = tanpa sasaran; lainnya 1 + posisi blok.
+fungsi tulis_sasaran(w: *Penulis, blok: Daftar<bulat>, s: Id)
+    var n = 0
+    jika tidak id_kosong_p(s) maka
+        n = posisi(blok, indeks(s)) + 1
+    selesai
+    tulis_uleb(w, taktanda64(n))
+selesai
+
+fungsi tulis_instr(
+    w: *Penulis,
+    p: *Program,
+    s: Pilihan,
+    x: Instr,
+    urut: Daftar<bulat>,
+    blok: Daftar<bulat>,
+)
+    var imm = x.imm
+    jika bulat(x.op) == bulat(Op.Panggil) maka
+        imm = posisi(s.daftar_fungsi, x.imm)
+    selesai
+    jika bulat(x.op) == bulat(Op.AlamatData) maka
+        imm = posisi(s.data, x.imm)
+    selesai
+    tulis_u8(w, byte(bulat(x.op)))
+    tulis_u8(w, byte(bulat(x.tipe)))
+    tulis_uleb(w, taktanda64(x.ukuran))
+    tulis_uleb(w, taktanda64(x.selaras))
+    tulis_sleb(w, imm)
+    tulis_rangkai(w, p, x.arg, urut)
+    tulis_sasaran(w, blok, x.s1)
+    tulis_sasaran(w, blok, x.s2)
+    tulis_rangkai(w, p, x.arg1, urut)
+    tulis_rangkai(w, p, x.arg2, urut)
+selesai
+
+fungsi tulis_badan(w: *Penulis, p: *Program, s: Pilihan, f: Fungsi)
+    var urut = urutan_instr(p, f)
+    var blok = nomor_blok(p, f)
+    tulis_uleb(w, taktanda64(dft.panjang(blok)))
+    tulis_uleb(w, taktanda64(dft.panjang(urut)))
+    var k = 0
+    untuk i dalam 0 .. dft.panjang(blok) lakukan
+        var bl = dft.ambil(p.blok, dft.ambil(blok, i))
+        var np = panjang_rangkai(p, bl.param)
+        var ni = 0
+        var j = bl.pertama
+        selama tidak id_kosong_p(j) lakukan
+            var ins = dft.ambil(p.instr, indeks(j))
+            ni = ni + 1
+            j = ins.berikut
+        selesai
+        tulis_uleb(w, taktanda64(np))
+        tulis_uleb(w, taktanda64(ni))
+        untuk m dalam 0 .. np + ni lakukan
+            var x = dft.ambil(p.instr, dft.ambil(urut, k))
+            tulis_instr(w, p, s, x, urut, blok)
+            k = k + 1
+        selesai
+    selesai
+    dft.lepas(urut)
+    dft.lepas(blok)
+selesai
+
+fungsi tulis_kepala(w: *Penulis, p: *Program, f: Fungsi, ikut: boolan)
+    var nm = ""
+    jika f.modul > 0 dan f.modul < dft.panjang(p.modul) maka
+        var d = dft.ambil(p.modul, f.modul)
+        nm = lihat(d.isi)
+    selesai
+    tulis_teks(w, nm)
+    tulis_teks(w, f.nama)
+    tulis_uleb(w, taktanda64(f.nomor))
+    var bendera = 0
+    jika f.pelepas maka
+        bendera = 1
+    selesai
+    jika ikut maka
+        bendera = bendera + 2
+    selesai
+    jika f.pustaka > 0 maka
+        bendera = bendera + 4
+    selesai
+    tulis_u8(w, byte(bendera))
+    tulis_u8(w, byte(bulat(f.hasil)))
+    jika f.pustaka > 0 maka
+        var d = dft.ambil(p.pustaka, f.pustaka - 1)
+        tulis_teks(w, lihat(d.isi))
+    selesai
+    tulis_tanda(w, p, f)
+selesai
+
+# Menulis potongan modul `modul` (indeks `Program.modul`).
+ekspor fungsi tulis_ir(w: *Penulis, p: *Program, modul: bulat)
+    var s = Pilihan(
+        daftar_fungsi: dft.baru<bulat>(),
+        badan: dft.baru<boolan>(),
+        data: dft.baru<bulat>(),
+    )
+    untuk i dalam 0 .. dft.panjang(p.daftar_fungsi) lakukan
+        var f = dft.ambil(p.daftar_fungsi, i)
+        jika f.modul == modul dan (punya_badan(f) atau f.pustaka > 0) maka
+            jika tidak (f.pelepas dan modul == 0) maka
+                pilih_fungsi(&s, p, i, modul)
+            selesai
+        selesai
+    selesai
+    tutup(&s, p, modul)
+    tulis_uleb(w, taktanda64(TENGAH_VERSI_IR))
+    tulis_uleb(w, taktanda64(dft.panjang(s.daftar_fungsi)))
+    untuk k dalam 0 .. dft.panjang(s.daftar_fungsi) lakukan
+        var f = dft.ambil(p.daftar_fungsi, dft.ambil(s.daftar_fungsi, k))
+        tulis_kepala(w, p, f, dft.ambil(s.badan, k))
+    selesai
+    tulis_uleb(w, taktanda64(dft.panjang(s.data)))
+    untuk k dalam 0 .. dft.panjang(s.data) lakukan
+        var d = dft.ambil(p.data, dft.ambil(s.data, k))
+        tulis_teks(w, lihat(d.isi))
+    selesai
+    untuk k dalam 0 .. dft.panjang(s.daftar_fungsi) lakukan
+        jika dft.ambil(s.badan, k) maka
+            var f = dft.ambil(p.daftar_fungsi, dft.ambil(s.daftar_fungsi, k))
+            tulis_badan(w, p, s, f)
+        selesai
+    selesai
+    dft.lepas(s.daftar_fungsi)
+    dft.lepas(s.badan)
+    dft.lepas(s.data)
+selesai
+
+# Bilangan `0 .. batas - 1`; di luar itu menandai galat dan memberi 0.
+fungsi baca_batas(r: *Pembaca, batas: bulat): bulat
+    var v = baca_uleb(r)
+    jika batas <= 0 atau v >= taktanda64(batas) maka
+        r.gagal = benar
+        kembalikan 0
+    selesai
+    kembalikan bulat(v)
+selesai
+
+# Jumlah butir yang masing-masing menempati minimal satu byte.
+fungsi baca_jumlah(r: *Pembaca): bulat
+    var n = sisa(r) + 1
+    kembalikan baca_batas(r, n)
+selesai
+
+fungsi baca_tipe(r: *Pembaca): TipeIr
+    var k = bulat(baca_u8(r))
+    jika k > bulat(TipeIr.Ptr) maka
+        r.gagal = benar
+    selesai
+    kembalikan tipe_dari(k)
+selesai
+
+# Nama modul ke indeks `Program.modul`; nama baru ditambah.
+fungsi indeks_modul(p: *Program, nm: []byte): bulat
+    var t = teks_dari_byte(nm)
+    untuk i dalam 0 .. dft.panjang(p.modul) lakukan
+        var d = dft.ambil(p.modul, i)
+        jika sama_teks(lihat(d.isi), lihat(t)) maka
+            lepas(t)
+            kembalikan i
+        selesai
+    selesai
+    dft.tambah(&p.modul, DataIr(isi: t))
+    kembalikan dft.panjang(p.modul) - 1
+selesai
+
+fungsi sama_teks(a: teks, b: teks): boolan
+    jika panjang(a) != panjang(b) maka
+        kembalikan salah
+    selesai
+    untuk i dalam 0 .. panjang(a) lakukan
+        jika a[i] != b[i] maka
+            kembalikan salah
+        selesai
+    selesai
+    kembalikan benar
+selesai
+
+fungsi baca_kepala(r: *Pembaca, p: *Program): boolan
+    var nm_modul = baca_teks(r, MAKS_TEKS)
+    var nm = baca_teks(r, MAKS_TEKS)
+    var nomor = baca_batas(r, 2147483647)
+    var bendera = bulat(baca_u8(r))
+    var hasil = baca_tipe(r)
+    var pustaka_ke = 0
+    jika (bendera bit_dan 4) != 0 maka
+        var lib = baca_teks(r, MAKS_TEKS)
+        var salinan = teks_dari_byte(lib)
+        dft.tambah(&p.pustaka, DataIr(isi: salinan))
+        pustaka_ke = dft.panjang(p.pustaka)
+    selesai
+    var awal = dft.panjang(p.tanda)
+    var n = baca_jumlah(r)
+    untuk i dalam 0 .. n lakukan
+        var t = baca_tipe(r)
+        dft.tambah(&p.tanda, t)
+    selesai
+    var mi = indeks_modul(p, nm_modul)
+    var milik = teks_dari_byte(nm)
+    dft.tambah(&p.nama, DataIr(isi: milik))
+    var d = dft.ambil(p.nama, dft.panjang(p.nama) - 1)
+    var f = Fungsi(
+        nama: lihat(d.isi),
+        pelepas: (bendera bit_dan 1) != 0,
+        nomor: nomor,
+        hasil: hasil,
+        masuk: id_kosong(),
+        terakhir: id_kosong(),
+        pustaka: pustaka_ke,
+        modul: mi,
+        tanda_awal: awal,
+        tanda_jumlah: n,
+    )
+    rk.rakit_fungsi(p, f)
+    kembalikan (bendera bit_dan 2) != 0
+selesai
+
+# Nilai lokal = posisi instruksi di badan; `dasar` = `Id` pertama badan.
+fungsi baca_rangkai(r: *Pembaca, p: *Program, dasar: bulat, total: bulat): Rangkai
+    var hasil = rangkai_kosong()
+    var n = baca_jumlah(r)
+    untuk i dalam 0 .. n lakukan
+        var v = baca_batas(r, total)
+        jika r.gagal maka
+            hentikan
+        selesai
+        hasil = rangkai_tambah(p, hasil, id_dari_indeks(dasar + v))
+    selesai
+    kembalikan hasil
+selesai
+
+fungsi baca_sasaran(r: *Pembaca, blok_dasar: bulat, nblok: bulat): Id
+    var v = baca_batas(r, nblok + 1)
+    jika v == 0 maka
+        kembalikan id_kosong()
+    selesai
+    kembalikan id_dari_indeks(blok_dasar + v - 1)
+selesai
+
+# Satu instruksi di blok `blok`; `param` = harus `ParamBlok`.
+fungsi baca_instr(
+    r: *Pembaca,
+    p: *Program,
+    blok: Id,
+    param: boolan,
+    dasar: bulat,
+    total: bulat,
+    blok_dasar: bulat,
+    nblok: bulat,
+)
+    var k = bulat(baca_u8(r))
+    jika k > bulat(Op.Alokasi) maka
+        r.gagal = benar
+        kembalikan
+    selesai
+    var op = op_dari(k)
+    var tipe = baca_tipe(r)
+    var ukuran = baca_batas(r, 2147483647)
+    var selaras = baca_batas(r, 2147483647)
+    var imm = baca_sleb(r)
+    var arg = baca_rangkai(r, p, dasar, total)
+    var s1 = baca_sasaran(r, blok_dasar, nblok)
+    var s2 = baca_sasaran(r, blok_dasar, nblok)
+    var arg1 = baca_rangkai(r, p, dasar, total)
+    var arg2 = baca_rangkai(r, p, dasar, total)
+    var inf = op_info(op)
+    var jumlah_sasaran = 0
+    jika tidak id_kosong_p(s1) maka
+        jumlah_sasaran = 1
+    selesai
+    jika tidak id_kosong_p(s2) maka
+        jumlah_sasaran = jumlah_sasaran + 1
+    selesai
+    var ini_param = k == bulat(Op.ParamBlok)
+    jika jumlah_sasaran != inf.sasaran atau ini_param != param maka
+        r.gagal = benar
+    selesai
+    jika inf.sasaran == 1 dan id_kosong_p(s1) maka
+        r.gagal = benar
+    selesai
+    jika k == bulat(Op.Panggil) maka
+        jika imm < 0 atau imm >= dft.panjang(p.daftar_fungsi) maka
+            r.gagal = benar
+        selesai
+    selesai
+    jika k == bulat(Op.AlamatData) maka
+        jika imm < 0 atau imm >= dft.panjang(p.data) maka
+            r.gagal = benar
+        selesai
+    selesai
+    jika r.gagal maka
+        kembalikan
+    selesai
+    var x = Instr(
+        op: op,
+        tipe: tipe,
+        ukuran: taktanda32(ukuran),
+        selaras: taktanda32(selaras),
+        rentang: rentang_tanpa(),
+        imm: imm,
+        arg: arg,
+        s1: s1,
+        s2: s2,
+        arg1: arg1,
+        arg2: arg2,
+        blok: blok,
+        berikut: id_kosong(),
+        ganti: id_kosong(),
+    )
+    var id = rk.rakit_instr(p, blok, x)
+    jika tidak id_kosong_p(s1) maka
+        rk.rakit_tepi(p, s1, id, 0)
+    selesai
+    jika tidak id_kosong_p(s2) maka
+        rk.rakit_tepi(p, s2, id, 1)
+    selesai
+selesai
+
+fungsi baca_badan(r: *Pembaca, p: *Program, f: Id)
+    var nblok = baca_jumlah(r)
+    var total = baca_jumlah(r)
+    jika r.gagal atau nblok == 0 maka
+        r.gagal = benar
+        kembalikan
+    selesai
+    var dasar = dft.panjang(p.instr)
+    var blok_dasar = dft.panjang(p.blok)
+    untuk i dalam 0 .. nblok lakukan
+        rk.rakit_blok(p, f)
+    selesai
+    untuk i dalam 0 .. nblok lakukan
+        var blok = id_dari_indeks(blok_dasar + i)
+        var np = baca_jumlah(r)
+        var ni = baca_jumlah(r)
+        untuk m dalam 0 .. np + ni lakukan
+            jika r.gagal maka
+                hentikan
+            selesai
+            baca_instr(r, p, blok, m < np, dasar, total, blok_dasar, nblok)
+        selesai
+    selesai
+    jika dft.panjang(p.instr) - dasar != total maka
+        r.gagal = benar
+    selesai
+selesai
+
+# Membaca potongan menjadi program baru; hasil sah lolos pemeriksa IR.
+ekspor fungsi baca_ir(data: []byte): HasilIr
+    var r = pembaca_awal(data)
+    var p = program_awal()
+    var versi = baca_uleb(&r)
+    jika versi != taktanda64(TENGAH_VERSI_IR) maka
+        kembalikan HasilIr(sah: salah, p: p)
+    selesai
+    var nf = baca_jumlah(&r)
+    var utama = salin_teks("")
+    dft.tambah(&p.modul, DataIr(isi: utama))
+    var badan = dft.baru<boolan>()
+    untuk i dalam 0 .. nf lakukan
+        jika r.gagal maka
+            hentikan
+        selesai
+        var ikut = baca_kepala(&r, &p)
+        dft.tambah(&badan, ikut)
+    selesai
+    var nd = baca_jumlah(&r)
+    untuk i dalam 0 .. nd lakukan
+        var isi = baca_teks(&r, MAKS_TEKS)
+        var salinan = teks_dari_byte(isi)
+        dft.tambah(&p.data, DataIr(isi: salinan))
+    selesai
+    untuk i dalam 0 .. dft.panjang(badan) lakukan
+        jika dft.ambil(badan, i) dan tidak r.gagal maka
+            baca_badan(&r, &p, id_dari_indeks(i))
+        selesai
+    selesai
+    dft.lepas(badan)
+    var sisa_byte = sisa(&r)
+    jika r.gagal atau sisa_byte != 0 maka
+        kembalikan HasilIr(sah: salah, p: p)
+    selesai
+    var sah = bulat(periksa_ir(&p)) == bulat(Langgar.Sah)
+    kembalikan HasilIr(sah: sah, p: p)
+selesai
