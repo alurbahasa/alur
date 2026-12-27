@@ -14,6 +14,7 @@ ekspor jenis Perintah
     Periksa
     Cetak
     Jelaskan
+    Kunci
     Versi
     Bantuan
 selesai
@@ -45,6 +46,9 @@ fungsi perintah_cari(nama: teks): Perintah
     selesai
     jika nama == "jelaskan" maka
         kembalikan Perintah.Jelaskan
+    selesai
+    jika nama == "kunci" maka
+        kembalikan Perintah.Kunci
     selesai
     jika nama == "--versi" maka
         kembalikan Perintah.Versi
@@ -268,8 +272,11 @@ ekspor fungsi bantuan_teks(topik: teks): teks
     jika topik == "cetak" maka
         kembalikan "alur cetak <tahap> <sumber> [--pustaka-standar <folder>]\n  Cetak keluaran satu tahap.\n"
     selesai
+    jika topik == "kunci" maka
+        kembalikan "alur kunci <berkas>\n  Tulis alur.kunci: hash paket di vendor/.\n"
+    selesai
     jika topik == "jelaskan" maka
         kembalikan "alur jelaskan <kode>\n  Uraikan satu kode galat.\n"
     selesai
-    kembalikan "Pemakaian: alur <perintah> [argumen]\n  bangun <sumber>\n  paket <modul>\n  periksa <sumber>\n  cetak <tahap> <sumber>\n  jelaskan <kode>\n  --versi\n  --bantuan [perintah]\n"
+    kembalikan "Pemakaian: alur <perintah> [argumen]\n  bangun <sumber>\n  paket <modul>\n  periksa <sumber>\n  cetak <tahap> <sumber>\n  jelaskan <kode>\n  kunci <berkas>\n  --versi\n  --bantuan [perintah]\n"
 selesai

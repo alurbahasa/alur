@@ -1,0 +1,10 @@
+edisi_manifes = 1
+
+[paket]
+nama = "akar"
+versi = "0.0.0"
+stabilitas = "uji"
+
+[dependensi]
+a = { jalur = "vendor/a" }
+lokal = { jalur = "lokal" }

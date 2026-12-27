@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: perintah `kunci` menulis `alur.kunci` untuk paket di `vendor/`.
 - Kompilator: `utama(argumen: []teks)` menerima argumen baris perintah; elemen pertama nama program.
 - Kompilator: opsi `--pustaka-standar`; versi pustaka standar diperiksa terhadap kompilator (`D0006`).
 

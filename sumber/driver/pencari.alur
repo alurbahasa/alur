@@ -420,6 +420,59 @@ ekspor fungsi pencari_standar_bawaan(): TeksMilik
     kembalikan hasil
 selesai
 
+# Graf paket dari akar `utama`; lepas dengan `graf_paket_lepas`.
+fungsi graf_paket(p: *Pencari, utama: teks, standar: teks, pustaka: teks, t: Target)
+    var akar = baku(induk(utama))
+    var x = folder_baru(p, lihat(akar), salah, benar, t)
+    lepas(akar)
+    jika panjang(standar) > 0 maka
+        var s = baku(standar)
+        x = folder_baru(p, lihat(s), benar, benar, t)
+        # Tanpa manifes: versi kosong, ikut ditolak.
+        var y = dft.ambil<Paket>(p.paket, x)
+        jika y.m.versi != VERSI maka
+            lapor_d(p.dg, GalatD.PustakaVersi, lihat(s))
+        selesai
+        lepas(s)
+        # Rutin waktu jalan yang dirujuk kodegen.
+        kt.katalog_wajib(&p.k, "panik")
+        kt.katalog_wajib(&p.k, "memori_jalan")
+    selesai
+    jika panjang(pustaka) > 0 maka
+        var s = baku(pustaka)
+        x = folder_baru(p, lihat(s), salah, benar, t)
+        lepas(s)
+    selesai
+    # Daftar paket bertambah selama dependensi dibaca.
+    var i = 0
+    selama i < dft.panjang<Paket>(p.paket) lakukan
+        dependensi(p, i, t)
+        i = i + 1
+    selesai
+    periksa_siklus(p)
+selesai
+
+fungsi pencari_awal(sumber: *DaftarSumber, dg: *DaftarDiagnostik): Pencari
+    kembalikan Pencari(
+        sumber: sumber,
+        dg: dg,
+        k: kt.katalog_awal(),
+        paket: dft.baru<Paket>(),
+        sisi: dft.baru<Sisi>(),
+    )
+selesai
+
+# Melepas semua kecuali katalog.
+fungsi graf_paket_lepas(p: Pencari)
+    untuk j dalam 0 .. dft.panjang<Paket>(p.paket) lakukan
+        var y = dft.ambil<Paket>(p.paket, j)
+        lepas(y.jalur)
+        manifes_lepas(y.m)
+    selesai
+    dft.lepas<Paket>(p.paket)
+    dft.lepas<Sisi>(p.sisi)
+selesai
+
 # `utama` = jalur berkas masukan; `standar` dan `pustaka` = folder pencarian, kosong = tidak dipakai.
 # Galat dicatat di `dg`. Hasil milik pemanggil (`katalog_lepas`); `sumber` memuat manifes.
 ekspor fungsi pencari_susun(
@@ -430,47 +483,40 @@ ekspor fungsi pencari_susun(
     pustaka: teks,
     t: Target,
 ): kt.Katalog
-    var p = Pencari(
-        sumber: sumber,
-        dg: dg,
-        k: kt.katalog_awal(),
-        paket: dft.baru<Paket>(),
-        sisi: dft.baru<Sisi>(),
-    )
+    var p = pencari_awal(sumber, dg)
+    graf_paket(&p, utama, standar, pustaka, t)
+    var k = p.k
+    graf_paket_lepas(p)
+    kembalikan k
+selesai
+
+# Jalur paket di `vendor/` dalam graf, relatif akar proyek. Teks dan daftar milik pemanggil.
+ekspor fungsi pencari_vendor(
+    sumber: *DaftarSumber,
+    dg: *DaftarDiagnostik,
+    utama: teks,
+    t: Target,
+): Daftar<TeksMilik>
+    var p = pencari_awal(sumber, dg)
+    graf_paket(&p, utama, "", "", t)
     var akar = baku(induk(utama))
-    var x = folder_baru(&p, lihat(akar), salah, benar, t)
-    lepas(akar)
-    jika panjang(standar) > 0 maka
-        var s = baku(standar)
-        x = folder_baru(&p, lihat(s), benar, benar, t)
-        # Tanpa manifes: versi kosong, ikut ditolak.
-        var y = dft.ambil<Paket>(p.paket, x)
-        jika y.m.versi != VERSI maka
-            lapor_d(dg, GalatD.PustakaVersi, lihat(s))
+    var mulai = 0
+    jika lihat(akar) != "." maka
+        mulai = panjang(lihat(akar)) + 1
+    selesai
+    var hasil = dft.baru<TeksMilik>()
+    untuk i dalam 1 .. dft.panjang<Paket>(p.paket) lakukan
+        var x = dft.ambil<Paket>(p.paket, i)
+        var j = lihat(x.jalur)
+        jika panjang(j) > mulai maka
+            var rel = j[mulai:panjang(j)]
+            jika panjang(rel) > 7 dan rel[0:7] == "vendor/" maka
+                dft.tambah<TeksMilik>(&hasil, salin_teks(rel))
+            selesai
         selesai
-        lepas(s)
-        # Rutin waktu jalan yang dirujuk kodegen.
-        kt.katalog_wajib(&p.k, "panik")
-        kt.katalog_wajib(&p.k, "memori_jalan")
     selesai
-    jika panjang(pustaka) > 0 maka
-        var s = baku(pustaka)
-        x = folder_baru(&p, lihat(s), salah, benar, t)
-        lepas(s)
-    selesai
-    # Daftar paket bertambah selama dependensi dibaca.
-    var i = 0
-    selama i < dft.panjang<Paket>(p.paket) lakukan
-        dependensi(&p, i, t)
-        i = i + 1
-    selesai
-    periksa_siklus(&p)
-    untuk j dalam 0 .. dft.panjang<Paket>(p.paket) lakukan
-        var y = dft.ambil<Paket>(p.paket, j)
-        lepas(y.jalur)
-        manifes_lepas(y.m)
-    selesai
-    dft.lepas<Paket>(p.paket)
-    dft.lepas<Sisi>(p.sisi)
-    kembalikan p.k
+    lepas(akar)
+    kt.katalog_lepas(p.k)
+    graf_paket_lepas(p)
+    kembalikan hasil
 selesai

@@ -1,14 +1,20 @@
 # Perintah `bangun` (Desain Driver, tulis biner): satu-satunya penulis berkas keluaran.
 impor acak ambil acak_aman
 impor berkas sebagai bk
-impor jalur ambil nama_berkas
+impor daftar sebagai dft
+impor jalur ambil induk, nama_berkas
+impor teks ambil lepas, lihat
 impor teks.pembangun sebagai bgn ambil Pembangun
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.serial sebagai srl
 impor inti_alur.sumber sebagai sb
 impor inti_alur.tabel ambil id_dari_indeks
 impor inti_alur.target ambil FormatBiner
+impor depan_alur.pesan ambil Pesan, pesan_isi, pesan_kode
+impor inti_alur.posisi ambil rentang_tanpa
+impor paket_alur.kunci sebagai kc
 impor argumen ambil Argumen
+impor pencari ambil pencari_vendor
 impor keluar ambil GalatD, lapor_d
 impor tahap sebagai th
 
@@ -126,4 +132,65 @@ ekspor fungsi driver_bangun(s: *th.Sesi, a: Argumen, standar: teks)
         selesai
     selesai
     bgn.lepas(nama)
+selesai
+
+fungsi gabung_akar(akar: teks, rel: teks, t: *Pembangun)
+    jika panjang(akar) > 0 maka
+        bgn.tambah(t, akar)
+        bgn.tambah(t, "/")
+    selesai
+    bgn.tambah(t, rel)
+selesai
+
+# Entri hash paket `rel`; salah = sudah dilaporkan.
+fungsi kunci_isi(s: *th.Sesi, k: *kc.Kunci, akar: teks, rel: teks): boolan
+    var folder = bgn.baru()
+    gabung_akar(akar, rel, &folder)
+    var h = kc.hash_pohon(bgn.hasil(folder))
+    var sah = salah
+    cocokkan h.status
+        kasus kc.StatusHash.Ok maka
+            sah = kc.kunci_tambah(k, rel, lihat(h.hash))
+        kasus kc.StatusHash.Terlarang maka
+            var isi = pesan_isi(Pesan.PohonTerlarang, bgn.hasil(folder), "")
+            var x = dg.diagnostik_tambah(
+                &s.diag,
+                dg.Tingkat.Galat,
+                pesan_kode(Pesan.PohonTerlarang),
+                rentang_tanpa(),
+                lihat(isi),
+            )
+            lepas(isi)
+        kasus kc.StatusHash.Gagal maka
+            lapor_d(&s.diag, GalatD.FolderTakTerbaca, bgn.hasil(folder))
+    selesai
+    lepas(h.hash)
+    lepas(h.sebab)
+    bgn.lepas(folder)
+    kembalikan sah
+selesai
+
+# Perintah `kunci` (Desain Driver 12.8a): satu-satunya penulis `alur.kunci`.
+ekspor fungsi driver_kunci(s: *th.Sesi, a: Argumen)
+    var vendor = pencari_vendor(&s.sumber, &s.diag, a.masukan, a.target)
+    var k = kc.kunci_awal()
+    var akar = induk(a.masukan)
+    var sah = tidak dg.daftar_diagnostik_ada_galat(s.diag)
+    untuk i dalam 0 .. dft.panjang(vendor) lakukan
+        var v = dft.ambil(vendor, i)
+        jika sah maka
+            sah = kunci_isi(s, &k, akar, lihat(v))
+        selesai
+        lepas(v)
+    selesai
+    jika sah maka
+        var tujuan = bgn.baru()
+        gabung_akar(akar, "alur.kunci", &tujuan)
+        jika tidak kc.kunci_tulis(bgn.hasil(tujuan), k) maka
+            lapor_d(&s.diag, GalatD.KeluaranGagal, bgn.hasil(tujuan))
+        selesai
+        bgn.lepas(tujuan)
+    selesai
+    kc.kunci_lepas(k)
+    dft.lepas(vendor)
 selesai

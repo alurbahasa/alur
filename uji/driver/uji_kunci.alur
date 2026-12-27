@@ -1,0 +1,32 @@
+# `alur kunci` (Desain Driver 12.8a): hanya paket tervendor yang di-hash.
+impor berkas sebagai bk
+impor daftar sebagai dft
+impor driver_alur.argumen ambil argumen_urai
+impor driver_alur.driver ambil driver_kunci
+impor driver_alur.keluar ambil kode_keluar_hasil
+impor driver_alur.tahap sebagai th
+impor paket_alur.kunci sebagai kc
+impor teks ambil lepas, lihat
+
+uji "kunci: tulis hash paket tervendor"
+    var s = th.sesi_awal()
+    var isi = ["kunci", "uji/driver/data/kunci/utama.alur"]
+    var a = argumen_urai(isi[0:], &s.diag)
+    driver_kunci(&s, a)
+    pastikan(kode_keluar_hasil(s.diag) == 0, "keluar")
+    th.sesi_lepas(s)
+    var r = kc.kunci_baca("uji/driver/data/kunci/alur.kunci")
+    pastikan(dft.panjang(r.kunci.entri) == 1, "satu entri")
+    var e = dft.ambil(r.kunci.entri, 0)
+    var h = kc.hash_pohon("uji/driver/data/kunci/vendor/a")
+    pastikan(lihat(e.jalur) == "vendor/a", "jalur")
+    pastikan(lihat(e.hash) == lihat(h.hash), "hash")
+    lepas(h.hash)
+    lepas(h.sebab)
+    lepas(r.sebab)
+    kc.kunci_lepas(r.kunci)
+    jika bk.hapus("uji/driver/data/kunci/alur.kunci") galat _ maka
+        pastikan(salah, "hapus")
+    lainnya _
+    selesai
+selesai
