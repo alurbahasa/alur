@@ -1,0 +1,9 @@
+edisi_manifes = 1
+
+[paket]
+nama = "pakai"
+versi = "0.0.0"
+stabilitas = "uji"
+
+[dependensi]
+contoh = { jalur = "../keluaran_paket" }

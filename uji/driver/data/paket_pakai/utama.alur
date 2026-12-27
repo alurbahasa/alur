@@ -1,0 +1,5 @@
+impor contoh.b
+
+fungsi utama(): bulat
+    kembalikan b.f(0)
+selesai

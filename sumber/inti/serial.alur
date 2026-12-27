@@ -272,6 +272,16 @@ ekspor fungsi teks_dari_byte(b: []byte): TeksMilik
     kembalikan t
 selesai
 
+# Salinan byte `t` (panjang + 1 dialokasikan); lepas dengan `bebaskan(p, panjang(t) + 1)`.
+ekspor fungsi salin_byte(t: teks): *byte
+    var p = alokasi<byte>(panjang(t) + 1)
+    var d = irisan(p, panjang(t) + 1)
+    untuk i dalam 0 .. panjang(t) lakukan
+        d[i] = t[i]
+    selesai
+    kembalikan p
+selesai
+
 # Tabel teks: uleb jumlah, tiap teks (panjang + UTF-8), urut byte, tanpa ganda.
 # `salah` = tidak urut atau melampaui batas; `p` tidak berubah.
 ekspor fungsi tulis_tabel_teks(p: *Penulis, d: []teks, maks_butir: bulat, maks_teks: bulat): boolan

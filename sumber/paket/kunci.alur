@@ -3,6 +3,7 @@
 # per berkas biasa, urut menurut byte nama relatif; pemisah `/`. Dikecualikan di akar paket: `.git`, `bangun`, `alur.kunci`.
 # `berkas.info` tidak membedakan berkas biasa dari perangkat; semua entri bukan folder dan bukan tautan dianggap
 # berkas biasa. Hasil milik pemanggil; lepas `TeksMilik` dengan `lepas`.
+impor inti_alur.serial ambil salin_byte
 impor berkas ambil ModeBuka, baca, baca_folder, buka, info, tulis_semua, tutup
 impor daftar sebagai dft ambil Daftar
 impor galat_os ambil GalatOS
@@ -219,16 +220,6 @@ fungsi kumpul(folder: teks, rel: teks, kedalaman: bulat, d: *Daftar<TeksMilik>):
         nama_lepas(nama)
         kembalikan hasil
     selesai
-selesai
-
-# Salinan byte `t` (panjang + 1 dialokasikan); lepas dengan `bebaskan(p, panjang(t) + 1)`.
-fungsi salin_byte(t: teks): *byte
-    var p = alokasi<byte>(panjang(t) + 1)
-    var d = irisan(p, panjang(t) + 1)
-    untuk i dalam 0 .. panjang(t) lakukan
-        d[i] = t[i]
-    selesai
-    kembalikan p
 selesai
 
 # Menambah 64 digit heks kecil dari 32 byte `sum`.

@@ -1,0 +1,100 @@
+# Desain Paket bagian 7: `alur paket` menulis `.alp` dan `alur.paket`, lalu dipakai paket lain.
+impor berkas ambil hapus, info
+impor driver_alur.argumen ambil Argumen, argumen_urai
+impor driver_alur.driver ambil driver_paket
+impor driver_alur.tahap sebagai th
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.tabel ambil id_dari_indeks
+impor opsi ambil Opsi
+impor target_alur.target ambil target_cari
+impor teks ambil lihat, memuat
+impor teks.pembangun sebagai bgn
+
+tetap KELUARAN = "uji/driver/data/keluaran_paket"
+
+# Target tetap: menurunkan pustaka standar di target lain belum didukung.
+fungsi windows(a: *Argumen)
+    cocokkan target_cari("windows-x86_64")
+        kasus Opsi.Ada(x) maka
+            a.target = x
+        kasus Opsi.Tidak maka
+            pastikan(salah, "target")
+    selesai
+selesai
+
+fungsi paket(folder: teks, keluaran: teks, s: *th.Sesi)
+    var isi = ["paket", folder, "-o", keluaran]
+    var a = argumen_urai(isi[0:], &s.diag)
+    pastikan(dg.daftar_diagnostik_jumlah(s.diag) == 0, "argumen")
+    windows(&a)
+    driver_paket(s, a, "pustaka")
+selesai
+
+fungsi berkas_ada(jalur_: teks): boolan
+    var hasil = salah
+    jika info(jalur_) galat _ maka
+    lainnya _
+        hasil = benar
+    selesai
+    kembalikan hasil
+selesai
+
+fungsi buang(jalur_: teks)
+    jika hapus(jalur_) galat _ maka
+        pastikan(salah, "hapus")
+    lainnya ok
+        pastikan(ok, "hapus")
+    selesai
+selesai
+
+fungsi bersihkan()
+    buang("uji/driver/data/keluaran_paket/a/a.alp")
+    buang("uji/driver/data/keluaran_paket/a")
+    buang("uji/driver/data/keluaran_paket/b/b.alp")
+    buang("uji/driver/data/keluaran_paket/b")
+    buang("uji/driver/data/keluaran_paket/os_windows/os_windows.alp")
+    buang("uji/driver/data/keluaran_paket/os_windows")
+    buang("uji/driver/data/keluaran_paket/alur.paket")
+    buang(KELUARAN)
+selesai
+
+uji "paket: tulis, timpa, lalu dipakai paket lain"
+    var s = th.sesi_awal()
+    paket("uji/driver/data/paket", KELUARAN, &s)
+    pastikan(dg.daftar_diagnostik_jumlah(s.diag) == 0, "bergalat")
+    pastikan(memuat(bgn.hasil(s.keluaran), "a1:"), "a1")
+    pastikan(berkas_ada("uji/driver/data/keluaran_paket/alur.paket"), "manifes")
+    th.sesi_lepas(s)
+
+    var ulang = th.sesi_awal()
+    paket("uji/driver/data/paket", KELUARAN, &ulang)
+    pastikan(dg.daftar_diagnostik_jumlah(ulang.diag) == 0, "timpa")
+    th.sesi_lepas(ulang)
+
+    var p = th.sesi_awal()
+    var isi = ["periksa", "uji/driver/data/paket_pakai/utama.alur"]
+    var a = argumen_urai(isi[0:], &p.diag)
+    windows(&a)
+    th.tahap_jalankan(&p, a, "pustaka")
+    pastikan(dg.daftar_diagnostik_jumlah(p.diag) == 0, "pemakai")
+    th.sesi_lepas(p)
+    bersihkan()
+selesai
+
+uji "paket: keluaran sama dengan masukan ditolak"
+    var s = th.sesi_awal()
+    paket("uji/driver/data/paket", "uji/driver/data/paket/", &s)
+    pastikan(dg.daftar_diagnostik_jumlah(s.diag) == 1, "D0004")
+    var d = dg.diagnostik_ambil(s.diag, id_dari_indeks(0))
+    pastikan(lihat(d.kode) == "D0004", "kode")
+    pastikan(tidak berkas_ada("uji/driver/data/paket/a/a.alp"), "tertulis")
+    th.sesi_lepas(s)
+selesai
+
+uji "paket: satu modul ditolak, tanpa berkas"
+    var s = th.sesi_awal()
+    paket("uji/driver/data/paket_tolak", KELUARAN, &s)
+    pastikan(dg.daftar_diagnostik_jumlah(s.diag) == 1, "M0030")
+    pastikan(tidak berkas_ada(KELUARAN), "tertulis")
+    th.sesi_lepas(s)
+selesai

@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: `alur paket` menulis `.alp` per modul beserta `alur.paket` (`-o`, bawaan `bangun/paket`).
 - Kompilator: program yang memakai modul `.alp` dependensi dapat ditaut dan dibangun.
 - Kompilator: modul `.alp` di dependensi dimuat dan divalidasi (`M0029`, `M0030`).
 - Kompilator: antarmuka modul `.alp` diinjeksi pada tahap Nama dan Tipe.

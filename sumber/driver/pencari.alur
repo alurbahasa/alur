@@ -4,7 +4,7 @@ impor berkas ambil baca_folder, info
 impor daftar sebagai dft ambil Daftar
 impor jalur ambil adalah_absolut, induk, komponen
 impor teks ambil TeksMilik, akhir_dengan, banding, huruf_kecil, lepas, lihat, salin_teks
-impor teks.pembangun sebagai bgn
+impor teks.pembangun sebagai bgn ambil Pembangun
 impor urut ambil urut
 impor alp_muat ambil AlpMuat, alp_muat, alp_muat_baru, alp_muat_lepas, alp_muat_lepas_semua, alp_periksa_graf
 impor keluar ambil GalatD, lapor_d
@@ -731,6 +731,26 @@ selesai
 
 fungsi modul_kurang(a: ModulPaket, b: ModulPaket): boolan
     kembalikan banding(lihat(a.nama), lihat(b.nama)) < 0
+selesai
+
+# F17: modul `a` = `a/a.alp`, `a.b` = `a/b.alp`, `a.b.c` = `a/b/c.alp`.
+ekspor fungsi jalur_alp(nama: teks, t: *Pembangun)
+    var bertitik = salah
+    var awal = 0
+    untuk i dalam 0 .. panjang(nama) lakukan
+        jika nama[i] == byte(46) maka
+            bgn.tambah(t, nama[awal:i])
+            bgn.tambah(t, "/")
+            awal = i + 1
+            bertitik = benar
+        selesai
+    selesai
+    jika tidak bertitik maka
+        bgn.tambah(t, nama)
+        bgn.tambah(t, "/")
+    selesai
+    bgn.tambah(t, nama[awal:panjang(nama)])
+    bgn.tambah(t, ".alp")
 selesai
 
 fungsi kumpul_paket(p: *Pencari, t: Target, isi: *IsiPaket)

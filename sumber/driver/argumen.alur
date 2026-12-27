@@ -71,11 +71,11 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
         kembalikan BarisPerintah(
             perintah: Perintah.Paket,
             nama: "paket",
-            argumen: "<modul>",
+            argumen: "<folder>",
             wajib: 1,
             batas: 1,
-            opsi: 1,
-            jalan: salah,
+            opsi: 35,
+            jalan: benar,
             arti: "Bangun pustaka.",
         )
     selesai
@@ -158,7 +158,7 @@ ekspor fungsi opsi_baris(i: bulat): BarisOpsi
             nama: "-o",
             bit: 1,
             nilai: "<keluaran>",
-            arti: "Berkas keluaran (bawaan: nama sumber).",
+            arti: "Keluaran (bawaan: nama sumber, bangun/paket).",
         )
     selesai
     jika i == 1 maka

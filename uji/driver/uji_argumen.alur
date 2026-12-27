@@ -95,7 +95,9 @@ uji "argumen: alias bantuan"
     var b = argumen_urai(awal[0:], &d)
     pastikan(bulat(b.perintah) == bulat(Perintah.Bantuan), "--help")
     pastikan(dg.daftar_diagnostik_jumlah(d) == 0, "tanpa galat")
+    var topik = ["--bantuan", "paket"]
+    var c = argumen_urai(topik[0:], &d)
+    pastikan(bulat(c.perintah) == bulat(Perintah.Bantuan) dan c.masukan == "paket", "topik paket")
+    pastikan(dg.daftar_diagnostik_jumlah(d) == 0, "tanpa galat")
     dg.daftar_diagnostik_lepas(d)
-    var tersembunyi = ["--bantuan", "paket"]
-    pastikan(ditolak(tersembunyi[0:], "D0001"), "belum berjalan")
 selesai
