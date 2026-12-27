@@ -149,13 +149,14 @@ fungsi utama()
     tk.lepas(versi)
     tk.lepas(baris)
 
-    var nama = irisan(alokasi<teks>(5), 5)
+    var nama = irisan(alokasi<teks>(6), 6)
     nama[0] = "hitung"
     nama[1] = "larik"
     nama[2] = "panggil"
     nama[3] = "pindai"
     nama[4] = "halo"
-    untuk i dalam 0 .. 5 lakukan
+    nama[5] = "kunci"
+    untuk i dalam 0 .. 6 lakukan
         ukur(semua[1], semua[2], semua[3], nama[i])
     selesai
 selesai
