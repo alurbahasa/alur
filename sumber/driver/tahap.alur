@@ -70,7 +70,7 @@ tetap T_IR = 7
 tetap T_BINER = 8
 tetap T_PAKET = 9
 
-# Satu .alp hasil lur paket; identitas = 1: isinya.
+# Satu .alp hasil `alur paket`; identitas = `a1:` isinya.
 ekspor rekaman HasilAlp
     nama: TeksMilik
     identitas: TeksMilik
