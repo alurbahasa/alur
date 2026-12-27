@@ -3,6 +3,8 @@ impor daftar sebagai dft
 impor opsi ambil Opsi
 impor tengah_alur.ir ambil Program
 impor tengah_alur.periksa ambil Langgar, periksa_ir
+impor mati ambil buang_mati
+impor sederhana ambil lipat_konstan
 
 ekspor jenis Profil
     Debug
@@ -33,7 +35,12 @@ selesai
 
 # `debug` tanpa pass wajib. Pass `rilis` didaftarkan di sini sesudah terbukti lewat tolok ukur.
 ekspor fungsi daftar_profil(profil: Profil): dft.Daftar<Pass>
-    kembalikan dft.baru<Pass>()
+    var daftar = dft.baru<Pass>()
+    jika bulat(profil) == bulat(Profil.Rilis) maka
+        dft.tambah<Pass>(&daftar, Pass(nama: "sederhana", jalan: lipat_konstan))
+        dft.tambah<Pass>(&daftar, Pass(nama: "mati", jalan: buang_mati))
+    selesai
+    kembalikan daftar
 selesai
 
 # Jalankan `daftar` berurutan, paling banyak `bahan_bakar` pass (negatif = tanpa batas).

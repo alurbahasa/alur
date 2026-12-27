@@ -1,0 +1,88 @@
+# Lipat instruksi beroperan konstan di tempat (Desain Optimasi bagian 7).
+impor daftar sebagai dft
+impor inti_alur.tabel ambil id_kosong_p, indeks
+impor tengah_alur.ir ambil Blok, Instr, Kondisi, Op, Operan, Program, TipeIr, rangkai_kosong
+
+# Batas atas bertanda tipe bulat; -1 = bukan tipe bulat.
+fungsi batas(t: TipeIr): bulat
+    var k = bulat(t)
+    jika k == bulat(TipeIr.I1) maka
+        kembalikan 1
+    selesai
+    jika k == bulat(TipeIr.I8) maka
+        kembalikan 127
+    selesai
+    jika k == bulat(TipeIr.I16) maka
+        kembalikan 32767
+    selesai
+    jika k == bulat(TipeIr.I32) maka
+        kembalikan 2147483647
+    selesai
+    jika k == bulat(TipeIr.I64) maka
+        kembalikan 9223372036854775807
+    selesai
+    kembalikan -1
+selesai
+
+# Konstanta yang nilainya sama dibaca bertanda maupun tak bertanda.
+fungsi dapat_dibanding(x: Instr): boolan
+    jika bulat(x.op) != bulat(Op.Konstan) maka
+        kembalikan salah
+    selesai
+    var atas = batas(x.tipe)
+    kembalikan x.imm >= 0 dan x.imm <= atas
+selesai
+
+# Hasil `banding` atas nilai tak negatif: kondisi bertanda dan tak bertanda setara.
+fungsi banding_nilai(kondisi: bulat, a: bulat, b: bulat): boolan
+    jika kondisi == bulat(Kondisi.Sama) maka
+        kembalikan a == b
+    selesai
+    jika kondisi == bulat(Kondisi.TakSama) maka
+        kembalikan a != b
+    selesai
+    jika kondisi == bulat(Kondisi.Kurang) atau kondisi == bulat(Kondisi.KurangT) maka
+        kembalikan a < b
+    selesai
+    jika kondisi == bulat(Kondisi.KurangSama) atau kondisi == bulat(Kondisi.KurangSamaT) maka
+        kembalikan a <= b
+    selesai
+    jika kondisi == bulat(Kondisi.Lebih) atau kondisi == bulat(Kondisi.LebihT) maka
+        kembalikan a > b
+    selesai
+    kembalikan a >= b
+selesai
+
+fungsi lipat_banding(p: *Program, i: bulat)
+    var x = dft.ambil<Instr>(p.instr, i)
+    var kiri = dft.ambil<Operan>(p.operan, indeks(x.arg.kepala))
+    var kanan = dft.ambil<Operan>(p.operan, indeks(kiri.berikut))
+    var a = dft.ambil<Instr>(p.instr, indeks(kiri.nilai))
+    var b = dft.ambil<Instr>(p.instr, indeks(kanan.nilai))
+    var kiri_sah = dapat_dibanding(a)
+    var kanan_sah = dapat_dibanding(b)
+    jika kiri_sah dan kanan_sah maka
+        var benar_ = banding_nilai(x.imm, a.imm, b.imm)
+        x.op = Op.Konstan
+        x.arg = rangkai_kosong()
+        x.imm = 0
+        jika benar_ maka
+            x.imm = 1
+        selesai
+        dft.pasang<Instr>(p.instr, i, x)
+    selesai
+selesai
+
+ekspor fungsi lipat_konstan(p: *Program)
+    untuk b dalam 0 .. dft.panjang<Blok>(p.blok) lakukan
+        var bl = dft.ambil<Blok>(p.blok, b)
+        var i = bl.pertama
+        selama tidak id_kosong_p(i) lakukan
+            var x = dft.ambil<Instr>(p.instr, indeks(i))
+            jika bulat(x.op) == bulat(Op.Banding) maka
+                lipat_banding(p, indeks(i))
+            selesai
+            i = x.berikut
+        selesai
+    selesai
+selesai

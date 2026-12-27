@@ -1,0 +1,38 @@
+# Uji `pass/sederhana` (Desain Optimasi bagian 7).
+impor daftar sebagai dft
+impor inti_alur.tabel ambil Id, indeks
+impor tengah_alur.ir ambil Instr, Op, TipeIr, Kondisi
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.periksa ambil Langgar, periksa_ir
+impor pass_alur.sederhana ambil lipat_konstan
+
+# `banding` dua konstanta `i64` sesudah pass.
+fungsi lipat(kondisi: Kondisi, a: bulat, c: bulat): Instr
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I1)
+    var x = bg.bangun_konstan(&b, TipeIr.I64, a)
+    var y = bg.bangun_konstan(&b, TipeIr.I64, c)
+    var h = bg.bangun_banding(&b, kondisi, x, y)
+    bg.bangun_kembalikan(&b, h)
+    bg.bangun_selesai(&b)
+    lipat_konstan(&b.p)
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    var hasil = dft.ambil<Instr>(b.p.instr, indeks(h))
+    bg.bangun_lepas(b)
+    kembalikan hasil
+selesai
+
+uji "sederhana: banding konstan dilipat"
+    var sama = lipat(Kondisi.Sama, 1000003, 0)
+    pastikan(bulat(sama.op) == bulat(Op.Konstan), "konstan")
+    pastikan(sama.imm == 0, "salah")
+    var kurang = lipat(Kondisi.KurangT, 1, 2)
+    pastikan(kurang.imm == 1, "benar")
+    var lebih = lipat(Kondisi.LebihSama, 2, 3)
+    pastikan(lebih.imm == 0, "lebih sama")
+selesai
+
+uji "sederhana: konstanta negatif dibiarkan"
+    var x = lipat(Kondisi.KurangT, 0 - 1, 0)
+    pastikan(bulat(x.op) == bulat(Op.Banding), "tetap")
+selesai

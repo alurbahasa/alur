@@ -108,6 +108,7 @@ Istilah baku untuk nama berkas, folder, tipe, fungsi, dan variabel. Tambahkan is
 | `dominator` | Blok yang dilewati semua jalur dari blok masuk ke suatu blok | dominator |
 | `pemeriksa IR` | Pemeriksa aturan bentuk, tipe, dan dominasi pada IR | IR verifier |
 | `pass` | Pengubah IR ke IR | pass |
+| `lipat` | Menghitung nilai konstan saat kompilasi | fold |
 | `bahan bakar` | Batas jumlah pass yang dijalankan, untuk melacak salah optimasi | fuel |
 | `penyandi` | Pengubah instruksi menjadi byte mesin | encoder |
 | `mir` | Instruksi tingkat mesin sebelum alokasi register | machine IR |

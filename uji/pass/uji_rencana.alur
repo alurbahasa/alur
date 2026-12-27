@@ -33,11 +33,13 @@ fungsi tiga(): dft.Daftar<Pass>
     kembalikan d
 selesai
 
-uji "rencana: profil tanpa pass"
+uji "rencana: daftar pass per profil"
     var d = daftar_profil(Profil.Debug)
     var r = daftar_profil(Profil.Rilis)
     pastikan(dft.panjang<Pass>(d) == 0, "debug")
-    pastikan(dft.panjang<Pass>(r) == 0, "rilis")
+    pastikan(dft.panjang<Pass>(r) == 2, "rilis")
+    var pertama = dft.ambil<Pass>(r, 0)
+    pastikan(pertama.nama == "sederhana", "urutan")
     dft.lepas<Pass>(d)
     dft.lepas<Pass>(r)
 selesai
