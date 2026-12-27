@@ -781,24 +781,34 @@ ekspor fungsi os_mulai(program: teks, argumen: []teks, tangkap: boolan): Anak!Ga
     kembalikan Anak(proses: pid, keluaran: Pegangan(baca))
 selesai
 
-# `wait4` (61); hasil = kode keluar, atau 128 + sinyal.
-ekspor fungsi os_tunggu(a: Anak): bulat!GalatOS
+ekspor rekaman Selesai
+    kode: bulat
+    puncak_memori: bulat # byte; 0 = tak tersedia
+selesai
+
+# `wait4` (61); kode = kode keluar, atau 128 + sinyal. `rusage` 18 kata; kata 4 `ru_maxrss` (KiB).
+ekspor fungsi os_tunggu(a: Anak): Selesai!GalatOS
     var p = alokasi<byte>(4)
-    var r = panggilan_sistem(61, a.proses, p, 0, 0)
+    var ru = alokasi<bulat>(18)
+    var r = panggilan_sistem(61, a.proses, p, 0, ru)
     selama r == -4 lakukan
-        r = panggilan_sistem(61, a.proses, p, 0, 0)
+        r = panggilan_sistem(61, a.proses, p, 0, ru)
     selesai
     var status = bulat(bn.baca_u32_le(irisan(p, 4), 0))
+    var u = irisan(ru, 18)
+    var puncak = u[4] * 1024
     bebaskan(p, 4)
+    bebaskan(ru, 18)
     var e = errno_dari(r)
     jika e != 0 maka
         kembalikan peta_galat(e)
     selesai
     var sinyal = status bit_dan 127
     jika sinyal != 0 maka
-        kembalikan 128 + sinyal
+        kembalikan Selesai(kode: 128 + sinyal, puncak_memori: puncak)
     selesai
-    kembalikan (status geser_kanan 8) bit_dan 255
+    var kode = (status geser_kanan 8) bit_dan 255
+    kembalikan Selesai(kode: kode, puncak_memori: puncak)
 selesai
 
 # `getrandom` (318).

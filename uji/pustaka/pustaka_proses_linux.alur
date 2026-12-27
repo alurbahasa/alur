@@ -34,6 +34,7 @@ fungsi tangkap_cocok(maks: bulat): bulat
     lainnya h
         var n = panjang(tk.lihat(h.keluaran))
         tk.lepas(h.keluaran)
+        pastikan(h.puncak_memori > 0, "puncak memori")
         kembalikan n
     selesai
 selesai

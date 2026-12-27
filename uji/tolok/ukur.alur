@@ -2,7 +2,7 @@
 # Keluaran TSV `program target metrik nilai`; waktu dalam mikrodetik.
 impor berkas sebagai bk
 impor konsol sebagai ks
-impor proses sebagai pr
+impor proses sebagai pr ambil HasilProses
 impor teks sebagai tk ambil TeksMilik
 impor teks.pembangun sebagai bgn
 impor urut
@@ -45,19 +45,19 @@ fungsi catat(program: teks, target: teks, metrik: teks, nilai: bulat)
     bgn.lepas(p)
 selesai
 
-# Menjalankan sekali; kode keluar bukan 0 = gagal. Hasil = keluaran program.
-fungsi jalan(program: teks, argumen: []teks): TeksMilik
-    var keluaran = sambung("", "", "")
+# Menjalankan sekali; kode keluar bukan 0 = gagal.
+fungsi jalan(program: teks, argumen: []teks): HasilProses
+    var hasil = HasilProses(kode: 0, keluaran: sambung("", "", ""), puncak_memori: 0)
     jika pr.jalankan_tangkap(program, argumen) galat _ maka
         gagal("tidak dapat menjalankan", program)
     lainnya h
         jika h.kode != 0 maka
             gagal("kode keluar bukan 0", program)
         selesai
-        tk.lepas(keluaran)
-        keluaran = h.keluaran
+        tk.lepas(hasil.keluaran)
+        hasil = h
     selesai
-    kembalikan keluaran
+    kembalikan hasil
 selesai
 
 fungsi kurang(a: bulat, b: bulat): boolan
@@ -65,19 +65,26 @@ fungsi kurang(a: bulat, b: bulat): boolan
 selesai
 
 # Median 5 kali jalan; keluaran wajib sama dengan `acuan`.
-fungsi median_jalan(biner: teks, argumen: []teks, acuan: teks): bulat
+fungsi ukur_jalan(nama: teks, target: teks, biner: teks, argumen: []teks, acuan: teks)
     var lama = irisan(alokasi<bulat>(5), 5)
+    var puncak = irisan(alokasi<bulat>(5), 5)
     untuk i dalam 0 .. 5 lakukan
         var awal = wk.monoton()
         var h = jalan(biner, argumen)
         lama[i] = (wk.monoton() - awal) / 1000
-        jika tk.banding(tk.pangkas(tk.lihat(h)), tk.pangkas(acuan)) != 0 maka
+        puncak[i] = h.puncak_memori
+        jika puncak[i] == 0 maka
+            gagal("puncak memori tak tersedia", biner)
+        selesai
+        jika tk.banding(tk.pangkas(tk.lihat(h.keluaran)), tk.pangkas(acuan)) != 0 maka
             gagal("keluaran berbeda", biner)
         selesai
-        tk.lepas(h)
+        tk.lepas(h.keluaran)
     selesai
     urut.urut<bulat>(lama, kurang)
-    kembalikan lama[2]
+    urut.urut<bulat>(puncak, kurang)
+    catat(nama, target, "jalan", lama[2])
+    catat(nama, target, "memori", puncak[2])
 selesai
 
 fungsi ukuran(jalur: teks): bulat
@@ -94,7 +101,7 @@ fungsi bangun(program: teks, argumen: []teks): bulat
     var awal = wk.monoton()
     var h = jalan(program, argumen)
     var lama = (wk.monoton() - awal) / 1000
-    tk.lepas(h)
+    tk.lepas(h.keluaran)
     kembalikan lama
 selesai
 
@@ -123,12 +130,12 @@ fungsi ukur(alur: teks, pustaka: teks, folder: teks, nama: teks)
 
     var tanpa = c[0:0]
     var acuan = jalan(tk.lihat(biner_c), tanpa)
-    catat(nama, "alur", "jalan", median_jalan(tk.lihat(biner_a), tanpa, tk.lihat(acuan)))
-    catat(nama, "gcc", "jalan", median_jalan(tk.lihat(biner_c), tanpa, tk.lihat(acuan)))
+    ukur_jalan(nama, "alur", tk.lihat(biner_a), tanpa, tk.lihat(acuan.keluaran))
+    ukur_jalan(nama, "gcc", tk.lihat(biner_c), tanpa, tk.lihat(acuan.keluaran))
     catat(nama, "alur", "ukuran", ukuran(tk.lihat(biner_a)))
     catat(nama, "gcc", "ukuran", ukuran(tk.lihat(biner_c)))
 
-    tk.lepas(acuan)
+    tk.lepas(acuan.keluaran)
     tk.lepas(dasar)
     tk.lepas(biner_a)
     tk.lepas(biner_c)
@@ -144,9 +151,9 @@ fungsi utama()
     var v = irisan(alokasi<teks>(1), 1)
     v[0] = "-dumpfullversion"
     var versi = jalan("gcc", v)
-    var baris = sambung("# gcc ", tk.lihat(versi), "program\ttarget\tmetrik\tnilai\n")
+    var baris = sambung("# gcc ", tk.lihat(versi.keluaran), "program\ttarget\tmetrik\tnilai\n")
     cetak(ks.keluar(), tk.lihat(baris))
-    tk.lepas(versi)
+    tk.lepas(versi.keluaran)
     tk.lepas(baris)
 
     var nama = irisan(alokasi<teks>(6), 6)

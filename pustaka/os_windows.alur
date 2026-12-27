@@ -430,6 +430,7 @@ luar "kernel32.dll"
     ): taktanda32
     fungsi WaitForSingleObject(h: *byte, ms: taktanda32): taktanda32
     fungsi GetExitCodeProcess(h: *byte, kode: *taktanda32): taktanda32
+    fungsi K32GetProcessMemoryInfo(h: *byte, data: *bulat, ukuran: taktanda32): taktanda32
 selesai
 
 ekspor rekaman Anak
@@ -817,8 +818,26 @@ ekspor fungsi os_mulai(program: teks, argumen: []teks, tangkap: boolan): Anak!Ga
     selesai
 selesai
 
-# Menunggu `a`, menutup pegangan proses; hasil = kode keluar.
-ekspor fungsi os_tunggu(a: Anak): bulat!GalatOS
+ekspor rekaman Selesai
+    kode: bulat
+    puncak_memori: bulat # byte; 0 = tak tersedia
+selesai
+
+# `PROCESS_MEMORY_COUNTERS`: 9 kata; kata 0 memuat `cb`, kata 1 `PeakWorkingSetSize`.
+fungsi puncak_anak(h: *byte): bulat
+    var data = alokasi<bulat>(9)
+    var d = irisan(data, 9)
+    d[0] = 72
+    var hasil = 0
+    jika K32GetProcessMemoryInfo(h, data, 72) != 0 maka
+        hasil = d[1]
+    selesai
+    bebaskan(data, 9)
+    kembalikan hasil
+selesai
+
+# Menunggu `a`, menutup pegangan proses.
+ekspor fungsi os_tunggu(a: Anak): Selesai!GalatOS
     var h = penunjuk_dari_bulat(a.proses)
     var kode = taktanda32(0)
     var ok = bulat(WaitForSingleObject(h, 4294967295)) == 0
@@ -826,11 +845,12 @@ ekspor fungsi os_tunggu(a: Anak): bulat!GalatOS
         ok = GetExitCodeProcess(h, &kode) != 0
     selesai
     var k = bulat(GetLastError())
+    var puncak = puncak_anak(h)
     CloseHandle(h)
     jika ok == salah maka
         kembalikan peta_galat(k)
     selesai
-    kembalikan bulat(kode)
+    kembalikan Selesai(kode: bulat(kode), puncak_memori: puncak)
 selesai
 
 # Acak aman: `BCRYPT_USE_SYSTEM_PREFERRED_RNG` (2); dipecah per 1 GiB; `NTSTATUS` bukan 0 = `Lainnya`.
