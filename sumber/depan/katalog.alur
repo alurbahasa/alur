@@ -1,5 +1,6 @@
 # Katalog modul (Desain Modul): data yang disusun pemanggil (`driver/pencari`) sebelum graf dibangun.
 # Folder pencarian ditambahkan lebih dulu (folder 0 = berkas masukan), lalu folder dependensi.
+impor antarmuka ambil Antarmuka
 impor daftar sebagai dft ambil Daftar
 impor teks ambil TeksMilik, banding, lepas, lihat, salin_teks
 
@@ -36,6 +37,7 @@ ekspor rekaman EntriAlp
     folder: bulat
     nama: TeksMilik
     daftar_impor: Daftar<TeksMilik>
+    ant: Antarmuka # milik pemanggil
 selesai
 
 ekspor rekaman Katalog
@@ -90,14 +92,24 @@ ekspor fungsi katalog_modul(k: *Katalog, folder: bulat, nama: teks, jalur: teks,
     dft.pasang(k.folder, folder, f)
 selesai
 
-# Mendaftarkan modul `.alp`; `impor` disalin.
-ekspor fungsi katalog_alp(k: *Katalog, folder: bulat, nama: teks, jalur: teks, impor_: []teks)
+# Mendaftarkan modul `.alp`; `impor_` disalin, `ant` dipinjam.
+ekspor fungsi katalog_alp(
+    k: *Katalog,
+    folder: bulat,
+    nama: teks,
+    jalur: teks,
+    impor_: []teks,
+    ant: Antarmuka,
+)
     katalog_modul(k, folder, nama, jalur, salah)
     var daftar = dft.baru<TeksMilik>()
     untuk i dalam 0 .. panjang(impor_) lakukan
         dft.tambah(&daftar, salin_teks(impor_[i]))
     selesai
-    dft.tambah(&k.alp, EntriAlp(folder: folder, nama: salin_teks(nama), daftar_impor: daftar))
+    dft.tambah(
+        &k.alp,
+        EntriAlp(folder: folder, nama: salin_teks(nama), daftar_impor: daftar, ant: ant),
+    )
 selesai
 
 # Indeks entri `.alp` untuk modul `nama` di `folder`, atau -1 (modul sumber).

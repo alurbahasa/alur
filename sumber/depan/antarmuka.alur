@@ -2,6 +2,9 @@
 impor daftar sebagai dft ambil Daftar
 impor inti_alur.serial ambil Pembaca, Penulis, baca_sleb, baca_tabel_teks, baca_u8, baca_uleb, sisa, pembaca_awal, tulis_sleb, tulis_tabel_teks, tulis_u8, tulis_uleb
 impor teks sebagai tk ambil TeksMilik
+impor teks.pembangun sebagai bgn
+impor inti_alur.posisi ambil Rentang, rentang_buat
+impor inti_alur.sumber ambil DaftarSumber, StatusSumber, daftar_sumber_tambah
 
 ekspor tetap versi_antarmuka = 1
 ekspor tetap batas_teks = 4096
@@ -346,4 +349,41 @@ ekspor fungsi antarmuka_baca(data: []byte, x: *Antarmuka): boolan
         kembalikan salah
     selesai
     kembalikan isi_sah(x) dan tanpa_siklus(x)
+selesai
+
+# Tabel teks sebagai satu sumber semu, rentang per teks. `sah` = salah: ditolak tahap Sumber.
+ekspor rekaman AntarSumber
+    rentang: Daftar<Rentang>
+    sah: boolan
+selesai
+
+ekspor fungsi antarmuka_sumber(x: *Antarmuka, s: *DaftarSumber, jalur: teks): AntarSumber
+    var p = bgn.baru()
+    var awal = dft.baru<bulat>()
+    var t = dft.lihat(x.teks)
+    var posisi = 0
+    untuk i dalam 0 .. panjang(t) lakukan
+        dft.tambah(&awal, posisi)
+        var isi = tk.lihat(t[i])
+        bgn.tambah(&p, isi)
+        posisi = posisi + panjang(isi)
+    selesai
+    var h = daftar_sumber_tambah(s, jalur, bgn.hasil(p))
+    var rentang = dft.baru<Rentang>()
+    var sah = bulat(h.status) == bulat(StatusSumber.Berhasil)
+    jika sah maka
+        untuk i dalam 0 .. panjang(t) lakukan
+            var mulai = dft.ambil(awal, i)
+            var akhir = mulai + panjang(tk.lihat(t[i]))
+            var r = rentang_buat(h.berkas, taktanda32(mulai), taktanda32(akhir))
+            dft.tambah(&rentang, r)
+        selesai
+    selesai
+    bgn.lepas(p)
+    dft.lepas(awal)
+    kembalikan AntarSumber(rentang: rentang, sah: sah)
+selesai
+
+ekspor fungsi antarmuka_sumber_lepas(a: AntarSumber)
+    dft.lepas(a.rentang)
 selesai

@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: antarmuka modul `.alp` diinjeksi pada tahap Nama dan Tipe.
 - Kompilator: graf modul mengenal modul `.alp` beserta impornya.
 - Kompilator: pemuat berkas `.alp` beserta validasinya dan pemeriksaan identitas impor.
 - Kompilator: penaut potongan `IR`; pelepas dan instansi generik menjadi milik potongan.

@@ -1,13 +1,12 @@
 # Injeksi `ANTARMUKA` ke `Bernama` dan `Bertipe` modul `mi` (Desain Antarmuka bagian 4).
-impor antarmuka ambil AntarAnggota, AntarEkspor, AntarTipe, Antarmuka
+impor antarmuka ambil AntarAnggota, AntarEkspor, AntarSumber, AntarTipe, Antarmuka
 impor daftar sebagai dft ambil Daftar
 impor peta
 impor simbol ambil Bernama, BernamaModul, MacamSimbol, Simbol, bernama_anggota, bernama_indeks_anggota, bernama_tambah_simbol, macam_simbol_ke
 impor teks sebagai tk
-impor teks.pembangun sebagai bgn
 impor tipe ambil Bertipe, MacamTipe, Medan, Tipe, macam_tipe_ke, tipe_intern, tipe_kosongan, tipe_tambah, tipe_tanpa
-impor inti_alur.posisi ambil Rentang, rentang_buat
-impor inti_alur.sumber ambil DaftarSumber, StatusSumber, daftar_sumber_nilai, daftar_sumber_tambah, daftar_sumber_teks
+impor inti_alur.posisi ambil Rentang
+impor inti_alur.sumber ambil DaftarSumber, daftar_sumber_teks
 impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
 
 # Keluaran fase 1. Pemilik tunggal = pemanggil (`muatan_lepas`).
@@ -17,6 +16,16 @@ ekspor rekaman Muatan
     ekspor_: Daftar<Id> # sejajar `Antarmuka.ekspor_`
     tipe: Daftar<Id> # per simpul tipe; kosong = belum dibangun
     sah: boolan
+selesai
+
+ekspor fungsi muatan_kosong(): Muatan
+    kembalikan Muatan(
+        rentang: dft.baru<Rentang>(),
+        simbol: dft.baru<Id>(),
+        ekspor_: dft.baru<Id>(),
+        tipe: dft.baru<Id>(),
+        sah: salah,
+    )
 selesai
 
 ekspor fungsi muatan_lepas(u: Muatan)
@@ -71,32 +80,6 @@ fungsi simbol_baru(
     kembalikan id
 selesai
 
-# Menyambung tabel teks menjadi sumber semu `jalur` dan mencatat rentang tiap teks.
-fungsi muat_teks(s: *DaftarSumber, jalur: teks, x: *Antarmuka, u: *Muatan)
-    var p = bgn.baru()
-    var awal = dft.baru<bulat>()
-    var t = dft.lihat(x.teks)
-    var posisi = 0
-    untuk i dalam 0 .. panjang(t) lakukan
-        dft.tambah(&awal, posisi)
-        var isi = tk.lihat(t[i])
-        bgn.tambah(&p, isi)
-        posisi = posisi + panjang(isi)
-    selesai
-    var h = daftar_sumber_tambah(s, jalur, bgn.hasil(p))
-    u.sah = bulat(h.status) == bulat(StatusSumber.Berhasil)
-    jika u.sah maka
-        untuk i dalam 0 .. panjang(t) lakukan
-            var mulai = dft.ambil(awal, i)
-            var akhir = mulai + panjang(tk.lihat(t[i]))
-            var r = rentang_buat(h.berkas, taktanda32(mulai), taktanda32(akhir))
-            dft.tambah(&u.rentang, r)
-        selesai
-    selesai
-    bgn.lepas(p)
-    dft.lepas(awal)
-selesai
-
 # Ekspor tipe wajib menunjuk simpul nominal sendiri bernama sama, sekali saja.
 fungsi muat_ekspor(
     b: *Bernama,
@@ -125,11 +108,11 @@ fungsi muat_ekspor(
     selesai
 selesai
 
-# Fase 1. `u.sah` = `salah`: antarmuka ditolak. `s` wajib belum diambil nilainya.
+# Fase 1. `u.sah` = `salah`: antarmuka ditolak. `ts` dari `antarmuka_sumber`.
 ekspor fungsi antarmuka_muat_nama(
     b: *Bernama,
-    s: *DaftarSumber,
-    jalur: teks,
+    s: DaftarSumber,
+    ts: AntarSumber,
     x: *Antarmuka,
     mi: bulat,
 ): Muatan
@@ -138,25 +121,27 @@ ekspor fungsi antarmuka_muat_nama(
         simbol: dft.baru<Id>(),
         ekspor_: dft.baru<Id>(),
         tipe: dft.baru<Id>(),
-        sah: benar,
+        sah: ts.sah,
     )
-    muat_teks(s, jalur, x, &u)
+    untuk i dalam 0 .. dft.panjang(ts.rentang) lakukan
+        var r = dft.ambil(ts.rentang, i)
+        dft.tambah(&u.rentang, r)
+    selesai
     var nt = dft.panjang(x.tipe)
     untuk i dalam 0 .. nt lakukan
         dft.tambah(&u.simbol, id_kosong())
         dft.tambah(&u.tipe, id_kosong())
     selesai
     jika u.sah maka
-        var sumber = daftar_sumber_nilai(s)
         var mulai = dft.panjang(b.atas)
-        muat_ekspor(b, sumber, x, mi, &u)
+        muat_ekspor(b, s, x, mi, &u)
         untuk i dalam 0 .. nt lakukan
             var v = dft.ambil(x.tipe, i)
             var sudah = dft.ambil(u.simbol, i)
             jika nominal_sendiri(x, v) dan id_kosong_p(sudah) maka
                 var r = dft.ambil(u.rentang, v.nama)
                 var macam = macam_simbol_nominal(v.macam)
-                var id = simbol_baru(b, sumber, mi, macam, r, salah)
+                var id = simbol_baru(b, s, mi, macam, r, salah)
                 dft.pasang(u.simbol, i, id)
             selesai
         selesai

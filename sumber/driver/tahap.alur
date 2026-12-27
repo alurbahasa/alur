@@ -19,7 +19,8 @@ impor depan_alur.cetak_token ambil leksikal_cetak
 impor depan_alur.pohon ambil pohon_awal, pohon_lepas
 impor depan_alur.sintaksis ambil sintaksis
 impor depan_alur.cetak_pohon ambil pohon_cetak
-impor depan_alur.modul ambil GrafModul, graf_modul_bangun, graf_modul_lepas
+impor depan_alur.modul ambil GrafModul, graf_modul_bangun, graf_modul_lepas, lapor_alp
+impor depan_alur.antarmuka_muat ambil antarmuka_muat_tipe
 impor depan_alur.cetak_modul ambil graf_modul_cetak
 impor depan_alur.nama ambil bernama_bangun
 impor depan_alur.cetak_nama ambil bernama_cetak
@@ -218,6 +219,29 @@ fungsi turunkan(
     bg.bangun_lepas(hasil.b)
 selesai
 
+# Fase 2 injeksi modul `.alp` ke-`mi`.
+fungsi tipe_alp(s: *Sesi, g: *GrafModul, t: *Bertipe, b: *sm.Bernama, mi: bulat)
+    var md = dft.ambil(g.modul, mi)
+    var a = dft.ambil(g.alp, md.alp)
+    var ant = a.ant
+    var u = a.muatan
+    # Muatan tak sah sudah dilaporkan tahap Nama.
+    jika tidak u.sah maka
+        kembalikan
+    selesai
+    var nama = dft.baru<teks>()
+    untuk i dalam 0 .. dft.panjang(g.modul) lakukan
+        var m = dft.ambil(g.modul, i)
+        dft.tambah(&nama, lihat(m.nama))
+    selesai
+    jika tidak antarmuka_muat_tipe(t, b, &ant, dft.lihat(nama), &u) maka
+        lapor_alp(&s.diag, lihat(md.nama))
+    selesai
+    a.muatan = u
+    dft.pasang(g.alp, md.alp, a)
+    dft.lepas(nama)
+selesai
+
 # Tahap `inti` sampai `ir`, semua modul urut dependensi.
 fungsi per_modul(
     s: *Sesi,
@@ -251,8 +275,12 @@ fungsi per_modul(
         untuk j dalam 0 .. n lakukan
             var m = dft.ambil<ModulTurun>(unit, j)
             var md = dft.ambil(g.modul, m.mi)
-            tipe_deklarasi_modul(&t, b, m.inti, m.mi, &s.diag)
-            tipe_periksa_modul(&t, b, isi, m.inti, m.mi, md.standar, &s.diag)
+            jika md.alp >= 0 maka
+                tipe_alp(s, g, &t, b, m.mi)
+            lainnya
+                tipe_deklarasi_modul(&t, b, m.inti, m.mi, &s.diag)
+                tipe_periksa_modul(&t, b, isi, m.inti, m.mi, md.standar, &s.diag)
+            selesai
         selesai
         jika sasaran == T_TIPE maka
             jika bersih(s) maka

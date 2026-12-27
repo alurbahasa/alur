@@ -8,7 +8,8 @@ impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
 impor teks ambil lepas, lihat
 impor teks.pembangun sebagai bgn
 impor lingkup ambil Lingkup, lingkup_awal, lingkup_buka, lingkup_cari, lingkup_deklarasi, lingkup_lepas, lingkup_tutup
-impor modul ambil GrafModul
+impor antarmuka_muat ambil antarmuka_muat_nama, muatan_lepas
+impor modul ambil GrafModul, lapor_alp
 impor nama_atas ambil nama_atas_modul
 impor pesan ambil Pesan, pesan_catatan, pesan_isi, pesan_kode
 impor pohon ambil JenisSimpul, Pohon, Simpul, pohon_anak, pohon_simpul
@@ -915,6 +916,20 @@ ekspor fungsi nama_modul(
     dft.lepas<Langkah>(a.rencana)
 selesai
 
+# Fase 1 injeksi modul `.alp` ke-`mi`.
+fungsi nama_alp(b: *Bernama, dg: *DaftarDiagnostik, s: DaftarSumber, g: *GrafModul, mi: bulat)
+    var md = dft.ambil(g.modul, mi)
+    var a = dft.ambil(g.alp, md.alp)
+    var ant = a.ant
+    muatan_lepas(a.muatan)
+    a.muatan = antarmuka_muat_nama(b, s, a.sumber_, &ant, mi)
+    dft.pasang(g.alp, md.alp, a)
+    var u = a.muatan
+    jika tidak u.sah maka
+        lapor_alp(dg, lihat(md.nama))
+    selesai
+selesai
+
 # Semua modul menurut `g.urutan`. Benih wajib acak (CWE-407). Pemanggil wajib `bernama_lepas`.
 ekspor fungsi bernama_bangun(
     s: DaftarSumber,
@@ -929,7 +944,12 @@ ekspor fungsi bernama_bangun(
     bernama_siapkan(&b, dft.panjang(g.modul), benih_anggota)
     untuk i dalam 0 .. dft.panjang(g.urutan) lakukan
         var m = dft.ambil(g.urutan, i)
-        nama_modul(&l, &b, dg, s, g, indeks(m), dengan_uji)
+        var md = dft.ambil(g.modul, indeks(m))
+        jika md.alp >= 0 maka
+            nama_alp(&b, dg, s, g, indeks(m))
+        lainnya
+            nama_modul(&l, &b, dg, s, g, indeks(m), dengan_uji)
+        selesai
     selesai
     lingkup_lepas(l)
     kembalikan b

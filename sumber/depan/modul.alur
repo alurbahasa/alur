@@ -1,5 +1,7 @@
 # Tahap 4, Modul (Desain Modul). Jaminan: graf berisi semua modul terjangkau dari utama; `urutan` =
 # pasca-urut DFS iteratif (dependensi dahulu, utama terakhir); tiap modul dimuat sekali; galat dikumpulkan.
+impor antarmuka ambil AntarSumber, Antarmuka, antarmuka_sumber, antarmuka_sumber_lepas
+impor antarmuka_muat ambil Muatan, muatan_kosong, muatan_lepas
 impor daftar sebagai dft ambil Daftar
 impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah
 impor inti_alur.posisi ambil Rentang, rentang_tanpa
@@ -31,7 +33,7 @@ ekspor rekaman Modul
     awalan: TeksMilik
     standar: boolan
     warna: bulat
-    alp: bulat # indeks `Katalog.alp`; -1 = modul sumber
+    alp: bulat # indeks `GrafModul.alp`; -1 = modul sumber
 selesai
 
 # `modul` kosong = tidak terselesaikan; `lewati` = impor ganda.
@@ -41,11 +43,19 @@ ekspor rekaman Impor
     lewati: boolan
 selesai
 
+# Antarmuka modul `.alp` (dipinjam dari katalog) beserta sumber semunya.
+ekspor rekaman ModulAlp
+    ant: Antarmuka
+    sumber_: AntarSumber
+    muatan: Muatan # diisi tahap Nama
+selesai
+
 # Modul pertama = utama.
 ekspor rekaman GrafModul
     modul: Daftar<Modul>
     sisi: Daftar<Impor>
     urutan: Daftar<Id>
+    alp: Daftar<ModulAlp>
 selesai
 
 rekaman Bingkai
@@ -71,6 +81,14 @@ selesai
 fungsi lapor(b: *Bangun, p: Pesan, r: Rentang, a: teks, c: teks)
     var isi = pesan_isi(p, a, c)
     var id = diagnostik_tambah(b.dg, Tingkat.Galat, pesan_kode(p), r, lihat(isi))
+    lepas(isi)
+selesai
+
+# Antarmuka modul `.alp` ditolak tahap Nama atau Tipe.
+ekspor fungsi lapor_alp(dg: *DaftarDiagnostik, nama: teks)
+    var isi = pesan_isi(Pesan.ModulTakTerbaca, nama, "")
+    var kode = pesan_kode(Pesan.ModulTakTerbaca)
+    var id = diagnostik_tambah(dg, Tingkat.Galat, kode, rentang_tanpa(), lihat(isi))
     lepas(isi)
 selesai
 
@@ -280,6 +298,21 @@ fungsi muat_sumber(b: *Bangun, alp: bulat, jalur: teks): HasilSumber
     kembalikan hasil
 selesai
 
+# Menyiapkan antarmuka modul `.alp` ke-`mi` sebelum nilai `DaftarSumber` diambil tahap berikutnya.
+fungsi pasang_alp(b: *Bangun, mi: bulat, alp: bulat, r: Rentang, jalur: teks)
+    var a = dft.ambil(b.k.alp, alp)
+    var ant = a.ant
+    var ts = antarmuka_sumber(&ant, b.sumber, jalur)
+    jika tidak ts.sah maka
+        lapor(b, Pesan.ModulTakTerbaca, r, jalur, "")
+    selesai
+    var g = b.g
+    dft.tambah(&g.alp, ModulAlp(ant: ant, sumber_: ts, muatan: muatan_kosong()))
+    var x = dft.ambil(g.modul, mi)
+    x.alp = dft.panjang(g.alp) - 1
+    dft.pasang(g.modul, mi, x)
+selesai
+
 # Modul calon `c` untuk `nama` (tanpa alias); memuat bila belum ada. -1 = gagal (sudah dilaporkan).
 fungsi muat_calon(b: *Bangun, c: Calon, asal: Modul, nama: teks, r: Rentang): bulat
     var folder = dft.ambil(b.k.folder, c.folder)
@@ -336,9 +369,9 @@ fungsi muat_calon(b: *Bangun, c: Calon, asal: Modul, nama: teks, r: Rentang): bu
                     lihat(awalan_milik),
                     folder.standar,
                 )
-                var x = dft.ambil(g.modul, hasil)
-                x.alp = alp
-                dft.pasang(g.modul, hasil, x)
+                jika alp >= 0 maka
+                    pasang_alp(b, hasil, alp, r, lihat(e.jalur))
+                selesai
             selesai
     selesai
     lepas(nama_graf)
@@ -499,7 +532,12 @@ ekspor fungsi graf_modul_bangun(
     k: Katalog,
     diag: *DaftarDiagnostik,
 ): GrafModul
-    var g = GrafModul(modul: dft.baru<Modul>(), sisi: dft.baru<Impor>(), urutan: dft.baru<Id>())
+    var g = GrafModul(
+        modul: dft.baru<Modul>(),
+        sisi: dft.baru<Impor>(),
+        urutan: dft.baru<Id>(),
+        alp: dft.baru<ModulAlp>(),
+    )
     var b = Bangun(
         sumber: sumber,
         k: k,
@@ -528,4 +566,10 @@ ekspor fungsi graf_modul_lepas(g: GrafModul)
     dft.lepas(g.modul)
     dft.lepas(g.sisi)
     dft.lepas(g.urutan)
+    untuk i dalam 0 .. dft.panjang(g.alp) lakukan
+        var a = dft.ambil(g.alp, i)
+        antarmuka_sumber_lepas(a.sumber_)
+        muatan_lepas(a.muatan)
+    selesai
+    dft.lepas(g.alp)
 selesai
