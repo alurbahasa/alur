@@ -1,9 +1,10 @@
 # Uji `pass/mati` (Desain Optimasi bagian 6).
 impor daftar sebagai dft
+impor inti_alur.tabel ambil Id, id_kosong, indeks
 impor tengah_alur.ir ambil Op, TipeIr, Kondisi, urutan_instr, Fungsi
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.periksa ambil Langgar, periksa_ir
-impor pass_alur.mati ambil buang_mati
+impor pass_alur.mati ambil buang_mati, fungsi_hidup
 
 fungsi jumlah_instr(b: *bg.PembangunIr): bulat
     var f = dft.ambil<Fungsi>(b.p.daftar_fungsi, 0)
@@ -67,5 +68,33 @@ uji "mati: parameter blok mati dan argumennya dilepas"
     # dilepas: parameter `s` dan `tambah` untuk `s`
     pastikan(jumlah_instr(&b) == sebelum - 2, "sisa")
     pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    bg.bangun_lepas(b)
+selesai
+
+uji "mati: fungsi hidup mengikuti panggil dan alamat_fungsi"
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var dipanggil = bg.bangun_fungsi(&b, "g", TipeIr.Nihil)
+    bg.bangun_kembalikan(&b, id_kosong())
+    bg.bangun_selesai(&b)
+    var diambil = bg.bangun_fungsi(&b, "h", TipeIr.Nihil)
+    bg.bangun_kembalikan(&b, id_kosong())
+    bg.bangun_selesai(&b)
+    var tak_dipakai = bg.bangun_fungsi(&b, "k", TipeIr.Nihil)
+    bg.bangun_kembalikan(&b, id_kosong())
+    bg.bangun_selesai(&b)
+    var utama = bg.bangun_fungsi(&b, "f", TipeIr.Nihil)
+    var tanpa = dft.baru<Id>()
+    var panggilan = bg.bangun_panggil(&b, dipanggil, tanpa)
+    var alamat = bg.bangun_alamat_fungsi(&b, diambil)
+    bg.bangun_kembalikan(&b, id_kosong())
+    bg.bangun_selesai(&b)
+    var akar = dft.baru<bulat>()
+    dft.tambah<bulat>(&akar, indeks(utama))
+    var hidup = fungsi_hidup(&b.p, akar)
+    pastikan(dft.ambil<boolan>(hidup, indeks(utama)), "akar")
+    pastikan(dft.ambil<boolan>(hidup, indeks(dipanggil)), "panggil")
+    pastikan(dft.ambil<boolan>(hidup, indeks(diambil)), "alamat_fungsi")
+    pastikan(tidak dft.ambil<boolan>(hidup, indeks(tak_dipakai)), "mati")
+    dft.lepas<boolan>(hidup)
     bg.bangun_lepas(b)
 selesai
