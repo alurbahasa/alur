@@ -26,12 +26,7 @@ ekspor fungsi masuk_periksa(d: *DaftarDiagnostik, u: Utama): boolan
 selesai
 
 # Hanya sesudah `masuk_periksa` benar. Hasil = fungsi IR `titik_masuk`.
-ekspor fungsi masuk_bangun(
-    b: *bg.PembangunIr,
-    u: Utama,
-    ambil_argumen: Id,
-    keluar_program: Id,
-): Id
+ekspor fungsi masuk_bangun(b: *bg.PembangunIr, u: Utama, ambil_argumen: Id, keluar_program: Id): Id
     var f = bg.bangun_fungsi(b, "titik_masuk", TipeIr.Nihil)
     var arg = dft.baru<Id>()
     jika bulat(u.parameter) == bulat(ParameterUtama.Argumen) maka
