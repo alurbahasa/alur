@@ -1,0 +1,111 @@
+# Desain Paket bagian 5: muat satu `.alp` dan graf `a1:`.
+impor berkas ambil ModeBuka, buka, hapus, tulis_semua, tutup
+impor daftar sebagai dft
+impor inti_alur.serial ambil penulis_baru, penulis_hasil, penulis_lepas
+impor inti_alur.versi ambil VERSI
+impor depan_alur.antarmuka ambil antarmuka_baru, antarmuka_lepas, antarmuka_tulis
+impor paket_alur.alp sebagai wd ambil bagian_antarmuka, bagian_ir
+impor paket_alur.alp_isi ambil Butir, Kepala, isi_tulis
+impor paket_alur.manifes ambil Stabilitas
+impor tengah_alur.ir_serial ambil TENGAH_VERSI_IR
+impor driver_alur.alp_muat ambil AlpMuat, alp_muat, alp_muat_baru, alp_muat_lepas, alp_periksa_graf
+impor teks ambil lihat, salin_teks
+
+tetap JALUR = "uji/driver/data/muat.alp"
+
+# Menulis `.alp` modul `modul` ke `JALUR` dengan impor `butir`.
+fungsi tulis(modul: teks, butir: []Butir)
+    var k = Kepala(
+        versi_kompilator: VERSI,
+        versi_ir: TENGAH_VERSI_IR,
+        nama_target: "uji",
+        nama_paket: "p",
+        versi_paket: "0.1.0",
+        edisi: "",
+        modul: modul,
+        sumber: "",
+    )
+    var p = wd.penulis_alp_baru()
+    pastikan(isi_tulis(k, Stabilitas.Uji, salah, butir, &p), "isi")
+    var x = antarmuka_baru()
+    dft.tambah(&x.teks, salin_teks(""))
+    dft.tambah(&x.modul, 0)
+    var wa = penulis_baru()
+    pastikan(antarmuka_tulis(&x, &wa), "antarmuka")
+    pastikan(wd.tambah_bagian(&p, bagian_antarmuka, penulis_hasil(wa)), "bagian antarmuka")
+    var ir = [byte(1)]
+    pastikan(wd.tambah_bagian(&p, bagian_ir, ir[0:]), "bagian ir")
+    var w = penulis_baru()
+    pastikan(wd.serial(p, &w), "serial")
+    jika buka(JALUR, ModeBuka.Tulis) galat e maka
+        pastikan(salah, "buka")
+    lainnya b
+        jika tulis_semua(b, penulis_hasil(w)) galat e2 maka
+            pastikan(salah, "tulis")
+        lainnya ok
+            pastikan(ok, "tulis")
+        selesai
+        jika tutup(b) galat e3 maka
+            pastikan(salah, "tutup")
+        lainnya ok2
+            pastikan(ok2, "tutup")
+        selesai
+    selesai
+    penulis_lepas(w)
+    penulis_lepas(wa)
+    antarmuka_lepas(x)
+    wd.penulis_alp_lepas(p)
+selesai
+
+fungsi buang()
+    jika hapus(JALUR) galat e maka
+        pastikan(salah, "hapus")
+    lainnya ok
+        pastikan(ok, "hapus")
+    selesai
+selesai
+
+uji "alp muat: berkas sah, modul dan target diperiksa"
+    var tanpa = dft.baru<Butir>()
+    tulis("a", dft.lihat(tanpa))
+    var a = alp_muat_baru()
+    pastikan(alp_muat(JALUR, "a", "uji", &a) == "", "ditolak")
+    var id = lihat(a.id)
+    pastikan(panjang(id) > 3, "identitas")
+    var b = alp_muat_baru()
+    pastikan(alp_muat(JALUR, "b", "uji", &b) == "modul berbeda dari letak berkas", "modul")
+    var c = alp_muat_baru()
+    pastikan(alp_muat(JALUR, "a", "lain", &c) == "target berbeda", "target")
+    var d = alp_muat_baru()
+    pastikan(alp_muat("uji/driver/data/tiada.alp", "a", "uji", &d) == "tidak dapat dibaca", "tiada")
+    alp_muat_lepas(a)
+    alp_muat_lepas(b)
+    alp_muat_lepas(c)
+    alp_muat_lepas(d)
+    dft.lepas(tanpa)
+    buang()
+selesai
+
+uji "alp muat: graf a1 harus menunjuk identitas modul termuat"
+    var tanpa = dft.baru<Butir>()
+    tulis("dasar", dft.lihat(tanpa))
+    var dasar = alp_muat_baru()
+    pastikan(alp_muat(JALUR, "dasar", "uji", &dasar) == "", "dasar")
+    var id = lihat(dasar.id)
+    var butir = dft.baru<Butir>()
+    dft.tambah(&butir, Butir(nama: "dasar", nama_paket: "p", major: "0", identitas: id))
+    tulis("atas", dft.lihat(butir))
+    var atas = alp_muat_baru()
+    pastikan(alp_muat(JALUR, "atas", "uji", &atas) == "", "atas")
+    var semua = dft.baru<AlpMuat>()
+    dft.tambah(&semua, atas)
+    pastikan(alp_periksa_graf(dft.lihat(semua)) != "", "impor hilang lolos")
+    dft.tambah(&semua, dasar)
+    pastikan(alp_periksa_graf(dft.lihat(semua)) == "", "graf sah ditolak")
+    alp_muat_lepas(atas)
+    alp_muat_lepas(dasar)
+    dft.lepas(semua)
+    dft.lepas(butir)
+    dft.lepas(tanpa)
+    buang()
+selesai

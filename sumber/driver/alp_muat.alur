@@ -1,0 +1,198 @@
+# Muat `.alp` (Desain Paket bagian 5): menyambungkan wadah, isi, dan antarmuka. Mengembalikan teks alasan;
+# diagnostik dilaporkan pemanggil.
+impor berkas ambil Berkas, ModeBuka, baca, buka, info, tutup
+impor daftar sebagai dft ambil Daftar
+impor teks ambil TeksMilik, lepas, lihat, salin_teks
+impor inti_alur.versi ambil VERSI
+impor depan_alur.antarmuka ambil Antarmuka, antarmuka_baca, antarmuka_baru, antarmuka_lepas
+impor paket_alur.alp sebagai wd ambil StatusAlp, bagian_antarmuka, bagian_generik, bagian_ir, batas_berkas
+impor paket_alur.alp_isi ambil IsiAlp, isi_baca, isi_baru, isi_lepas
+impor tengah_alur.ir_serial ambil TENGAH_VERSI_IR
+impor opsi ambil Opsi
+
+tetap BLOK = 65536
+
+# Satu berkas termuat. `wadah` menunjuk ke `data`; teks `isi` meminjam tabelnya. Lepas dengan `alp_muat_lepas`.
+ekspor rekaman AlpMuat
+    data: Daftar<byte>
+    wadah: wd.Alp
+    isi: IsiAlp
+    ant: Antarmuka
+    id: TeksMilik
+selesai
+
+ekspor fungsi alp_muat_baru(): AlpMuat
+    kembalikan AlpMuat(
+        data: dft.baru<byte>(),
+        wadah: wd.alp_baru(),
+        isi: isi_baru(),
+        ant: antarmuka_baru(),
+        id: salin_teks(""),
+    )
+selesai
+
+ekspor fungsi alp_muat_lepas(a: AlpMuat)
+    wd.alp_lepas(a.wadah)
+    isi_lepas(a.isi)
+    antarmuka_lepas(a.ant)
+    dft.lepas(a.data)
+    lepas(a.id)
+selesai
+
+# Menambah isi `b` ke `a.data`; `salah` = gagal baca atau melebihi `batas_berkas`.
+fungsi baca_semua(b: Berkas, a: *AlpMuat): boolan
+    var blok = alokasi<byte>(BLOK)
+    var sah = benar
+    var habis = salah
+    selama tidak habis lakukan
+        var tujuan = irisan(blok, BLOK)
+        jika baca(b, tujuan) galat e maka
+            sah = salah
+            habis = benar
+        lainnya n
+            jika n == 0 maka
+                habis = benar
+            lainnya
+                untuk i dalam 0 .. n lakukan
+                    dft.tambah(&a.data, tujuan[i])
+                selesai
+                jika dft.panjang(a.data) > batas_berkas maka
+                    sah = salah
+                    habis = benar
+                selesai
+            selesai
+        selesai
+    selesai
+    bebaskan(blok, BLOK)
+    kembalikan sah
+selesai
+
+fungsi baca_berkas(jalur: teks, a: *AlpMuat): boolan
+    jika info(jalur) galat e maka
+        kembalikan salah
+    lainnya i
+        jika i.adalah_folder atau i.adalah_tautan atau i.ukuran > batas_berkas maka
+            kembalikan salah
+        selesai
+    selesai
+    var sah = salah
+    jika buka(jalur, ModeBuka.Baca) galat e2 maka
+        kembalikan salah
+    lainnya b
+        sah = baca_semua(b, a)
+        jika tutup(b) galat e3 maka
+            sah = salah
+        lainnya ok
+            sah = sah dan ok
+        selesai
+    selesai
+    kembalikan sah
+selesai
+
+fungsi alasan_wadah(s: StatusAlp): teks
+    cocokkan s
+        kasus StatusAlp.Berhasil maka
+            kembalikan ""
+        kasus StatusAlp.Magic maka
+            kembalikan "bukan berkas `.alp`"
+        kasus StatusAlp.Versi maka
+            kembalikan "`FORMAT_ALP` tidak didukung"
+        kasus StatusAlp.Rusak maka
+            kembalikan "wadah rusak"
+        kasus StatusAlp.Hash maka
+            kembalikan "hash bagian tidak cocok"
+        kasus StatusAlp.Batas maka
+            kembalikan "melebihi batas berkas"
+    selesai
+selesai
+
+fungsi punya_bagian(w: wd.Alp, id: bulat): boolan
+    cocokkan wd.cari(w, id)
+        kasus Opsi.Ada(b) maka
+            kembalikan benar
+        kasus Opsi.Tidak maka
+            kembalikan salah
+    selesai
+selesai
+
+fungsi baca_antarmuka(a: *AlpMuat): boolan
+    cocokkan wd.cari(a.wadah, bagian_antarmuka)
+        kasus Opsi.Ada(b) maka
+            kembalikan antarmuka_baca(b.data, &a.ant)
+        kasus Opsi.Tidak maka
+            kembalikan salah
+    selesai
+selesai
+
+fungsi periksa_kepala(a: *AlpMuat, modul: teks, target: teks): teks
+    jika a.isi.kepala.versi_kompilator != VERSI maka
+        kembalikan "versi kompilator berbeda"
+    selesai
+    jika a.isi.kepala.versi_ir != TENGAH_VERSI_IR maka
+        kembalikan "versi IR berbeda"
+    selesai
+    jika a.isi.kepala.nama_target != target maka
+        kembalikan "target berbeda"
+    selesai
+    jika a.isi.kepala.modul != modul maka
+        kembalikan "modul berbeda dari letak berkas"
+    selesai
+    kembalikan ""
+selesai
+
+# Memuat `.alp` di `jalur` untuk modul `modul` dan target `target`. `a` wajib baru; "" = sah.
+ekspor fungsi alp_muat(jalur: teks, modul: teks, target: teks, a: *AlpMuat): teks
+    jika tidak baca_berkas(jalur, a) maka
+        kembalikan "tidak dapat dibaca"
+    selesai
+    var data = dft.lihat(a.data)
+    var status = wd.baca(data, &a.wadah)
+    var sebab = alasan_wadah(status)
+    jika sebab != "" maka
+        kembalikan sebab
+    selesai
+    jika tidak isi_baca(a.wadah, &a.isi) maka
+        kembalikan "bagian `KEPALA`, `STR`, atau `DEPENDENSI` hilang atau rusak"
+    selesai
+    sebab = periksa_kepala(a, modul, target)
+    jika sebab != "" maka
+        kembalikan sebab
+    selesai
+    jika punya_bagian(a.wadah, bagian_generik) maka
+        kembalikan "bagian `GENERIK` belum didukung"
+    selesai
+    jika tidak punya_bagian(a.wadah, bagian_ir) maka
+        kembalikan "bagian `IR` hilang"
+    selesai
+    jika tidak baca_antarmuka(a) maka
+        kembalikan "bagian `ANTARMUKA` hilang atau rusak"
+    selesai
+    lepas(a.id)
+    a.id = wd.identitas(data)
+    kembalikan ""
+selesai
+
+fungsi cocok_impor(semua: []AlpMuat, nama: teks, identitas: teks): boolan
+    untuk i dalam 0 .. panjang(semua) lakukan
+        jika semua[i].isi.kepala.modul == nama maka
+            var id = lihat(semua[i].id)
+            kembalikan id == identitas
+        selesai
+    selesai
+    kembalikan salah
+selesai
+
+# Tiap impor ber-`a1:` menunjuk modul termuat ber-identitas sama; "" = sah. Impor `h1:` diperiksa pencari.
+ekspor fungsi alp_periksa_graf(semua: []AlpMuat): teks
+    untuk i dalam 0 .. panjang(semua) lakukan
+        var butir = dft.lihat(semua[i].isi.butir)
+        untuk k dalam 0 .. panjang(butir) lakukan
+            var identitas = butir[k].identitas
+            var awalan = identitas[0:3]
+            jika awalan == "a1:" dan tidak cocok_impor(semua, butir[k].nama, identitas) maka
+                kembalikan "impor tidak cocok dengan modul termuat"
+            selesai
+        selesai
+    selesai
+    kembalikan ""
+selesai
