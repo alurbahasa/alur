@@ -123,7 +123,7 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
             wajib: 1,
             batas: 1,
             opsi: 0,
-            jalan: salah,
+            jalan: benar,
             arti: "Uraikan satu kode galat.",
         )
     selesai

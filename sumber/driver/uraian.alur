@@ -1,4 +1,6 @@
 # Uraian kode galat (Desain Bantuan CLI bagian 3): pemilik tunggal arti tiap kode.
+impor teks.pembangun sebagai bgn ambil Pembangun
+
 ekspor rekaman BarisUraian
     kode: teks
     arti: teks
@@ -8,7 +10,7 @@ ekspor rekaman BarisUraian
     teruji: boolan # salah = `pemicu` berupa keterangan
 selesai
 
-ekspor tetap JUMLAH_URAIAN = 63
+ekspor tetap JUMLAH_URAIAN = 96
 
 # `i` di bawah `JUMLAH_URAIAN`.
 ekspor fungsi uraian_baris(i: bulat): BarisUraian
@@ -632,12 +634,382 @@ ekspor fungsi uraian_baris(i: bulat): BarisUraian
             teruji: benar,
         )
     selesai
+    jika i == 62 maka
+        kembalikan BarisUraian(
+            kode: "K0010",
+            arti: "pinjaman keluar dari lingkup",
+            pemicu: "fungsi f(): bulat\n    var y = 0\n    var p = &y\n    jika benar maka\n        var x = 1\n        p = &x\n    selesai\n    kembalikan p.*\nselesai\n",
+            sebab: "Pinjaman hidup lebih lama dari nilainya.",
+            perbaikan: "Deklarasikan nilai di lingkup luar.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 63 maka
+        kembalikan BarisUraian(
+            kode: "M0001",
+            arti: "modul tidak ditemukan",
+            pemicu: "`impor` modul yang berkasnya tidak ada",
+            sebab: "Berkas modul tidak ada di paket.",
+            perbaikan: "Periksa nama dan letak modul.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 64 maka
+        kembalikan BarisUraian(
+            kode: "M0002",
+            arti: "modul ambigu",
+            pemicu: "satu nama cocok dengan dua modul",
+            sebab: "Impor menunjuk lebih dari satu modul.",
+            perbaikan: "Ganti nama salah satu modul.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 65 maka
+        kembalikan BarisUraian(
+            kode: "M0003",
+            arti: "siklus modul",
+            pemicu: "dua modul saling mengimpor",
+            sebab: "Impor membentuk siklus.",
+            perbaikan: "Pindahkan bagian bersama ke modul ketiga.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 66 maka
+        kembalikan BarisUraian(
+            kode: "M0004",
+            arti: "nama modul tidak sah",
+            pemicu: "`impor` dengan nama yang tidak sah",
+            sebab: "Nama modul melanggar aturan penamaan.",
+            perbaikan: "Ganti nama modul.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 67 maka
+        kembalikan BarisUraian(
+            kode: "M0005",
+            arti: "modul diimpor ganda",
+            pemicu: "dua baris `impor` untuk modul yang sama",
+            sebab: "Modul sudah diimpor.",
+            perbaikan: "Gabungkan ke satu baris.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 68 maka
+        kembalikan BarisUraian(
+            kode: "M0006",
+            arti: "jumlah modul melebihi batas",
+            pemicu: "graf modul melebihi batas",
+            sebab: "Jumlah modul terlalu banyak.",
+            perbaikan: "Pecah menjadi beberapa paket.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 69 maka
+        kembalikan BarisUraian(
+            kode: "M0007",
+            arti: "modul tidak terbaca",
+            pemicu: "berkas modul tanpa izin baca",
+            sebab: "Berkas modul gagal dibaca.",
+            perbaikan: "Periksa izin dan keutuhan berkas.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 70 maka
+        kembalikan BarisUraian(
+            kode: "M0009",
+            arti: "modul internal",
+            pemicu: "`impor` modul internal dari paket lain",
+            sebab: "Modul itu hanya untuk paketnya.",
+            perbaikan: "Pakai antarmuka publik paket.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 71 maka
+        kembalikan BarisUraian(
+            kode: "M0010",
+            arti: "sintaks manifes salah",
+            pemicu: "`alur.paket` dengan sintaks salah",
+            sebab: "Manifes tidak dapat diurai.",
+            perbaikan: "Perbaiki sintaks manifes.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 72 maka
+        kembalikan BarisUraian(
+            kode: "M0011",
+            arti: "kunci, tabel, atau modul ganda di manifes",
+            pemicu: "kunci yang sama dua kali di manifes",
+            sebab: "Isi manifes ganda.",
+            perbaikan: "Hapus salah satunya.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 73 maka
+        kembalikan BarisUraian(
+            kode: "M0012",
+            arti: "isi wajib manifes tidak ada",
+            pemicu: "manifes tanpa isi wajib",
+            sebab: "Ada kunci wajib yang tidak ditulis.",
+            perbaikan: "Lengkapi manifes.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 74 maka
+        kembalikan BarisUraian(
+            kode: "M0013",
+            arti: "nilai manifes tidak sah",
+            pemicu: "nilai manifes di luar bentuk yang sah",
+            sebab: "Nilai tidak sesuai aturan kuncinya.",
+            perbaikan: "Perbaiki nilainya.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 75 maka
+        kembalikan BarisUraian(
+            kode: "M0014",
+            arti: "kunci manifes tidak dikenal",
+            pemicu: "kunci asing di manifes",
+            sebab: "Kunci itu tidak dikenal.",
+            perbaikan: "Periksa ejaan atau hapus.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 76 maka
+        kembalikan BarisUraian(
+            kode: "M0015",
+            arti: "varian tanpa modul untuk target",
+            pemicu: "paket bervarian dibangun untuk target lain",
+            sebab: "Tidak ada modul untuk target ini.",
+            perbaikan: "Tambahkan varian target.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 77 maka
+        kembalikan BarisUraian(
+            kode: "M0016",
+            arti: "alias varian bentrok dengan modul",
+            pemicu: "alias varian sama dengan nama modul",
+            sebab: "Dua hal memakai satu nama.",
+            perbaikan: "Ganti alias.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 78 maka
+        kembalikan BarisUraian(
+            kode: "M0017",
+            arti: "dependensi tidak dapat dimuat",
+            pemicu: "dependensi dengan folder yang tidak ada",
+            sebab: "Folder atau manifes dependensi tidak sah.",
+            perbaikan: "Periksa jalur di `alur.paket`.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 79 maka
+        kembalikan BarisUraian(
+            kode: "M0018",
+            arti: "siklus antarpaket",
+            pemicu: "dua paket saling bergantung",
+            sebab: "Dependensi paket membentuk siklus.",
+            perbaikan: "Putuskan salah satu arah.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 80 maka
+        kembalikan BarisUraian(
+            kode: "M0022",
+            arti: "pohon paket ditolak",
+            pemicu: "tautan atau nama terlarang di pohon paket",
+            sebab: "Isi paket tidak boleh dipakai.",
+            perbaikan: "Hapus berkas yang ditolak.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 81 maka
+        kembalikan BarisUraian(
+            kode: "I0001",
+            arti: "fitur belum diturunkan",
+            pemicu: "fitur yang belum didukung kompilator",
+            sebab: "Fitur belum diturunkan ke kode mesin.",
+            perbaikan: "Tulis dengan bentuk lain.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 82 maka
+        kembalikan BarisUraian(
+            kode: "I0002",
+            arti: "galat hitung konstan",
+            pemicu: "tetap a = 1 / 0\n",
+            sebab: "Hitungan konstan tidak punya hasil sah.",
+            perbaikan: "Perbaiki pembagi atau rentang nilai.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 83 maka
+        kembalikan BarisUraian(
+            kode: "F0001",
+            arti: "simbol tanpa definisi",
+            pemicu: "simbol dirujuk tanpa definisi",
+            sebab: "Biner merujuk simbol yang tidak ada.",
+            perbaikan: "Periksa deklarasi `luar`.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 84 maka
+        kembalikan BarisUraian(
+            kode: "F0002",
+            arti: "simbol masuk tidak ada",
+            pemicu: "biner tanpa simbol masuk",
+            sebab: "Titik masuk tidak terbentuk.",
+            perbaikan: "Laporkan sebagai cacat kompilator.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 85 maka
+        kembalikan BarisUraian(
+            kode: "F0003",
+            arti: "perpindahan relokasi di luar jangkauan",
+            pemicu: "jarak antarbagian biner terlalu jauh",
+            sebab: "Relokasi tidak muat.",
+            perbaikan: "Perkecil data atau kode.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 86 maka
+        kembalikan BarisUraian(
+            kode: "F0004",
+            arti: "format target belum didukung",
+            pemicu: "`--target` dengan format yang belum ada",
+            sebab: "Penulis format target belum tersedia.",
+            perbaikan: "Pakai target yang didukung.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 87 maka
+        kembalikan BarisUraian(
+            kode: "F0005",
+            arti: "prolog terlalu panjang",
+            pemicu: "fungsi dengan prolog terlalu panjang",
+            sebab: "Data lepas tumpukan tidak muat.",
+            perbaikan: "Pecah fungsi.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 88 maka
+        kembalikan BarisUraian(
+            kode: "D0001",
+            arti: "perintah atau argumen tidak sah",
+            pemicu: "`alur salah`",
+            sebab: "Perintah atau argumen tidak dikenal.",
+            perbaikan: "Lihat `alur --bantuan`.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 89 maka
+        kembalikan BarisUraian(
+            kode: "D0002",
+            arti: "berkas sumber tidak terbaca",
+            pemicu: "`alur periksa tiada.alur`",
+            sebab: "Berkas tidak ada atau tidak dapat dibaca.",
+            perbaikan: "Periksa jalur dan izin.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 90 maka
+        kembalikan BarisUraian(
+            kode: "D0003",
+            arti: "keluaran gagal ditulis",
+            pemicu: "`-o` ke folder yang tidak ada",
+            sebab: "Keluaran tidak dapat ditulis.",
+            perbaikan: "Periksa folder, izin, dan ruang.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 91 maka
+        kembalikan BarisUraian(
+            kode: "D0004",
+            arti: "keluaran sama dengan sumber",
+            pemicu: "`-o` sama dengan berkas sumber",
+            sebab: "Sumber akan tertimpa.",
+            perbaikan: "Pilih nama keluaran lain.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 92 maka
+        kembalikan BarisUraian(
+            kode: "D0005",
+            arti: "target tidak dikenal",
+            pemicu: "`--target lain`",
+            sebab: "Nama target tidak ada.",
+            perbaikan: "Pakai nama target yang sah.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 93 maka
+        kembalikan BarisUraian(
+            kode: "D0006",
+            arti: "versi pustaka standar berbeda dari kompilator",
+            pemicu: "`--pustaka-standar` versi lain",
+            sebab: "Versi pustaka tidak cocok.",
+            perbaikan: "Pakai pustaka bawaan kompilator.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 94 maka
+        kembalikan BarisUraian(
+            kode: "D0009",
+            arti: "modul utama tanpa `utama`",
+            pemicu: "modul utama tanpa `fungsi utama`",
+            sebab: "Program tidak punya titik mulai.",
+            perbaikan: "Tambahkan `utama`.",
+            teruji: salah,
+        )
+    selesai
     kembalikan BarisUraian(
-        kode: "K0010",
-        arti: "pinjaman keluar dari lingkup",
-        pemicu: "fungsi f(): bulat\n    var y = 0\n    var p = &y\n    jika benar maka\n        var x = 1\n        p = &x\n    selesai\n    kembalikan p.*\nselesai\n",
-        sebab: "Pinjaman hidup lebih lama dari nilainya.",
-        perbaikan: "Deklarasikan nilai di lingkup luar.",
-        teruji: benar,
+        kode: "D0010",
+        arti: "tanda tangan `utama` salah",
+        pemicu: "`fungsi utama(a: bulat)`",
+        sebab: "Bentuk `utama` tidak didukung.",
+        perbaikan: "Pakai `utama()` atau bentuk yang didokumentasikan.",
+        teruji: salah,
     )
+selesai
+
+# Nomor baris `kode`; -1 = tidak ada.
+ekspor fungsi uraian_nomor(kode: teks): bulat
+    untuk i dalam 0 .. JUMLAH_URAIAN lakukan
+        var b = uraian_baris(i)
+        jika b.kode == kode maka
+            kembalikan i
+        selesai
+    selesai
+    kembalikan -1
+selesai
+
+# Teks `alur jelaskan`; salah = kode tidak ada.
+ekspor fungsi uraian_susun(kode: teks, t: *Pembangun): boolan
+    var i = uraian_nomor(kode)
+    jika i < 0 maka
+        kembalikan salah
+    selesai
+    var b = uraian_baris(i)
+    bgn.tambah(t, b.kode)
+    bgn.tambah(t, ": ")
+    bgn.tambah(t, b.arti)
+    bgn.tambah(t, "\n\nPemicu:\n  ")
+    var n = panjang(b.pemicu)
+    untuk j dalam 0 .. n lakukan
+        bgn.tambah(t, b.pemicu[j:j + 1])
+        jika b.pemicu[j] == byte(10) dan j + 1 < n maka
+            bgn.tambah(t, "  ")
+        selesai
+    selesai
+    jika n == 0 atau b.pemicu[n - 1] != byte(10) maka
+        bgn.tambah(t, "\n")
+    selesai
+    bgn.tambah(t, "\nSebab: ")
+    bgn.tambah(t, b.sebab)
+    bgn.tambah(t, "\nPerbaikan: ")
+    bgn.tambah(t, b.perbaikan)
+    bgn.tambah(t, "\n")
+    kembalikan benar
 selesai

@@ -16,6 +16,7 @@ impor paket_alur.kunci sebagai kc
 impor argumen ambil Argumen
 impor pencari ambil pencari_vendor
 impor keluar ambil GalatD, lapor_d
+impor uraian ambil uraian_susun
 impor tahap sebagai th
 
 tetap BYTE_ACAK = 8
@@ -193,4 +194,11 @@ ekspor fungsi driver_kunci(s: *th.Sesi, a: Argumen)
     selesai
     kc.kunci_lepas(k)
     dft.lepas(vendor)
+selesai
+
+# Perintah `jelaskan` (Desain Bantuan CLI bagian 3).
+ekspor fungsi driver_jelaskan(s: *th.Sesi, a: Argumen)
+    jika tidak uraian_susun(a.masukan, &s.keluaran) maka
+        lapor_d(&s.diag, GalatD.NilaiTakSah, a.masukan)
+    selesai
 selesai

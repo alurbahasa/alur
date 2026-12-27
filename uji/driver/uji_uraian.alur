@@ -1,8 +1,10 @@
 # Uraian kode galat: arti sama dengan indeks, `pemicu` menghasilkan kodenya.
 impor berkas sebagai bk
 impor driver_alur.argumen ambil argumen_urai
+impor driver_alur.driver ambil driver_jelaskan
+impor driver_alur.keluar ambil kode_keluar_hasil
 impor driver_alur.tahap sebagai th
-impor driver_alur.uraian ambil BarisUraian, JUMLAH_URAIAN, uraian_baris
+impor driver_alur.uraian ambil BarisUraian, JUMLAH_URAIAN, uraian_baris, uraian_nomor, uraian_susun
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.serial sebagai srl
 impor inti_alur.sumber sebagai sb
@@ -104,4 +106,48 @@ uji "uraian: pemicu menghasilkan kodenya"
     selesai
     bgn.lepas(j)
     pastikan(gagal == 0, "pemicu salah")
+selesai
+
+uji "uraian: tiap kode di indeks punya uraian"
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_muat(&s, "docs/kode-galat.md")
+    pastikan(bulat(h.status) == bulat(sb.StatusSumber.Berhasil), "indeks tak terbaca")
+    var isi = sb.sumber_isi(sb.daftar_sumber_ambil(sb.daftar_sumber_nilai(&s), h.berkas))
+    var jumlah = 0
+    # Baris tabel: `| X0000 |`.
+    untuk i dalam 0 .. panjang(isi) - 8 lakukan
+        jika isi[i] == byte(
+            124,
+        ) dan isi[i + 1] == byte(32) dan isi[i + 7] == byte(32) dan isi[i + 3] == byte(48) maka
+            jika uraian_nomor(isi[i + 2:i + 7]) >= 0 maka
+                jumlah = jumlah + 1
+            lainnya
+                tulis(isi[i + 2:i + 7])
+            selesai
+        selesai
+    selesai
+    pastikan(jumlah == JUMLAH_URAIAN, "cakupan beda")
+    sb.daftar_sumber_lepas(s)
+selesai
+
+uji "uraian: susunan teks jelaskan"
+    var t = bgn.baru()
+    pastikan(uraian_susun("L0001", &t), "ada")
+    pastikan(
+        bgn.hasil(
+            t,
+        ) == "L0001: karakter tidak dikenal\n\nPemicu:\n  ;\n\nSebab: Karakter itu bukan bagian bahasa.\nPerbaikan: Hapus karakter itu.\n",
+        "bentuk",
+    )
+    pastikan(tidak uraian_susun("Z9999", &t), "kode asing")
+    bgn.lepas(t)
+selesai
+
+uji "uraian: kode asing = D0001, keluar 2"
+    var s = th.sesi_awal()
+    var isi = ["jelaskan", "T9999"]
+    var a = argumen_urai(isi[0:], &s.diag)
+    driver_jelaskan(&s, a)
+    pastikan(kode_keluar_hasil(s.diag) == 2, "kode keluar")
+    th.sesi_lepas(s)
 selesai
