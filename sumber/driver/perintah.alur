@@ -1,0 +1,48 @@
+# Pemilahan perintah (Desain Driver bagian 6): tanpa konsol; hasil di dua penampung dan kode keluar.
+impor teks.pembangun sebagai bgn ambil Pembangun
+impor teks ambil lepas, lihat
+impor argumen ambil Argumen, Perintah, argumen_urai
+impor bantuan ambil bantuan_susun, versi_susun
+impor keluar ambil kode_keluar_hasil
+impor pencari ambil pencari_standar_bawaan
+impor driver ambil driver_bangun, driver_jelaskan, driver_kunci, driver_paket
+impor tahap sebagai th
+
+fungsi jalankan_sesi(s: *th.Sesi, a: Argumen)
+    var standar = pencari_standar_bawaan()
+    cocokkan a.perintah
+        kasus Perintah.Bangun maka
+            driver_bangun(s, a, lihat(standar))
+        kasus Perintah.Paket maka
+            driver_paket(s, a, lihat(standar))
+        kasus Perintah.Periksa maka
+            th.tahap_jalankan(s, a, lihat(standar))
+        kasus Perintah.Cetak maka
+            th.tahap_jalankan(s, a, lihat(standar))
+        kasus Perintah.Kunci maka
+            driver_kunci(s, a)
+        kasus Perintah.Jelaskan maka
+            driver_jelaskan(s, a)
+        kasus Perintah.Versi maka
+            versi_susun(&s.keluaran)
+        kasus Perintah.Bantuan maka
+            bantuan_susun(a.masukan, &s.keluaran)
+        kasus Perintah.TakSah maka
+    selesai
+    lepas(standar)
+selesai
+
+# `isi` = argumen tanpa nama biner. Hasil = kode keluar proses.
+ekspor fungsi perintah_jalankan(isi: []teks, keluaran: *Pembangun, kesalahan: *Pembangun): bulat
+    var s = th.sesi_awal()
+    var a = argumen_urai(isi, &s.diag)
+    jalankan_sesi(&s, a)
+    bgn.tambah(keluaran, bgn.hasil(s.keluaran))
+    th.sesi_pancarkan(&s, kesalahan)
+    jika panjang(isi) == 0 maka
+        bantuan_susun("", kesalahan)
+    selesai
+    var kode = kode_keluar_hasil(s.diag)
+    th.sesi_lepas(s)
+    kembalikan kode
+selesai

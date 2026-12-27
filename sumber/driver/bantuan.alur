@@ -35,12 +35,18 @@ fungsi daftar_perintah(t: *Pembangun, opsi_: boolan)
     selesai
 selesai
 
-fungsi ringkasan(t: *Pembangun)
+# Satu baris `Alur <versi> (<nama sandi>)`.
+ekspor fungsi versi_susun(t: *Pembangun)
     bgn.tambah(t, "Alur ")
     bgn.tambah(t, VERSI)
     bgn.tambah(t, " (")
     bgn.tambah(t, NAMA_SANDI)
-    bgn.tambah(t, ")\n\nPemakaian: alur <perintah> [argumen]\n\nPerintah:\n")
+    bgn.tambah(t, ")\n")
+selesai
+
+fungsi ringkasan(t: *Pembangun)
+    versi_susun(t)
+    bgn.tambah(t, "\nPemakaian: alur <perintah> [argumen]\n\nPerintah:\n")
     daftar_perintah(t, salah)
     bgn.tambah(t, "\nOpsi:\n")
     daftar_perintah(t, benar)

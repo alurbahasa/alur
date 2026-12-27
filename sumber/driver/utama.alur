@@ -1,0 +1,33 @@
+# Biner `alur` (Desain Driver bagian 6): argumen proses, konsol, kode keluar.
+impor konsol sebagai ks
+impor proses ambil argumen
+impor teks ambil lihat
+impor teks.pembangun sebagai bgn
+impor perintah ambil perintah_jalankan
+impor keluar ambil KELUAR_LINGKUNGAN
+
+# Benar = `isi` tertulis seluruhnya.
+fungsi cetak(a: ks.Aliran, isi: teks): boolan
+    var sah = salah
+    jika ks.tulis(a, isi) galat _ maka
+    lainnya
+        sah = benar
+    selesai
+    kembalikan sah
+selesai
+
+fungsi utama(): bulat
+    var semua = argumen()
+    var keluaran = bgn.baru()
+    var kesalahan = bgn.baru()
+    var kode = perintah_jalankan(semua[1:panjang(semua)], &keluaran, &kesalahan)
+    jika tidak cetak(ks.keluar(), bgn.hasil(keluaran)) maka
+        kode = KELUAR_LINGKUNGAN
+    selesai
+    jika tidak cetak(ks.galat_keluar(), bgn.hasil(kesalahan)) maka
+        kode = KELUAR_LINGKUNGAN
+    selesai
+    bgn.lepas(keluaran)
+    bgn.lepas(kesalahan)
+    kembalikan kode
+selesai

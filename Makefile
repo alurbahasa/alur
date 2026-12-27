@@ -15,9 +15,18 @@ endif
 UJI := $(patsubst %.alur,%.uji,$(filter-out $(KECUALI),$(wildcard uji/pustaka/*.alur uji/inti/*.alur uji/target/*.alur uji/paket/*.alur uji/depan/*.alur uji/tengah/*.alur uji/turun/*.alur uji/pass/*.alur uji/kodegen/*.alur uji/format/*.alur uji/driver/*.alur)))
 FORMAT_SUMBER := $(wildcard sumber/*/*.alur pustaka/*.alur pustaka/*/*.alur uji/*/*.alur)
 
-.PHONY: uji periksa-format versi-alurc sha-alurc-linux sha-alurc-windows $(UJI)
+.PHONY: bangun uji periksa-format versi-alurc sha-alurc-linux sha-alurc-windows $(UJI)
 
 uji: $(UJI)
+
+# Biner kompilator dan pustaka standarnya.
+ifeq ($(OS),Windows_NT)
+EXE := .exe
+endif
+bangun:
+	mkdir -p bangun && rm -rf bangun/pustaka && cp -R pustaka bangun/
+	$(ALURC) bangun sumber/driver/utama.alur --pustaka-standar pustaka -o bangun/alur$(EXE)
+	bangun/alur$(EXE) --versi
 
 $(UJI): %.uji: %.alur
 	$(ALURC) uji --pustaka-standar pustaka $<
