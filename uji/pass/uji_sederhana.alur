@@ -1,10 +1,10 @@
 # Uji `pass/sederhana` (Desain Optimasi bagian 7).
 impor daftar sebagai dft
 impor inti_alur.tabel ambil Id, indeks
-impor tengah_alur.ir ambil Instr, Op, TipeIr, Kondisi
+impor tengah_alur.ir ambil Instr, Op, Operan, TipeIr, Kondisi
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.periksa ambil Langgar, periksa_ir
-impor pass_alur.sederhana ambil lipat_konstan
+impor pass_alur.sederhana ambil lipat_konstan, teruskan_salinan
 
 # `banding` dua konstanta `i64` sesudah pass.
 fungsi lipat(kondisi: Kondisi, a: bulat, c: bulat): Instr
@@ -37,4 +37,22 @@ selesai
 uji "sederhana: konstanta negatif dibiarkan"
     var x = lipat(Kondisi.KurangT, 0 - 1, 0)
     pastikan(bulat(x.op) == bulat(Op.Banding), "tetap")
+selesai
+
+uji "sederhana: kali satu diteruskan"
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
+    var x = bg.bangun_konstan(&b, TipeIr.I64, 7)
+    var satu = bg.bangun_konstan(&b, TipeIr.I64, 1)
+    var h = bg.bangun_biner(&b, Op.Kali, TipeIr.I64, x, satu)
+    var k = bg.bangun_biner(&b, Op.Kali, TipeIr.I64, satu, h)
+    var j = bg.bangun_banding(&b, Kondisi.Sama, k, x)
+    bg.bangun_kembalikan(&b, k)
+    bg.bangun_selesai(&b)
+    teruskan_salinan(&b.p)
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    var y = dft.ambil<Instr>(b.p.instr, indeks(j))
+    var o = dft.ambil<Operan>(b.p.operan, indeks(y.arg.kepala))
+    pastikan(indeks(o.nilai) == indeks(x), "rantai diteruskan")
+    bg.bangun_lepas(b)
 selesai

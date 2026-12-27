@@ -1,7 +1,7 @@
 # Lipat instruksi beroperan konstan di tempat (Desain Optimasi bagian 7).
 impor daftar sebagai dft
-impor inti_alur.tabel ambil id_kosong_p, indeks
-impor tengah_alur.ir ambil Blok, Instr, Kondisi, Op, Operan, Program, TipeIr, rangkai_kosong
+impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
+impor tengah_alur.ir ambil Blok, Instr, Kondisi, Op, Operan, Program, Rangkai, TipeIr, rangkai_kosong
 
 # Batas atas bertanda tipe bulat; -1 = bukan tipe bulat.
 fungsi batas(t: TipeIr): bulat
@@ -101,4 +101,72 @@ ekspor fungsi lipat_konstan(p: *Program)
             i = x.berikut
         selesai
     selesai
+selesai
+
+# Operan lain dari `kali` bulat dengan konstanta 1; `id_kosong` = bukan bentuk itu.
+fungsi salinan(p: *Program, x: Instr): Id
+    jika bulat(x.op) != bulat(Op.Kali) atau batas(x.tipe) <= 1 maka
+        kembalikan id_kosong()
+    selesai
+    var kiri = dft.ambil<Operan>(p.operan, indeks(x.arg.kepala))
+    var kanan = dft.ambil<Operan>(p.operan, indeks(kiri.berikut))
+    var a = dft.ambil<Instr>(p.instr, indeks(kiri.nilai))
+    var b = dft.ambil<Instr>(p.instr, indeks(kanan.nilai))
+    jika bulat(b.op) == bulat(Op.Konstan) dan b.imm == 1 maka
+        kembalikan kiri.nilai
+    selesai
+    jika bulat(a.op) == bulat(Op.Konstan) dan a.imm == 1 maka
+        kembalikan kanan.nilai
+    selesai
+    kembalikan id_kosong()
+selesai
+
+# Operan di `r` yang menunjuk salinan diarahkan ke sumbernya.
+fungsi ganti_rangkai(p: *Program, ganti: dft.Daftar<Id>, r: Rangkai)
+    var n = r.kepala
+    selama tidak id_kosong_p(n) lakukan
+        var o = dft.ambil<Operan>(p.operan, indeks(n))
+        var nilai = o.nilai
+        selama tidak id_kosong_p(dft.ambil<Id>(ganti, indeks(nilai))) lakukan
+            nilai = dft.ambil<Id>(ganti, indeks(nilai))
+        selesai
+        o.nilai = nilai
+        dft.pasang<Operan>(p.operan, indeks(n), o)
+        n = o.berikut
+    selesai
+selesai
+
+# Penerusan salinan `x * 1`; instruksi asalnya dibuang `mati`.
+ekspor fungsi teruskan_salinan(p: *Program)
+    var ganti = dft.baru<Id>()
+    untuk _ dalam 0 .. dft.panjang<Instr>(p.instr) lakukan
+        dft.tambah<Id>(&ganti, id_kosong())
+    selesai
+    untuk b dalam 0 .. dft.panjang<Blok>(p.blok) lakukan
+        var bl = dft.ambil<Blok>(p.blok, b)
+        var i = bl.pertama
+        selama tidak id_kosong_p(i) lakukan
+            var x = dft.ambil<Instr>(p.instr, indeks(i))
+            dft.pasang<Id>(ganti, indeks(i), salinan(p, x))
+            i = x.berikut
+        selesai
+    selesai
+    untuk b dalam 0 .. dft.panjang<Blok>(p.blok) lakukan
+        var bl = dft.ambil<Blok>(p.blok, b)
+        var i = bl.pertama
+        selama tidak id_kosong_p(i) lakukan
+            var x = dft.ambil<Instr>(p.instr, indeks(i))
+            ganti_rangkai(p, ganti, x.arg)
+            ganti_rangkai(p, ganti, x.arg1)
+            ganti_rangkai(p, ganti, x.arg2)
+            i = x.berikut
+        selesai
+    selesai
+    dft.lepas<Id>(ganti)
+selesai
+
+# Pass `sederhana`.
+ekspor fungsi sederhanakan_ir(p: *Program)
+    lipat_konstan(p)
+    teruskan_salinan(p)
 selesai
