@@ -34,3 +34,12 @@ uji "objek: simbol dan relokasi"
     pastikan(dft.panjang<Relok>(o.relok) == 2, "jumlah")
     ob.objek_lepas(o)
 selesai
+
+uji "objek: awal fungsi rata 16"
+    var o = ob.objek_baru()
+    pastikan(ob.mulai_fungsi(&o) == 0, "kosong")
+    srl.tulis_u8(&o.kode, byte(195))
+    pastikan(ob.mulai_fungsi(&o) == 16, "rata")
+    pastikan(ob.mulai_fungsi(&o) == 16, "sudah rata")
+    ob.objek_lepas(o)
+selesai

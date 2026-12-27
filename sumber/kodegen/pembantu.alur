@@ -50,7 +50,7 @@ ekspor fungsi pancar_pembantu(o: *ModelObjek)
         var x = dft.ambil<Simbol>(o.simbol, i)
         var luar_ = bulat(x.jenis_simbol) == bulat(JenisSimbol.Luar)
         jika luar_ dan x.nama == "probe_tumpukan" maka
-            var awal = dft.panjang<byte>(o.kode.isi)
+            var awal = ob.mulai_fungsi(o)
             probe_tumpukan(o, i, awal)
             dft.pasang<Simbol>(o.simbol, i, Simbol(
                     nama: "probe_tumpukan",

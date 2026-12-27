@@ -91,6 +91,14 @@ ekspor fungsi objek_lepas(o: ModelObjek)
     dft.lepas<bulat>(o.runtime)
 selesai
 
+# Meratakan seksi kode ke 16 byte dengan `int3`; hasil = offset awal fungsi berikutnya.
+ekspor fungsi mulai_fungsi(o: *ModelObjek): bulat
+    selama dft.panjang<byte>(o.kode.isi) % 16 != 0 lakukan
+        srl.tulis_u8(&o.kode, byte(204))
+    selesai
+    kembalikan dft.panjang<byte>(o.kode.isi)
+selesai
+
 # Hasil = indeks simbol.
 ekspor fungsi tambah_simbol(o: *ModelObjek, s: Simbol): bulat
     dft.tambah<Simbol>(&o.simbol, s)

@@ -851,7 +851,7 @@ selesai
 
 # Menambah kode, simbol fungsi, relokasi, dan info pelepasan ke `o`. Hasil = indeks simbol.
 ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
-    var awal = dft.panjang<byte>(o.kode.isi)
+    var awal = ob.mulai_fungsi(o)
     var s = ob.definisi_fungsi(o, f.nomor, Simbol(
             nama: f.nama,
             jenis_simbol: JenisSimbol.Fungsi,
