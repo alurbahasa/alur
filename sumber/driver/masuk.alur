@@ -5,10 +5,12 @@ impor inti_alur.diagnostik ambil DaftarDiagnostik
 impor inti_alur.tabel ambil Id, id_kosong_p
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil TipeIr, Kondisi
-impor turun_alur.turun ambil Utama, HasilUtama
+impor turun_alur.turun ambil Utama, HasilUtama, ParameterUtama
 impor keluar ambil GalatD, lapor_d
 
 tetap KODE_JANGKAUAN = 6
+# `[]teks` = penunjuk dan panjang.
+tetap BYTE_IRISAN = 16
 
 # Salah = diagnostik `D0009` atau `D0010` dicatat.
 ekspor fungsi masuk_periksa(d: *DaftarDiagnostik, u: Utama): boolan
@@ -16,7 +18,7 @@ ekspor fungsi masuk_periksa(d: *DaftarDiagnostik, u: Utama): boolan
         lapor_d(d, GalatD.UtamaTiada, "")
         kembalikan salah
     selesai
-    jika u.parameter != 0 atau bulat(u.hasil) == bulat(HasilUtama.Lain) maka
+    jika bulat(u.parameter) == bulat(ParameterUtama.Lain) atau bulat(u.hasil) == bulat(HasilUtama.Lain) maka
         lapor_d(d, GalatD.UtamaSalah, "")
         kembalikan salah
     selesai
@@ -24,10 +26,25 @@ ekspor fungsi masuk_periksa(d: *DaftarDiagnostik, u: Utama): boolan
 selesai
 
 # Hanya sesudah `masuk_periksa` benar. Hasil = fungsi IR `titik_masuk`.
-ekspor fungsi masuk_bangun(b: *bg.PembangunIr, u: Utama, keluar_program: Id): Id
+ekspor fungsi masuk_bangun(
+    b: *bg.PembangunIr,
+    u: Utama,
+    ambil_argumen: Id,
+    keluar_program: Id,
+): Id
     var f = bg.bangun_fungsi(b, "titik_masuk", TipeIr.Nihil)
     var arg = dft.baru<Id>()
+    jika bulat(u.parameter) == bulat(ParameterUtama.Argumen) maka
+        var irisan_ = bg.bangun_slot(b, BYTE_IRISAN, taktanda32(8))
+        var tujuan = dft.baru<Id>()
+        dft.tambah<Id>(&tujuan, irisan_)
+        var y = bg.bangun_panggil(b, ambil_argumen, tujuan)
+        dft.lepas<Id>(tujuan)
+        dft.tambah<Id>(&arg, irisan_)
+    selesai
     var hasil = bg.bangun_panggil(b, u.id, arg)
+    dft.lepas<Id>(arg)
+    arg = dft.baru<Id>()
     jika bulat(u.hasil) == bulat(HasilUtama.Bulat) maka
         var batas = bg.bangun_konstan(b, TipeIr.I64, 255)
         # Banding tak bertanda menolak nilai negatif sekaligus.

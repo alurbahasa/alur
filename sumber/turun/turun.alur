@@ -43,10 +43,16 @@ ekspor jenis HasilUtama
     Lain
 selesai
 
+ekspor jenis ParameterUtama
+    Tanpa
+    Argumen
+    Lain
+selesai
+
 # `utama` milik modul utama; `id` kosong = tidak ada.
 ekspor rekaman Utama
     id: Id
-    parameter: bulat
+    parameter: ParameterUtama
     hasil: HasilUtama
 selesai
 
@@ -292,6 +298,15 @@ fungsi deklarasi_modul(
     selesai
 selesai
 
+fungsi irisan_teks(t: *Bertipe, id: Id): boolan
+    var x = tipe_ambil(t, id)
+    jika bulat(x.macam) != bulat(MacamTipe.Irisan) maka
+        kembalikan salah
+    selesai
+    var e = tipe_ambil(t, x.a)
+    kembalikan bulat(e.macam) == bulat(MacamTipe.Teks)
+selesai
+
 # Dicari di modul utama (`mi` 0) saja; dependensi boleh punya `utama` sendiri.
 fungsi cari_utama(
     t: *Bertipe,
@@ -300,7 +315,7 @@ fungsi cari_utama(
     modul_: dft.Daftar<ModulTurun>,
     daftar_: dft.Daftar<Fungsinya>,
 ): Utama
-    var u = Utama(id: id_kosong(), parameter: 0, hasil: HasilUtama.Tanpa)
+    var u = Utama(id: id_kosong(), parameter: ParameterUtama.Tanpa, hasil: HasilUtama.Tanpa)
     untuk i dalam 0 .. dft.panjang<Fungsinya>(daftar_) lakukan
         var f = dft.ambil<Fungsinya>(daftar_, i)
         var m = dft.ambil<ModulTurun>(modul_, f.modul)
@@ -309,7 +324,15 @@ fungsi cari_utama(
             masuk_modul(t, bn, p, m)
             var n = ph.pohon_simpul(m.inti.pohon, f.simpul)
             u.id = f.tujuan
-            u.parameter = bulat(n.daftar_jumlah)
+            jika bulat(n.daftar_jumlah) != 0 maka
+                u.parameter = ParameterUtama.Lain
+                jika bulat(n.daftar_jumlah) == 1 maka
+                    var par = ph.pohon_simpul(m.inti.pohon, ph.pohon_anak(m.inti.pohon, n, 0))
+                    jika irisan_teks(t, tipe_dari_simpul(t, bn, &p.kerja, m.inti, par.a)) maka
+                        u.parameter = ParameterUtama.Argumen
+                    selesai
+                selesai
+            selesai
             jika tidak id_kosong_p(n.a) maka
                 var w = tipe_dari_simpul(t, bn, &p.kerja, m.inti, n.a)
                 var ts = tipe_skalar(t, w)

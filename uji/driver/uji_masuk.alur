@@ -57,8 +57,11 @@ fungsi jalankan(isi: teks): teks
         var keluar = bg.bangun_fungsi(&hasil.b, "keluar_program", TipeIr.Nihil)
         var x = bg.bangun_param(&hasil.b, TipeIr.I64)
         bg.bangun_kembalikan(&hasil.b, id_kosong())
+        var ambil = bg.bangun_fungsi(&hasil.b, "argumen_program", TipeIr.Nihil)
+        var y = bg.bangun_param(&hasil.b, TipeIr.Ptr)
+        bg.bangun_kembalikan(&hasil.b, id_kosong())
         var u = hasil.utama
-        var masuk = masuk_bangun(&hasil.b, u, keluar)
+        var masuk = masuk_bangun(&hasil.b, u, ambil, keluar)
         bg.bangun_selesai(&hasil.b)
         jika bulat(periksa_ir(&hasil.b.p)) != bulat(Langgar.Sah) maka
             kode = "LANGGAR"
@@ -78,6 +81,7 @@ selesai
 
 uji "masuk: bentuk utama yang sah"
     pastikan(jalankan("fungsi utama()\nselesai\n") == "", "tanpa hasil")
+    pastikan(jalankan("fungsi utama(a: []teks)\nselesai\n") == "", "argumen")
     pastikan(jalankan("fungsi utama(): bulat\n    kembalikan 3\nselesai\n") == "", "bulat")
 selesai
 
@@ -86,6 +90,7 @@ uji "masuk: D0009 tanpa utama"
 selesai
 
 uji "masuk: D0010 tanda tangan salah"
+    pastikan(jalankan("fungsi utama(a: []bulat)\nselesai\n") == "D0010", "irisan bulat")
     pastikan(jalankan("fungsi utama(x: bulat)\nselesai\n") == "D0010", "parameter")
     pastikan(
         jalankan("fungsi utama(): boolan\n    kembalikan benar\nselesai\n") == "D0010",

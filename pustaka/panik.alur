@@ -2,7 +2,7 @@
 # `galat_jalan`, agar program hasil tidak membawa pustaka lain.
 # Panik tidak menjalankan `tunda`; pesan ke stderr, kode keluar 101.
 impor galat_jalan ambil pesan_panik
-impor os ambil Pegangan, os_konsol, os_tulis, os_keluar
+impor os ambil Pegangan, os_konsol, os_tulis, os_keluar, os_argumen
 
 # Gagal menulis ke stderr tidak dapat dilaporkan; sisa teks dibuang dan proses tetap keluar.
 fungsi cetak(h: Pegangan, s: teks)
@@ -37,6 +37,11 @@ ekspor fungsi panik_pesan(kode: bulat, pesan: teks)
     cetak(h, pesan)
     cetak(h, "\n")
     os_keluar(101)
+selesai
+
+# Dipakai `titik_masuk` untuk `utama(argumen: []teks)`; netral terhadap OS.
+ekspor fungsi argumen_program(): []teks
+    kembalikan os_argumen()
 selesai
 
 # Dipakai `titik_masuk`.

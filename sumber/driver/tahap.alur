@@ -168,7 +168,8 @@ fungsi binerkan(s: *Sesi, g: *GrafModul, hasil: *HasilTurun, sasaran: Target)
         kembalikan
     selesai
     var keluar = wajib_cari(g, hasil.per_modul, "panik", "keluar_program")
-    var masuk = masuk_bangun(&hasil.b, utama, keluar)
+    var ambil_argumen = wajib_cari(g, hasil.per_modul, "panik", "argumen_program")
+    var masuk = masuk_bangun(&hasil.b, utama, ambil_argumen, keluar)
     bg.bangun_selesai(&hasil.b)
     jika bulat(periksa_ir(&hasil.b.p)) != bulat(Langgar.Sah) maka
         galat_internal("driver", "IR ditolak pemeriksa")

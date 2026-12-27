@@ -8,6 +8,11 @@ impor proses sebagai pr
 
 # Membangun `sumber`, menjalankan binernya, lalu menghapusnya; -1 = gagal.
 fungsi bangun_jalan(sumber: teks): bulat
+    var kosong_ = irisan(alokasi<teks>(1), 1)
+    kembalikan bangun_jalan_dengan(sumber, kosong_[0:0])
+selesai
+
+fungsi bangun_jalan_dengan(sumber: teks, argumen: []teks): bulat
     var tujuan = "uji\\driver\\.alur\\uji_jalan.exe"
     var s = th.sesi_awal()
     var isi = ["bangun", sumber, "-o", tujuan]
@@ -19,8 +24,7 @@ fungsi bangun_jalan(sumber: teks): bulat
         kembalikan -1
     selesai
     var hasil = -1
-    var kosong_ = irisan(alokasi<teks>(1), 1)
-    jika pr.jalankan(tujuan, kosong_[0:0]) galat _ maka
+    jika pr.jalankan(tujuan, argumen) galat _ maka
         hasil = -1
     lainnya k
         hasil = k
@@ -48,4 +52,9 @@ selesai
 
 uji "bangun: nama sumber sama dengan modul standar"
     pastikan(bangun_jalan("uji/driver/data/biner/panik.alur") == 3, "3")
+selesai
+
+uji "bangun: argumen program"
+    var a = ["satu", "dua tiga"]
+    pastikan(bangun_jalan_dengan("uji/driver/data/biner/argumen.alur", a[0:]) == 38, "argumen")
 selesai
