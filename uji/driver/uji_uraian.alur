@@ -1,0 +1,93 @@
+# Uraian kode galat: arti sama dengan indeks, `pemicu` menghasilkan kodenya.
+impor berkas sebagai bk
+impor driver_alur.argumen ambil argumen_urai
+impor driver_alur.tahap sebagai th
+impor driver_alur.uraian ambil BarisUraian, JUMLAH_URAIAN, uraian_baris
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.serial sebagai srl
+impor inti_alur.sumber sebagai sb
+impor inti_alur.tabel ambil id_dari_indeks
+impor teks ambil lihat, memuat
+impor teks.pembangun sebagai bgn
+
+fungsi indeks_cocok(isi: teks, b: BarisUraian): boolan
+    var t = bgn.baru()
+    bgn.tambah(&t, "| ")
+    bgn.tambah(&t, b.kode)
+    bgn.tambah(&t, " | ")
+    bgn.tambah(&t, b.arti)
+    bgn.tambah(&t, " |")
+    var ketemu = memuat(isi, bgn.hasil(t))
+    bgn.lepas(t)
+    kembalikan ketemu
+selesai
+
+fungsi tulis_contoh(jalur: teks, isi: teks)
+    jika bk.buka(jalur, bk.ModeBuka.TulisBaru) galat _ maka
+        pastikan(salah, "contoh tak terbuka")
+    lainnya f
+        var p = srl.penulis_baru()
+        # Byte mentah: `tulis_teks` menambah awalan panjang.
+        untuk i dalam 0 .. panjang(isi) lakukan
+            srl.tulis_u8(&p, isi[i])
+        selesai
+        jika bk.tulis_semua(f, srl.penulis_hasil(p)) galat _ maka
+            pastikan(salah, "contoh tak tertulis")
+        lainnya _
+        selesai
+        jika bk.tutup(f) galat _ maka
+            pastikan(salah, "contoh tak tertutup")
+        lainnya _
+        selesai
+    selesai
+selesai
+
+# Benar = memeriksa `jalur` memunculkan `kode`.
+fungsi muncul(jalur: teks, kode: teks): boolan
+    var s = th.sesi_awal()
+    var isi = ["periksa", jalur]
+    var a = argumen_urai(isi[0:], &s.diag)
+    th.tahap_jalankan(&s, a, "")
+    var ketemu = salah
+    var n = bulat(dg.daftar_diagnostik_jumlah(s.diag))
+    untuk i dalam 0 .. n lakukan
+        var x = dg.diagnostik_ambil(s.diag, id_dari_indeks(i))
+        jika lihat(x.kode) == kode maka
+            ketemu = benar
+        selesai
+    selesai
+    th.sesi_lepas(s)
+    kembalikan ketemu
+selesai
+
+uji "uraian: arti sama dengan indeks"
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_muat(&s, "docs/kode-galat.md")
+    pastikan(bulat(h.status) == bulat(sb.StatusSumber.Berhasil), "indeks tak terbaca")
+    var isi = sb.sumber_isi(sb.daftar_sumber_ambil(sb.daftar_sumber_nilai(&s), h.berkas))
+    untuk i dalam 0 .. JUMLAH_URAIAN lakukan
+        var b = uraian_baris(i)
+        pastikan(indeks_cocok(isi, b), "arti beda")
+    selesai
+    sb.daftar_sumber_lepas(s)
+selesai
+
+uji "uraian: pemicu menghasilkan kodenya"
+    var jalur = "uji/driver/data/tahap/contoh_uraian.alur"
+    var gagal = 0
+    untuk i dalam 0 .. JUMLAH_URAIAN lakukan
+        var b = uraian_baris(i)
+        jika b.teruji maka
+            tulis_contoh(jalur, b.pemicu)
+            jika tidak muncul(jalur, b.kode) maka
+                tulis(b.kode)
+                gagal = gagal + 1
+            selesai
+            jika bk.hapus(jalur) galat _ maka
+                pastikan(salah, "contoh tak terhapus")
+            lainnya _
+            selesai
+        selesai
+    selesai
+    pastikan(gagal == 0, "pemicu salah")
+selesai

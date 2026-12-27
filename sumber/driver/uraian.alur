@@ -1,0 +1,173 @@
+# Uraian kode galat (Desain Bantuan CLI bagian 3): pemilik tunggal arti tiap kode.
+ekspor rekaman BarisUraian
+    kode: teks
+    arti: teks
+    pemicu: teks
+    sebab: teks
+    perbaikan: teks
+    teruji: boolan # salah = `pemicu` berupa keterangan
+selesai
+
+ekspor tetap JUMLAH_URAIAN = 16
+
+# `i` di bawah `JUMLAH_URAIAN`.
+ekspor fungsi uraian_baris(i: bulat): BarisUraian
+    jika i == 0 maka
+        kembalikan BarisUraian(
+            kode: "L0001",
+            arti: "karakter tidak dikenal",
+            pemicu: ";",
+            sebab: "Karakter itu bukan bagian bahasa.",
+            perbaikan: "Hapus karakter itu.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 1 maka
+        kembalikan BarisUraian(
+            kode: "L0002",
+            arti: "teks tidak ditutup",
+            pemicu: "tetap a = \"a",
+            sebab: "Tanda petik penutup tidak ada.",
+            perbaikan: "Tutup teks dengan tanda petik.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 2 maka
+        kembalikan BarisUraian(
+            kode: "L0003",
+            arti: "escape `\\x` tidak sah",
+            pemicu: "tetap a = \"\\x4\"",
+            sebab: "`\\x` butuh dua digit heksa.",
+            perbaikan: "Tulis dua digit heksa.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 3 maka
+        kembalikan BarisUraian(
+            kode: "L0004",
+            arti: "literal bulat melebihi 64 bit",
+            pemicu: "tetap a = 18446744073709551616",
+            sebab: "Nilai tidak muat dalam 64 bit.",
+            perbaikan: "Perkecil nilainya.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 4 maka
+        kembalikan BarisUraian(
+            kode: "L0005",
+            arti: "literal angka di luar jangkauan",
+            pemicu: "tetap a = 1e999",
+            sebab: "Pecahan di luar jangkauan 64 bit.",
+            perbaikan: "Perkecil pangkatnya.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 5 maka
+        kembalikan BarisUraian(
+            kode: "L0006",
+            arti: "bentuk literal salah",
+            pemicu: "tetap a = 1__0",
+            sebab: "Pemisah, awalan, atau akhiran angka salah.",
+            perbaikan: "Perbaiki bentuk angkanya.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 6 maka
+        kembalikan BarisUraian(
+            kode: "L0007",
+            arti: "literal karakter salah",
+            pemicu: "tetap a = ''",
+            sebab: "Literal karakter wajib tepat satu karakter.",
+            perbaikan: "Isi satu karakter dan tutup petiknya.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 7 maka
+        kembalikan BarisUraian(
+            kode: "L0008",
+            arti: "karakter arah teks dilarang",
+            pemicu: "# \xe2\x80\xae",
+            sebab: "Karakter arah teks dapat menyamarkan kode.",
+            perbaikan: "Hapus karakter itu.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 8 maka
+        kembalikan BarisUraian(
+            kode: "S0001",
+            arti: "token atau blok tidak sesuai",
+            pemicu: "selesai\n",
+            sebab: "Token muncul di tempat yang tidak sah.",
+            perbaikan: "Periksa blok dan ekspresi di posisi itu.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 9 maka
+        kembalikan BarisUraian(
+            kode: "S0002",
+            arti: "bersarang terlalu dalam",
+            pemicu: "kurung bertingkat melebihi batas",
+            sebab: "Kedalaman urai dibatasi.",
+            perbaikan: "Pecah ekspresi atau blok.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 10 maka
+        kembalikan BarisUraian(
+            kode: "S0003",
+            arti: "`impor` bukan di awal berkas",
+            pemicu: "tetap a = 1\nimpor b\n",
+            sebab: "`impor` ditulis sesudah deklarasi.",
+            perbaikan: "Pindahkan `impor` ke awal berkas.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 11 maka
+        kembalikan BarisUraian(
+            kode: "S0004",
+            arti: "sasaran penugasan tidak sah",
+            pemicu: "fungsi f()\n    g() = 1\nselesai\n",
+            sebab: "Sisi kiri `=` bukan tempat simpan.",
+            perbaikan: "Tugasi variabel, medan, atau indeks.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 12 maka
+        kembalikan BarisUraian(
+            kode: "S0005",
+            arti: "pernyataan tidak diakhiri baris baru",
+            pemicu: "tetap a = 1 2\n",
+            sebab: "Ada token sisa pada baris.",
+            perbaikan: "Pisahkan ke baris baru.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 13 maka
+        kembalikan BarisUraian(
+            kode: "S0006",
+            arti: "blok tidak ditutup",
+            pemicu: "fungsi f()\n",
+            sebab: "Blok tanpa `selesai`.",
+            perbaikan: "Tambahkan `selesai`.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 14 maka
+        kembalikan BarisUraian(
+            kode: "S0007",
+            arti: "hanya sah di tingkat atas",
+            pemicu: "fungsi f()\n    tetap a = 1\nselesai\n",
+            sebab: "Deklarasi tingkat atas ditulis di dalam blok.",
+            perbaikan: "Pindahkan ke tingkat atas.",
+            teruji: benar,
+        )
+    selesai
+    kembalikan BarisUraian(
+        kode: "S0008",
+        arti: "`var` di tingkat atas",
+        pemicu: "var a = 1\n",
+        sebab: "`var` hanya sah di dalam fungsi.",
+        perbaikan: "Pakai `tetap` atau pindahkan ke fungsi.",
+        teruji: benar,
+    )
+selesai
