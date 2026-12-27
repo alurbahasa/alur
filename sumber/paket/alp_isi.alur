@@ -288,7 +288,10 @@ fungsi baca_dependensi(r: *Pembaca, h: *IsiAlp): boolan
             selesai
         selesai
         sebelum = nama
-        dft.tambah(&h.butir, Butir(nama: nama, nama_paket: nama_paket, major: major, identitas: identitas))
+        dft.tambah(
+            &h.butir,
+            Butir(nama: nama, nama_paket: nama_paket, major: major, identitas: identitas),
+        )
     selesai
     kembalikan sisa(r) == 0
 selesai
