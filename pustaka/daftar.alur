@@ -52,6 +52,15 @@ ekspor fungsi tambah<T>(d: *Daftar<T>, x: T)
     d.panjang = cacah(i + 1)
 selesai
 
+# Menambah `n` elemen; hasil = irisan ekor yang wajib diisi pemanggil.
+ekspor fungsi perpanjang<T>(d: *Daftar<T>, n: bulat): []T
+    sediakan<T>(d, n)
+    var awal = bulat(d.panjang)
+    var s = irisan(d.data, awal + n)
+    d.panjang = cacah(awal + n)
+    kembalikan s[awal:]
+selesai
+
 # Menaruh `x` di indeks `i` (0 sampai panjang); elemen sesudahnya bergeser.
 ekspor fungsi sisip<T>(d: *Daftar<T>, i: bulat, x: T)
     var n = bulat(d.panjang)

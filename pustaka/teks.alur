@@ -254,7 +254,7 @@ fungsi ruang(n: bulat): *byte
 selesai
 
 # Menyalin `s` ke `tujuan` mulai `pos`; hasil = posisi sesudahnya.
-fungsi tulis_di(tujuan: []byte, pos: bulat, s: teks): bulat
+ekspor fungsi tulis_di(tujuan: []byte, pos: bulat, s: teks): bulat
     var i = 0
     selama i < panjang(s) lakukan
         tujuan[pos + i] = s[i]

@@ -42,3 +42,14 @@ uji "daftar: sediakan dan kosongkan"
     pastikan(df.ambil(d, 0) == 8, "pakai ulang")
     df.lepas(d)
 selesai
+
+uji "daftar: perpanjang"
+    var d = df.baru<bulat>()
+    df.tambah(&d, 1)
+    var ekor = df.perpanjang(&d, 5)
+    untuk i dalam 0 .. 5 lakukan
+        ekor[i] = i + 2
+    selesai
+    pastikan(df.panjang(d) == 6 dan df.ambil(d, 0) == 1 dan df.ambil(d, 5) == 6, "isi")
+    df.lepas(d)
+selesai

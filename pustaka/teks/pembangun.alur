@@ -22,12 +22,8 @@ ekspor fungsi tambah_byte(p: *Pembangun, x: byte)
 selesai
 
 ekspor fungsi tambah(p: *Pembangun, t: teks)
-    dft.sediakan(&p.isi, panjang(t))
-    var i = 0
-    selama i < panjang(t) lakukan
-        dft.tambah(&p.isi, t[i])
-        i = i + 1
-    selesai
+    var ekor = dft.perpanjang(&p.isi, panjang(t))
+    var _ = tk.tulis_di(ekor, 0, t)
 selesai
 
 # Basis 2..36, huruf kecil; di luar itu = panik.

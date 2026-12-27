@@ -7,6 +7,8 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
 Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
 ## [Unreleased]
+### Changed
+- Pustaka: `teks.pembangun.tambah` menyalin sekali jalan; `daftar.perpanjang` baru.
 
 ### Added
 
