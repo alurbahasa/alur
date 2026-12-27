@@ -1,6 +1,6 @@
 # Uji `pass/mati` (Desain Optimasi bagian 6).
 impor daftar sebagai dft
-impor tengah_alur.ir ambil Op, TipeIr, urutan_instr, Fungsi
+impor tengah_alur.ir ambil Op, TipeIr, Kondisi, urutan_instr, Fungsi
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.periksa ambil Langgar, periksa_ir
 impor pass_alur.mati ambil buang_mati
@@ -27,6 +27,45 @@ uji "mati: rantai tak terpakai dilepas, yang dipakai tetap"
     buang_mati(&b.p)
     # tersisa: `satu`, `bagi`, `kembalikan`
     pastikan(jumlah_instr(&b) == 3, "sisa")
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    bg.bangun_lepas(b)
+selesai
+
+uji "mati: parameter blok mati dan argumennya dilepas"
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
+    var i = bg.bangun_var(&b, TipeIr.I64)
+    var s = bg.bangun_var(&b, TipeIr.I64)
+    var satu = bg.bangun_konstan(&b, TipeIr.I64, 1)
+    bg.bangun_def(&b, i, satu)
+    bg.bangun_def(&b, s, satu)
+    var kepala = bg.bangun_blok(&b)
+    var badan = bg.bangun_blok(&b)
+    var keluar = bg.bangun_blok(&b)
+    bg.bangun_lompat(&b, kepala)
+    bg.bangun_pilih(&b, kepala)
+    var v = bg.bangun_pakai(&b, i)
+    var syarat = bg.bangun_banding(&b, Kondisi.Kurang, v, satu)
+    bg.bangun_cabang(&b, syarat, badan, keluar)
+    bg.bangun_segel(&b, badan)
+    bg.bangun_segel(&b, keluar)
+    bg.bangun_pilih(&b, badan)
+    var i_lama = bg.bangun_pakai(&b, i)
+    var i_baru = bg.bangun_biner(&b, Op.Tambah, TipeIr.I64, i_lama, satu)
+    bg.bangun_def(&b, i, i_baru)
+    var s_lama = bg.bangun_pakai(&b, s)
+    var s_baru = bg.bangun_biner(&b, Op.Tambah, TipeIr.I64, s_lama, satu)
+    bg.bangun_def(&b, s, s_baru)
+    bg.bangun_lompat(&b, kepala)
+    bg.bangun_segel(&b, kepala)
+    bg.bangun_pilih(&b, keluar)
+    var hasil = bg.bangun_pakai(&b, i)
+    bg.bangun_kembalikan(&b, hasil)
+    bg.bangun_selesai(&b)
+    var sebelum = jumlah_instr(&b)
+    buang_mati(&b.p)
+    # dilepas: parameter `s` dan `tambah` untuk `s`
+    pastikan(jumlah_instr(&b) == sebelum - 2, "sisa")
     pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
     bg.bangun_lepas(b)
 selesai

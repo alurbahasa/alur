@@ -1,11 +1,13 @@
-# Buang instruksi mati (Desain Optimasi bagian 6).
+# Buang instruksi dan parameter blok mati (Desain Optimasi bagian 6).
 impor daftar sebagai dft
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
-impor tengah_alur.ir ambil Blok, Instr, Op, Operan, Program, Rangkai, op_info
+impor tengah_alur.ir ambil Blok, Instr, Op, Operan, Program, Rangkai, op_info, rangkai_kosong, rangkai_tambah
 
 rekaman Tanda
     hidup: dft.Daftar<boolan> # per entri tabel `instr`
     antre: dft.Daftar<bulat> # hidup, operannya belum ditandai
+    asal: dft.Daftar<bulat> # blok pemilik parameter; -1 = bukan parameter
+    ke: dft.Daftar<bulat> # posisi parameter di bloknya
 selesai
 
 # Instruksi yang wajib tetap walau hasilnya tak dipakai: tanpa hasil, berefek, atau dapat menjebak.
@@ -50,6 +52,101 @@ fungsi tandai_akar(p: *Program, t: *Tanda)
     selesai
 selesai
 
+# Posisi tiap parameter blok.
+fungsi catat_parameter(p: *Program, t: *Tanda)
+    untuk b dalam 0 .. dft.panjang<Blok>(p.blok) lakukan
+        var bl = dft.ambil<Blok>(p.blok, b)
+        var n = bl.param.kepala
+        var k = 0
+        selama tidak id_kosong_p(n) lakukan
+            var o = dft.ambil<Operan>(p.operan, indeks(n))
+            dft.pasang<bulat>(t.asal, indeks(o.nilai), b)
+            dft.pasang<bulat>(t.ke, indeks(o.nilai), k)
+            k = k + 1
+            n = o.berikut
+        selesai
+    selesai
+selesai
+
+# Argumen posisi `k` dari tiap pendahulu blok `b` ikut hidup.
+fungsi tandai_masuk(p: *Program, t: *Tanda, b: bulat, k: bulat)
+    var bl = dft.ambil<Blok>(p.blok, b)
+    var n = bl.pred.kepala
+    selama tidak id_kosong_p(n) lakukan
+        var tepi = dft.ambil<Operan>(p.operan, indeks(n))
+        var x = dft.ambil<Instr>(p.instr, indeks(tepi.nilai) / 2)
+        var a = x.arg1.kepala
+        jika indeks(tepi.nilai) % 2 == 1 maka
+            a = x.arg2.kepala
+        selesai
+        untuk i dalam 0 .. k lakukan
+            var lewat = dft.ambil<Operan>(p.operan, indeks(a))
+            a = lewat.berikut
+        selesai
+        var arg = dft.ambil<Operan>(p.operan, indeks(a))
+        tandai(t, indeks(arg.nilai))
+        n = tepi.berikut
+    selesai
+selesai
+
+# Parameter fungsi (`imm` negatif) selalu tetap.
+fungsi tetap_ada(p: *Program, t: *Tanda, id: Id): boolan
+    var x = dft.ambil<Instr>(p.instr, indeks(id))
+    jika x.imm < 0 maka
+        kembalikan benar
+    selesai
+    kembalikan dft.ambil<boolan>(t.hidup, indeks(id))
+selesai
+
+# Argumen lompatan tanpa posisi parameter mati. `param` = parameter blok sasaran.
+fungsi saring_arg(p: *Program, t: *Tanda, arg: Rangkai, param: Rangkai): Rangkai
+    var hasil = rangkai_kosong()
+    var a = arg.kepala
+    var q = param.kepala
+    selama tidak id_kosong_p(a) lakukan
+        var oa = dft.ambil<Operan>(p.operan, indeks(a))
+        var oq = dft.ambil<Operan>(p.operan, indeks(q))
+        jika tetap_ada(p, t, oq.nilai) maka
+            hasil = rangkai_tambah(p, hasil, oa.nilai)
+        selesai
+        a = oa.berikut
+        q = oq.berikut
+    selesai
+    kembalikan hasil
+selesai
+
+fungsi rapikan_lompatan(p: *Program, t: *Tanda, b: bulat)
+    var bl = dft.ambil<Blok>(p.blok, b)
+    jika id_kosong_p(bl.terakhir) maka
+        kembalikan
+    selesai
+    var x = dft.ambil<Instr>(p.instr, indeks(bl.terakhir))
+    jika tidak id_kosong_p(x.s1) maka
+        var s = dft.ambil<Blok>(p.blok, indeks(x.s1))
+        x.arg1 = saring_arg(p, t, x.arg1, s.param)
+    selesai
+    jika tidak id_kosong_p(x.s2) maka
+        var s = dft.ambil<Blok>(p.blok, indeks(x.s2))
+        x.arg2 = saring_arg(p, t, x.arg2, s.param)
+    selesai
+    dft.pasang<Instr>(p.instr, indeks(bl.terakhir), x)
+selesai
+
+fungsi rapikan_parameter(p: *Program, t: *Tanda, b: bulat)
+    var bl = dft.ambil<Blok>(p.blok, b)
+    var baru = rangkai_kosong()
+    var n = bl.param.kepala
+    selama tidak id_kosong_p(n) lakukan
+        var o = dft.ambil<Operan>(p.operan, indeks(n))
+        jika tetap_ada(p, t, o.nilai) maka
+            baru = rangkai_tambah(p, baru, o.nilai)
+        selesai
+        n = o.berikut
+    selesai
+    bl.param = baru
+    dft.pasang<Blok>(p.blok, b, bl)
+selesai
+
 # Rantai instruksi blok `b` tanpa instruksi mati.
 fungsi rapikan_blok(p: *Program, t: *Tanda, b: bulat)
     var bl = dft.ambil<Blok>(p.blok, b)
@@ -77,22 +174,41 @@ fungsi rapikan_blok(p: *Program, t: *Tanda, b: bulat)
 selesai
 
 ekspor fungsi buang_mati(p: *Program)
-    var t = Tanda(hidup: dft.baru<boolan>(), antre: dft.baru<bulat>())
+    var t = Tanda(
+        hidup: dft.baru<boolan>(),
+        antre: dft.baru<bulat>(),
+        asal: dft.baru<bulat>(),
+        ke: dft.baru<bulat>(),
+    )
     untuk i dalam 0 .. dft.panjang<Instr>(p.instr) lakukan
         dft.tambah<boolan>(&t.hidup, salah)
+        dft.tambah<bulat>(&t.asal, -1)
+        dft.tambah<bulat>(&t.ke, 0)
     selesai
+    catat_parameter(p, &t)
     tandai_akar(p, &t)
     var k = 0
     selama k < dft.panjang<bulat>(t.antre) lakukan
-        var x = dft.ambil<Instr>(p.instr, dft.ambil<bulat>(t.antre, k))
+        var i = dft.ambil<bulat>(t.antre, k)
+        var x = dft.ambil<Instr>(p.instr, i)
         tandai_rangkai(p, &t, x.arg)
-        tandai_rangkai(p, &t, x.arg1)
-        tandai_rangkai(p, &t, x.arg2)
+        var b = dft.ambil<bulat>(t.asal, i)
+        jika b >= 0 maka
+            var posisi_ = dft.ambil<bulat>(t.ke, i)
+            tandai_masuk(p, &t, b, posisi_)
+        selesai
         k = k + 1
     selesai
     untuk b dalam 0 .. dft.panjang<Blok>(p.blok) lakukan
         rapikan_blok(p, &t, b)
+        rapikan_lompatan(p, &t, b)
+    selesai
+    # sesudah semua lompatan disaring menurut parameter lama
+    untuk b dalam 0 .. dft.panjang<Blok>(p.blok) lakukan
+        rapikan_parameter(p, &t, b)
     selesai
     dft.lepas<boolan>(t.hidup)
     dft.lepas<bulat>(t.antre)
+    dft.lepas<bulat>(t.asal)
+    dft.lepas<bulat>(t.ke)
 selesai
