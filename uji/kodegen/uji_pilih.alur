@@ -1,6 +1,7 @@
 # Uji golden pemilihan instruksi.
 impor inti_alur.target ambil Abi
 impor teks sebagai tk
+impor opsi ambil Opsi
 impor teks.pembangun sebagai bgn
 impor inti_alur.tabel ambil Id
 impor tengah_alur.bangun sebagai bg
@@ -219,6 +220,46 @@ uji "pilih: alokasi dan lepas memanggil runtime"
     var dapat = bgn.ke_teks(p)
     bgn.lepas(p)
     pastikan(tk.mulai_dengan(tk.lihat(dapat), mau), "isi")
+    tk.lepas(dapat)
+    mr.mir_fungsi_lepas(m)
+    bg.bangun_lepas(b)
+selesai
+
+# Posisi `sub` dalam `s`; -1 = tidak ada.
+fungsi posisi_atau(o: Opsi<bulat>): bulat
+    cocokkan o
+        kasus Opsi.Ada(i) maka
+            kembalikan i
+        kasus Opsi.Tidak maka
+            kembalikan -1
+    selesai
+selesai
+
+uji "pilih: operasi bercek limpah dihitung sekali"
+    var b = bg.bangun_awal(1, 8)
+    var f = bg.bangun_fungsi(&b, "l", TipeIr.I64)
+    var x = bg.bangun_konstan(&b, TipeIr.I64, 7)
+    var y = bg.bangun_konstan(&b, TipeIr.I64, 2)
+    var l = bg.bangun_bertanda(&b, Op.LimpahTambah, TipeIr.I1, benar, x, y)
+    var buruk = bg.bangun_blok(&b)
+    var aman = bg.bangun_blok(&b)
+    bg.bangun_cabang(&b, l, buruk, aman)
+    bg.bangun_segel(&b, buruk)
+    bg.bangun_segel(&b, aman)
+    bg.bangun_pilih(&b, buruk)
+    bg.bangun_kembalikan(&b, x)
+    bg.bangun_pilih(&b, aman)
+    var h = bg.bangun_biner(&b, Op.Tambah, TipeIr.I64, x, y)
+    bg.bangun_kembalikan(&b, h)
+    bg.bangun_selesai(&b)
+    var m = pl.pilih_fungsi(&b.p, f, Abi.SysvAmd64)
+    var p = bgn.baru()
+    mr.cetak_mir(&p, &m)
+    var dapat = bgn.ke_teks(p)
+    bgn.lepas(p)
+    var awal = posisi_atau(tk.cari(tk.lihat(dapat), "tambah"))
+    var akhir = posisi_atau(tk.cari_terakhir(tk.lihat(dapat), "tambah"))
+    pastikan(awal >= 0 dan awal == akhir, "satu tambah")
     tk.lepas(dapat)
     mr.mir_fungsi_lepas(m)
     bg.bangun_lepas(b)

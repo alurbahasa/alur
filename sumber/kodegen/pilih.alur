@@ -28,6 +28,8 @@ rekaman Keadaan
     tepi_arg: dft.Daftar<ir.Rangkai> # dan argumennya
     jumlah_blok: bulat # blok IR fungsi ini
     abi: Abi # konvensi panggilan `luar`
+    tujuan: bulat # register hasil `limpah_*` yang dilebur; TANPA = maya baru
+    sudah: dft.Daftar<bulat> # 1 = hasil instruksi sudah dihitung `limpah_*`
 selesai
 
 fungsi lebar_byte(t: TipeIr): bulat
@@ -313,7 +315,10 @@ fungsi limpah_lebar(k: *Keadaan, op: bulat, tanda: boolan, a: bulat, b: bulat, v
         salin(k, RAX, a)
         keluar(k, MirOp.KaliPenuh, 0, salah, TANPA, b, 0)
     lainnya
-        var w = mr.maya_baru(&k.f)
+        var w = k.tujuan
+        jika w == TANPA maka
+            w = mr.maya_baru(&k.f)
+        selesai
         salin(k, w, a)
         jika op == bulat(Op.LimpahKali) maka
             keluar(k, MirOp.Kali, 0, salah, w, b, 0)
@@ -410,10 +415,49 @@ fungsi dapat_dilebur(k: *Keadaan, p: *ir.Program, id: Id, x: ir.Instr): boolan
     kembalikan indeks(arg_id(p, c, 0)) == indeks(id)
 selesai
 
+# Sisi aman yang diawali operasi kembaran `x` memakai hasil `x` (Desain Optimasi bagian 10).
+fungsi pakai_kembaran(k: *Keadaan, p: *ir.Program, x: ir.Instr, c: ir.Instr)
+    var bl = dft.ambil<ir.Blok>(p.blok, indeks(c.s2))
+    var lebar = lebar_byte(x_tipe(p, x))
+    var kali_tak_bertanda = bulat(x.op) == bulat(Op.LimpahKali) dan x.imm != 1
+    jika lebar < 4 atau kali_tak_bertanda atau bl.jumlah_pred != 1 atau id_kosong_p(bl.pertama) maka
+        kembalikan
+    selesai
+    jika tidak id_kosong_p(c.arg2.kepala) maka
+        kembalikan
+    selesai
+    var t = dft.ambil<ir.Instr>(p.instr, indeks(bl.pertama))
+    var kembar = bulat(Op.Tambah)
+    jika bulat(x.op) == bulat(Op.LimpahKurang) maka
+        kembar = bulat(Op.Kurang)
+    selesai
+    jika bulat(x.op) == bulat(Op.LimpahKali) maka
+        kembar = bulat(Op.Kali)
+    selesai
+    jika bulat(t.op) != kembar maka
+        kembalikan
+    selesai
+    jika indeks(arg_id(p, t, 0)) != indeks(arg_id(p, x, 0)) maka
+        kembalikan
+    selesai
+    jika indeks(arg_id(p, t, 1)) != indeks(arg_id(p, x, 1)) maka
+        kembalikan
+    selesai
+    k.tujuan = reg_dari(k, p, indeks(bl.pertama))
+    dft.pasang<bulat>(k.sudah, indeks(bl.pertama), 1)
+selesai
+
+fungsi x_tipe(p: *ir.Program, x: ir.Instr): TipeIr
+    var asal = dft.ambil<ir.Instr>(p.instr, indeks(arg_id(p, x, 0)))
+    kembalikan asal.tipe
+selesai
+
 # Operasi lalu lompat menurut bendera (`jo`, `jc`, `jne`), tanpa `setcc`.
 fungsi pilih_limpah_cabang(k: *Keadaan, p: *ir.Program, x: ir.Instr)
     var c = dft.ambil<ir.Instr>(p.instr, indeks(x.berikut))
+    pakai_kembaran(k, p, x, c)
     var syarat = pilih_limpah(k, p, x, TANPA)
+    k.tujuan = TANPA
     var ya = tepi(k, c.s1, c.arg1)
     var tidak_ = tepi(k, c.s2, c.arg2)
     k.lebar64 = salah
@@ -783,7 +827,9 @@ fungsi pilih_blok(k: *Keadaan, p: *ir.Program, blok: ir.Blok)
             var c = dft.ambil<ir.Instr>(p.instr, indeks(x.berikut))
             id = c.berikut
         lainnya
-            pilih_instr(k, p, indeks(id))
+            jika dft.ambil<bulat>(k.sudah, indeks(id)) == 0 maka
+                pilih_instr(k, p, indeks(id))
+            selesai
             id = x.berikut
         selesai
     selesai
@@ -823,10 +869,13 @@ ekspor fungsi pilih_fungsi(p: *ir.Program, fungsi_: Id, abi: Abi): MirFungsi
         tepi_arg: dft.baru<ir.Rangkai>(),
         jumlah_blok: 0,
         abi: abi,
+        tujuan: TANPA,
+        sudah: dft.baru<bulat>(),
     )
     untuk i dalam 0 .. dft.panjang<ir.Instr>(p.instr) lakukan
         dft.tambah<bulat>(&k.maya, TANPA)
         dft.tambah<bulat>(&k.pakai, 0)
+        dft.tambah<bulat>(&k.sudah, 0)
     selesai
     hitung_pakai(&k, p)
     siapkan_blok(&k, p, g.masuk)
@@ -845,6 +894,7 @@ ekspor fungsi pilih_fungsi(p: *ir.Program, fungsi_: Id, abi: Abi): MirFungsi
     selesai
     dft.lepas<bulat>(k.maya)
     dft.lepas<bulat>(k.pakai)
+    dft.lepas<bulat>(k.sudah)
     dft.lepas<bulat>(k.nomor_blok)
     dft.lepas<Id>(k.tepi_sasaran)
     dft.lepas<ir.Rangkai>(k.tepi_arg)
