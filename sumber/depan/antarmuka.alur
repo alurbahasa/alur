@@ -1,0 +1,349 @@
+# Model, tulis, baca bagian `ANTARMUKA` `.alp` (Desain Antarmuka). Tidak mengenal `Bertipe` dan berkas.
+impor daftar sebagai dft ambil Daftar
+impor inti_alur.serial ambil Pembaca, Penulis, baca_sleb, baca_tabel_teks, baca_u8, baca_uleb, sisa, pembaca_awal, tulis_sleb, tulis_tabel_teks, tulis_u8, tulis_uleb
+impor teks sebagai tk ambil TeksMilik
+
+ekspor tetap versi_antarmuka = 1
+ekspor tetap batas_teks = 4096
+ekspor tetap batas_str = 16384
+ekspor tetap batas_simpul = 65536
+ekspor tetap batas_anggota = 65536
+ekspor tetap batas_ekspor = 16384
+ekspor tetap batas_dalam = 64
+
+# Kode macam = urutan `MacamTipe`; `a` dan `b` = indeks simpul + 1, 0 = tidak ada.
+ekspor rekaman AntarTipe
+    macam: bulat
+    bit: bulat
+    bendera: bulat
+    n: taktanda64
+    a: bulat
+    b: bulat
+    modul: bulat
+    nama: bulat
+    anggota_mulai: bulat
+    anggota_jumlah: bulat
+selesai
+
+ekspor rekaman AntarAnggota
+    nama: bulat
+    tipe: bulat
+    tag: bulat
+selesai
+
+# Kode macam = urutan `MacamSimbol`.
+ekspor rekaman AntarEkspor
+    nama: bulat
+    macam: bulat
+    bendera: bulat
+    tipe: bulat
+    nilai: bulat
+selesai
+
+# Pemilik tunggal = pemanggil (`antarmuka_lepas`).
+ekspor rekaman Antarmuka
+    teks: Daftar<TeksMilik>
+    modul: Daftar<bulat>
+    tipe: Daftar<AntarTipe>
+    anggota: Daftar<AntarAnggota>
+    ekspor_: Daftar<AntarEkspor>
+selesai
+
+ekspor fungsi antarmuka_baru(): Antarmuka
+    kembalikan Antarmuka(
+        teks: dft.baru<TeksMilik>(),
+        modul: dft.baru<bulat>(),
+        tipe: dft.baru<AntarTipe>(),
+        anggota: dft.baru<AntarAnggota>(),
+        ekspor_: dft.baru<AntarEkspor>(),
+    )
+selesai
+
+ekspor fungsi antarmuka_lepas(x: Antarmuka)
+    var t = dft.lihat(x.teks)
+    untuk i dalam 0 .. panjang(t) lakukan
+        tk.lepas(t[i])
+    selesai
+    dft.lepas(x.teks)
+    dft.lepas(x.modul)
+    dft.lepas(x.tipe)
+    dft.lepas(x.anggota)
+    dft.lepas(x.ekspor_)
+selesai
+
+# Kode `Rusak` (0), `Param` (10), dan di atas `Hasil` (22) ditolak.
+fungsi macam_tipe_sah(m: bulat): boolan
+    kembalikan m >= 1 dan m <= 22 dan m != 10
+selesai
+
+# Fungsi, Rekaman, Jenis, Galat, Handle, Tetap, TipeBaru.
+fungsi macam_ekspor_sah(m: bulat): boolan
+    kembalikan m == 1 atau m == 3 atau m == 4 atau m == 5 atau m == 6 atau m == 8 atau m == 13
+selesai
+
+# Nominal: rekaman, galat, handle, jenis, atau bernama (tipe baru). Teks 0 = kosong.
+fungsi nominal(x: AntarTipe, t: []TeksMilik): boolan
+    jika x.macam >= 6 dan x.macam <= 9 maka
+        kembalikan benar
+    selesai
+    kembalikan panjang(tk.lihat(t[x.nama])) > 0
+selesai
+
+# Rentang indeks tiap simpul dan anggota.
+fungsi isi_sah(x: *Antarmuka): boolan
+    var ns = dft.panjang(x.teks)
+    var nm = dft.panjang(x.modul)
+    var nt = dft.panjang(x.tipe)
+    var s = dft.lihat(x.tipe)
+    var sah = nm > 0 dan ns > 0
+    untuk i dalam 0 .. nt lakukan
+        jika tidak macam_tipe_sah(
+            s[i].macam,
+        ) atau s[i].a > nt atau s[i].b > nt atau s[i].modul >= nm atau s[i].nama >= ns maka
+            sah = salah
+        selesai
+    selesai
+    var g = dft.lihat(x.anggota)
+    untuk i dalam 0 .. panjang(g) lakukan
+        jika g[i].nama >= ns atau g[i].tipe >= nt atau g[i].tag > 4294967295 maka
+            sah = salah
+        selesai
+    selesai
+    var e = dft.lihat(x.ekspor_)
+    untuk i dalam 0 .. panjang(e) lakukan
+        jika e[i].nama >= ns atau e[i].tipe >= nt atau e[i].bendera > 3 atau tidak macam_ekspor_sah(
+            e[i].macam,
+        ) maka
+            sah = salah
+        selesai
+        jika i > 0 maka
+            jika e[i - 1].nama >= e[i].nama maka
+                sah = salah
+            selesai
+        selesai
+    selesai
+    var m = dft.lihat(x.modul)
+    untuk i dalam 0 .. nm lakukan
+        jika m[i] >= ns maka
+            sah = salah
+        selesai
+        jika i > 0 maka
+            jika m[i - 1] >= m[i] maka
+                sah = salah
+            selesai
+        selesai
+    selesai
+    jika sah maka
+        sah = panjang(tk.lihat(dft.lihat(x.teks)[m[0]])) == 0
+    selesai
+    kembalikan sah
+selesai
+
+# Penelusuran berwarna: 1 = sedang ditelusuri, 2 = selesai. Simpul nominal memutus jalur.
+fungsi telusur(x: *Antarmuka, warna: *Daftar<bulat>, i: bulat, dalam_: bulat): boolan
+    var v = dft.lihat(x.tipe)[i]
+    jika nominal(v, dft.lihat(x.teks)) maka
+        kembalikan benar
+    selesai
+    var w = dft.ambil(warna.*, i)
+    jika w == 2 maka
+        kembalikan benar
+    selesai
+    jika w == 1 atau dalam_ >= batas_dalam maka
+        kembalikan salah
+    selesai
+    dft.pasang(warna.*, i, 1)
+    jika v.a > 0 maka
+        jika tidak telusur(x, warna, v.a - 1, dalam_ + 1) maka
+            kembalikan salah
+        selesai
+    selesai
+    jika v.b > 0 maka
+        jika tidak telusur(x, warna, v.b - 1, dalam_ + 1) maka
+            kembalikan salah
+        selesai
+    selesai
+    untuk k dalam 0 .. v.anggota_jumlah lakukan
+        var g = dft.ambil(x.anggota, v.anggota_mulai + k)
+        jika tidak telusur(x, warna, g.tipe, dalam_ + 1) maka
+            kembalikan salah
+        selesai
+    selesai
+    dft.pasang(warna.*, i, 2)
+    kembalikan benar
+selesai
+
+fungsi tanpa_siklus(x: *Antarmuka): boolan
+    var warna = dft.baru<bulat>()
+    var nt = dft.panjang(x.tipe)
+    untuk i dalam 0 .. nt lakukan
+        dft.tambah(&warna, 0)
+    selesai
+    var sah = benar
+    untuk i dalam 0 .. nt lakukan
+        jika sah maka
+            sah = telusur(x, &warna, i, 0)
+        selesai
+    selesai
+    dft.lepas(warna)
+    kembalikan sah
+selesai
+
+fungsi angka(w: *Penulis, v: bulat)
+    tulis_uleb(w, taktanda64(v))
+selesai
+
+# `salah` = isi tidak sah; `w` tidak berubah.
+ekspor fungsi antarmuka_tulis(x: *Antarmuka, w: *Penulis): boolan
+    jika dft.panjang(x.tipe) > batas_simpul atau dft.panjang(x.anggota) > batas_anggota maka
+        kembalikan salah
+    selesai
+    jika dft.panjang(x.ekspor_) > batas_ekspor maka
+        kembalikan salah
+    selesai
+    jika tidak isi_sah(x) atau tidak tanpa_siklus(x) maka
+        kembalikan salah
+    selesai
+    var semua = dft.baru<teks>()
+    var t = dft.lihat(x.teks)
+    untuk i dalam 0 .. panjang(t) lakukan
+        dft.tambah(&semua, tk.lihat(t[i]))
+    selesai
+    var tabel = dft.lihat(semua)
+    var urut = benar
+    untuk i dalam 1 .. panjang(tabel) lakukan
+        jika tk.banding(tabel[i - 1], tabel[i]) >= 0 maka
+            urut = salah
+        selesai
+    selesai
+    jika urut maka
+        angka(w, versi_antarmuka)
+        urut = tulis_tabel_teks(w, tabel, batas_str, batas_teks)
+    selesai
+    dft.lepas(semua)
+    jika tidak urut maka
+        kembalikan salah
+    selesai
+    var m = dft.lihat(x.modul)
+    angka(w, panjang(m))
+    untuk i dalam 0 .. panjang(m) lakukan
+        angka(w, m[i])
+    selesai
+    var s = dft.lihat(x.tipe)
+    angka(w, panjang(s))
+    untuk i dalam 0 .. panjang(s) lakukan
+        tulis_u8(w, byte(s[i].macam))
+        tulis_u8(w, byte(s[i].bit))
+        tulis_u8(w, byte(s[i].bendera))
+        tulis_uleb(w, s[i].n)
+        angka(w, s[i].a)
+        angka(w, s[i].b)
+        angka(w, s[i].modul)
+        angka(w, s[i].nama)
+        angka(w, s[i].anggota_jumlah)
+        untuk k dalam 0 .. s[i].anggota_jumlah lakukan
+            var g = dft.ambil(x.anggota, s[i].anggota_mulai + k)
+            angka(w, g.nama)
+            angka(w, g.tipe)
+            angka(w, g.tag)
+        selesai
+    selesai
+    var e = dft.lihat(x.ekspor_)
+    angka(w, panjang(e))
+    untuk i dalam 0 .. panjang(e) lakukan
+        angka(w, e[i].nama)
+        tulis_u8(w, byte(e[i].macam))
+        tulis_u8(w, byte(e[i].bendera))
+        angka(w, e[i].tipe)
+        tulis_sleb(w, e[i].nilai)
+    selesai
+    kembalikan benar
+selesai
+
+# Bilangan 0 .. 4294967295; lebih = pembaca gagal.
+fungsi ambil_angka(r: *Pembaca): bulat
+    var v = baca_uleb(r)
+    jika v > taktanda64(4294967295) maka
+        r.gagal = benar
+        kembalikan 0
+    selesai
+    kembalikan bulat(v)
+selesai
+
+# Jumlah entri: dibatasi `maks` dan sisa byte.
+fungsi ambil_jumlah(r: *Pembaca, maks: bulat): bulat
+    var n = ambil_angka(r)
+    jika n > maks atau n > sisa(r) maka
+        r.gagal = benar
+        kembalikan 0
+    selesai
+    kembalikan n
+selesai
+
+fungsi baca_simpul(r: *Pembaca, x: *Antarmuka)
+    var macam = bulat(baca_u8(r))
+    var bit = bulat(baca_u8(r))
+    var bendera = bulat(baca_u8(r))
+    var n = baca_uleb(r)
+    var a = ambil_angka(r)
+    var b = ambil_angka(r)
+    var modul = ambil_angka(r)
+    var nama = ambil_angka(r)
+    var mulai = dft.panjang(x.anggota)
+    var jumlah = ambil_jumlah(r, batas_anggota - mulai)
+    untuk k dalam 0 .. jumlah lakukan
+        var g_nama = ambil_angka(r)
+        var g_tipe = ambil_angka(r)
+        var g_tag = ambil_angka(r)
+        dft.tambah(&x.anggota, AntarAnggota(nama: g_nama, tipe: g_tipe, tag: g_tag))
+    selesai
+    var t = AntarTipe(
+        macam: macam,
+        bit: bit,
+        bendera: bendera,
+        n: n,
+        a: a,
+        b: b,
+        modul: modul,
+        nama: nama,
+        anggota_mulai: mulai,
+        anggota_jumlah: jumlah,
+    )
+    dft.tambah(&x.tipe, t)
+selesai
+
+# `x` wajib baru (`antarmuka_baru`); `salah` = bagian rusak.
+ekspor fungsi antarmuka_baca(data: []byte, x: *Antarmuka): boolan
+    var r = pembaca_awal(data)
+    jika ambil_angka(&r) != versi_antarmuka maka
+        kembalikan salah
+    selesai
+    jika tidak baca_tabel_teks(&r, &x.teks, batas_str, batas_teks) maka
+        kembalikan salah
+    selesai
+    var nm = ambil_jumlah(&r, batas_str)
+    untuk i dalam 0 .. nm lakukan
+        var m = ambil_angka(&r)
+        dft.tambah(&x.modul, m)
+    selesai
+    var nt = ambil_jumlah(&r, batas_simpul)
+    untuk i dalam 0 .. nt lakukan
+        jika tidak r.gagal maka
+            baca_simpul(&r, x)
+        selesai
+    selesai
+    var ne = ambil_jumlah(&r, batas_ekspor)
+    untuk i dalam 0 .. ne lakukan
+        var nama = ambil_angka(&r)
+        var macam = bulat(baca_u8(&r))
+        var bendera = bulat(baca_u8(&r))
+        var tipe = ambil_angka(&r)
+        var nilai = baca_sleb(&r)
+        var e = AntarEkspor(nama: nama, macam: macam, bendera: bendera, tipe: tipe, nilai: nilai)
+        dft.tambah(&x.ekspor_, e)
+    selesai
+    jika r.gagal atau sisa(&r) != 0 maka
+        kembalikan salah
+    selesai
+    kembalikan isi_sah(x) dan tanpa_siklus(x)
+selesai

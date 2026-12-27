@@ -1,0 +1,82 @@
+# Uji paket `depan`: bagian `ANTARMUKA`.
+impor daftar sebagai dft
+impor depan_alur.antarmuka sebagai am ambil AntarAnggota, AntarEkspor, AntarTipe, Antarmuka
+impor inti_alur.serial sebagai sr
+impor teks sebagai tk
+
+fungsi simpul(macam: bulat, a: bulat, nama: bulat, jumlah: bulat): AntarTipe
+    kembalikan AntarTipe(
+        macam: macam,
+        bit: 64,
+        bendera: 1,
+        n: taktanda64(0),
+        a: a,
+        b: 0,
+        modul: 0,
+        nama: nama,
+        anggota_mulai: 0,
+        anggota_jumlah: jumlah,
+    )
+selesai
+
+fungsi salin(s: teks): tk.TeksMilik
+    var p = sr.penulis_baru()
+    untuk i dalam 0 .. panjang(s) lakukan
+        sr.tulis_u8(&p, s[i])
+    selesai
+    var t = sr.teks_dari_byte(sr.penulis_hasil(p))
+    sr.penulis_lepas(p)
+    kembalikan t
+selesai
+
+# Teks: "", "P", "x". Rekaman `P` bermedan `x: *P` (siklus sah lewat nominal).
+fungsi contoh(x: *Antarmuka)
+    var t0 = salin("")
+    var t1 = salin("P")
+    var t2 = salin("x")
+    dft.tambah(&x.teks, t0)
+    dft.tambah(&x.teks, t1)
+    dft.tambah(&x.teks, t2)
+    dft.tambah(&x.modul, 0)
+    var rek = simpul(6, 0, 1, 1)
+    var tunjuk = simpul(11, 1, 0, 0)
+    dft.tambah(&x.tipe, rek)
+    dft.tambah(&x.tipe, tunjuk)
+    var g = AntarAnggota(nama: 2, tipe: 1, tag: 0)
+    dft.tambah(&x.anggota, g)
+    var e = AntarEkspor(nama: 1, macam: 3, bendera: 0, tipe: 0, nilai: -5)
+    dft.tambah(&x.ekspor_, e)
+selesai
+
+uji "antarmuka: tulis lalu baca"
+    var x = am.antarmuka_baru()
+    contoh(&x)
+    var w = sr.penulis_baru()
+    pastikan(am.antarmuka_tulis(&x, &w), "tulis")
+    var y = am.antarmuka_baru()
+    pastikan(am.antarmuka_baca(sr.penulis_hasil(w), &y), "baca")
+    var e = dft.ambil(y.ekspor_, 0)
+    pastikan(e.nilai == -5, "nilai")
+    var w2 = sr.penulis_baru()
+    pastikan(am.antarmuka_tulis(&y, &w2), "tulis ulang")
+    pastikan(panjang(sr.penulis_hasil(w)) == panjang(sr.penulis_hasil(w2)), "stabil")
+    var penuh = sr.penulis_hasil(w)
+    var z = am.antarmuka_baru()
+    pastikan(tidak am.antarmuka_baca(penuh[0:panjang(penuh) - 1], &z), "terpotong")
+    am.antarmuka_lepas(z)
+    sr.penulis_lepas(w2)
+    sr.penulis_lepas(w)
+    am.antarmuka_lepas(y)
+    am.antarmuka_lepas(x)
+selesai
+
+uji "antarmuka: siklus tanpa nominal ditolak"
+    var x = am.antarmuka_baru()
+    contoh(&x)
+    var diri = simpul(11, 3, 0, 0)
+    dft.tambah(&x.tipe, diri)
+    var w = sr.penulis_baru()
+    pastikan(tidak am.antarmuka_tulis(&x, &w), "siklus")
+    sr.penulis_lepas(w)
+    am.antarmuka_lepas(x)
+selesai

@@ -6,7 +6,7 @@
 # identitas) urut nama.
 impor alp ambil Alp, Bagian, PenulisAlp, bagian_dependensi, bagian_kepala, bagian_str, cari, tambah_bagian
 impor daftar sebagai dft ambil Daftar
-impor inti_alur.serial ambil Pembaca, Penulis, baca_teks, baca_u8, baca_uleb, pembaca_awal, penulis_baru, penulis_hasil, penulis_lepas, sisa, teks_dari_byte, tulis_teks, tulis_u8, tulis_uleb
+impor inti_alur.serial ambil Pembaca, Penulis, baca_tabel_teks, baca_u8, baca_uleb, pembaca_awal, penulis_baru, penulis_hasil, penulis_lepas, sisa, tulis_tabel_teks, tulis_u8, tulis_uleb
 impor manifes ambil Stabilitas
 impor opsi ambil Opsi
 impor teks sebagai tk ambil TeksMilik
@@ -150,14 +150,7 @@ ekspor fungsi isi_tulis(
     var d = dft.lihat(semua)
 
     var str = penulis_baru()
-    tulis_uleb(&str, taktanda64(panjang(d)))
-    var muat = panjang(d) <= batas_str
-    untuk i dalam 0 .. panjang(d) lakukan
-        jika panjang(d[i]) > batas_teks maka
-            muat = salah
-        selesai
-        tulis_teks(&str, d[i])
-    selesai
+    var muat = tulis_tabel_teks(&str, d, batas_str, batas_teks)
 
     var kp = penulis_baru()
     tulis_uleb(&kp, taktanda64(versi_isi))
@@ -201,31 +194,6 @@ ekspor fungsi isi_tulis(
     penulis_lepas(str)
     dft.lepas(semua)
     kembalikan sah
-selesai
-
-fungsi baca_str(r: *Pembaca, h: *IsiAlp): boolan
-    var n = baca_uleb(r)
-    jika r.gagal atau n > taktanda64(batas_str) maka
-        kembalikan salah
-    selesai
-    untuk i dalam 0 .. bulat(n) lakukan
-        var b = baca_teks(r, batas_teks)
-        jika r.gagal maka
-            kembalikan salah
-        selesai
-        var t = teks_dari_byte(b)
-        dft.tambah(&h.tabel, t)
-        var semua = dft.lihat(h.tabel)
-        jika tidak tk.sah_utf8(tk.lihat(semua[i])) maka
-            kembalikan salah
-        selesai
-        jika i > 0 maka
-            jika tk.banding(tk.lihat(semua[i - 1]), tk.lihat(semua[i])) >= 0 maka
-                kembalikan salah
-            selesai
-        selesai
-    selesai
-    kembalikan sisa(r) == 0
 selesai
 
 # Teks ke-indeks berikut; indeks di luar tabel menandai pembaca gagal.
@@ -312,7 +280,12 @@ selesai
 # Membaca tiga bagian dari wadah tervalidasi. `h` wajib baru (`isi_baru`); `salah` = bagian hilang atau rusak.
 ekspor fungsi isi_baca(a: Alp, h: *IsiAlp): boolan
     var s = pembaca_bagian(a, bagian_str)
-    jika s.gagal atau tidak baca_str(&s, h) maka
+    jika s.gagal atau tidak baca_tabel_teks(
+        &s,
+        &h.tabel,
+        batas_str,
+        batas_teks,
+    ) atau sisa(&s) != 0 maka
         kembalikan salah
     selesai
     var k = pembaca_bagian(a, bagian_kepala)

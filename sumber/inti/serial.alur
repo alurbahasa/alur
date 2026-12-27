@@ -2,7 +2,7 @@
 # Penampung penulis = `Daftar<byte>` (pertumbuhan dan batas dipegang `Daftar`).
 impor biner sebagai bn
 impor daftar sebagai dft ambil Daftar
-impor teks ambil TeksMilik
+impor teks sebagai tk ambil TeksMilik
 impor teks.pembangun sebagai bgn
 
 # Penulis: penampung byte tumbuh. Pemilik tunggal = pemanggil; lepas dengan `penulis_lepas`.
@@ -270,4 +270,62 @@ ekspor fungsi teks_dari_byte(b: []byte): TeksMilik
     var t = bgn.ke_teks(p)
     bgn.lepas(p)
     kembalikan t
+selesai
+
+# Tabel teks: uleb jumlah, tiap teks (panjang + UTF-8), urut byte, tanpa ganda.
+# `salah` = tidak urut atau melampaui batas; `p` tidak berubah.
+ekspor fungsi tulis_tabel_teks(p: *Penulis, d: []teks, maks_butir: bulat, maks_teks: bulat): boolan
+    jika panjang(d) > maks_butir maka
+        kembalikan salah
+    selesai
+    var sah = benar
+    untuk i dalam 0 .. panjang(d) lakukan
+        jika panjang(d[i]) > maks_teks maka
+            sah = salah
+        selesai
+        jika i > 0 maka
+            jika tk.banding(d[i - 1], d[i]) >= 0 maka
+                sah = salah
+            selesai
+        selesai
+    selesai
+    jika tidak sah maka
+        kembalikan salah
+    selesai
+    tulis_uleb(p, taktanda64(panjang(d)))
+    untuk i dalam 0 .. panjang(d) lakukan
+        tulis_teks(p, d[i])
+    selesai
+    kembalikan benar
+selesai
+
+# Menambah salinan milik ke `d` (kosong); pemanggil melepas tiap teks, juga saat gagal.
+ekspor fungsi baca_tabel_teks(
+    r: *Pembaca,
+    d: *dft.Daftar<TeksMilik>,
+    maks_butir: bulat,
+    maks_teks: bulat,
+): boolan
+    var n = baca_uleb(r)
+    jika r.gagal atau n > taktanda64(maks_butir) maka
+        kembalikan salah
+    selesai
+    untuk i dalam 0 .. bulat(n) lakukan
+        var b = baca_teks(r, maks_teks)
+        jika r.gagal maka
+            kembalikan salah
+        selesai
+        var t = teks_dari_byte(b)
+        dft.tambah(d, t)
+        var semua = dft.lihat(d.*)
+        jika tidak tk.sah_utf8(tk.lihat(semua[i])) maka
+            kembalikan salah
+        selesai
+        jika i > 0 maka
+            jika tk.banding(tk.lihat(semua[i - 1]), tk.lihat(semua[i])) >= 0 maka
+                kembalikan salah
+            selesai
+        selesai
+    selesai
+    kembalikan benar
 selesai
