@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: perbandingan bulat yang hanya dicabangkan menjadi satu cmp dan lompat.
 - Kompilator: aritmetika bercek limpah dihitung sekali, tidak lagi diulang di jalur aman.
 - Kompilator: profil `rilis` melipat perbandingan dan cabang konstan serta membuang kode mati; fungsi kecil satu blok disisipkan.
 - Kompilator: `tambah_bungkus`, `kurang_bungkus`, dan `kali_bungkus` dapat dibangun.

@@ -73,11 +73,11 @@ uji "pilih: cabang dengan argumen lewat blok tepi"
     bg.bangun_kembalikan(&b, h)
     bg.bangun_selesai(&b)
     var mau = irisan(alokasi<teks>(5), 5)
-    mau[0] = "mir c\nb0:\n  v0 = konstan q 1\n  v1 = konstan q 2\n  v2 = salin q v0\n"
-    mau[1] = "  v2 = banding q 1 v1\n  cabang v2 b1 b3\n"
-    mau[2] = "b1:\n  paralel v3 = v1\n  lompat b2\n"
-    mau[3] = "b2:\n  rax = salin q v3\n  kembalikan q rax\n"
-    mau[4] = "b3:\n  paralel v3 = v0\n  lompat b2\n"
+    mau[0] = "mir c\nb0:\n  v0 = konstan q 1\n  v1 = konstan q 2\n"
+    mau[1] = "  v0 = banding q v1\n  cabang_bendera 1 b1 b3\n"
+    mau[2] = "b1:\n  paralel v2 = v1\n  lompat b2\n"
+    mau[3] = "b2:\n  rax = salin q v2\n  kembalikan q rax\n"
+    mau[4] = "b3:\n  paralel v2 = v0\n  lompat b2\n"
     var gabungan = tk.gabung(mau, "")
     periksa_mir(&b, f, tk.lihat(gabungan))
     tk.lepas(gabungan)
@@ -203,6 +203,38 @@ uji "pilih: limpah yang hanya dicabangkan dilebur ke jo"
     var gabungan = tk.gabung(mau, "")
     periksa_mir(&b, f, tk.lihat(gabungan))
     tk.lepas(gabungan)
+    bg.bangun_lepas(b)
+selesai
+
+uji "pilih: banding tak bersebelahan dilebur ke cabang"
+    var b = bg.bangun_awal(1, 8)
+    var f = bg.bangun_fungsi(&b, "c", TipeIr.I64)
+    var x = bg.bangun_konstan(&b, TipeIr.I64, 1)
+    var y = bg.bangun_konstan(&b, TipeIr.I64, 2)
+    var h = bg.bangun_banding(&b, Kondisi.Kurang, x, y)
+    var z = bg.bangun_biner(&b, Op.Tambah, TipeIr.I64, x, y)
+    var ya = bg.bangun_blok(&b)
+    var tidak_ = bg.bangun_blok(&b)
+    bg.bangun_cabang(&b, h, ya, tidak_)
+    bg.bangun_segel(&b, ya)
+    bg.bangun_segel(&b, tidak_)
+    bg.bangun_pilih(&b, ya)
+    bg.bangun_kembalikan(&b, z)
+    bg.bangun_pilih(&b, tidak_)
+    bg.bangun_kembalikan(&b, x)
+    bg.bangun_selesai(&b)
+    var m = pl.pilih_fungsi(&b.p, f, Abi.SysvAmd64)
+    var p = bgn.baru()
+    mr.cetak_mir(&p, &m)
+    var dapat = bgn.ke_teks(p)
+    bgn.lepas(p)
+    var tambah_ = posisi_atau(tk.cari(tk.lihat(dapat), "tambah"))
+    var banding = posisi_atau(tk.cari(tk.lihat(dapat), "banding"))
+    var cabang = posisi_atau(tk.cari(tk.lihat(dapat), "cabang_bendera"))
+    pastikan(tambah_ >= 0 dan banding > tambah_, "banding di posisi cabang")
+    pastikan(cabang > banding, "lompat menurut bendera")
+    tk.lepas(dapat)
+    mr.mir_fungsi_lepas(m)
     bg.bangun_lepas(b)
 selesai
 

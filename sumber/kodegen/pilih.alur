@@ -256,22 +256,57 @@ fungsi pilih_banding_pecahan(k: *Keadaan, p: *ir.Program, x: ir.Instr, v: bulat)
 selesai
 
 # Lebar dan perluasan operan mengikuti tipe operan, bukan hasil `I1`.
-fungsi pilih_banding(k: *Keadaan, p: *ir.Program, x: ir.Instr, v: bulat)
+# Menyiapkan operan banding bulat; `k.lebar64` mengikuti lebar operan.
+fungsi operan_banding(k: *Keadaan, p: *ir.Program, x: ir.Instr): Salinan
     var id = arg_id(p, x, 0)
-    var asal = dft.ambil<ir.Instr>(p.instr, indeks(id))
-    jika pecahan_p(asal.tipe) maka
-        pilih_banding_pecahan(k, p, x, v)
-        kembalikan
-    selesai
-    var byte_ = lebar_byte(asal.tipe)
+    var byte_ = lebar_byte(x_tipe(p, x))
     var kondisi = x.imm
     var tanda = kondisi >= bulat(Kondisi.Kurang) dan kondisi <= bulat(Kondisi.LebihSama)
     k.lebar64 = salah
     var a = luas(k, operan(k, p, id), byte_, tanda)
     var b = luas(k, operan(k, p, arg_id(p, x, 1)), byte_, tanda)
     k.lebar64 = byte_ == 8
-    salin(k, v, a)
-    keluar(k, MirOp.Banding, syarat_dari(kondisi), salah, v, b, 0)
+    kembalikan Salinan(tujuan: a, sumber: b)
+selesai
+
+fungsi pilih_banding(k: *Keadaan, p: *ir.Program, x: ir.Instr, v: bulat)
+    jika pecahan_p(x_tipe(p, x)) maka
+        pilih_banding_pecahan(k, p, x, v)
+        kembalikan
+    selesai
+    var o = operan_banding(k, p, x)
+    salin(k, v, o.tujuan)
+    keluar(k, MirOp.Banding, syarat_dari(x.imm), salah, v, o.sumber, 0)
+selesai
+
+# `banding` bulat yang satu-satunya pemakainya `cabang` penutup `blok`.
+fungsi banding_dilebur(
+    k: *Keadaan,
+    p: *ir.Program,
+    blok: ir.Blok,
+    id: Id,
+    x: ir.Instr,
+): boolan
+    jika bulat(x.op) != bulat(Op.Banding) atau id_kosong_p(blok.terakhir) maka
+        kembalikan salah
+    selesai
+    var c = dft.ambil<ir.Instr>(p.instr, indeks(blok.terakhir))
+    jika bulat(c.op) != bulat(Op.Cabang) atau dft.ambil<bulat>(k.pakai, indeks(id)) != 1 maka
+        kembalikan salah
+    selesai
+    var sama = indeks(arg_id(p, c, 0)) == indeks(id)
+    kembalikan sama dan tidak pecahan_p(x_tipe(p, x))
+selesai
+
+# `cmp` lalu lompat menurut bendera, tanpa `setcc`.
+fungsi pilih_banding_cabang(k: *Keadaan, p: *ir.Program, c: ir.Instr)
+    var x = dft.ambil<ir.Instr>(p.instr, indeks(arg_id(p, c, 0)))
+    var o = operan_banding(k, p, x)
+    keluar(k, MirOp.Alu, bulat(Alu.Banding), salah, o.tujuan, o.sumber, 0)
+    var ya = tepi(k, c.s1, c.arg1)
+    var tidak_ = tepi(k, c.s2, c.arg2)
+    k.lebar64 = salah
+    keluar(k, MirOp.CabangBendera, tidak_, salah, TANPA, syarat_dari(x.imm), ya)
 selesai
 
 # 8 dan 16 bit: hitung di 32 bit; limpah bila hasil berubah setelah dipotong dan diperluas.
@@ -820,17 +855,24 @@ fungsi pilih_blok(k: *Keadaan, p: *ir.Program, blok: ir.Blok)
         pilih_param(k, p, blok)
     selesai
     var id = blok.pertama
+    var tertunda = salah
     selama tidak id_kosong_p(id) lakukan
         var x = dft.ambil<ir.Instr>(p.instr, indeks(id))
-        jika dapat_dilebur(k, p, id, x) maka
-            pilih_limpah_cabang(k, p, x)
-            var c = dft.ambil<ir.Instr>(p.instr, indeks(x.berikut))
-            id = c.berikut
-        lainnya
-            jika dft.ambil<bulat>(k.sudah, indeks(id)) == 0 maka
-                pilih_instr(k, p, indeks(id))
-            selesai
+        jika banding_dilebur(k, p, blok, id, x) maka
+            tertunda = benar
             id = x.berikut
+            lainnya jika tertunda dan indeks(id) == indeks(blok.terakhir) maka
+                pilih_banding_cabang(k, p, x)
+                id = x.berikut
+                lainnya jika dapat_dilebur(k, p, id, x) maka
+                    pilih_limpah_cabang(k, p, x)
+                    var c = dft.ambil<ir.Instr>(p.instr, indeks(x.berikut))
+                    id = c.berikut
+                lainnya
+                    jika dft.ambil<bulat>(k.sudah, indeks(id)) == 0 maka
+                        pilih_instr(k, p, indeks(id))
+                    selesai
+                    id = x.berikut
         selesai
     selesai
 selesai
