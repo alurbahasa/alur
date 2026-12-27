@@ -1,0 +1,61 @@
+# Nilai fungsi: variabel, parameter, medan, generik, hasil agregat, argumen tumpukan.
+rekaman Pasang
+    a: bulat
+    b: bulat
+selesai
+
+rekaman Aksi
+    gabung: fungsi(bulat, bulat): bulat
+    buat: fungsi(bulat): Pasang
+selesai
+
+fungsi tambah(a: bulat, b: bulat): bulat
+    kembalikan a + b
+selesai
+
+fungsi kali(a: bulat, b: bulat): bulat
+    kembalikan a * b
+selesai
+
+fungsi pasang(x: bulat): Pasang
+    kembalikan Pasang(a: x, b: x + 1)
+selesai
+
+fungsi ujung(a: bulat, b: bulat, c: bulat, d: bulat, e: bulat, f: bulat, g: bulat, h: bulat): bulat
+    kembalikan a * 10 + h
+selesai
+
+fungsi terapkan<T>(f: fungsi(T, T): T, a: T, b: T): T
+    kembalikan f(a, b)
+selesai
+
+fungsi pilih(n: bulat): fungsi(bulat, bulat): bulat
+    jika n == 0 maka
+        kembalikan tambah
+    selesai
+    kembalikan kali
+selesai
+
+fungsi utama(): bulat
+    var f = tambah
+    jika f(2, 3) != 5 maka
+        kembalikan 1
+    selesai
+    var g = pilih(1)
+    jika g(4, 5) != 20 maka
+        kembalikan 2
+    selesai
+    jika terapkan<bulat>(kali, 6, 7) != 42 maka
+        kembalikan 3
+    selesai
+    var x = Aksi(gabung: kali, buat: pasang)
+    var p = x.buat(8)
+    jika x.gabung(p.a, p.b) != 72 maka
+        kembalikan 4
+    selesai
+    var u = ujung
+    jika u(1, 2, 3, 4, 5, 6, 7, 8) != 18 maka
+        kembalikan 5
+    selesai
+    kembalikan 42
+selesai

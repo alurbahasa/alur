@@ -42,6 +42,8 @@ ekspor jenis MirOp
     PanggilImpor # lewat slot alamat impor
     PanggilRuntime # `imm` = `Runtime`
     Jebak # titik tak terjangkau; penutup blok
+    AlamatFungsi # `imm` = nomor fungsi IR
+    PanggilTl # lewat penunjuk di `sumber`
 selesai
 
 # Rutin runtime yang dipanggil kode mesin lewat nama simbol.
@@ -152,6 +154,12 @@ ekspor fungsi mir_info(op: MirOp): InfoMir
     jika k == bulat(MirOp.Bagi) atau k == bulat(MirOp.KaliPenuh) maka
         kembalikan info(salah, salah, benar, 1, 5)
     selesai
+    jika k == bulat(MirOp.AlamatFungsi) maka
+        kembalikan info(salah, benar, salah, 0, 0)
+    selesai
+    jika k == bulat(MirOp.PanggilTl) maka
+        kembalikan info(salah, salah, benar, 0, 4294905799)
+    selesai
     jika mir_panggilan(op) maka
         kembalikan info(salah, salah, salah, 0, 4294905799)
     selesai
@@ -193,11 +201,12 @@ ekspor tetap REG_ARG = 6
 ekspor tetap REG_ARG_XMM = 8
 # `Panggil`: `varian` = jumlah `mir_bit_reg` tiap register argumen (bergantung ABI).
 
-# Panggilan langsung, lewat slot impor, atau ke rutin runtime; efek register sama.
+# Panggilan langsung, lewat penunjuk atau slot impor, atau ke rutin runtime; efek register sama.
 ekspor fungsi mir_panggilan(op: MirOp): boolan
     var runtime_ = bulat(op) == bulat(MirOp.PanggilRuntime)
     var impor_ = bulat(op) == bulat(MirOp.PanggilImpor)
-    kembalikan bulat(op) == bulat(MirOp.Panggil) atau impor_ atau runtime_
+    var tl_ = bulat(op) == bulat(MirOp.PanggilTl)
+    kembalikan bulat(op) == bulat(MirOp.Panggil) atau impor_ atau runtime_ atau tl_
 selesai
 
 # Konvensi internal: `rdi`, `rsi`, `rdx`, `rcx`, `r8`, `r9`
@@ -437,6 +446,12 @@ fungsi nama_op(x: MirInstr): teks
     jika k == bulat(MirOp.PanggilRuntime) maka
         kembalikan "panggil_jalan"
     selesai
+    jika k == bulat(MirOp.AlamatFungsi) maka
+        kembalikan "alamat_fungsi"
+    selesai
+    jika k == bulat(MirOp.PanggilTl) maka
+        kembalikan "panggil_tl"
+    selesai
     jika k == bulat(MirOp.PanggilImpor) maka
         kembalikan "panggil_impor"
     selesai
@@ -567,8 +582,9 @@ fungsi tulis_instr(k: *bgn.Pembangun, x: MirInstr)
     var par_ = bulat(x.op) == bulat(MirOp.ParamTumpuk)
     var slot_ = bulat(x.op) == bulat(MirOp.AlamatSlot)
     var blok_ = bulat(x.op) == bulat(MirOp.SalinMem)
-    var data_ = bulat(x.op) == bulat(MirOp.AlamatData)
-    var imm_ = panggil_ atau arg_ atau par_ atau slot_ atau blok_ atau data_
+    var data_ = bulat(x.op) == bulat(MirOp.AlamatData) atau bulat(x.op) == bulat(MirOp.AlamatFungsi)
+    var langsung_ = panggil_ dan bulat(x.op) != bulat(MirOp.PanggilTl)
+    var imm_ = langsung_ atau arg_ atau par_ atau slot_ atau blok_ atau data_
     jika imm_ atau panik atau bulat(x.op) == bulat(MirOp.Konstan) maka
         bgn.tambah(k, " ")
         bgn.tambah_bulat(k, x.imm)

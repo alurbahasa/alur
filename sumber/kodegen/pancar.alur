@@ -459,6 +459,11 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata, pos: bulat
             dft.tambah<Tambalan>(&t_.runtime, Tambalan(ofs: ofs, blok: x.imm))
             kembalikan
         selesai
+        jika op == bulat(MirOp.PanggilTl) maka
+            var sasaran = ke_register(k, al.lokasi(a, x.sumber, pos), RAX)
+            x86.panggil_reg(k, sasaran)
+            kembalikan
+        selesai
         jika op == bulat(MirOp.PanggilImpor) maka
             ofs = x86.panggil_memori(k)
         lainnya
@@ -497,7 +502,9 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata, pos: bulat
     selesai
     jika op == bulat(
         MirOp.Muat,
-    ) atau op == bulat(MirOp.AlamatSlot) atau op == bulat(MirOp.AlamatData) maka
+    ) atau op == bulat(
+        MirOp.AlamatSlot,
+    ) atau op == bulat(MirOp.AlamatData) atau op == bulat(MirOp.AlamatFungsi) maka
         var l = al.lokasi(a, x.tujuan, pos)
         var t = l
         # Muat pecahan lewat `rax`; `pindah` menyalin bitnya ke `xmm`.
@@ -507,11 +514,14 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata, pos: bulat
         jika op == bulat(MirOp.Muat) maka
             var dari = ke_register(k, al.lokasi(a, x.sumber, pos), R11)
             x86.muat(k, x.varian, t, alamat_reg(dari, 0))
-            lainnya jika op == bulat(MirOp.AlamatData) maka
+            lainnya jika op == bulat(MirOp.AlamatFungsi) maka
                 var ofs = x86.lea_rip(k, t)
-                dft.tambah<Tambalan>(&t_.acuan_data, Tambalan(ofs: ofs, blok: x.imm))
-            lainnya
-                x86.lea(k, t, alamat_reg(RSP, t_.lokal + x.imm))
+                dft.tambah<Tambalan>(&t_.rujuk, Tambalan(ofs: ofs, blok: x.imm))
+                lainnya jika op == bulat(MirOp.AlamatData) maka
+                    var ofs = x86.lea_rip(k, t)
+                    dft.tambah<Tambalan>(&t_.acuan_data, Tambalan(ofs: ofs, blok: x.imm))
+                lainnya
+                    x86.lea(k, t, alamat_reg(RSP, t_.lokal + x.imm))
         selesai
         pindah(k, l, t)
         kembalikan

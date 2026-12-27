@@ -1,0 +1,3 @@
+luar "lain.dll"
+    fungsi daftar(f: fungsi(bulat): bulat)
+selesai

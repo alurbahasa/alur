@@ -130,6 +130,12 @@ fungsi deklarasi_fungsi(
     dft.tambah<Fungsinya>(daftar_, f)
 selesai
 
+fungsi fungsi_tipe(t: *Bertipe, w: Id): boolan
+    var x = tipe_ambil(t, w)
+    var m = bulat(x.macam)
+    kembalikan m == bulat(MacamTipe.Fungsi) atau m == bulat(MacamTipe.FungsiKosong)
+selesai
+
 # Fungsi di blok `luar`: deklarasi saja; hanya skalar (agregat belum didukung).
 fungsi deklarasi_luar(
     t: *Bertipe,
@@ -148,7 +154,7 @@ fungsi deklarasi_luar(
     untuk i dalam 0 .. bulat(n.daftar_jumlah) lakukan
         var par = ph.pohon_simpul(inti.pohon, ph.pohon_anak(inti.pohon, n, i))
         var w = tipe_dari_simpul(t, bn, &p.kerja, inti, par.a)
-        jika agregat_p(t, &p.letak, w) maka
+        jika agregat_p(t, &p.letak, w) atau fungsi_tipe(t, w) maka
             tandai_gagal(p, id)
             kembalikan
         selesai
@@ -157,7 +163,7 @@ fungsi deklarasi_luar(
     jika tidak id_kosong_p(n.a) maka
         var w = tipe_dari_simpul(t, bn, &p.kerja, inti, n.a)
         var ts = tipe_skalar(t, w)
-        jika agregat_p(t, &p.letak, w) atau tidak ts.sah maka
+        jika agregat_p(t, &p.letak, w) atau fungsi_tipe(t, w) atau tidak ts.sah maka
             tandai_gagal(p, id)
             kembalikan
         selesai

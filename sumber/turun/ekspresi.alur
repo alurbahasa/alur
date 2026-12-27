@@ -7,7 +7,7 @@ impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 impor depan_alur.inti_pohon ambil PohonInti
 impor depan_alur.milik_keadaan ambil Lepas
 impor depan_alur.pohon sebagai ph ambil JenisSimpul
-impor depan_alur.simbol sebagai sm ambil Bernama, Simbol
+impor depan_alur.simbol sebagai sm ambil Bernama, MacamSimbol, Simbol
 impor depan_alur.konstan ambil batas_atas, batas_bawah, batas_inklusif
 impor depan_alur.tipe ambil Bertipe, MacamTipe, Medan, tipe_ambil, tipe_simpul, tipe_tanpa
 impor depan_alur.tipe_deklarasi ambil Kerja, terikat
@@ -1282,10 +1282,24 @@ fungsi nama(t: *Bertipe, bn: *Bernama, p: *Penurun, s: *Tumpukan, inti: PohonInt
             selesai
             kembalikan
         selesai
+        jika fungsi_p(bn, sim) maka
+            alamat_nama(t, bn, p, s, sim, id)
+            kembalikan
+        selesai
         tetap_nilai(t, p, s, id, sim)
         kembalikan
     selesai
     taruh_nilai(s, bg.bangun_pakai(&p.b, v))
+selesai
+
+# Nama fungsi sebagai nilai; `luar` berkonvensi lain sehingga ditolak.
+fungsi alamat_nama(t: *Bertipe, bn: *Bernama, p: *Penurun, s: *Tumpukan, sim: Id, id: Id)
+    var minta_ = permintaan_panggilan(t, bn, p, sim, id)
+    jika id_kosong_p(minta_.tujuan) atau macam_simbol(bn, sim) == bulat(MacamSimbol.Luar) maka
+        tandai_gagal(p, id)
+        kembalikan
+    selesai
+    taruh_nilai(s, bg.bangun_alamat_fungsi(&p.b, minta_.tujuan))
 selesai
 
 # Nama `tetap` = `konstan` berisi nilai dari `depan/konstan`.
@@ -1802,6 +1816,139 @@ ekspor fungsi permintaan_panggilan(
     kembalikan m
 selesai
 
+fungsi macam_simbol(bn: *Bernama, sim: Id): bulat
+    var x = sm.bernama_simbol(bn, sim)
+    kembalikan bulat(x.macam)
+selesai
+
+# Benar bila `sim` deklarasi fungsi, termasuk `luar`.
+fungsi fungsi_p(bn: *Bernama, sim: Id): boolan
+    jika id_kosong_p(sim) maka
+        kembalikan salah
+    selesai
+    var m = macam_simbol(bn, sim)
+    kembalikan m == bulat(MacamSimbol.Fungsi) atau m == bulat(MacamSimbol.Luar)
+selesai
+
+# Tipe tanda tangan bila yang dipanggil `a` adalah nilai fungsi; kosong = bukan.
+fungsi tanda_nilai(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, a: Id): Id
+    var sim = terikat(&p.kerja, inti, a)
+    jika id_kosong_p(sim) maka
+        var n = ph.pohon_simpul(inti.pohon, a)
+        jika bulat(n.macam) == bulat(JenisSimpul.Nama) maka
+            kembalikan id_kosong()
+        selesai
+    lainnya
+        var m = macam_simbol(bn, sim)
+        jika m != bulat(MacamSimbol.Var) dan m != bulat(MacamSimbol.Parameter) maka
+            kembalikan id_kosong()
+        selesai
+    selesai
+    var w = tipe_kini(t, p, a)
+    jika id_kosong_p(w) maka
+        kembalikan id_kosong()
+    selesai
+    var x = tipe_ambil(t, w)
+    jika bulat(x.macam) != bulat(MacamTipe.Fungsi) maka
+        kembalikan id_kosong()
+    selesai
+    kembalikan w
+selesai
+
+# Tipe hasil agregat panggilan `n`; kosong = bukan.
+ekspor fungsi hasil_panggilan(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    inti: PohonInti,
+    n: ph.Simpul,
+): Id
+    var w = tanda_nilai(t, bn, p, inti, n.a)
+    jika tidak id_kosong_p(w) maka
+        var x = tipe_ambil(t, w)
+        jika agregat_p(t, &p.letak, x.a) maka
+            kembalikan x.a
+        selesai
+        kembalikan id_kosong()
+    selesai
+    var sim = terikat(&p.kerja, inti, n.a)
+    jika id_kosong_p(sim) maka
+        kembalikan id_kosong()
+    selesai
+    var minta_ = permintaan_panggilan(t, bn, p, sim, n.a)
+    kembalikan minta_.agregat
+selesai
+
+# Penunjuk dinilai lebih dulu, lalu argumen kiri ke kanan.
+fungsi panggilan_nilai(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+    w: Id,
+)
+    var tanda = tipe_ambil(t, w)
+    var jumlah = bulat(n.daftar_jumlah)
+    var agregat = agregat_p(t, &p.letak, tanda.a)
+    var hasil = TipeIr.Nihil
+    jika tidak agregat maka
+        var ts = tipe_skalar(t, tanda.a)
+        jika tidak ts.sah maka
+            tandai_gagal(p, f.simpul)
+            kembalikan
+        selesai
+        hasil = ts.tipe
+    selesai
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        var i = jumlah
+        selama i > 0 lakukan
+            i = i - 1
+            var tipe = dft.ambil<Id>(t.param, tanda.param_mulai + i)
+            var arg_i = ph.pohon_anak(inti.pohon, n, i)
+            jika agregat_p(t, &p.letak, tipe) maka
+                dft.tambah<Bingkai>(&s.bingkai, bingkai(arg_i, Mode.Argumen, id_kosong(), 0, tipe))
+            lainnya
+                minta(s, arg_i)
+            selesai
+        selesai
+        minta(s, n.a)
+        kembalikan
+    selesai
+    var arg = dft.baru<Id>()
+    jika agregat maka
+        jika bulat(f.mode) != bulat(Mode.Isi) maka
+            tandai_gagal(p, f.simpul)
+            dft.lepas<Id>(arg)
+            kembalikan
+        selesai
+        var tujuan = alamat_isi(p, f)
+        dft.tambah<Id>(&arg, tujuan)
+    selesai
+    var mulai = dft.panjang<Id>(s.nilai) - jumlah
+    var penunjuk = dft.ambil<Id>(s.nilai, mulai - 1)
+    untuk i dalam 0 .. jumlah lakukan
+        dft.tambah<Id>(&arg, dft.ambil<Id>(s.nilai, mulai + i))
+    selesai
+    untuk i dalam 0 .. jumlah + 1 lakukan
+        var buang = ambil_nilai(s)
+    selesai
+    var panggil = bg.bangun_panggil_tl(&p.b, hasil, penunjuk, arg)
+    jika bulat(f.mode) == bulat(Mode.Nilai) maka
+        taruh_nilai(s, panggil)
+    selesai
+    dft.lepas<Id>(arg)
+selesai
+
+# `modul.NAMA` yang berupa nilai: `tetap` atau fungsi.
+fungsi simbol_p(t: *Bertipe, bn: *Bernama, sim: Id): boolan
+    kembalikan tetap_p(t, sim) atau fungsi_p(bn, sim)
+selesai
+
 # Panggilan fungsi Alur menurut nama; argumen dinilai kiri ke kanan.
 fungsi panggilan(
     t: *Bertipe,
@@ -1812,6 +1959,11 @@ fungsi panggilan(
     f: Bingkai,
     n: ph.Simpul,
 )
+    var nilai_fungsi = tanda_nilai(t, bn, p, inti, n.a)
+    jika tidak id_kosong_p(nilai_fungsi) maka
+        panggilan_nilai(t, p, s, inti, f, n, nilai_fungsi)
+        kembalikan
+    selesai
     var sim = terikat(&p.kerja, inti, n.a)
     jika sm.simbol_konversi(bn, sim) maka
         konversi_(t, p, s, inti, f, n)
@@ -1900,8 +2052,9 @@ fungsi nilai_(
         JenisSimpul.Salah,
     ) maka
         literal(t, p, s, f.simpul, n)
-        lainnya jika m == bulat(JenisSimpul.Nama) atau (m == bulat(JenisSimpul.Medan) dan tetap_p(
+        lainnya jika m == bulat(JenisSimpul.Nama) atau (m == bulat(JenisSimpul.Medan) dan simbol_p(
                 t,
+                bn,
                 terikat(&p.kerja, inti, f.simpul),
             )) maka
             nama(t, bn, p, s, inti, f.simpul)

@@ -472,11 +472,18 @@ fungsi reg_win(i: bulat): bulat
 selesai
 
 fungsi pilih_panggil(k: *Keadaan, p: *ir.Program, x: ir.Instr, i: bulat)
-    var g = dft.ambil<ir.Fungsi>(p.daftar_fungsi, x.imm)
-    var luar_ = g.pustaka > 0
+    # `panggil_tl`: operan pertama = penunjuk; konvensi internal.
+    var tl = bulat(x.op) == bulat(Op.PanggilTl)
+    var luar_ = salah
+    var tanpa_badan = salah
+    jika tidak tl maka
+        var g = dft.ambil<ir.Fungsi>(p.daftar_fungsi, x.imm)
+        luar_ = g.pustaka > 0
+        tanpa_badan = id_kosong_p(g.masuk)
+    selesai
     # Win64: register menurut posisi; argumen tumpukan di atas ruang bayangan.
     var win = luar_ dan bulat(k.abi) == bulat(Abi.WindowsX64)
-    jika tidak luar_ dan id_kosong_p(g.masuk) maka
+    jika tidak luar_ dan tanpa_badan maka
         galat_internal("kodegen", "panggilan fungsi tanpa badan")
     selesai
     # Register tujuan dan sumbernya; disalin sesudah semua argumen tumpukan.
@@ -491,6 +498,12 @@ fungsi pilih_panggil(k: *Keadaan, p: *ir.Program, x: ir.Instr, i: bulat)
     selesai
     k.lebar64 = benar
     var a = x.arg.kepala
+    var penunjuk = TANPA
+    jika tl maka
+        var pertama = dft.ambil<ir.Operan>(p.operan, indeks(a))
+        penunjuk = operan(k, p, pertama.nilai)
+        a = pertama.berikut
+    selesai
     selama tidak id_kosong_p(a) lakukan
         var o = dft.ambil<ir.Operan>(p.operan, indeks(a))
         var asal = dft.ambil<ir.Instr>(p.instr, indeks(o.nilai))
@@ -531,7 +544,11 @@ fungsi pilih_panggil(k: *Keadaan, p: *ir.Program, x: ir.Instr, i: bulat)
     jika luar_ maka
         op = MirOp.PanggilImpor
     selesai
-    keluar(k, op, pakai, salah, TANPA, TANPA, x.imm)
+    jika tl maka
+        keluar(k, MirOp.PanggilTl, pakai, salah, TANPA, penunjuk, 0)
+    lainnya
+        keluar(k, op, pakai, salah, TANPA, TANPA, x.imm)
+    selesai
     jika bulat(x.tipe) != bulat(TipeIr.Nihil) maka
         k.lebar64 = lebar_byte(x.tipe) == 8
         var hasil = RAX
@@ -656,7 +673,7 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
         pilih_panik(k, p, x)
         kembalikan
     selesai
-    jika op == bulat(Op.Panggil) maka
+    jika op == bulat(Op.Panggil) atau op == bulat(Op.PanggilTl) maka
         pilih_panggil(k, p, x, i)
         kembalikan
     selesai
@@ -696,6 +713,10 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
     var v = reg_dari(k, p, i)
     jika op == bulat(Op.Slot) maka
         pilih_slot(k, x, v)
+        kembalikan
+    selesai
+    jika op == bulat(Op.AlamatFungsi) maka
+        keluar(k, MirOp.AlamatFungsi, 0, salah, v, TANPA, x.imm)
         kembalikan
     selesai
     jika op == bulat(Op.AlamatData) maka

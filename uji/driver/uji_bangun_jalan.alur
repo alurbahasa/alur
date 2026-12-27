@@ -175,3 +175,7 @@ selesai
 uji "bangun: aritmetika membungkus"
     pastikan(bangun_jalan("uji/driver/data/biner/bungkus.alur") == 42, "bungkus")
 selesai
+
+uji "bangun: nilai fungsi"
+    pastikan(bangun_jalan("uji/driver/data/biner/nilai_fungsi.alur") == 42, "nilai fungsi")
+selesai

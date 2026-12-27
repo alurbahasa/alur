@@ -363,6 +363,13 @@ ekspor fungsi panggil(o: *Penulis): bulat
     kembalikan rel32(o)
 selesai
 
+# `call r`.
+ekspor fungsi panggil_reg(o: *Penulis, r: bulat)
+    rex(o, salah, 0, 0, r, salah)
+    b8(o, 255)
+    modrm(o, 3, 2, r)
+selesai
+
 # `call qword [rip + disp32]`.
 ekspor fungsi panggil_memori(o: *Penulis): bulat
     b8(o, 255)
