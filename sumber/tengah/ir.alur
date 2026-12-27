@@ -1,6 +1,6 @@
 # Model IR (Desain Turun): SSA berparameter blok. Semua elemen = `Id` di tabel `Program`.
 impor daftar sebagai dft
-impor teks ambil TeksMilik, lepas
+impor teks ambil TeksMilik, lepas, lihat
 impor inti_alur.posisi ambil Rentang
 impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
 
@@ -584,4 +584,89 @@ ekspor fungsi rangkai_tambah(p: *Program, r: Rangkai, nilai: Id): Rangkai
     e.berikut = id
     dft.pasang<Operan>(p.operan, indeks(r.ekor), e)
     kembalikan Rangkai(kepala: r.kepala, ekor: id)
+selesai
+
+ekspor fungsi punya_badan(f: Fungsi): boolan
+    kembalikan tidak id_kosong_p(f.masuk)
+selesai
+
+# Pelepas dan instansi: milik potongan yang memakainya, tidak dipasangkan menurut nama.
+ekspor fungsi fungsi_lokal(f: Fungsi): boolan
+    kembalikan f.pelepas atau f.nomor > 0
+selesai
+
+ekspor fungsi sama_teks(a: teks, b: teks): boolan
+    jika panjang(a) != panjang(b) maka
+        kembalikan salah
+    selesai
+    untuk i dalam 0 .. panjang(a) lakukan
+        jika a[i] != b[i] maka
+            kembalikan salah
+        selesai
+    selesai
+    kembalikan benar
+selesai
+
+# Nama modul lintas program; modul 0 (utama atau runtime) = kosong.
+ekspor fungsi modul_stabil(p: *Program, i: bulat): teks
+    jika i <= 0 atau i >= dft.panjang<DataIr>(p.modul) maka
+        kembalikan ""
+    selesai
+    var d = dft.ambil<DataIr>(p.modul, i)
+    kembalikan lihat(d.isi)
+selesai
+
+ekspor fungsi urutan_blok(p: *Program, f: Fungsi): dft.Daftar<bulat>
+    var hasil = dft.baru<bulat>()
+    var b = f.masuk
+    selama tidak id_kosong_p(b) lakukan
+        dft.tambah<bulat>(&hasil, indeks(b))
+        var bl = dft.ambil<Blok>(p.blok, indeks(b))
+        b = bl.berikut
+    selesai
+    kembalikan hasil
+selesai
+
+# Instruksi per blok: parameter lalu rantai instruksi.
+ekspor fungsi urutan_instr(p: *Program, f: Fungsi): dft.Daftar<bulat>
+    var hasil = dft.baru<bulat>()
+    var b = f.masuk
+    selama tidak id_kosong_p(b) lakukan
+        var bl = dft.ambil<Blok>(p.blok, indeks(b))
+        var o = bl.param.kepala
+        selama tidak id_kosong_p(o) lakukan
+            var x = dft.ambil<Operan>(p.operan, indeks(o))
+            dft.tambah<bulat>(&hasil, indeks(x.nilai))
+            o = x.berikut
+        selesai
+        var i = bl.pertama
+        selama tidak id_kosong_p(i) lakukan
+            dft.tambah<bulat>(&hasil, indeks(i))
+            var ins = dft.ambil<Instr>(p.instr, indeks(i))
+            i = ins.berikut
+        selesai
+        b = bl.berikut
+    selesai
+    kembalikan hasil
+selesai
+
+# Tipe parameter: dari blok masuk bila berbadan, selain itu dari `tanda`.
+ekspor fungsi tipe_parameter(p: *Program, f: Fungsi): dft.Daftar<TipeIr>
+    var hasil = dft.baru<TipeIr>()
+    jika tidak punya_badan(f) maka
+        untuk i dalam 0 .. f.tanda_jumlah lakukan
+            var t = dft.ambil<TipeIr>(p.tanda, f.tanda_awal + i)
+            dft.tambah<TipeIr>(&hasil, t)
+        selesai
+        kembalikan hasil
+    selesai
+    var bl = dft.ambil<Blok>(p.blok, indeks(f.masuk))
+    var o = bl.param.kepala
+    selama tidak id_kosong_p(o) lakukan
+        var x = dft.ambil<Operan>(p.operan, indeks(o))
+        var ins = dft.ambil<Instr>(p.instr, indeks(x.nilai))
+        dft.tambah<TipeIr>(&hasil, ins.tipe)
+        o = x.berikut
+    selesai
+    kembalikan hasil
 selesai

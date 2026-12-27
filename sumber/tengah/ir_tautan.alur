@@ -1,0 +1,271 @@
+# Penautan potongan `IR` ke program (Desain IR Serial). Diperiksa dulu, baru diubah.
+impor daftar sebagai dft
+impor teks ambil lihat, salin_teks
+impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
+impor ir ambil DataIr, Fungsi, Instr, Op, Program, Rangkai, fungsi_lokal, modul_stabil, punya_badan, rangkai_kosong, rangkai_tambah, sama_teks, tipe_parameter, urutan_blok, urutan_instr
+impor ir_rakit sebagai rk
+
+ekspor jenis GalatTautan
+    Sah
+    DefinisiGanda
+    TandaBeda
+selesai
+
+# `nama` = fungsi penyebab; tampilan ke potongan, kosong bila sah.
+ekspor rekaman HasilTaut
+    kode: GalatTautan
+    nama: teks
+selesai
+
+# `tujuan`: indeks fungsi potongan -> indeks fungsi program. `nilai`, `blok`: indeks instruksi
+# dan blok potongan -> posisi di badan yang sedang disalin.
+rekaman Peta
+    tujuan: dft.Daftar<bulat>
+    nilai: dft.Daftar<bulat>
+    blok: dft.Daftar<bulat>
+    data_awal: bulat
+selesai
+
+fungsi nama_pustaka(p: *Program, f: Fungsi): teks
+    jika f.pustaka == 0 maka
+        kembalikan ""
+    selesai
+    var d = dft.ambil(p.pustaka, f.pustaka - 1)
+    kembalikan lihat(d.isi)
+selesai
+
+fungsi kunci_sama(p: *Program, a: Fungsi, q: *Program, b: Fungsi): boolan
+    jika fungsi_lokal(a) atau fungsi_lokal(b) maka
+        kembalikan salah
+    selesai
+    var na = modul_stabil(p, a.modul)
+    var nb = modul_stabil(q, b.modul)
+    kembalikan sama_teks(na, nb) dan sama_teks(a.nama, b.nama)
+selesai
+
+fungsi tanda_sama(p: *Program, a: Fungsi, q: *Program, b: Fungsi): boolan
+    var la = nama_pustaka(p, a)
+    var lb = nama_pustaka(q, b)
+    jika bulat(a.hasil) != bulat(b.hasil) atau tidak sama_teks(la, lb) maka
+        kembalikan salah
+    selesai
+    jika a.pustaka > 0 maka
+        kembalikan benar
+    selesai
+    var x = tipe_parameter(p, a)
+    var y = tipe_parameter(q, b)
+    var sama = dft.panjang(x) == dft.panjang(y)
+    jika sama maka
+        untuk i dalam 0 .. dft.panjang(x) lakukan
+            sama = sama dan bulat(dft.ambil(x, i)) == bulat(dft.ambil(y, i))
+        selesai
+    selesai
+    dft.lepas(x)
+    dft.lepas(y)
+    kembalikan sama
+selesai
+
+# Fungsi program atau potongan sebelumnya berkunci sama dengan `b`.
+fungsi periksa_pasangan(p: *Program, a: Fungsi, q: *Program, b: Fungsi): GalatTautan
+    jika punya_badan(a) dan punya_badan(b) maka
+        kembalikan GalatTautan.DefinisiGanda
+    selesai
+    jika tidak tanda_sama(p, a, q, b) maka
+        kembalikan GalatTautan.TandaBeda
+    selesai
+    kembalikan GalatTautan.Sah
+selesai
+
+fungsi cari_kunci(p: *Program, batas: bulat, q: *Program, b: Fungsi): bulat
+    untuk k dalam 0 .. batas lakukan
+        var a = dft.ambil(p.daftar_fungsi, k)
+        jika kunci_sama(p, a, q, b) maka
+            kembalikan k
+        selesai
+    selesai
+    kembalikan -1
+selesai
+
+fungsi periksa_fungsi(p: *Program, q: *Program, i: bulat): GalatTautan
+    var b = dft.ambil(q.daftar_fungsi, i)
+    var k = cari_kunci(p, dft.panjang(p.daftar_fungsi), q, b)
+    jika k >= 0 maka
+        var a = dft.ambil(p.daftar_fungsi, k)
+        kembalikan periksa_pasangan(p, a, q, b)
+    selesai
+    jika cari_kunci(q, i, q, b) >= 0 maka
+        kembalikan GalatTautan.DefinisiGanda
+    selesai
+    kembalikan GalatTautan.Sah
+selesai
+
+fungsi nomor_tertinggi(p: *Program): bulat
+    var n = 0
+    untuk i dalam 0 .. dft.panjang(p.daftar_fungsi) lakukan
+        var f = dft.ambil(p.daftar_fungsi, i)
+        jika f.nomor > n maka
+            n = f.nomor
+        selesai
+    selesai
+    kembalikan n
+selesai
+
+# Menambah deklarasi fungsi potongan ke program; nama, pustaka, dan tanda disalin.
+fungsi tambah_deklarasi(p: *Program, q: *Program, b: Fungsi, nomor: bulat): bulat
+    var milik = salin_teks(b.nama)
+    dft.tambah(&p.nama, DataIr(isi: milik))
+    var d = dft.ambil(p.nama, dft.panjang(p.nama) - 1)
+    var pustaka_ke = 0
+    jika b.pustaka > 0 maka
+        var nm = nama_pustaka(q, b)
+        var salinan = salin_teks(nm)
+        dft.tambah(&p.pustaka, DataIr(isi: salinan))
+        pustaka_ke = dft.panjang(p.pustaka)
+    selesai
+    var awal = dft.panjang(p.tanda)
+    var t = tipe_parameter(q, b)
+    var n = dft.panjang(t)
+    untuk i dalam 0 .. n lakukan
+        var satu_tipe = dft.ambil(t, i)
+        dft.tambah(&p.tanda, satu_tipe)
+    selesai
+    dft.lepas(t)
+    var nm_modul = modul_stabil(q, b.modul)
+    var f = b
+    f.nama = lihat(d.isi)
+    f.nomor = nomor
+    f.pustaka = pustaka_ke
+    f.modul = rk.rakit_modul(p, nm_modul)
+    f.tanda_awal = awal
+    f.tanda_jumlah = n
+    var id = rk.rakit_fungsi(p, f)
+    kembalikan indeks(id)
+selesai
+
+fungsi salin_rangkai(p: *Program, q: *Program, pt: *Peta, r: Rangkai, dasar: bulat): Rangkai
+    var hasil = rangkai_kosong()
+    var o = r.kepala
+    selama tidak id_kosong_p(o) lakukan
+        var x = dft.ambil(q.operan, indeks(o))
+        var v = dft.ambil(pt.nilai, indeks(x.nilai))
+        hasil = rangkai_tambah(p, hasil, id_dari_indeks(dasar + v))
+        o = x.berikut
+    selesai
+    kembalikan hasil
+selesai
+
+fungsi salin_sasaran(pt: *Peta, s: Id, blok_dasar: bulat): Id
+    jika id_kosong_p(s) maka
+        kembalikan id_kosong()
+    selesai
+    var v = dft.ambil(pt.blok, indeks(s))
+    kembalikan id_dari_indeks(blok_dasar + v)
+selesai
+
+fungsi salin_instr(p: *Program, q: *Program, pt: *Peta, x: Instr, dasar: bulat, blok_dasar: bulat)
+    var y = x
+    jika bulat(x.op) == bulat(Op.Panggil) maka
+        y.imm = dft.ambil(pt.tujuan, x.imm)
+    selesai
+    jika bulat(x.op) == bulat(Op.AlamatData) maka
+        y.imm = pt.data_awal + x.imm
+    selesai
+    y.arg = salin_rangkai(p, q, pt, x.arg, dasar)
+    y.arg1 = salin_rangkai(p, q, pt, x.arg1, dasar)
+    y.arg2 = salin_rangkai(p, q, pt, x.arg2, dasar)
+    y.s1 = salin_sasaran(pt, x.s1, blok_dasar)
+    y.s2 = salin_sasaran(pt, x.s2, blok_dasar)
+    y.ganti = id_kosong()
+    var blok = salin_sasaran(pt, x.blok, blok_dasar)
+    var id = rk.rakit_instr(p, blok, y)
+    jika tidak id_kosong_p(y.s1) maka
+        rk.rakit_tepi(p, y.s1, id, 0)
+    selesai
+    jika tidak id_kosong_p(y.s2) maka
+        rk.rakit_tepi(p, y.s2, id, 1)
+    selesai
+selesai
+
+fungsi salin_badan(p: *Program, q: *Program, pt: *Peta, b: Fungsi, f: Id)
+    var blok = urutan_blok(q, b)
+    var urut = urutan_instr(q, b)
+    untuk i dalam 0 .. dft.panjang(blok) lakukan
+        var k = dft.ambil(blok, i)
+        dft.pasang(pt.blok, k, i)
+    selesai
+    untuk i dalam 0 .. dft.panjang(urut) lakukan
+        var k = dft.ambil(urut, i)
+        dft.pasang(pt.nilai, k, i)
+    selesai
+    var dasar = dft.panjang(p.instr)
+    var blok_dasar = dft.panjang(p.blok)
+    untuk i dalam 0 .. dft.panjang(blok) lakukan
+        rk.rakit_blok(p, f)
+    selesai
+    untuk i dalam 0 .. dft.panjang(urut) lakukan
+        var x = dft.ambil(q.instr, dft.ambil(urut, i))
+        salin_instr(p, q, pt, x, dasar, blok_dasar)
+    selesai
+    dft.lepas(blok)
+    dft.lepas(urut)
+selesai
+
+fungsi nol(n: bulat): dft.Daftar<bulat>
+    var d = dft.baru<bulat>()
+    untuk i dalam 0 .. n lakukan
+        dft.tambah(&d, 0)
+    selesai
+    kembalikan d
+selesai
+
+fungsi gabung(p: *Program, q: *Program)
+    var pt = Peta(
+        tujuan: dft.baru<bulat>(),
+        nilai: nol(dft.panjang(q.instr)),
+        blok: nol(dft.panjang(q.blok)),
+        data_awal: dft.panjang(p.data),
+    )
+    untuk i dalam 0 .. dft.panjang(q.data) lakukan
+        var d = dft.ambil(q.data, i)
+        var salinan = salin_teks(lihat(d.isi))
+        dft.tambah(&p.data, DataIr(isi: salinan))
+    selesai
+    var lama = dft.panjang(p.daftar_fungsi)
+    var nomor = nomor_tertinggi(p)
+    untuk i dalam 0 .. dft.panjang(q.daftar_fungsi) lakukan
+        var b = dft.ambil(q.daftar_fungsi, i)
+        var k = cari_kunci(p, lama, q, b)
+        jika k < 0 maka
+            var baru = b.nomor
+            jika fungsi_lokal(b) maka
+                nomor = nomor + 1
+                baru = nomor
+            selesai
+            k = tambah_deklarasi(p, q, b, baru)
+        selesai
+        dft.tambah(&pt.tujuan, k)
+    selesai
+    untuk i dalam 0 .. dft.panjang(q.daftar_fungsi) lakukan
+        var b = dft.ambil(q.daftar_fungsi, i)
+        jika punya_badan(b) maka
+            var f = id_dari_indeks(dft.ambil(pt.tujuan, i))
+            salin_badan(p, q, &pt, b, f)
+        selesai
+    selesai
+    dft.lepas(pt.tujuan)
+    dft.lepas(pt.nilai)
+    dft.lepas(pt.blok)
+selesai
+
+# Menggabung potongan `q` ke `p`. Galat = `p` tidak berubah.
+ekspor fungsi tautkan_ir(p: *Program, q: *Program): HasilTaut
+    untuk i dalam 0 .. dft.panjang(q.daftar_fungsi) lakukan
+        var g = periksa_fungsi(p, q, i)
+        jika bulat(g) != bulat(GalatTautan.Sah) maka
+            var b = dft.ambil(q.daftar_fungsi, i)
+            kembalikan HasilTaut(kode: g, nama: b.nama)
+        selesai
+    selesai
+    gabung(p, q)
+    kembalikan HasilTaut(kode: GalatTautan.Sah, nama: "")
+selesai

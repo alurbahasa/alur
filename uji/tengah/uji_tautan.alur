@@ -1,0 +1,90 @@
+# Uji Desain IR Serial: penautan potongan.
+impor daftar sebagai dft
+impor inti_alur.serial ambil penulis_baru, penulis_hasil, penulis_lepas
+impor inti_alur.tabel ambil Id
+impor tengah_alur.ir ambil TipeIr, program_lepas
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.periksa ambil Langgar, periksa_ir
+impor tengah_alur.ir_serial ambil HasilIr, baca_ir, tulis_ir
+impor tengah_alur.ir_tautan ambil GalatTautan, tautkan_ir
+
+# Potongan modul `modul`: `klien.pakai` memanggil `pust.dobel`, yang memanggil instansi.
+fungsi potongan(tipe: TipeIr, modul: bulat): HasilIr
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    bg.bangun_modul(&b, "utama", salah)
+    bg.bangun_modul(&b, "klien", salah)
+    bg.bangun_modul(&b, "pust", salah)
+    var ins = bg.bangun_fungsi(&b, "satuan", tipe)
+    bg.bangun_nomor(&b, ins, 1)
+    bg.bangun_asal(&b, ins, 2)
+    var q = bg.bangun_param(&b, tipe)
+    bg.bangun_kembalikan(&b, q)
+    var d = bg.bangun_fungsi(&b, "dobel", tipe)
+    bg.bangun_asal(&b, d, 2)
+    var x = bg.bangun_param(&b, tipe)
+    var a1 = dft.baru<Id>()
+    dft.tambah<Id>(&a1, x)
+    var r = bg.bangun_panggil(&b, ins, a1)
+    bg.bangun_kembalikan(&b, r)
+    var u = bg.bangun_fungsi(&b, "pakai", tipe)
+    bg.bangun_asal(&b, u, 1)
+    var y = bg.bangun_param(&b, tipe)
+    var a2 = dft.baru<Id>()
+    dft.tambah<Id>(&a2, y)
+    var z = bg.bangun_panggil(&b, d, a2)
+    bg.bangun_kembalikan(&b, z)
+    bg.bangun_selesai(&b)
+    var w = penulis_baru()
+    tulis_ir(&w, &b.p, modul)
+    var isi = penulis_hasil(w)
+    var h = baca_ir(isi)
+    penulis_lepas(w)
+    dft.lepas<Id>(a1)
+    dft.lepas<Id>(a2)
+    bg.bangun_lepas(b)
+    kembalikan h
+selesai
+
+uji "ir tautan: definisi mengisi deklarasi, definisi ganda ditolak"
+    var klien = potongan(TipeIr.I64, 1)
+    var pust = potongan(TipeIr.I64, 2)
+    pastikan(klien.sah dan pust.sah, "potongan ditolak")
+    var h = tautkan_ir(&klien.p, &pust.p)
+    pastikan(bulat(h.kode) == bulat(GalatTautan.Sah), "gagal taut")
+    pastikan(bulat(periksa_ir(&klien.p)) == bulat(Langgar.Sah), "hasil tidak sah")
+    pastikan(dft.panjang(klien.p.daftar_fungsi) == 3, "jumlah fungsi")
+    var n = dft.panjang(klien.p.instr)
+    var ganda = tautkan_ir(&klien.p, &pust.p)
+    pastikan(bulat(ganda.kode) == bulat(GalatTautan.DefinisiGanda), "ganda lolos")
+    pastikan(dft.panjang(klien.p.instr) == n, "program berubah")
+    program_lepas(klien.p)
+    program_lepas(pust.p)
+selesai
+
+uji "ir tautan: tanda tangan beda ditolak"
+    var klien = potongan(TipeIr.I64, 1)
+    var pust = potongan(TipeIr.I32, 2)
+    var n = dft.panjang(klien.p.daftar_fungsi)
+    var h = tautkan_ir(&klien.p, &pust.p)
+    pastikan(bulat(h.kode) == bulat(GalatTautan.TandaBeda), "beda lolos")
+    pastikan(dft.panjang(klien.p.daftar_fungsi) == n, "program berubah")
+    program_lepas(klien.p)
+    program_lepas(pust.p)
+selesai
+
+uji "ir tautan: fungsi lokal dinomori ulang"
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var lama = bg.bangun_fungsi(&b, "satuan", TipeIr.I64)
+    bg.bangun_nomor(&b, lama, 5)
+    var q = bg.bangun_param(&b, TipeIr.I64)
+    bg.bangun_kembalikan(&b, q)
+    bg.bangun_selesai(&b)
+    var pust = potongan(TipeIr.I64, 2)
+    var h = tautkan_ir(&b.p, &pust.p)
+    pastikan(bulat(h.kode) == bulat(GalatTautan.Sah), "gagal taut")
+    var x = dft.ambil(b.p.daftar_fungsi, dft.panjang(b.p.daftar_fungsi) - 1)
+    pastikan(x.nomor == 6, "nomor tidak diulang")
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "hasil tidak sah")
+    program_lepas(pust.p)
+    bg.bangun_lepas(b)
+selesai

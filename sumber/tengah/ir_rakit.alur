@@ -1,8 +1,9 @@
 # Penyusun struktur IR (Desain IR Serial): menambah fungsi, blok, instruksi, dan tepi. Pemilik tunggal rantai `Program`;
 # dipakai pembangun dan pembaca `.alp`.
 impor daftar sebagai dft
+impor teks ambil salin_teks
 impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
-impor ir ambil Blok, Fungsi, Instr, Op, Program, rangkai_kosong, rangkai_tambah
+impor ir ambil Blok, DataIr, Fungsi, Instr, Op, Program, modul_stabil, rangkai_kosong, rangkai_tambah, sama_teks
 
 # `f.masuk` dan `f.terakhir` diabaikan: blok ditambah lewat `rakit_blok`.
 ekspor fungsi rakit_fungsi(p: *Program, f: Fungsi): Id
@@ -73,4 +74,24 @@ ekspor fungsi rakit_tepi(p: *Program, sasaran: Id, t: Id, sisi: bulat)
     bl.pred = rangkai_tambah(p, bl.pred, id_dari_indeks(indeks(t) * 2 + sisi))
     bl.jumlah_pred = bl.jumlah_pred + 1
     dft.pasang<Blok>(p.blok, indeks(sasaran), bl)
+selesai
+
+# Indeks modul bernama stabil `nm`; ditambah bila belum ada. Indeks 0 dipesan untuk utama.
+ekspor fungsi rakit_modul(p: *Program, nm: teks): bulat
+    jika dft.panjang<DataIr>(p.modul) == 0 maka
+        var utama = salin_teks("")
+        dft.tambah<DataIr>(&p.modul, DataIr(isi: utama))
+    selesai
+    jika panjang(nm) == 0 maka
+        kembalikan 0
+    selesai
+    untuk i dalam 1 .. dft.panjang<DataIr>(p.modul) lakukan
+        var lama = modul_stabil(p, i)
+        jika sama_teks(lama, nm) maka
+            kembalikan i
+        selesai
+    selesai
+    var milik = salin_teks(nm)
+    dft.tambah<DataIr>(&p.modul, DataIr(isi: milik))
+    kembalikan dft.panjang<DataIr>(p.modul) - 1
 selesai

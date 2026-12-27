@@ -23,6 +23,7 @@ rekaman Periksa
     hadir: dft.Daftar<bulat> # per instruksi: 1 = ada di blok fungsi ini
     terlihat: dft.Daftar<bulat> # per instruksi: 1 = sudah didefinisikan
     milik: dft.Daftar<bulat> # per blok: nomor fungsi
+    potongan: boolan # deklarasi tanpa badan sah
 selesai
 
 fungsi isi(n: bulat, x: bulat): dft.Daftar<bulat>
@@ -46,7 +47,7 @@ fungsi periksa_bentuk(p: *Program, k: *Periksa, f: Fungsi, nf: bulat): Langgar
     var bi = f.masuk
     jika id_kosong_p(bi) maka
         # Fungsi `luar` memang tanpa badan.
-        jika f.pustaka > 0 maka
+        jika f.pustaka > 0 atau k.potongan maka
             kembalikan Langgar.Sah
         selesai
         kembalikan Langgar.TanpaBadan
@@ -222,6 +223,9 @@ fungsi periksa_operan(
             selesai
             kembalikan Langgar.Sah
         selesai
+        jika id_kosong_p(g.masuk) maka
+            kembalikan periksa_tanda(p, k, d, x, g)
+        selesai
         kembalikan periksa_argumen(p, k, d, x.arg, g.masuk, indeks(x.blok))
     selesai
     jika bulat(inf.aturan) == bulat(AturanTipe.AlamatData) maka
@@ -374,6 +378,30 @@ fungsi periksa_operan(
     kembalikan Langgar.Sah
 selesai
 
+# Argumen panggilan ke deklarasi cocok jumlah dan tipe dengan `tanda`.
+fungsi periksa_tanda(p: *Program, k: *Periksa, d: *Dominasi, x: Instr, g: Fungsi): Langgar
+    var q = x.arg.kepala
+    var i = 0
+    selama tidak id_kosong_p(q) dan i < g.tanda_jumlah lakukan
+        var o = dft.ambil<Operan>(p.operan, indeks(q))
+        var h = periksa_pakai(p, k, d, o.nilai, indeks(x.blok))
+        jika bulat(h) != bulat(Langgar.Sah) maka
+            kembalikan h
+        selesai
+        var a = instr_di(p, indeks(o.nilai))
+        var t = dft.ambil<TipeIr>(p.tanda, g.tanda_awal + i)
+        jika tidak sama_tipe(a.tipe, t) maka
+            kembalikan Langgar.TipeArgumen
+        selesai
+        q = o.berikut
+        i = i + 1
+    selesai
+    jika id_kosong_p(q) dan i == g.tanda_jumlah maka
+        kembalikan Langgar.Sah
+    selesai
+    kembalikan Langgar.JumlahArgumen
+selesai
+
 # Argumen cabang cocok jumlah dan tipe dengan parameter blok sasaran.
 fungsi periksa_argumen(
     p: *Program,
@@ -449,12 +477,13 @@ fungsi periksa_nilai(p: *Program, k: *Periksa, d: *Dominasi, f: Fungsi): Langgar
 selesai
 
 # Bentuk dan sasaran seluruh program diperiksa lebih dulu karena dominasi bergantung padanya.
-ekspor fungsi periksa_ir(p: *Program): Langgar
+fungsi periksa_semua(p: *Program, potongan: boolan): Langgar
     var ni = dft.panjang<Instr>(p.instr)
     var k = Periksa(
         hadir: isi(ni, 0),
         terlihat: isi(ni, 0),
         milik: isi(dft.panjang<Blok>(p.blok), -1),
+        potongan: potongan,
     )
     var hasil = Langgar.Sah
     var n = dft.panjang<Fungsi>(p.daftar_fungsi)
@@ -481,4 +510,14 @@ ekspor fungsi periksa_ir(p: *Program): Langgar
     dft.lepas<bulat>(k.terlihat)
     dft.lepas<bulat>(k.milik)
     kembalikan hasil
+selesai
+
+# Program lengkap: tiap fungsi selain `luar` berbadan.
+ekspor fungsi periksa_ir(p: *Program): Langgar
+    kembalikan periksa_semua(p, salah)
+selesai
+
+# Potongan `.alp`: deklarasi fungsi modul lain sah (Desain IR Serial).
+ekspor fungsi periksa_potongan(p: *Program): Langgar
+    kembalikan periksa_semua(p, benar)
 selesai
