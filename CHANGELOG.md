@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: pengode isi `.alp` (kepala, tabel teks, dependensi).
 - Kompilator: perintah `jelaskan` menguraikan satu kode galat.
 - Kompilator: bantuan per perintah, termasuk `alur <perintah> --bantuan`, `-h`, `--help`.
 - Kompilator: perintah `kunci` menulis `alur.kunci` untuk paket di `vendor/`.

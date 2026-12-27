@@ -1,0 +1,98 @@
+# Uji paket `paket`: isi `.alp` (`KEPALA`, `STR`, `DEPENDENSI`).
+impor inti_alur.serial sebagai sr
+impor paket_alur.alp sebagai alp
+impor paket_alur.alp_isi sebagai isi ambil Butir, Kepala, IsiAlp
+impor paket_alur.manifes ambil Stabilitas
+impor daftar sebagai dft ambil Daftar
+
+fungsi kepala(): Kepala
+    kembalikan Kepala(
+        versi_kompilator: "0.0.0",
+        versi_ir: 3,
+        nama_target: "x",
+        nama_paket: "geo",
+        versi_paket: "1.0.0",
+        edisi: "",
+        modul: "geo.bentuk",
+        sumber: "h1:abc",
+    )
+selesai
+
+fungsi butir(a: teks, b: teks, ident: teks): Daftar<Butir>
+    var d = dft.baru<Butir>()
+    dft.tambah(&d, Butir(nama: a, nama_paket: "geo", major: "1", identitas: ident))
+    dft.tambah(&d, Butir(nama: b, nama_paket: "geo", major: "1", identitas: "h1:x"))
+    kembalikan d
+selesai
+
+fungsi tulis(d: Daftar<Butir>, keluar: *sr.Penulis): boolan
+    var p = alp.penulis_alp_baru()
+    var sah = isi.isi_tulis(kepala(), Stabilitas.Stabil, benar, dft.lihat(d), &p)
+    jika sah maka
+        sah = alp.serial(p, keluar)
+    selesai
+    alp.penulis_alp_lepas(p)
+    kembalikan sah
+selesai
+
+uji "alp_isi: tulis lalu baca"
+    var d = butir("a", "b", "a1:y")
+    var w = sr.penulis_baru()
+    pastikan(tulis(d, &w), "tulis")
+    var a = alp.alp_baru()
+    var s = alp.baca(sr.penulis_hasil(w), &a)
+    pastikan(bulat(s) == bulat(alp.StatusAlp.Berhasil), "wadah")
+    var h = isi.isi_baru()
+    pastikan(isi.isi_baca(a, &h), "baca")
+    pastikan(h.kepala.versi_ir == 3, "versi ir")
+    pastikan(h.kepala.modul == "geo.bentuk", "modul")
+    pastikan(h.kepala.edisi == "", "edisi kosong")
+    pastikan(h.internal, "internal")
+    pastikan(bulat(h.stabilitas) == bulat(Stabilitas.Stabil), "stabilitas")
+    pastikan(dft.panjang(h.butir) == 2, "jumlah")
+    var kedua = dft.ambil(h.butir, 1)
+    pastikan(kedua.nama == "b", "nama")
+    pastikan(kedua.identitas == "h1:x", "identitas")
+    isi.isi_lepas(h)
+    alp.alp_lepas(a)
+    sr.penulis_lepas(w)
+    dft.lepas(d)
+selesai
+
+uji "alp_isi: masukan ditolak"
+    var w = sr.penulis_baru()
+    var terbalik = butir("b", "a", "a1:y")
+    pastikan(tidak tulis(terbalik, &w), "urutan")
+    var ganda = butir("a", "a", "a1:y")
+    pastikan(tidak tulis(ganda, &w), "ganda")
+    var tanpa = butir("a", "b", "y")
+    pastikan(tidak tulis(tanpa, &w), "awalan")
+    dft.lepas(terbalik)
+    dft.lepas(ganda)
+    dft.lepas(tanpa)
+    sr.penulis_lepas(w)
+selesai
+
+uji "alp_isi: indeks teks di luar tabel ditolak"
+    var kp = sr.penulis_baru()
+    sr.tulis_uleb(&kp, taktanda64(1))
+    sr.tulis_uleb(&kp, taktanda64(5))
+    var str = sr.penulis_baru()
+    sr.tulis_uleb(&str, taktanda64(0))
+    var p = alp.penulis_alp_baru()
+    pastikan(alp.tambah_bagian(&p, alp.bagian_kepala, sr.penulis_hasil(kp)), "kepala")
+    pastikan(alp.tambah_bagian(&p, alp.bagian_str, sr.penulis_hasil(str)), "str")
+    var w = sr.penulis_baru()
+    pastikan(alp.serial(p, &w), "serial")
+    var a = alp.alp_baru()
+    var s = alp.baca(sr.penulis_hasil(w), &a)
+    pastikan(bulat(s) == bulat(alp.StatusAlp.Berhasil), "wadah")
+    var h = isi.isi_baru()
+    pastikan(tidak isi.isi_baca(a, &h), "ditolak")
+    isi.isi_lepas(h)
+    alp.alp_lepas(a)
+    alp.penulis_alp_lepas(p)
+    sr.penulis_lepas(w)
+    sr.penulis_lepas(str)
+    sr.penulis_lepas(kp)
+selesai

@@ -1,0 +1,321 @@
+# Isi bagian `KEPALA`, `STR`, `DEPENDENSI` `.alp` (Desain Paket tahap 3; Format Alp F21, F22).
+# `KEPALA`: uleb versi bagian, teks versi kompilator, uleb versi IR, teks target, paket, versi paket, edisi,
+# jalur modul, `h1:` sumber. Teks = indeks `STR`.
+# `STR`: uleb jumlah, tiap teks (panjang + UTF-8), urut byte, tanpa ganda.
+# `DEPENDENSI`: uleb versi bagian, u8 stabilitas, u8 internal, uleb jumlah, tiap impor (nama, paket, major,
+# identitas) urut nama.
+impor alp ambil Alp, Bagian, PenulisAlp, bagian_dependensi, bagian_kepala, bagian_str, cari, tambah_bagian
+impor daftar sebagai dft ambil Daftar
+impor inti_alur.serial ambil Pembaca, Penulis, baca_teks, baca_u8, baca_uleb, pembaca_awal, penulis_baru, penulis_hasil, penulis_lepas, sisa, teks_dari_byte, tulis_teks, tulis_u8, tulis_uleb
+impor manifes ambil Stabilitas
+impor opsi ambil Opsi
+impor teks sebagai tk ambil TeksMilik
+
+ekspor tetap versi_isi = 1
+ekspor tetap batas_teks = 4096
+ekspor tetap batas_butir = 4096
+ekspor tetap batas_str = 16384
+
+ekspor rekaman Kepala
+    versi_kompilator: teks
+    versi_ir: bulat
+    nama_target: teks
+    nama_paket: teks
+    versi_paket: teks
+    edisi: teks
+    modul: teks
+    sumber: teks
+selesai
+
+ekspor rekaman Butir
+    nama: teks
+    nama_paket: teks
+    major: teks
+    identitas: teks
+selesai
+
+# Hasil `isi_baca`; teks di `kepala` dan `butir` meminjam `tabel`. Lepas dengan `isi_lepas`.
+ekspor rekaman IsiAlp
+    tabel: Daftar<TeksMilik>
+    kepala: Kepala
+    stabilitas: Stabilitas
+    internal: boolan
+    butir: Daftar<Butir>
+selesai
+
+ekspor fungsi isi_baru(): IsiAlp
+    var k = Kepala(
+        versi_kompilator: "",
+        versi_ir: 0,
+        nama_target: "",
+        nama_paket: "",
+        versi_paket: "",
+        edisi: "",
+        modul: "",
+        sumber: "",
+    )
+    kembalikan IsiAlp(
+        tabel: dft.baru<TeksMilik>(),
+        kepala: k,
+        stabilitas: Stabilitas.Uji,
+        internal: salah,
+        butir: dft.baru<Butir>(),
+    )
+selesai
+
+ekspor fungsi isi_lepas(h: IsiAlp)
+    var t = dft.lihat(h.tabel)
+    untuk i dalam 0 .. panjang(t) lakukan
+        tk.lepas(t[i])
+    selesai
+    dft.lepas(h.tabel)
+    dft.lepas(h.butir)
+selesai
+
+# Menyisipkan `s` ke daftar urut byte tanpa ganda.
+fungsi kumpulkan(d: *Daftar<teks>, s: teks)
+    var i = 0
+    selama i < dft.panjang(d.*) lakukan
+        var c = tk.banding(dft.ambil(d.*, i), s)
+        jika c == 0 maka
+            kembalikan
+        selesai
+        jika c > 0 maka
+            hentikan
+        selesai
+        i = i + 1
+    selesai
+    dft.sisip(d, i, s)
+selesai
+
+fungsi tulis_rujukan(w: *Penulis, d: []teks, s: teks)
+    untuk i dalam 0 .. panjang(d) lakukan
+        jika tk.banding(d[i], s) == 0 maka
+            tulis_uleb(w, taktanda64(i))
+            kembalikan
+        selesai
+    selesai
+selesai
+
+fungsi identitas_sah(s: teks): boolan
+    jika panjang(s) < 4 maka
+        kembalikan salah
+    selesai
+    var awalan = s[0:3]
+    kembalikan awalan == "a1:" atau awalan == "h1:"
+selesai
+
+# Menambah tiga bagian ke `p` (wajib tanpa bagian). `butir` wajib urut nama tanpa ganda. `salah` = masukan
+# melanggar batas atau urutan.
+ekspor fungsi isi_tulis(
+    k: Kepala,
+    stabilitas: Stabilitas,
+    internal: boolan,
+    butir: []Butir,
+    p: *PenulisAlp,
+): boolan
+    var n = panjang(butir)
+    jika n > batas_butir maka
+        kembalikan salah
+    selesai
+    var urut = benar
+    untuk i dalam 0 .. n lakukan
+        jika tidak identitas_sah(butir[i].identitas) maka
+            urut = salah
+        selesai
+        jika i > 0 maka
+            jika tk.banding(butir[i - 1].nama, butir[i].nama) >= 0 maka
+                urut = salah
+            selesai
+        selesai
+    selesai
+    jika tidak urut maka
+        kembalikan salah
+    selesai
+
+    var semua = dft.baru<teks>()
+    kumpulkan(&semua, k.versi_kompilator)
+    kumpulkan(&semua, k.nama_target)
+    kumpulkan(&semua, k.nama_paket)
+    kumpulkan(&semua, k.versi_paket)
+    kumpulkan(&semua, k.edisi)
+    kumpulkan(&semua, k.modul)
+    kumpulkan(&semua, k.sumber)
+    untuk i dalam 0 .. n lakukan
+        kumpulkan(&semua, butir[i].nama)
+        kumpulkan(&semua, butir[i].nama_paket)
+        kumpulkan(&semua, butir[i].major)
+        kumpulkan(&semua, butir[i].identitas)
+    selesai
+    var d = dft.lihat(semua)
+
+    var str = penulis_baru()
+    tulis_uleb(&str, taktanda64(panjang(d)))
+    var muat = panjang(d) <= batas_str
+    untuk i dalam 0 .. panjang(d) lakukan
+        jika panjang(d[i]) > batas_teks maka
+            muat = salah
+        selesai
+        tulis_teks(&str, d[i])
+    selesai
+
+    var kp = penulis_baru()
+    tulis_uleb(&kp, taktanda64(versi_isi))
+    tulis_rujukan(&kp, d, k.versi_kompilator)
+    tulis_uleb(&kp, taktanda64(k.versi_ir))
+    tulis_rujukan(&kp, d, k.nama_target)
+    tulis_rujukan(&kp, d, k.nama_paket)
+    tulis_rujukan(&kp, d, k.versi_paket)
+    tulis_rujukan(&kp, d, k.edisi)
+    tulis_rujukan(&kp, d, k.modul)
+    tulis_rujukan(&kp, d, k.sumber)
+
+    var dp = penulis_baru()
+    tulis_uleb(&dp, taktanda64(versi_isi))
+    tulis_u8(&dp, byte(bulat(stabilitas)))
+    var tanda = 0
+    jika internal maka
+        tanda = 1
+    selesai
+    tulis_u8(&dp, byte(tanda))
+    tulis_uleb(&dp, taktanda64(n))
+    untuk i dalam 0 .. n lakukan
+        tulis_rujukan(&dp, d, butir[i].nama)
+        tulis_rujukan(&dp, d, butir[i].nama_paket)
+        tulis_rujukan(&dp, d, butir[i].major)
+        tulis_rujukan(&dp, d, butir[i].identitas)
+    selesai
+
+    var sah = muat
+    jika sah maka
+        sah = tambah_bagian(p, bagian_kepala, penulis_hasil(kp))
+    selesai
+    jika sah maka
+        sah = tambah_bagian(p, bagian_str, penulis_hasil(str))
+    selesai
+    jika sah maka
+        sah = tambah_bagian(p, bagian_dependensi, penulis_hasil(dp))
+    selesai
+    penulis_lepas(dp)
+    penulis_lepas(kp)
+    penulis_lepas(str)
+    dft.lepas(semua)
+    kembalikan sah
+selesai
+
+fungsi baca_str(r: *Pembaca, h: *IsiAlp): boolan
+    var n = baca_uleb(r)
+    jika r.gagal atau n > taktanda64(batas_str) maka
+        kembalikan salah
+    selesai
+    untuk i dalam 0 .. bulat(n) lakukan
+        var b = baca_teks(r, batas_teks)
+        jika r.gagal maka
+            kembalikan salah
+        selesai
+        var t = teks_dari_byte(b)
+        dft.tambah(&h.tabel, t)
+        var semua = dft.lihat(h.tabel)
+        jika tidak tk.sah_utf8(tk.lihat(semua[i])) maka
+            kembalikan salah
+        selesai
+        jika i > 0 maka
+            jika tk.banding(tk.lihat(semua[i - 1]), tk.lihat(semua[i])) >= 0 maka
+                kembalikan salah
+            selesai
+        selesai
+    selesai
+    kembalikan sisa(r) == 0
+selesai
+
+# Teks ke-indeks berikut; indeks di luar tabel menandai pembaca gagal.
+fungsi rujukan(r: *Pembaca, t: []TeksMilik): teks
+    var i = baca_uleb(r)
+    jika r.gagal atau i >= taktanda64(panjang(t)) maka
+        r.gagal = benar
+        kembalikan ""
+    selesai
+    kembalikan tk.lihat(t[bulat(i)])
+selesai
+
+fungsi baca_kepala(r: *Pembaca, h: *IsiAlp): boolan
+    jika baca_uleb(r) != taktanda64(versi_isi) maka
+        kembalikan salah
+    selesai
+    var t = dft.lihat(h.tabel)
+    h.kepala.versi_kompilator = rujukan(r, t)
+    var v = baca_uleb(r)
+    jika v > taktanda64(2147483647) maka
+        kembalikan salah
+    selesai
+    h.kepala.versi_ir = bulat(v)
+    h.kepala.nama_target = rujukan(r, t)
+    h.kepala.nama_paket = rujukan(r, t)
+    h.kepala.versi_paket = rujukan(r, t)
+    h.kepala.edisi = rujukan(r, t)
+    h.kepala.modul = rujukan(r, t)
+    h.kepala.sumber = rujukan(r, t)
+    kembalikan tidak r.gagal dan sisa(r) == 0
+selesai
+
+fungsi baca_dependensi(r: *Pembaca, h: *IsiAlp): boolan
+    jika baca_uleb(r) != taktanda64(versi_isi) maka
+        kembalikan salah
+    selesai
+    var s = bulat(baca_u8(r))
+    var d = bulat(baca_u8(r))
+    var n = baca_uleb(r)
+    jika r.gagal atau s > 1 atau d > 1 atau n > taktanda64(batas_butir) maka
+        kembalikan salah
+    selesai
+    jika s == 1 maka
+        h.stabilitas = Stabilitas.Stabil
+    selesai
+    h.internal = d == 1
+    var t = dft.lihat(h.tabel)
+    var sebelum = ""
+    untuk i dalam 0 .. bulat(n) lakukan
+        var nama = rujukan(r, t)
+        var nama_paket = rujukan(r, t)
+        var major = rujukan(r, t)
+        var identitas = rujukan(r, t)
+        jika r.gagal atau tidak identitas_sah(identitas) maka
+            kembalikan salah
+        selesai
+        jika i > 0 maka
+            jika tk.banding(sebelum, nama) >= 0 maka
+                kembalikan salah
+            selesai
+        selesai
+        sebelum = nama
+        dft.tambah(&h.butir, Butir(nama: nama, nama_paket: nama_paket, major: major, identitas: identitas))
+    selesai
+    kembalikan sisa(r) == 0
+selesai
+
+# Pembaca atas bagian `id`; bagian hilang = pembaca gagal.
+fungsi pembaca_bagian(a: Alp, id: bulat): Pembaca
+    cocokkan cari(a, id)
+        kasus Opsi.Ada(b) maka
+            kembalikan pembaca_awal(b.data)
+        kasus Opsi.Tidak maka
+            var kosongan = dft.baru<byte>()
+            var r = pembaca_awal(dft.lihat(kosongan))
+            r.gagal = benar
+            kembalikan r
+    selesai
+selesai
+
+# Membaca tiga bagian dari wadah tervalidasi. `h` wajib baru (`isi_baru`); `salah` = bagian hilang atau rusak.
+ekspor fungsi isi_baca(a: Alp, h: *IsiAlp): boolan
+    var s = pembaca_bagian(a, bagian_str)
+    jika s.gagal atau tidak baca_str(&s, h) maka
+        kembalikan salah
+    selesai
+    var k = pembaca_bagian(a, bagian_kepala)
+    jika k.gagal atau tidak baca_kepala(&k, h) maka
+        kembalikan salah
+    selesai
+    var d = pembaca_bagian(a, bagian_dependensi)
+    kembalikan tidak d.gagal dan baca_dependensi(&d, h)
+selesai
