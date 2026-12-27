@@ -1,5 +1,9 @@
 # Uji pembantu kode mesin dan pengikatan simbol runtime.
 impor daftar sebagai dft
+impor inti_alur.target ambil Abi
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.ir ambil TipeIr
+impor kodegen_alur.kodegen sebagai kg
 impor teks.pembangun sebagai bgn
 impor kodegen_alur.objek sebagai ob ambil Simbol, Pelepasan, JenisSimbol
 impor kodegen_alur.pembantu ambil pancar_pembantu
@@ -46,4 +50,23 @@ uji "objek: simbol runtime sama sebelum dan sesudah definisi"
         ))
     pastikan(s == luar_ dan ob.simbol_luar(&o, "panik") == s, "satu simbol")
     ob.objek_lepas(o)
+selesai
+
+uji "objek: alokasi dan lepas merujuk simbol runtime"
+    var b = bg.bangun_awal(1, 8)
+    var f = bg.bangun_fungsi(&b, "a", TipeIr.I64)
+    var n = bg.bangun_konstan(&b, TipeIr.I64, 8)
+    var q = bg.bangun_alokasi(&b, n, taktanda32(8))
+    bg.bangun_bebas_ukur(&b, q, n, taktanda32(8))
+    bg.bangun_kembalikan(&b, n)
+    bg.bangun_selesai(&b)
+    var o = ob.objek_baru()
+    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64)
+    var jumlah = dft.panjang<Simbol>(o.simbol)
+    var a = ob.simbol_luar(&o, "jalan_alokasi")
+    var l = ob.simbol_luar(&o, "jalan_lepas")
+    pastikan(s != a dan a != l, "beda")
+    pastikan(dft.panjang<Simbol>(o.simbol) == jumlah, "sudah dirujuk")
+    ob.objek_lepas(o)
+    bg.bangun_lepas(b)
 selesai

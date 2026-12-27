@@ -450,6 +450,11 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata, pos: bulat
     selesai
     jika mr.mir_panggilan(x.op) maka
         var ofs = 0
+        jika op == bulat(MirOp.PanggilRuntime) maka
+            ofs = x86.panggil(k)
+            dft.tambah<Tambalan>(&t_.runtime, Tambalan(ofs: ofs, blok: x.imm))
+            kembalikan
+        selesai
         jika op == bulat(MirOp.PanggilImpor) maka
             ofs = x86.panggil_memori(k)
         lainnya
@@ -553,7 +558,7 @@ selesai
 rekaman Tata
     awal: dft.Daftar<bulat> # blok -> ofs kode
     tambal: dft.Daftar<Tambalan>
-    panik: dft.Daftar<Tambalan> # panggilan `panik`; `blok` 1 = berpesan
+    runtime: dft.Daftar<Tambalan> # panggilan rutin runtime; `blok` = `mr.Runtime`
     acuan_data: dft.Daftar<Tambalan> # `blok` = indeks data
     bingkai: bulat
     lokal: bulat # offset area `slot` dari `rsp`
@@ -689,7 +694,11 @@ selesai
 fungsi panik_(k: *Penulis, t: *Tata, x: MirInstr)
     x86.salin_imm(k, RDI, x.imm)
     var ofs = x86.panggil(k)
-    dft.tambah<Tambalan>(&t.panik, Tambalan(ofs: ofs, blok: x.varian))
+    var rutin = bulat(mr.Runtime.Panik)
+    jika x.varian == 1 maka
+        rutin = bulat(mr.Runtime.PanikPesan)
+    selesai
+    dft.tambah<Tambalan>(&t.runtime, Tambalan(ofs: ofs, blok: rutin))
     x86.jebak(k)
 selesai
 
@@ -846,7 +855,7 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
     var t = Tata(
         awal: dft.baru<bulat>(),
         tambal: dft.baru<Tambalan>(),
-        panik: dft.baru<Tambalan>(),
+        runtime: dft.baru<Tambalan>(),
         acuan_data: dft.baru<Tambalan>(),
         bingkai: ukuran_bingkai(f, a),
         kelas: f.kelas_xmm,
@@ -863,12 +872,9 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
         dft.tambah<Pelepasan>(&o.pelepasan, lepas)
     selesai
     pancar_badan(&o.kode, a, f, &t)
-    untuk i dalam 0 .. dft.panjang<Tambalan>(t.panik) lakukan
-        var x = dft.ambil<Tambalan>(t.panik, i)
-        var nama = "panik"
-        jika x.blok == 1 maka
-            nama = "panik_pesan"
-        selesai
+    untuk i dalam 0 .. dft.panjang<Tambalan>(t.runtime) lakukan
+        var x = dft.ambil<Tambalan>(t.runtime, i)
+        var nama = mr.nama_runtime(x.blok)
         var sasaran = ob.simbol_luar(o, nama)
         var sah = ob.tambah_relok(o, Relok(
                 seksi: Seksi.Kode,
@@ -878,7 +884,7 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
                 tambah: -4,
             ))
         jika tidak sah maka
-            galat_internal("kodegen", "relokasi panik tidak sah")
+            galat_internal("kodegen", "relokasi runtime tidak sah")
         selesai
     selesai
     untuk i dalam 0 .. dft.panjang<Tambalan>(t.rujuk) lakukan
@@ -911,7 +917,7 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
     dft.lepas<Tambalan>(t.rujuk)
     dft.lepas<bulat>(t.awal)
     dft.lepas<Tambalan>(t.tambal)
-    dft.lepas<Tambalan>(t.panik)
+    dft.lepas<Tambalan>(t.runtime)
     var simbol = dft.ambil<Simbol>(o.simbol, s)
     simbol.ukuran = dft.panjang<byte>(o.kode.isi) - awal
     dft.pasang<Simbol>(o.simbol, s, simbol)

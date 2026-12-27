@@ -7,7 +7,7 @@ impor inti_alur.tabel ambil Id, id_kosong_p, indeks
 impor inti_alur.fatal ambil galat_internal
 impor inti_alur.target ambil Abi
 impor tengah_alur.ir sebagai ir ambil Op, TipeIr, Kondisi, DataIr
-impor mir sebagai mr ambil MirFungsi, MirBlok, MirInstr, MirOp, Salinan, REG_ARG, REG_ARG_XMM, XMM_AWAL
+impor mir sebagai mr ambil MirFungsi, MirBlok, MirInstr, MirOp, Runtime, Salinan, REG_ARG, REG_ARG_XMM, XMM_AWAL
 impor x86 ambil Alu, Geser, Sse, Syarat
 
 tetap RAX = 0
@@ -625,6 +625,14 @@ fungsi pilih_panik(k: *Keadaan, p: *ir.Program, x: ir.Instr)
     keluar(k, MirOp.Panik, pesan, salah, TANPA, TANPA, x.imm)
 selesai
 
+# `alokasi`, `lepas`, `lepas_ukur`: satu argumen (byte atau penunjuk) ke rutin runtime.
+fungsi pilih_runtime(k: *Keadaan, p: *ir.Program, x: ir.Instr, rutin: Runtime)
+    k.lebar64 = benar
+    var reg = mr.mir_reg_arg(0)
+    salin(k, reg, operan(k, p, arg_id(p, x, 0)))
+    keluar(k, MirOp.PanggilRuntime, mr.mir_bit_reg(reg), salah, TANPA, TANPA, bulat(rutin))
+selesai
+
 fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
     var x = dft.ambil<ir.Instr>(p.instr, i)
     var op = bulat(x.op)
@@ -646,6 +654,15 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
     selesai
     jika op == bulat(Op.Panggil) maka
         pilih_panggil(k, p, x, i)
+        kembalikan
+    selesai
+    jika op == bulat(Op.Alokasi) maka
+        pilih_runtime(k, p, x, Runtime.Alokasi)
+        salin(k, reg_dari(k, p, i), RAX)
+        kembalikan
+    selesai
+    jika op == bulat(Op.Lepas) atau op == bulat(Op.LepasUkur) maka
+        pilih_runtime(k, p, x, Runtime.Lepas)
         kembalikan
     selesai
     jika op == bulat(Op.Salin) maka

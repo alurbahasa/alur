@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: kode mesin `alokasi` dan `lepas` memanggil rutin runtime.
 - Kompilator: bawaan `alokasi` dan `bebaskan` diturunkan ke IR dengan pemeriksaan jumlah.
 - Kompilator: bawaan `penunjuk_geser`, `teks_dari`, dan konversi penunjuk dengan bulat diturunkan.
 - Kompilator: bawaan `irisan` dan `data_irisan` diturunkan.

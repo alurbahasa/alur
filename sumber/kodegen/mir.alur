@@ -40,6 +40,28 @@ ekspor jenis MirOp
     KeBulat
     CabangBendera
     PanggilImpor # lewat slot alamat impor
+    PanggilRuntime # `imm` = `Runtime`
+selesai
+
+# Rutin runtime yang dipanggil kode mesin lewat nama simbol.
+ekspor jenis Runtime
+    Panik
+    PanikPesan
+    Alokasi
+    Lepas
+selesai
+
+ekspor fungsi nama_runtime(nomor: bulat): teks
+    jika nomor == bulat(Runtime.Panik) maka
+        kembalikan "panik"
+    selesai
+    jika nomor == bulat(Runtime.PanikPesan) maka
+        kembalikan "panik_pesan"
+    selesai
+    jika nomor == bulat(Runtime.Alokasi) maka
+        kembalikan "jalan_alokasi"
+    selesai
+    kembalikan "jalan_lepas"
 selesai
 
 # Satu baris per op: sumber pencetak dan liveness. Masker bit = register fisik tersirat.
@@ -170,9 +192,11 @@ ekspor tetap REG_ARG = 6
 ekspor tetap REG_ARG_XMM = 8
 # `Panggil`: `varian` = jumlah `mir_bit_reg` tiap register argumen (bergantung ABI).
 
-# Panggilan langsung atau lewat slot impor; efek register sama.
+# Panggilan langsung, lewat slot impor, atau ke rutin runtime; efek register sama.
 ekspor fungsi mir_panggilan(op: MirOp): boolan
-    kembalikan bulat(op) == bulat(MirOp.Panggil) atau bulat(op) == bulat(MirOp.PanggilImpor)
+    var runtime_ = bulat(op) == bulat(MirOp.PanggilRuntime)
+    var impor_ = bulat(op) == bulat(MirOp.PanggilImpor)
+    kembalikan bulat(op) == bulat(MirOp.Panggil) atau impor_ atau runtime_
 selesai
 
 # Konvensi internal: `rdi`, `rsi`, `rdx`, `rcx`, `r8`, `r9`
@@ -408,6 +432,9 @@ fungsi nama_op(x: MirInstr): teks
             kembalikan "neg"
         selesai
         kembalikan "bukan"
+    selesai
+    jika k == bulat(MirOp.PanggilRuntime) maka
+        kembalikan "panggil_jalan"
     selesai
     jika k == bulat(MirOp.PanggilImpor) maka
         kembalikan "panggil_impor"

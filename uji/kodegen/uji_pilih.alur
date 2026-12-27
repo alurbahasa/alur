@@ -204,3 +204,22 @@ uji "pilih: limpah yang hanya dicabangkan dilebur ke jo"
     tk.lepas(gabungan)
     bg.bangun_lepas(b)
 selesai
+
+uji "pilih: alokasi dan lepas memanggil runtime"
+    var b = bg.bangun_awal(1, 8)
+    var f = bg.bangun_fungsi(&b, "a", TipeIr.I64)
+    var n = bg.bangun_konstan(&b, TipeIr.I64, 8)
+    var q = bg.bangun_alokasi(&b, n, taktanda32(8))
+    bg.bangun_bebas_ukur(&b, q, n, taktanda32(8))
+    bg.bangun_kembalikan(&b, n)
+    var mau = "mir a\nb0:\n  v0 = konstan q 8\n  rdi = salin q v0\n  panggil_jalan q 128 2\n  v1 = salin q rax\n  rdi = salin q v1\n  panggil_jalan q 128 3\n"
+    var m = pl.pilih_fungsi(&b.p, f, Abi.SysvAmd64)
+    var p = bgn.baru()
+    mr.cetak_mir(&p, &m)
+    var dapat = bgn.ke_teks(p)
+    bgn.lepas(p)
+    pastikan(tk.mulai_dengan(tk.lihat(dapat), mau), "isi")
+    tk.lepas(dapat)
+    mr.mir_fungsi_lepas(m)
+    bg.bangun_lepas(b)
+selesai
