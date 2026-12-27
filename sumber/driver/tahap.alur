@@ -204,6 +204,10 @@ fungsi turunkan(
         jika bulat(periksa_ir(&hasil.b.p)) != bulat(Langgar.Sah) maka
             galat_internal("turun", "IR ditolak pemeriksa")
         selesai
+        untuk i dalam 0 .. dft.panjang(g.modul) lakukan
+            var md = dft.ambil(g.modul, i)
+            bg.bangun_modul(&hasil.b, lihat(md.nama), md.standar)
+        selesai
         jika sasaran == T_IR maka
             cetak_ir(&s.keluaran, &hasil.b.p)
         lainnya

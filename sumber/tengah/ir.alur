@@ -158,6 +158,7 @@ ekspor rekaman Fungsi
     masuk: Id
     terakhir: Id
     pustaka: bulat # fungsi `luar`: 1 + indeks `Program.pustaka`; 0 = fungsi Alur
+    modul: bulat # indeks `Program.modul` asal; 0 = utama atau runtime
 selesai
 
 # Data global baca-saja (byte tanpa NUL).
@@ -172,6 +173,7 @@ ekspor rekaman Program
     daftar_fungsi: dft.Daftar<Fungsi>
     data: dft.Daftar<DataIr>
     pustaka: dft.Daftar<DataIr> # nama pustaka fungsi `luar`
+    modul: dft.Daftar<DataIr> # nama stabil modul, urut indeks graf
 selesai
 
 fungsi info(
@@ -387,6 +389,7 @@ ekspor fungsi program_awal(): Program
         daftar_fungsi: dft.baru<Fungsi>(),
         data: dft.baru<DataIr>(),
         pustaka: dft.baru<DataIr>(),
+        modul: dft.baru<DataIr>(),
     )
 selesai
 
@@ -405,6 +408,11 @@ ekspor fungsi program_lepas(p: Program)
         lepas(d.isi)
     selesai
     dft.lepas<DataIr>(p.pustaka)
+    untuk i dalam 0 .. dft.panjang<DataIr>(p.modul) lakukan
+        var d = dft.ambil<DataIr>(p.modul, i)
+        lepas(d.isi)
+    selesai
+    dft.lepas<DataIr>(p.modul)
 selesai
 
 ekspor fungsi rangkai_kosong(): Rangkai

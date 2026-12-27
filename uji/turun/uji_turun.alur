@@ -22,7 +22,8 @@ impor tengah_alur.periksa ambil Langgar, periksa_ir
 impor turun_alur.turun ambil ModulTurun, turun_program
 
 # Keluaran = IR tercetak, atau kode galat; `LANGGAR` = pemeriksa IR menolak.
-fungsi jalankan(isi: teks, standar: boolan): TeksMilik
+# `asal` benar: keluaran = `nama modul` per fungsi, bukan IR.
+fungsi jalankan(isi: teks, standar: boolan, asal: boolan): TeksMilik
     var k = kt.katalog_awal()
     var utama = kt.katalog_folder(&k, salah, benar)
     kt.katalog_modul(&k, utama, "konstanta", "uji/turun/modul/konstanta.alur", salah)
@@ -59,7 +60,17 @@ fungsi jalankan(isi: teks, standar: boolan): TeksMilik
             jika bulat(periksa_ir(&hasil.b.p)) != bulat(Langgar.Sah) maka
                 bgn.tambah(&p, "LANGGAR\n")
             selesai
-            cetak_ir(&p, &hasil.b.p)
+            jika asal maka
+                untuk i dalam 0 .. dft.panjang(hasil.b.p.daftar_fungsi) lakukan
+                    var f = dft.ambil(hasil.b.p.daftar_fungsi, i)
+                    bgn.tambah(&p, f.nama)
+                    bgn.tambah(&p, " ")
+                    bgn.tambah_bulat(&p, f.modul)
+                    bgn.tambah(&p, "\n")
+                selesai
+            lainnya
+                cetak_ir(&p, &hasil.b.p)
+            selesai
         selesai
         bg.bangun_lepas(hasil.b)
     selesai
@@ -97,7 +108,7 @@ fungsi golden_cocok(nama: teks): boolan
     var g = sb.daftar_sumber_muat(&s, bgn.hasil(k))
     # Berkas `std_*` diperiksa sebagai modul standar (bawaan khusus pustaka).
     var standar = panjang(nama) > 4 dan nama[0:4] == "std_"
-    var keluar = jalankan(sb.sumber_isi(sb.daftar_sumber_ambil(s, h.berkas)), standar)
+    var keluar = jalankan(sb.sumber_isi(sb.daftar_sumber_ambil(s, h.berkas)), standar, salah)
     var cocok = banding(lihat(keluar), sb.sumber_isi(sb.daftar_sumber_ambil(s, g.berkas))) == 0
     jika tidak cocok maka
         tulis(nama)
@@ -141,10 +152,21 @@ uji "turun: kedalaman 100.000"
         bgn.tambah(&j, " + 1")
     selesai
     bgn.tambah(&j, "\nselesai\n")
-    var h = jalankan(bgn.hasil(j), salah)
+    var h = jalankan(bgn.hasil(j), salah, salah)
     var t = lihat(h)
     pastikan(panjang(t) > 100000, "tidak diturunkan")
     pastikan(t[0] != 'L' dan t[0] != 'I', "ir ditolak")
     lepas(h)
     bgn.lepas(j)
+selesai
+
+uji "turun: modul asal fungsi"
+    var k = jalankan(
+        "impor lintas ambil pasang\nfungsi utama(): bulat\n    var p = pasang(2)\n    kembalikan p.x\nselesai\n",
+        salah,
+        benar,
+    )
+    var harap = "pasang 1\nbuang 1\nkedua 1\nutama 0\nsama 1\n"
+    pastikan(banding(lihat(k), harap) == 0, "modul asal salah")
+    lepas(k)
 selesai

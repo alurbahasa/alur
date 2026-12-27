@@ -162,6 +162,7 @@ ekspor fungsi instansi_minta(
     var s = sm.bernama_simbol(bn, sim)
     var tujuan = bg.bangun_deklarasi(b, s.nama, hasil)
     bg.bangun_nomor(b, tujuan, dft.panjang<Antrean>(x.antre) + 1)
+    bg.bangun_asal(b, tujuan, indeks(s.modul))
     peta.taruh<bulat, Id>(&x.fungsi_ir, indeks(kunci), tujuan)
     peta.taruh<bulat, bulat>(&x.jumlah, x.modul, terpakai + 1)
     dft.tambah<Antrean>(

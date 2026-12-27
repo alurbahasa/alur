@@ -294,6 +294,7 @@ ekspor fungsi pelepas_bangun(t: *Bertipe, bn: *Bernama, p: *Penurun)
             lainnya
                 var s = sm.bernama_simbol(bn, x.simbol)
                 bg.bangun_pelepas_nama(&p.b, a.id, s.nama, 0)
+                bg.bangun_asal(&p.b, a.id, indeks(s.modul))
         selesai
         bg.bangun_mulai(&p.b, a.id)
         var dasar = bg.bangun_param(&p.b, TipeIr.Ptr)

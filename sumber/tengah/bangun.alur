@@ -1,5 +1,6 @@
 # Pembangun IR: satu-satunya pintu ke IR. SSA menurut Braun dkk. 2013 dengan antrean, tanpa rekursi
 # (CWE-674). Parameter redundan dibuang di `bangun_selesai`; cukup trivial karena graf alir reducible.
+impor teks.pembangun sebagai bgn
 impor daftar sebagai dft
 impor hash
 impor opsi ambil nilai_atau
@@ -181,6 +182,7 @@ ekspor fungsi bangun_deklarasi(b: *PembangunIr, nama: teks, hasil: TipeIr): Id
             masuk: id_kosong(),
             terakhir: id_kosong(),
             pustaka: 0,
+            modul: 0,
         ),
     )
     kembalikan id
@@ -203,6 +205,24 @@ ekspor fungsi bangun_pelepas(b: *PembangunIr): Id
     f.pelepas = benar
     dft.pasang<Fungsi>(b.p.daftar_fungsi, indeks(id), f)
     kembalikan id
+selesai
+
+# Modul asal fungsi `id`.
+ekspor fungsi bangun_asal(b: *PembangunIr, id: Id, modul: bulat)
+    var f = dft.ambil<Fungsi>(b.p.daftar_fungsi, indeks(id))
+    f.modul = modul
+    dft.pasang<Fungsi>(b.p.daftar_fungsi, indeks(id), f)
+selesai
+
+# Nama stabil modul berikutnya (urut indeks graf); disalin. `@` = modul standar.
+ekspor fungsi bangun_modul(b: *PembangunIr, nama: teks, standar: boolan)
+    var p = bgn.baru()
+    jika standar maka
+        bgn.tambah(&p, "@")
+    selesai
+    bgn.tambah(&p, nama)
+    dft.tambah<DataIr>(&b.p.modul, DataIr(isi: salin_teks(bgn.hasil(p))))
+    bgn.lepas(p)
 selesai
 
 # Pembeda nama fungsi (instansi generik).

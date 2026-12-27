@@ -113,6 +113,7 @@ fungsi deklarasi_fungsi(
     selesai
     var s = sm.bernama_simbol(bn, sim)
     var tujuan = bg.bangun_deklarasi(&p.b, s.nama, hasil)
+    bg.bangun_asal(&p.b, tujuan, p.mi)
     peta.taruh<bulat, Id>(&p.fungsi_ir, indeks(sim), tujuan)
     peta.taruh<bulat, Id>(&p.fungsi_simpul, indeks(sim), id)
     jika tidak id_kosong_p(agregat) maka
@@ -163,6 +164,7 @@ fungsi deklarasi_luar(
     selesai
     var s = sm.bernama_simbol(bn, sim)
     var tujuan = bg.bangun_luar(&p.b, s.nama, hasil, pustaka)
+    bg.bangun_asal(&p.b, tujuan, p.mi)
     peta.taruh<bulat, Id>(&p.fungsi_ir, indeks(sim), tujuan)
     peta.taruh<bulat, Id>(&p.fungsi_simpul, indeks(sim), id)
 selesai
