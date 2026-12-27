@@ -1,0 +1,93 @@
+# Rapikan alur kontrol (Desain Optimasi bagian 8).
+impor daftar sebagai dft
+impor inti_alur.tabel ambil id_kosong, id_kosong_p, indeks
+impor tengah_alur.ir ambil Blok, Fungsi, Instr, Op, Operan, Program, rangkai_kosong
+impor tengah_alur.ir_rakit ambil rakit_tepi
+impor tengah_alur.dominasi ambil Dominasi, dominasi_hitung, dominasi_lepas, mendominasi
+
+# `cabang` bersyarat konstan menjadi `lompat` ke sisi terpilih.
+fungsi lipat_cabang(p: *Program, i: bulat)
+    var x = dft.ambil<Instr>(p.instr, i)
+    var syarat = dft.ambil<Operan>(p.operan, indeks(x.arg.kepala))
+    var nilai = dft.ambil<Instr>(p.instr, indeks(syarat.nilai))
+    jika bulat(nilai.op) != bulat(Op.Konstan) maka
+        kembalikan
+    selesai
+    jika nilai.imm == 0 maka
+        x.s1 = x.s2
+        x.arg1 = x.arg2
+    selesai
+    x.op = Op.Lompat
+    x.arg = rangkai_kosong()
+    x.s2 = id_kosong()
+    x.arg2 = rangkai_kosong()
+    dft.pasang<Instr>(p.instr, i, x)
+selesai
+
+# Blok tak terjangkau dilepas dari rantai fungsi `f`; blok masuk selalu tetap.
+fungsi lepas_blok(p: *Program, d: *Dominasi, nf: bulat)
+    var f = dft.ambil<Fungsi>(p.daftar_fungsi, nf)
+    jika id_kosong_p(f.masuk) maka
+        kembalikan
+    selesai
+    f.terakhir = f.masuk
+    var masuk = dft.ambil<Blok>(p.blok, indeks(f.masuk))
+    var i = masuk.berikut
+    selama tidak id_kosong_p(i) lakukan
+        var bl = dft.ambil<Blok>(p.blok, indeks(i))
+        jika mendominasi(d, indeks(i), indeks(i)) maka
+            var e = dft.ambil<Blok>(p.blok, indeks(f.terakhir))
+            e.berikut = i
+            dft.pasang<Blok>(p.blok, indeks(f.terakhir), e)
+            f.terakhir = i
+        selesai
+        i = bl.berikut
+    selesai
+    var ekor = dft.ambil<Blok>(p.blok, indeks(f.terakhir))
+    ekor.berikut = id_kosong()
+    dft.pasang<Blok>(p.blok, indeks(f.terakhir), ekor)
+    dft.pasang<Fungsi>(p.daftar_fungsi, nf, f)
+selesai
+
+# Daftar pendahulu dibangun ulang dari penutup blok yang tersisa.
+fungsi rakit_pendahulu(p: *Program)
+    untuk b dalam 0 .. dft.panjang<Blok>(p.blok) lakukan
+        var bl = dft.ambil<Blok>(p.blok, b)
+        bl.pred = rangkai_kosong()
+        bl.jumlah_pred = 0
+        dft.pasang<Blok>(p.blok, b, bl)
+    selesai
+    untuk nf dalam 0 .. dft.panjang<Fungsi>(p.daftar_fungsi) lakukan
+        var f = dft.ambil<Fungsi>(p.daftar_fungsi, nf)
+        var i = f.masuk
+        selama tidak id_kosong_p(i) lakukan
+            var bl = dft.ambil<Blok>(p.blok, indeks(i))
+            var x = dft.ambil<Instr>(p.instr, indeks(bl.terakhir))
+            jika tidak id_kosong_p(x.s1) maka
+                rakit_tepi(p, x.s1, bl.terakhir, 0)
+            selesai
+            jika tidak id_kosong_p(x.s2) maka
+                rakit_tepi(p, x.s2, bl.terakhir, 1)
+            selesai
+            i = bl.berikut
+        selesai
+    selesai
+selesai
+
+ekspor fungsi rapikan_alur(p: *Program)
+    untuk b dalam 0 .. dft.panjang<Blok>(p.blok) lakukan
+        var bl = dft.ambil<Blok>(p.blok, b)
+        jika tidak id_kosong_p(bl.terakhir) maka
+            var x = dft.ambil<Instr>(p.instr, indeks(bl.terakhir))
+            jika bulat(x.op) == bulat(Op.Cabang) maka
+                lipat_cabang(p, indeks(bl.terakhir))
+            selesai
+        selesai
+    selesai
+    var d = dominasi_hitung(p)
+    untuk nf dalam 0 .. dft.panjang<Fungsi>(p.daftar_fungsi) lakukan
+        lepas_blok(p, &d, nf)
+    selesai
+    dominasi_lepas(d)
+    rakit_pendahulu(p)
+selesai

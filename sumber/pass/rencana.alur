@@ -5,6 +5,7 @@ impor tengah_alur.ir ambil Program
 impor tengah_alur.periksa ambil Langgar, periksa_ir
 impor mati ambil buang_mati
 impor sederhana ambil lipat_konstan
+impor alur ambil rapikan_alur
 
 ekspor jenis Profil
     Debug
@@ -38,6 +39,7 @@ ekspor fungsi daftar_profil(profil: Profil): dft.Daftar<Pass>
     var daftar = dft.baru<Pass>()
     jika bulat(profil) == bulat(Profil.Rilis) maka
         dft.tambah<Pass>(&daftar, Pass(nama: "sederhana", jalan: lipat_konstan))
+        dft.tambah<Pass>(&daftar, Pass(nama: "alur", jalan: rapikan_alur))
         dft.tambah<Pass>(&daftar, Pass(nama: "mati", jalan: buang_mati))
     selesai
     kembalikan daftar

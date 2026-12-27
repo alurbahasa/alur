@@ -1,0 +1,47 @@
+# Uji `pass/alur` (Desain Optimasi bagian 8).
+impor daftar sebagai dft
+impor inti_alur.tabel ambil id_kosong_p, indeks
+impor tengah_alur.ir ambil Blok, Fungsi, Instr, Op, TipeIr
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.periksa ambil Langgar, periksa_ir
+impor pass_alur.alur ambil rapikan_alur
+
+# Blok tersisa sesudah pass pada `cabang` bersyarat konstan.
+fungsi sisa_blok(syarat: bulat): bulat
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
+    var s = bg.bangun_konstan(&b, TipeIr.I1, syarat)
+    var ya = bg.bangun_blok(&b)
+    var bukan_ = bg.bangun_blok(&b)
+    bg.bangun_cabang(&b, s, ya, bukan_)
+    bg.bangun_segel(&b, ya)
+    bg.bangun_segel(&b, bukan_)
+    bg.bangun_pilih(&b, ya)
+    var x = bg.bangun_konstan(&b, TipeIr.I64, 1)
+    bg.bangun_kembalikan(&b, x)
+    bg.bangun_pilih(&b, bukan_)
+    var y = bg.bangun_konstan(&b, TipeIr.I64, 2)
+    bg.bangun_kembalikan(&b, y)
+    bg.bangun_selesai(&b)
+    rapikan_alur(&b.p)
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    var fn_ = dft.ambil<Fungsi>(b.p.daftar_fungsi, 0)
+    var n = 0
+    var i = fn_.masuk
+    selama tidak id_kosong_p(i) lakukan
+        var bl = dft.ambil<Blok>(b.p.blok, indeks(i))
+        var akhir = dft.ambil<Instr>(b.p.instr, indeks(bl.terakhir))
+        pastikan(bulat(akhir.op) != bulat(Op.Cabang), "tanpa cabang")
+        n = n + 1
+        i = bl.berikut
+    selesai
+    bg.bangun_lepas(b)
+    kembalikan n
+selesai
+
+uji "alur: cabang konstan dilipat"
+    var benar_ = sisa_blok(1)
+    var salah_ = sisa_blok(0)
+    pastikan(benar_ == 2, "sisi benar")
+    pastikan(salah_ == 2, "sisi salah")
+selesai

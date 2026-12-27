@@ -10,7 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
-- Kompilator: profil `rilis` melipat perbandingan konstan dan membuang instruksi mati.
+- Kompilator: profil `rilis` melipat perbandingan dan cabang konstan serta membuang kode mati.
 - Kompilator: `tambah_bungkus`, `kurang_bungkus`, dan `kali_bungkus` dapat dibangun.
 - Tolok ukur `make tolok`: waktu kompilasi, waktu jalan, dan ukuran biner terhadap `gcc -O2`.
 - Program `alur`: semua perintah dapat dijalankan dari satu biner (`make bangun`).
@@ -37,7 +37,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
-- Kompilator: profil `rilis` melipat perbandingan konstan dan membuang instruksi mati.
+- Kompilator: profil `rilis` melipat perbandingan dan cabang konstan serta membuang kode mati.
 - Dokumen: indeks kode galat `docs/kode-galat.md`, diuji terhadap sumber.
 - Kompilator: perintah `bangun` menulis biner `windows-x86_64` secara atomik (`D0003`, `D0004`).
 - Kompilator: tahap `kodegen` dan `format` menghasilkan biner `windows-x86_64` di memori.
