@@ -4,3 +4,6 @@ edisi_manifes = 1
 nama = "lib"
 versi = "0.0.0"
 stabilitas = "uji"
+
+[dependensi]
+src = { jalur = "../src" }

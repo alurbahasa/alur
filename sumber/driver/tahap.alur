@@ -6,7 +6,7 @@ impor teks ambil akhir_dengan, lihat
 impor teks.pembangun sebagai bgn ambil Pembangun
 impor argumen ambil Argumen, Perintah
 impor keluar ambil GalatD, lapor_d
-impor pencari ambil pencari_susun, pencari_tolak_taut
+impor pencari ambil pencari_susun, pencari_periksa_impor, pencari_tolak_taut
 impor alp_muat ambil AlpMuat, alp_muat_lepas_semua
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.fatal ambil galat_internal
@@ -345,6 +345,9 @@ fungsi seluruh_program(
         var isi = sb.daftar_sumber_nilai(&s.sumber)
         var g = graf_modul_bangun(&s.sumber, berkas.berkas, batang(a.masukan), k, &s.diag)
         isi = sb.daftar_sumber_nilai(&s.sumber)
+        jika bersih(s) maka
+            pencari_periksa_impor(&s.diag, &g, k, muat)
+        selesai
         jika bersih(s) maka
             jika sasaran == T_MODUL maka
                 graf_modul_cetak(g, isi, &s.keluaran)

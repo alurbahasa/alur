@@ -9,10 +9,12 @@ impor paket_alur.alp_isi ambil Butir, Kepala, isi_tulis
 impor paket_alur.manifes ambil Stabilitas
 impor tengah_alur.ir_serial ambil TENGAH_VERSI_IR
 impor driver_alur.alp_muat ambil AlpMuat, alp_muat, alp_muat_baru, alp_muat_lepas, alp_muat_lepas_semua, alp_periksa_graf
-impor teks ambil lihat, salin_teks
+impor teks ambil lepas, lihat, salin_teks
 impor teks.pembangun sebagai bgn
 impor depan_alur.katalog sebagai kt
-impor driver_alur.pencari ambil pencari_susun
+impor driver_alur.pencari ambil pencari_periksa_impor, pencari_susun
+impor depan_alur.modul ambil graf_modul_bangun, graf_modul_lepas
+impor paket_alur.kunci ambil hash_pohon
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.sumber sebagai sb
 impor target_alur.target ambil target_host
@@ -135,6 +137,18 @@ fungsi cari_graf(harapan: teks, jumlah: bulat): boolan
         var x = dft.ambil(d.isi, i)
         bgn.tambah(&p, lihat(x.kode))
     selesai
+    jika dg.daftar_diagnostik_jumlah(d) == 0 maka
+        var h = sb.daftar_sumber_muat(&s, utama)
+        var g = graf_modul_bangun(&s, h.berkas, "utama", k, &d)
+        jika dg.daftar_diagnostik_jumlah(d) == 0 maka
+            pencari_periksa_impor(&d, &g, k, muat)
+        selesai
+        untuk i dalam 0 .. dg.daftar_diagnostik_jumlah(d) lakukan
+            var x = dft.ambil(d.isi, i)
+            bgn.tambah(&p, lihat(x.kode))
+        selesai
+        graf_modul_lepas(g)
+    selesai
     var sama = bgn.hasil(p) == harapan dan dft.panjang(muat) == jumlah
     bgn.lepas(p)
     kt.katalog_lepas(k)
@@ -159,6 +173,20 @@ uji "alp muat: pencari memuat dependensi `.alp`"
     dft.tambah(&butir, Butir(nama: "b", nama_paket: "p", major: "0", identitas: "a1:x"))
     tulis_di(ALP_A, t.nama, "a", dft.lihat(butir))
     var graf = cari_graf("M0030", 1)
+    var h = hash_pohon("uji/driver/data/alp_graf/src")
+    var benar_ = dft.baru<Butir>()
+    var id_h = lihat(h.hash)
+    dft.tambah(&benar_, Butir(nama: "src.b", nama_paket: "src", major: "0", identitas: id_h))
+    tulis_di(ALP_A, t.nama, "a", dft.lihat(benar_))
+    var sumber_sah = cari_graf("", 1)
+    var usang = dft.baru<Butir>()
+    dft.tambah(&usang, Butir(nama: "src.b", nama_paket: "src", major: "0", identitas: "h1:x"))
+    tulis_di(ALP_A, t.nama, "a", dft.lihat(usang))
+    var sumber_usang = cari_graf("M0030", 1)
+    dft.lepas(usang)
+    dft.lepas(benar_)
+    lepas(h.hash)
+    lepas(h.sebab)
     jika hapus(ALP_A) galat e2 maka
         pastikan(salah, "hapus")
     lainnya ok2
@@ -172,4 +200,6 @@ uji "alp muat: pencari memuat dependensi `.alp`"
     pastikan(sah, "sah")
     pastikan(berkas_, "M0029")
     pastikan(graf, "M0030")
+    pastikan(sumber_sah, "h1 sah")
+    pastikan(sumber_usang, "h1 usang")
 selesai

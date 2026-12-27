@@ -11,10 +11,13 @@ impor keluar ambil GalatD, lapor_d
 impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah
 impor inti_alur.posisi ambil rentang_tanpa
 impor inti_alur.sumber ambil DaftarSumber, StatusSumber, daftar_sumber_muat, daftar_sumber_nilai
+impor inti_alur.tabel ambil indeks
 impor inti_alur.target ambil Target
 impor inti_alur.versi ambil VERSI
 impor proses ambil folder_biner
 impor depan_alur.katalog sebagai kt
+impor depan_alur.modul ambil GrafModul
+impor paket_alur.kunci ambil StatusHash, hash_pohon
 impor depan_alur.pesan ambil Pesan, pesan_isi, pesan_kode
 impor paket_alur.manifes ambil Manifes, StatusVarian, manifes_kosong, manifes_lepas, manifes_urai, manifes_varian
 
@@ -360,6 +363,7 @@ fungsi folder_baru(
     t: Target,
 ): bulat
     var f = kt.katalog_folder(&p.k, standar, pencarian)
+    kt.katalog_jalur(&p.k, f, jalur_)
     p.baca_alp = tidak (standar atau pencarian)
     telusur(p, f, jalur_)
     var m = manifes_kosong()
@@ -587,4 +591,64 @@ ekspor fungsi pencari_vendor(
     graf_paket_lepas(p)
     alp_muat_lepas_semua(muat)
     kembalikan hasil
+selesai
+
+# `h1:` folder paket `f`, dihitung sekali; "" = gagal. `cache` milik pemanggil.
+fungsi hash_folder(k: kt.Katalog, f: bulat, cache: *Daftar<TeksMilik>): teks
+    var simpanan = dft.ambil<TeksMilik>(cache.*, f)
+    jika panjang(lihat(simpanan)) == 0 maka
+        var folder = dft.ambil(k.folder, f)
+        var h = hash_pohon(lihat(folder.jalur))
+        cocokkan h.status
+            kasus StatusHash.Ok maka
+                lepas(simpanan)
+                simpanan = salin_teks(lihat(h.hash))
+                dft.pasang<TeksMilik>(cache.*, f, simpanan)
+            kasus _ maka
+        selesai
+        lepas(h.hash)
+        lepas(h.sebab)
+    selesai
+    kembalikan lihat(simpanan)
+selesai
+
+# Impor modul `.alp` terhadap modul terpilih di graf: `a1:` = `.alp`, `h1:` = sumber ber-hash sama.
+# `muat` sejajar `Katalog.alp`. Hanya sah sesudah graf tanpa galat.
+ekspor fungsi pencari_periksa_impor(
+    dg: *DaftarDiagnostik,
+    g: *GrafModul,
+    k: kt.Katalog,
+    muat: Daftar<AlpMuat>,
+)
+    var cache = dft.baru<TeksMilik>()
+    untuk i dalam 0 .. dft.panjang(k.folder) lakukan
+        dft.tambah<TeksMilik>(&cache, salin_teks(""))
+    selesai
+    untuk i dalam 0 .. dft.panjang(g.modul) lakukan
+        var md = dft.ambil(g.modul, i)
+        jika md.alp >= 0 maka
+            var x = dft.ambil(muat, kt.cari_alp(k, md.folder, lihat(md.kunci)))
+            var butir = dft.lihat(x.isi.butir)
+            untuk j dalam 0 .. panjang(butir) lakukan
+                var sisi = dft.ambil(g.sisi, md.impor_mulai + j)
+                var tujuan = dft.ambil(g.modul, indeks(sisi.modul))
+                var identitas = butir[j].identitas
+                var cocok = tujuan.alp >= 0
+                jika identitas[0:3] == "h1:" maka
+                    cocok = tujuan.alp < 0
+                    jika cocok maka
+                        cocok = hash_folder(k, tujuan.folder, &cache) == identitas
+                    selesai
+                selesai
+                jika tidak cocok maka
+                    lapor_alasan(dg, Pesan.GrafAlp, butir[j].nama, "")
+                selesai
+            selesai
+        selesai
+    selesai
+    untuk i dalam 0 .. dft.panjang<TeksMilik>(cache) lakukan
+        var h = dft.ambil<TeksMilik>(cache, i)
+        lepas(h)
+    selesai
+    dft.lepas<TeksMilik>(cache)
 selesai

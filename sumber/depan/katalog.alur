@@ -25,6 +25,7 @@ ekspor rekaman Lokal
 selesai
 
 ekspor rekaman Folder
+    jalur: TeksMilik # folder paket; "" = tidak dicatat
     standar: boolan
     modul: Daftar<EntriModul>
     internal: Daftar<TeksMilik>
@@ -73,6 +74,7 @@ ekspor fungsi katalog_folder(k: *Katalog, standar: boolan, pencarian: boolan): b
     dft.tambah(
         &k.folder,
         Folder(
+            jalur: salin_teks(""),
             standar: standar,
             modul: dft.baru<EntriModul>(),
             internal: dft.baru<TeksMilik>(),
@@ -81,6 +83,13 @@ ekspor fungsi katalog_folder(k: *Katalog, standar: boolan, pencarian: boolan): b
         ),
     )
     kembalikan dft.panjang(k.folder) - 1
+selesai
+
+ekspor fungsi katalog_jalur(k: *Katalog, folder: bulat, jalur: teks)
+    var f = dft.ambil(k.folder, folder)
+    lepas(f.jalur)
+    f.jalur = salin_teks(jalur)
+    dft.pasang(k.folder, folder, f)
 selesai
 
 ekspor fungsi katalog_modul(k: *Katalog, folder: bulat, nama: teks, jalur: teks, ambigu: boolan)
@@ -206,6 +215,7 @@ ekspor fungsi katalog_lepas(k: Katalog)
     dft.lepas(k.alp)
     untuk i dalam 0 .. dft.panjang(k.folder) lakukan
         var f = dft.ambil(k.folder, i)
+        lepas(f.jalur)
         untuk j dalam 0 .. dft.panjang(f.modul) lakukan
             var e = dft.ambil(f.modul, j)
             lepas(e.nama)
