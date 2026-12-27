@@ -1,0 +1,102 @@
+name: rilis
+
+# Release hanya bila heading teratas CHANGELOG.md berupa versi `## [x.y.z]`.
+# `workflow_dispatch` hanya membuat artefak.
+on:
+  push:
+    branches: [main]
+    paths: ['CHANGELOG.md']
+  workflow_dispatch:
+
+concurrency:
+  group: rilis-${{ github.ref }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  versi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      versi: ${{ steps.baca.outputs.versi }}
+      bangun: ${{ steps.baca.outputs.bangun }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: baca
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(make -s --eval 'cetak-versi: ; @echo $(VERSI)' cetak-versi)
+          bangun=false
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            bangun=true
+          elif [ -n "$v" ] && ! gh release view "v$v" >/dev/null 2>&1; then
+            bangun=true
+          fi
+          echo "versi=$v" >> "$GITHUB_OUTPUT"
+          echo "bangun=$bangun" >> "$GITHUB_OUTPUT"
+
+  windows:
+    needs: versi
+    if: needs.versi.outputs.bangun == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: pasang alurc
+        run: |
+          v=$(mingw32-make -s versi-alurc)
+          d=alurc-$v-windows-x86_64
+          sha=$(mingw32-make -s sha-alurc-windows)
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/alurc-$v/$d.zip"
+          echo "$sha  $d.zip" | sha256sum -c
+          7z x -bso0 -bsp0 "$d.zip"
+          cygpath -w "$PWD/$d" >> "$GITHUB_PATH"
+      - run: mingw32-make bangun
+      - run: mingw32-make uji
+      - name: kemas
+        env:
+          VERSI_RILIS: ${{ needs.versi.outputs.versi }}
+        run: |
+          v=${VERSI_RILIS:-$(bangun/alur.exe --versi | cut -d' ' -f2)}
+          mingw32-make kemas VERSI="$v"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arsip-windows
+          path: |
+            dist/*.zip
+            dist/*.sha256
+          if-no-files-found: error
+
+  rilis:
+    needs: [versi, windows]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: arsip-windows
+          path: dist
+      - name: buat Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.versi.outputs.versi }}
+        run: |
+          awk -v ver="$V" '
+            /^## \[/ { if (ok) exit; if (index($0, "[" ver "]")) ok = 1; next }
+            /^\[[^]]+\]:/ { if (ok) exit }
+            ok { print }
+          ' CHANGELOG.md > catatan.md
+          pra=
+          case "$V" in *-*) pra=--prerelease ;; esac
+          gh release create "v$V" dist/* --target "$GITHUB_SHA" --title "alur $V" --notes-file catatan.md $pra

@@ -12,6 +12,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 - Pustaka: `teks.pembangun.tambah` menyalin sekali jalan; `daftar.perpanjang` baru.
 
 ### Added
+- Workflow rilis dan `make kemas`: arsip `windows-x86_64` beserta `.sha256`.
 
 - Kompilator: perbandingan bulat yang hanya dicabangkan menjadi satu cmp dan lompat.
 - Kompilator: aritmetika bercek limpah dihitung sekali, tidak lagi diulang di jalur aman.
