@@ -1,0 +1,53 @@
+# Desain Paket bagian 5 (3d-2a): modul `.alp` di graf.
+impor daftar sebagai dft
+impor depan_alur.katalog sebagai kt
+impor depan_alur.modul ambil graf_modul_bangun, graf_modul_lepas
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.sumber sebagai sb
+
+# Folder 0: `c` sumber dan `pust` `.alp` yang mengimpor `impor_`.
+fungsi katalog_uji(impor_: []teks): kt.Katalog
+    var k = kt.katalog_awal()
+    var f = kt.katalog_folder(&k, salah, benar)
+    kt.katalog_modul(&k, f, "c", "uji/depan/data/modul/c.alur", salah)
+    kt.katalog_alp(&k, f, "pust", "uji/depan/data/modul/pust.alp", impor_)
+    kembalikan k
+selesai
+
+uji "modul alp: impor dari DEPENDENSI masuk graf, dependensi dahulu"
+    var nama = ["c"]
+    var k = katalog_uji(nama[0:])
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&s, "u.alur", "impor pust\n")
+    var d = dg.daftar_diagnostik_awal()
+    var g = graf_modul_bangun(&s, h.berkas, "u", k, &d)
+    pastikan(dg.daftar_diagnostik_jumlah(d) == 0, "diagnostik")
+    pastikan(dft.panjang(g.modul) == 3, "jumlah modul")
+    var pust = dft.ambil(g.modul, 1)
+    pastikan(pust.alp == 0, "tanda alp")
+    pastikan(pust.impor_jumlah == 1, "impor")
+    var c = dft.ambil(g.modul, 2)
+    pastikan(c.alp == -1, "modul sumber")
+    var pertama = dft.ambil(g.urutan, 0)
+    var sisi = dft.ambil(g.sisi, pust.impor_mulai)
+    pastikan(sisi.modul == pertama, "urutan")
+    graf_modul_lepas(g)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+    kt.katalog_lepas(k)
+selesai
+
+uji "modul alp: nama impor tidak sah tidak menjadi teks sumber"
+    var nama = ["c ambil x"]
+    var k = katalog_uji(nama[0:])
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&s, "u.alur", "impor pust\n")
+    var d = dg.daftar_diagnostik_awal()
+    var g = graf_modul_bangun(&s, h.berkas, "u", k, &d)
+    pastikan(dg.daftar_diagnostik_jumlah(d) == 1, "diagnostik")
+    pastikan(dft.panjang(g.modul) == 1, "modul alp tidak dibuat")
+    graf_modul_lepas(g)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+    kt.katalog_lepas(k)
+selesai

@@ -3,9 +3,9 @@
 impor daftar sebagai dft ambil Daftar
 impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah
 impor inti_alur.posisi ambil Rentang, rentang_tanpa
-impor inti_alur.sumber ambil DaftarSumber, StatusSumber, daftar_sumber_muat, daftar_sumber_nilai, daftar_sumber_teks
+impor inti_alur.sumber ambil DaftarSumber, HasilSumber, StatusSumber, daftar_sumber_muat, daftar_sumber_nilai, daftar_sumber_tambah, daftar_sumber_teks
 impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, indeks
-impor katalog ambil Katalog, adalah_internal, cari_alias, cari_entri, cari_lokal
+impor katalog ambil Katalog, adalah_internal, cari_alias, cari_alp, cari_entri, cari_lokal
 impor leksikal ambil HasilLeksikal, hasil_leksikal_lepas, leksikal
 impor pesan ambil Pesan, pesan_isi, pesan_kode
 impor pohon ambil JenisSimpul, Pohon, pohon_anak, pohon_awal, pohon_lepas, pohon_simpul
@@ -31,6 +31,7 @@ ekspor rekaman Modul
     awalan: TeksMilik
     standar: boolan
     warna: bulat
+    alp: bulat # indeks `Katalog.alp`; -1 = modul sumber
 selesai
 
 # `modul` kosong = tidak terselesaikan; `lewati` = impor ganda.
@@ -180,6 +181,7 @@ fungsi buat_modul(
             awalan: salin_teks(awalan),
             standar: standar,
             warna: 0,
+            alp: -1,
         ),
     )
     kembalikan dft.panjang(g.modul) - 1
@@ -248,6 +250,36 @@ fungsi tambah_calon(
     selesai
 selesai
 
+# Sumber modul: berkas, atau untuk `.alp` (`alp` >= 0) sumber semu berisi baris `impor`. Nama impor berasal
+# dari berkas tak tepercaya: yang tidak sah ditolak sebelum menjadi teks sumber (CWE-94).
+fungsi muat_sumber(b: *Bangun, alp: bulat, jalur: teks): HasilSumber
+    jika alp < 0 maka
+        kembalikan daftar_sumber_muat(b.sumber, jalur)
+    selesai
+    var a = dft.ambil(b.k.alp, alp)
+    var p = bgn.baru()
+    var sah = benar
+    untuk i dalam 0 .. dft.panjang(a.daftar_impor) lakukan
+        var nm = dft.ambil(a.daftar_impor, i)
+        jika tidak jalur_sah(lihat(nm)) maka
+            sah = salah
+        selesai
+        bgn.tambah(&p, "impor ")
+        bgn.tambah(&p, lihat(nm))
+        bgn.tambah(&p, "\n")
+    selesai
+    var hasil = HasilSumber(
+        status: StatusSumber.GagalBaca,
+        berkas: id_kosong(),
+        posisi_salah: taktanda32(0),
+    )
+    jika sah maka
+        hasil = daftar_sumber_tambah(b.sumber, jalur, bgn.hasil(p))
+    selesai
+    bgn.lepas(p)
+    kembalikan hasil
+selesai
+
 # Modul calon `c` untuk `nama` (tanpa alias); memuat bila belum ada. -1 = gagal (sudah dilaporkan).
 fungsi muat_calon(b: *Bangun, c: Calon, asal: Modul, nama: teks, r: Rentang): bulat
     var folder = dft.ambil(b.k.folder, c.folder)
@@ -290,7 +322,8 @@ fungsi muat_calon(b: *Bangun, c: Calon, asal: Modul, nama: teks, r: Rentang): bu
         lainnya jika bentrok maka
             lapor(b, Pesan.ModulAmbigu, r, lihat(nama_graf), "nama bentrok antarpaket")
         lainnya
-            var muat = daftar_sumber_muat(b.sumber, lihat(e.jalur))
+            var alp = cari_alp(b.k, c.folder, lihat(e.nama))
+            var muat = muat_sumber(b, alp, lihat(e.jalur))
             jika bulat(muat.status) != bulat(StatusSumber.Berhasil) maka
                 lapor(b, Pesan.ModulTakTerbaca, r, nama, "")
             lainnya
@@ -303,6 +336,9 @@ fungsi muat_calon(b: *Bangun, c: Calon, asal: Modul, nama: teks, r: Rentang): bu
                     lihat(awalan_milik),
                     folder.standar,
                 )
+                var x = dft.ambil(g.modul, hasil)
+                x.alp = alp
+                dft.pasang(g.modul, hasil, x)
             selesai
     selesai
     lepas(nama_graf)

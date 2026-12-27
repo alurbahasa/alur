@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: graf modul mengenal modul `.alp` beserta impornya.
 - Kompilator: pemuat berkas `.alp` beserta validasinya dan pemeriksaan identitas impor.
 - Kompilator: penaut potongan `IR`; pelepas dan instansi generik menjadi milik potongan.
 - Kompilator: pengode bagian `IR` `.alp` (potongan per modul) beserta pembacanya yang tervalidasi.

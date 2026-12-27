@@ -31,14 +31,27 @@ ekspor rekaman Folder
     dependensi: Daftar<Lokal>
 selesai
 
+# Modul `.alp`: entri `nama` di `folder` tanpa teks sumber; `daftar_impor` = nama stabil dari `DEPENDENSI`.
+ekspor rekaman EntriAlp
+    folder: bulat
+    nama: TeksMilik
+    daftar_impor: Daftar<TeksMilik>
+selesai
+
 ekspor rekaman Katalog
     folder: Daftar<Folder>
     jumlah_cari: bulat
     wajib: Daftar<teks> # modul folder standar yang dimuat walau tidak diimpor
+    alp: Daftar<EntriAlp>
 selesai
 
 ekspor fungsi katalog_awal(): Katalog
-    kembalikan Katalog(folder: dft.baru<Folder>(), jumlah_cari: 0, wajib: dft.baru<teks>())
+    kembalikan Katalog(
+        folder: dft.baru<Folder>(),
+        jumlah_cari: 0,
+        wajib: dft.baru<teks>(),
+        alp: dft.baru<EntriAlp>(),
+    )
 selesai
 
 # `nama` dipinjam; wajib literal.
@@ -75,6 +88,27 @@ ekspor fungsi katalog_modul(k: *Katalog, folder: bulat, nama: teks, jalur: teks,
         EntriModul(nama: salin_teks(nama), jalur: salin_teks(jalur), ambigu: ambigu),
     )
     dft.pasang(k.folder, folder, f)
+selesai
+
+# Mendaftarkan modul `.alp`; `impor` disalin.
+ekspor fungsi katalog_alp(k: *Katalog, folder: bulat, nama: teks, jalur: teks, impor_: []teks)
+    katalog_modul(k, folder, nama, jalur, salah)
+    var daftar = dft.baru<TeksMilik>()
+    untuk i dalam 0 .. panjang(impor_) lakukan
+        dft.tambah(&daftar, salin_teks(impor_[i]))
+    selesai
+    dft.tambah(&k.alp, EntriAlp(folder: folder, nama: salin_teks(nama), daftar_impor: daftar))
+selesai
+
+# Indeks entri `.alp` untuk modul `nama` di `folder`, atau -1 (modul sumber).
+ekspor fungsi cari_alp(k: Katalog, folder: bulat, nama: teks): bulat
+    untuk i dalam 0 .. dft.panjang(k.alp) lakukan
+        var a = dft.ambil(k.alp, i)
+        jika a.folder == folder dan banding(lihat(a.nama), nama) == 0 maka
+            kembalikan i
+        selesai
+    selesai
+    kembalikan -1
 selesai
 
 ekspor fungsi katalog_internal(k: *Katalog, folder: bulat, nama: teks)
@@ -148,6 +182,16 @@ selesai
 
 ekspor fungsi katalog_lepas(k: Katalog)
     dft.lepas(k.wajib)
+    untuk i dalam 0 .. dft.panjang(k.alp) lakukan
+        var a = dft.ambil(k.alp, i)
+        untuk j dalam 0 .. dft.panjang(a.daftar_impor) lakukan
+            var m = dft.ambil(a.daftar_impor, j)
+            lepas(m)
+        selesai
+        dft.lepas(a.daftar_impor)
+        lepas(a.nama)
+    selesai
+    dft.lepas(k.alp)
     untuk i dalam 0 .. dft.panjang(k.folder) lakukan
         var f = dft.ambil(k.folder, i)
         untuk j dalam 0 .. dft.panjang(f.modul) lakukan
