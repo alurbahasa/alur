@@ -35,6 +35,77 @@ ekspor jenis MacamTipe
     Hasil
 selesai
 
+# Varian `MacamTipe` berkode `k`; di luar selang = `Rusak`.
+ekspor fungsi macam_tipe_ke(k: bulat): MacamTipe
+    jika k == 1 maka
+        kembalikan MacamTipe.Tanpa
+    selesai
+    jika k == 2 maka
+        kembalikan MacamTipe.Bulat
+    selesai
+    jika k == 3 maka
+        kembalikan MacamTipe.Angka
+    selesai
+    jika k == 4 maka
+        kembalikan MacamTipe.Boolan
+    selesai
+    jika k == 5 maka
+        kembalikan MacamTipe.Teks
+    selesai
+    jika k == 6 maka
+        kembalikan MacamTipe.Rekaman
+    selesai
+    jika k == 7 maka
+        kembalikan MacamTipe.Galat
+    selesai
+    jika k == 8 maka
+        kembalikan MacamTipe.Handle
+    selesai
+    jika k == 9 maka
+        kembalikan MacamTipe.Jenis
+    selesai
+    jika k == 10 maka
+        kembalikan MacamTipe.Param
+    selesai
+    jika k == 11 maka
+        kembalikan MacamTipe.Penunjuk
+    selesai
+    jika k == 12 maka
+        kembalikan MacamTipe.PenunjukKosong
+    selesai
+    jika k == 13 maka
+        kembalikan MacamTipe.PenunjukBaca
+    selesai
+    jika k == 14 maka
+        kembalikan MacamTipe.Pemilik
+    selesai
+    jika k == 15 maka
+        kembalikan MacamTipe.PemilikKosong
+    selesai
+    jika k == 16 maka
+        kembalikan MacamTipe.Mentah
+    selesai
+    jika k == 17 maka
+        kembalikan MacamTipe.LarikPemilik
+    selesai
+    jika k == 18 maka
+        kembalikan MacamTipe.Irisan
+    selesai
+    jika k == 19 maka
+        kembalikan MacamTipe.Larik
+    selesai
+    jika k == 20 maka
+        kembalikan MacamTipe.Fungsi
+    selesai
+    jika k == 21 maka
+        kembalikan MacamTipe.FungsiKosong
+    selesai
+    jika k == 22 maka
+        kembalikan MacamTipe.Hasil
+    selesai
+    kembalikan MacamTipe.Rusak
+selesai
+
 # `simbol` terisi = nominal (juga tipe baru atas bulat atau angka). `berikut` = rantai intern.
 ekspor rekaman Tipe
     macam: MacamTipe

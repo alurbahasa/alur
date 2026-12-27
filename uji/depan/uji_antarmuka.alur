@@ -2,6 +2,7 @@
 impor daftar sebagai dft
 impor depan_alur.antarmuka sebagai am ambil AntarAnggota, AntarEkspor, AntarTipe, Antarmuka
 impor depan_alur.antarmuka_ekstrak ambil antarmuka_ekstrak
+impor depan_alur.antarmuka_muat ambil antarmuka_muat_nama, antarmuka_muat_tipe, muatan_lepas
 impor depan_alur.inti_pohon ambil inti_awal, inti_lepas
 impor depan_alur.katalog sebagai kt
 impor depan_alur.modul ambil graf_modul_bangun, graf_modul_lepas
@@ -170,5 +171,136 @@ uji "antarmuka: ekstrak menolak generik"
     var y = am.antarmuka_baru()
     var isi = "ekspor fungsi f<T>(x: T): T\n    kembalikan x\nselesai\n"
     pastikan(tidak ekstrak(isi, &y), "generik")
+    am.antarmuka_lepas(y)
+selesai
+
+# Injeksi `x` ke modul tunggal baru lalu ekstrak kembali; benar = byte sama.
+fungsi pulang_pergi(x: *Antarmuka): boolan
+    var k = kt.katalog_awal()
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&s, "u.alur", "")
+    var d = dg.daftar_diagnostik_awal()
+    var g = graf_modul_bangun(&s, h.berkas, "u", k, &d)
+    var b = sm.bernama_awal()
+    sm.bernama_siapkan(&b, 1, taktanda64(11))
+    var u = antarmuka_muat_nama(&b, &s, "m.alp", x, 0)
+    var t = bertipe_awal(dft.panjang(b.simbol), taktanda64(13))
+    var nama_modul = dft.baru<teks>()
+    dft.tambah(&nama_modul, "m")
+    var sah = antarmuka_muat_tipe(&t, &b, x, dft.lihat(nama_modul), &u)
+    var z = am.antarmuka_baru()
+    jika sah maka
+        sah = antarmuka_ekstrak(&t, &b, &g, sb.daftar_sumber_nilai(&s), 0, &z)
+    selesai
+    var w1 = sr.penulis_baru()
+    var w2 = sr.penulis_baru()
+    jika sah maka
+        sah = am.antarmuka_tulis(x, &w1) dan am.antarmuka_tulis(&z, &w2)
+    selesai
+    var p = sr.penulis_hasil(w1)
+    var q = sr.penulis_hasil(w2)
+    sah = sah dan panjang(p) == panjang(q)
+    jika sah maka
+        untuk i dalam 0 .. panjang(p) lakukan
+            sah = sah dan p[i] == q[i]
+        selesai
+    selesai
+    sr.penulis_lepas(w1)
+    sr.penulis_lepas(w2)
+    am.antarmuka_lepas(z)
+    dft.lepas(nama_modul)
+    muatan_lepas(u)
+    bertipe_lepas(t)
+    sm.bernama_lepas(b)
+    graf_modul_lepas(g)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+    kt.katalog_lepas(k)
+    kembalikan sah
+selesai
+
+uji "antarmuka: injeksi lalu ekstrak"
+    var j = bgn.baru()
+    bgn.tambah(&j, "ekspor rekaman P\n    x: bulat\n    y: *P\nselesai\n\n")
+    bgn.tambah(&j, "ekspor jenis W\n    Merah\n    Biru\nselesai\n\n")
+    bgn.tambah(&j, "ekspor tetap A = -5\nekspor tetap S = \"halo\"\n\n")
+    bgn.tambah(&j, "ekspor fungsi f(p: *P, w: W): bulat\n    kembalikan p.x\nselesai\n")
+    var y = am.antarmuka_baru()
+    var isi = bgn.hasil(j)
+    pastikan(ekstrak(isi, &y), "ekstrak")
+    pastikan(pulang_pergi(&y), "sama")
+    bgn.lepas(j)
+    am.antarmuka_lepas(y)
+selesai
+
+# Teks: "", "P", "f", "m". Modul `n`: `f(p: *m.P)`.
+fungsi pemakai(x: *Antarmuka)
+    var t0 = salin("")
+    var t1 = salin("P")
+    var t2 = salin("f")
+    var t3 = salin("m")
+    dft.tambah(&x.teks, t0)
+    dft.tambah(&x.teks, t1)
+    dft.tambah(&x.teks, t2)
+    dft.tambah(&x.teks, t3)
+    dft.tambah(&x.modul, 0)
+    dft.tambah(&x.modul, 3)
+    var f = simpul(20, 2, 0, 1)
+    f.b = 2
+    f.bit = 0
+    f.bendera = 0
+    var tanpa = simpul(1, 0, 0, 0)
+    var tunjuk = simpul(11, 4, 0, 0)
+    tunjuk.b = 2
+    tunjuk.bit = 0
+    tunjuk.bendera = 0
+    var rek = simpul(6, 0, 1, 0)
+    rek.modul = 1
+    rek.bit = 0
+    rek.bendera = 0
+    dft.tambah(&x.tipe, f)
+    dft.tambah(&x.tipe, tanpa)
+    dft.tambah(&x.tipe, tunjuk)
+    dft.tambah(&x.tipe, rek)
+    var g = AntarAnggota(nama: 0, tipe: 2, tag: 0)
+    dft.tambah(&x.anggota, g)
+    var e = AntarEkspor(nama: 2, macam: 1, bendera: 0, tipe: 0, nilai: 0)
+    dft.tambah(&x.ekspor_, e)
+selesai
+
+# Memuat `dasar` (modul `m`) lalu `pemakai` (modul `nama_dasar` menentukan nama modul 0).
+fungsi muat_dua(dasar: *Antarmuka, nama_dasar: teks): boolan
+    var s = sb.daftar_sumber_awal()
+    var b = sm.bernama_awal()
+    sm.bernama_siapkan(&b, 2, taktanda64(11))
+    var x = am.antarmuka_baru()
+    pemakai(&x)
+    var u = antarmuka_muat_nama(&b, &s, "m.alp", dasar, 0)
+    var v = antarmuka_muat_nama(&b, &s, "n.alp", &x, 1)
+    var t = bertipe_awal(dft.panjang(b.simbol), taktanda64(13))
+    var nama_modul = dft.baru<teks>()
+    dft.tambah(&nama_modul, nama_dasar)
+    dft.tambah(&nama_modul, "n")
+    var sah = antarmuka_muat_tipe(&t, &b, dasar, dft.lihat(nama_modul), &u)
+    sah = sah dan antarmuka_muat_tipe(&t, &b, &x, dft.lihat(nama_modul), &v)
+    dft.lepas(nama_modul)
+    muatan_lepas(u)
+    muatan_lepas(v)
+    am.antarmuka_lepas(x)
+    bertipe_lepas(t)
+    sm.bernama_lepas(b)
+    sb.daftar_sumber_lepas(s)
+    kembalikan sah
+selesai
+
+uji "antarmuka: injeksi nominal lintas modul"
+    var y = am.antarmuka_baru()
+    var j = bgn.baru()
+    bgn.tambah(&j, "ekspor rekaman P\n    x: bulat\nselesai\n")
+    var isi = bgn.hasil(j)
+    pastikan(ekstrak(isi, &y), "ekstrak")
+    pastikan(muat_dua(&y, "m"), "terikat")
+    pastikan(tidak muat_dua(&y, "lain"), "modul hilang")
+    bgn.lepas(j)
     am.antarmuka_lepas(y)
 selesai

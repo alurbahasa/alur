@@ -24,6 +24,50 @@ ekspor jenis MacamSimbol
     TipeBaru
 selesai
 
+# Varian `MacamSimbol` berkode `k`; di luar selang = `Modul`.
+ekspor fungsi macam_simbol_ke(k: bulat): MacamSimbol
+    jika k == 1 maka
+        kembalikan MacamSimbol.Fungsi
+    selesai
+    jika k == 2 maka
+        kembalikan MacamSimbol.Luar
+    selesai
+    jika k == 3 maka
+        kembalikan MacamSimbol.Rekaman
+    selesai
+    jika k == 4 maka
+        kembalikan MacamSimbol.Jenis
+    selesai
+    jika k == 5 maka
+        kembalikan MacamSimbol.Galat
+    selesai
+    jika k == 6 maka
+        kembalikan MacamSimbol.Handle
+    selesai
+    jika k == 7 maka
+        kembalikan MacamSimbol.Var
+    selesai
+    jika k == 8 maka
+        kembalikan MacamSimbol.Tetap
+    selesai
+    jika k == 9 maka
+        kembalikan MacamSimbol.Parameter
+    selesai
+    jika k == 10 maka
+        kembalikan MacamSimbol.BawaanTipe
+    selesai
+    jika k == 11 maka
+        kembalikan MacamSimbol.BawaanFungsi
+    selesai
+    jika k == 12 maka
+        kembalikan MacamSimbol.ParamTipe
+    selesai
+    jika k == 13 maka
+        kembalikan MacamSimbol.TipeBaru
+    selesai
+    kembalikan MacamSimbol.Modul
+selesai
+
 tetap nama_macam = [
     "MODUL",
     "FUNGSI",

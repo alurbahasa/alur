@@ -10,7 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
-- Kompilator: pengode antarmuka modul `.alp` dan ekstraksinya dari tahap Tipe.
+- Kompilator: pengode antarmuka modul `.alp`, ekstraksinya dari tahap Tipe, dan pemuatannya kembali.
 - Kompilator: pengode isi `.alp` (kepala, tabel teks, dependensi).
 - Kompilator: perintah `jelaskan` menguraikan satu kode galat.
 - Kompilator: bantuan per perintah, termasuk `alur <perintah> --bantuan`, `-h`, `--help`.
