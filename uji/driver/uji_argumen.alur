@@ -53,6 +53,9 @@ uji "argumen: cetak, versi, bantuan"
     var d = dg.daftar_diagnostik_awal()
     var a = argumen_urai(cetak_[0:], &d)
     pastikan(a.tahap == "leksikal" dan a.masukan == "a.alur", "cetak")
+    var ir_rilis = ["cetak", "ir", "a.alur", "--profil", "rilis"]
+    var r = argumen_urai(ir_rilis[0:], &d)
+    pastikan(bulat(r.profil) == bulat(Profil.Rilis), "cetak profil")
     var b = argumen_urai(versi[0:], &d)
     pastikan(bulat(b.perintah) == bulat(Perintah.Versi), "versi")
     var c = argumen_urai(bantuan[0:], &d)

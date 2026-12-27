@@ -35,6 +35,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Fixed
 
+- `cetak` menerima `--profil`, sehingga IR profil rilis dapat diperiksa.
 - Kompilator: nama modul pengguna tidak lagi bentrok dengan modul dalam pustaka standar (`M0002`).
 
 ### Added

@@ -98,7 +98,7 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
             argumen: "<tahap> <sumber>",
             wajib: 2,
             batas: 2,
-            opsi: 32,
+            opsi: 36,
             jalan: benar,
             arti: "Cetak keluaran satu tahap.",
         )
