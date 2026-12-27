@@ -970,3 +970,19 @@ selesai
 ekspor fungsi os_penunggu_tutup(penunggu: bulat)
     CloseHandle(penunjuk_dari_bulat(penunggu))
 selesai
+
+# Memori proses untuk `memori_jalan`; hasil nol = gagal.
+luar "kernel32.dll"
+    fungsi GetProcessHeap(): *byte
+    fungsi HeapAlloc(tumpukan: *byte, bendera: taktanda32, ukuran: bulat): *byte
+    fungsi HeapFree(tumpukan: *byte, bendera: taktanda32, p: *byte): taktanda32
+selesai
+
+# `HEAP_ZERO_MEMORY` = 8; blok x64 selaras 16.
+ekspor fungsi os_memori_ambil(ukuran: bulat): *byte
+    kembalikan HeapAlloc(GetProcessHeap(), 8, ukuran)
+selesai
+
+ekspor fungsi os_memori_lepas(p: *byte)
+    HeapFree(GetProcessHeap(), 0, p)
+selesai

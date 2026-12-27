@@ -1,0 +1,16 @@
+# memori_jalan (lapisan 4): rutin waktu jalan yang dirujuk kodegen untuk `alokasi` dan `lepas`.
+# Hanya bergantung pada `os`. Tidak boleh memakai `alokasi` (rekursi).
+impor os ambil os_memori_ambil, os_memori_lepas, os_keluar
+
+# Memori bernilai nol; gagal = keluar 70.
+ekspor fungsi jalan_alokasi(ukuran: bulat): *byte
+    var p = os_memori_ambil(ukuran)
+    jika bulat_dari_penunjuk(p) == 0 maka
+        os_keluar(70)
+    selesai
+    kembalikan p
+selesai
+
+ekspor fungsi jalan_lepas(p: *byte)
+    os_memori_lepas(p)
+selesai

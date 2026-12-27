@@ -1,0 +1,7 @@
+impor memori_jalan
+
+# Isi memori tidak dapat diperiksa di sini: bawaan penunjuk hanya sah di modul standar.
+uji "memori_jalan: ambil dan lepas tanpa keluar"
+    var p = memori_jalan.jalan_alokasi(5000)
+    memori_jalan.jalan_lepas(p)
+selesai

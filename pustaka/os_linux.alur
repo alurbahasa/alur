@@ -931,3 +931,26 @@ selesai
 
 ekspor fungsi os_penunggu_tutup(penunggu: bulat)
 selesai
+
+# Memori proses untuk `memori_jalan`; hasil nol = gagal. Ukuran pemetaan disimpan di kepala
+# 16 byte agar `munmap` dapat melepasnya.
+ekspor fungsi os_memori_ambil(ukuran: bulat): *byte
+    var total = ukuran + 16
+    var dasar = panggilan_sistem(9, 0, total, 3, 34, -1, 0)
+    jika errno_dari(dasar) != 0 maka
+        kembalikan penunjuk_dari_bulat(0)
+    selesai
+    var kepala = irisan(penunjuk_dari_bulat < bulat > (dasar), 1)
+    kepala[0] = total
+    kembalikan penunjuk_dari_bulat(dasar + 16)
+selesai
+
+ekspor fungsi os_memori_lepas(p: *byte)
+    var alamat = bulat_dari_penunjuk(p)
+    jika alamat == 0 maka
+        kembalikan
+    selesai
+    var dasar = alamat - 16
+    var kepala = irisan(penunjuk_dari_bulat < bulat > (dasar), 1)
+    panggilan_sistem(11, dasar, kepala[0])
+selesai
