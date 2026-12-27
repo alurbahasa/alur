@@ -1,0 +1,62 @@
+# Perintah `bangun` (Desain Driver 12.6-3): biner tertulis, `D0003`, `D0004`, nama keluaran.
+impor berkas sebagai bk
+impor daftar sebagai dft
+impor driver_alur.argumen ambil Argumen, argumen_urai
+impor driver_alur.driver ambil driver_bangun, keluaran_nama
+impor driver_alur.keluar ambil kode_keluar_hasil
+impor driver_alur.tahap sebagai th
+impor opsi ambil Opsi
+impor target_alur.target ambil target_cari
+impor teks ambil banding
+impor teks.pembangun sebagai bgn
+
+fungsi argumen_windows(isi: []teks, s: *th.Sesi): Argumen
+    var a = argumen_urai(isi, &s.diag)
+    cocokkan target_cari("windows-x86_64")
+        kasus Opsi.Ada(x) maka
+            a.target = x
+        kasus Opsi.Tidak maka
+            pastikan(salah, "target")
+    selesai
+    kembalikan a
+selesai
+
+fungsi bangun_ke(tujuan: teks): bulat
+    var s = th.sesi_awal()
+    var isi = ["bangun", "uji/driver/data/tahap/utama.alur", "-o", tujuan]
+    var a = argumen_windows(isi[0:], &s)
+    driver_bangun(&s, a, "pustaka")
+    var k = kode_keluar_hasil(s.diag)
+    th.sesi_lepas(s)
+    kembalikan k
+selesai
+
+uji "driver: biner tertulis dan menimpa"
+    var tujuan = "uji/driver/.alur/uji_bangun.exe"
+    pastikan(bangun_ke(tujuan) == 0, "tulis")
+    pastikan(bangun_ke(tujuan) == 0, "timpa")
+    jika bk.info(tujuan) galat _ maka
+        pastikan(salah, "biner tiada")
+    lainnya _
+    selesai
+    jika bk.hapus(tujuan) galat _ maka
+        pastikan(salah, "hapus")
+    lainnya _
+    selesai
+selesai
+
+uji "driver: keluaran gagal ditulis dan sama dengan sumber"
+    pastikan(bangun_ke("uji/driver/.alur/tiada/biner.exe") == 2, "D0003")
+    pastikan(bangun_ke("uji/driver/data/tahap/utama.alur") == 2, "D0004")
+selesai
+
+uji "driver: nama keluaran bawaan"
+    var s = th.sesi_awal()
+    var isi = ["bangun", "uji/driver/data/tahap/utama.alur"]
+    var a = argumen_windows(isi[0:], &s)
+    var t = bgn.baru()
+    keluaran_nama(a, &t)
+    pastikan(banding(bgn.hasil(t), "utama.exe") == 0, "nama")
+    bgn.lepas(t)
+    th.sesi_lepas(s)
+selesai

@@ -1,0 +1,129 @@
+# Perintah `bangun` (Desain Driver, tulis biner): satu-satunya penulis berkas keluaran.
+impor acak ambil acak_aman
+impor berkas sebagai bk
+impor jalur ambil nama_berkas
+impor teks.pembangun sebagai bgn ambil Pembangun
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.serial sebagai srl
+impor inti_alur.sumber sebagai sb
+impor inti_alur.tabel ambil id_dari_indeks
+impor inti_alur.target ambil FormatBiner
+impor argumen ambil Argumen
+impor keluar ambil GalatD, lapor_d
+impor tahap sebagai th
+
+tetap BYTE_ACAK = 8
+
+# `-o`, atau nama sumber tanpa `.alur` di folder kerja; target PE menambah `.exe`.
+ekspor fungsi keluaran_nama(a: Argumen, t: *Pembangun)
+    jika panjang(a.keluaran) > 0 maka
+        bgn.tambah(t, a.keluaran)
+        kembalikan
+    selesai
+    bgn.tambah(t, th.batang(a.masukan))
+    jika bulat(a.target.format_biner) == bulat(FormatBiner.Pe32Plus) maka
+        bgn.tambah(t, ".exe")
+    selesai
+selesai
+
+# Benar = berkas `tujuan` berisi sama dengan salah satu sumber termuat.
+fungsi berisi_sumber(s: *th.Sesi, tujuan: teks): boolan
+    var lain = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_muat(&lain, tujuan)
+    var sama = salah
+    jika bulat(h.status) == bulat(sb.StatusSumber.Berhasil) maka
+        var berkas = sb.daftar_sumber_ambil(sb.daftar_sumber_nilai(&lain), h.berkas)
+        var isi = sb.sumber_isi(berkas)
+        var n = bulat(sb.daftar_sumber_jumlah(sb.daftar_sumber_nilai(&s.sumber)))
+        untuk i dalam 0 .. n lakukan
+            var x = sb.daftar_sumber_ambil(sb.daftar_sumber_nilai(&s.sumber), id_dari_indeks(i))
+            jika sb.sumber_isi(x) == isi maka
+                sama = benar
+            selesai
+        selesai
+    selesai
+    sb.daftar_sumber_lepas(lain)
+    kembalikan sama
+selesai
+
+# Menulis berkas sementara yang belum ada, lalu menimpa `tujuan`; salah = sementara dihapus.
+fungsi tulis_ganti(sementara: teks, tujuan: teks, isi: []byte): boolan
+    var sah = salah
+    jika bk.buka(sementara, bk.ModeBuka.TulisBaru) galat _ maka
+        kembalikan salah
+    lainnya b
+        jika bk.tulis_semua(b, isi) galat _ maka
+            sah = salah
+        lainnya _
+            sah = benar
+        selesai
+        jika bk.tutup(b) galat _ maka
+            sah = salah
+        lainnya _
+        selesai
+    selesai
+    jika sah maka
+        jika bk.jadikan_eksekusi(sementara) galat _ maka
+            sah = salah
+        lainnya _
+        selesai
+    selesai
+    jika sah maka
+        jika bk.ganti_timpa(sementara, tujuan) galat _ maka
+            sah = salah
+        lainnya _
+        selesai
+    selesai
+    jika tidak sah maka
+        # Sudah gagal (`D0003`); sisa berkas sementara tidak menambah keterangan.
+        jika bk.hapus(sementara) galat _ maka
+        lainnya _
+        selesai
+    selesai
+    kembalikan sah
+selesai
+
+fungsi tulis_biner(s: *th.Sesi, tujuan: teks): boolan
+    var p = alokasi<byte>(BYTE_ACAK)
+    var acak_ = irisan(p, BYTE_ACAK)
+    var nama = bgn.baru()
+    bgn.tambah(&nama, tujuan)
+    bgn.tambah(&nama, ".")
+    var sah = salah
+    jika acak_aman(acak_) galat _ maka
+        sah = salah
+    lainnya _
+        var heks = "0123456789abcdef"
+        untuk i dalam 0 .. BYTE_ACAK lakukan
+            var x = bulat(acak_[i])
+            var tinggi = x / 16
+            var rendah = x % 16
+            bgn.tambah(&nama, heks[tinggi:tinggi + 1])
+            bgn.tambah(&nama, heks[rendah:rendah + 1])
+        selesai
+        bgn.tambah(&nama, ".sementara")
+        sah = tulis_ganti(bgn.hasil(nama), tujuan, srl.penulis_hasil(s.biner))
+    selesai
+    bebaskan(p, BYTE_ACAK)
+    bgn.lepas(nama)
+    kembalikan sah
+selesai
+
+# Menjalankan semua tahap lalu menulis biner; galat ada di `s.diag`.
+ekspor fungsi driver_bangun(s: *th.Sesi, a: Argumen, standar: teks)
+    th.tahap_jalankan(s, a, standar)
+    jika dg.daftar_diagnostik_ada_galat(s.diag) maka
+        kembalikan
+    selesai
+    var nama = bgn.baru()
+    keluaran_nama(a, &nama)
+    var tujuan = bgn.hasil(nama)
+    jika berisi_sumber(s, tujuan) maka
+        lapor_d(&s.diag, GalatD.KeluaranSumber, tujuan)
+    lainnya
+        jika tidak tulis_biner(s, tujuan) maka
+            lapor_d(&s.diag, GalatD.KeluaranGagal, tujuan)
+        selesai
+    selesai
+    bgn.lepas(nama)
+selesai

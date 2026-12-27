@@ -9,7 +9,7 @@ ALURC ?= alurc
 ifeq ($(OS),Windows_NT)
 KECUALI := uji/pustaka/pustaka_proses_linux.alur
 else
-KECUALI := uji/pustaka/pustaka_proses.alur uji/format/uji_pe_jalan.alur
+KECUALI := uji/pustaka/pustaka_proses.alur uji/format/uji_pe_jalan.alur uji/driver/uji_bangun_jalan.alur
 endif
 
 UJI := $(patsubst %.alur,%.uji,$(filter-out $(KECUALI),$(wildcard uji/pustaka/*.alur uji/inti/*.alur uji/target/*.alur uji/paket/*.alur uji/depan/*.alur uji/tengah/*.alur uji/turun/*.alur uji/pass/*.alur uji/kodegen/*.alur uji/format/*.alur uji/driver/*.alur)))

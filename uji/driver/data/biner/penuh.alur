@@ -1,0 +1,3 @@
+fungsi utama(): bulat
+    kembalikan 255
+selesai

@@ -1,0 +1,47 @@
+# Uji Windows (Desain Driver 12.6-4): biner hasil `bangun` dijalankan.
+impor berkas sebagai bk
+impor driver_alur.argumen ambil argumen_urai
+impor driver_alur.driver ambil driver_bangun
+impor driver_alur.keluar ambil kode_keluar_hasil
+impor driver_alur.tahap sebagai th
+impor proses sebagai pr
+
+# Membangun `sumber`, menjalankan binernya, lalu menghapusnya; -1 = gagal.
+fungsi bangun_jalan(sumber: teks): bulat
+    var tujuan = "uji\\driver\\.alur\\uji_jalan.exe"
+    var s = th.sesi_awal()
+    var isi = ["bangun", sumber, "-o", tujuan]
+    var a = argumen_urai(isi[0:], &s.diag)
+    driver_bangun(&s, a, "pustaka")
+    var bangun = kode_keluar_hasil(s.diag)
+    th.sesi_lepas(s)
+    jika bangun != 0 maka
+        kembalikan -1
+    selesai
+    var hasil = -1
+    var kosong_ = irisan(alokasi<teks>(1), 1)
+    jika pr.jalankan(tujuan, kosong_[0:0]) galat _ maka
+        hasil = -1
+    lainnya k
+        hasil = k
+    selesai
+    jika bk.hapus(tujuan) galat _ maka
+        hasil = -1
+    lainnya _
+    selesai
+    kembalikan hasil
+selesai
+
+uji "bangun: biner keluar 0, 1, 255"
+    pastikan(bangun_jalan("uji/driver/data/biner/nol.alur") == 0, "0")
+    pastikan(bangun_jalan("uji/driver/data/biner/satu.alur") == 1, "1")
+    pastikan(bangun_jalan("uji/driver/data/biner/penuh.alur") == 255, "255")
+selesai
+
+uji "bangun: panik keluar 101"
+    pastikan(bangun_jalan("uji/driver/data/biner/luar_selang.alur") == 101, "101")
+selesai
+
+uji "bangun: bingkai >= 4096"
+    pastikan(bangun_jalan("uji/driver/data/biner/bingkai.alur") == 7, "bingkai")
+selesai

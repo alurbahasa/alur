@@ -284,7 +284,7 @@ fungsi per_modul(
 selesai
 
 # Nama berkas tanpa `.alur`.
-fungsi batang(j: teks): teks
+ekspor fungsi batang(j: teks): teks
     var n = nama_berkas(j)
     jika akhir_dengan(n, ".alur") maka
         kembalikan n[0:panjang(n) - 5]

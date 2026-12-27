@@ -21,6 +21,8 @@ ekspor jenis GalatD
     FolderTakTerbaca
     UtamaTiada
     UtamaSalah
+    KeluaranGagal
+    KeluaranSumber
 selesai
 
 fungsi pesan_d(g: GalatD): teks
@@ -49,6 +51,10 @@ fungsi pesan_d(g: GalatD): teks
             kembalikan "modul utama tanpa fungsi `utama`"
         kasus GalatD.UtamaSalah maka
             kembalikan "tanda tangan `utama` salah"
+        kasus GalatD.KeluaranGagal maka
+            kembalikan "keluaran gagal ditulis"
+        kasus GalatD.KeluaranSumber maka
+            kembalikan "keluaran sama dengan sumber"
     selesai
     kembalikan ""
 selesai
@@ -68,6 +74,12 @@ ekspor fungsi lapor_d(d: *DaftarDiagnostik, g: GalatD, nilai: teks)
     selesai
     jika bulat(g) == bulat(GalatD.FolderTakTerbaca) maka
         kode = "D0002"
+    selesai
+    jika bulat(g) == bulat(GalatD.KeluaranGagal) maka
+        kode = "D0003"
+    selesai
+    jika bulat(g) == bulat(GalatD.KeluaranSumber) maka
+        kode = "D0004"
     selesai
     jika bulat(g) == bulat(GalatD.UtamaTiada) maka
         kode = "D0009"
