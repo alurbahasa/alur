@@ -159,6 +159,17 @@ ekspor fungsi bangun_luar(b: *PembangunIr, nama: teks, hasil: TipeIr, pustaka: t
     kembalikan id
 selesai
 
+# Tipe parameter deklarasi tanpa badan `id`; `tipe` disalin.
+ekspor fungsi bangun_tanda(b: *PembangunIr, id: Id, tipe: []TipeIr)
+    var f = dft.ambil<Fungsi>(b.p.daftar_fungsi, indeks(id))
+    f.tanda_awal = dft.panjang<TipeIr>(b.p.tanda)
+    f.tanda_jumlah = panjang(tipe)
+    untuk i dalam 0 .. panjang(tipe) lakukan
+        dft.tambah<TipeIr>(&b.p.tanda, tipe[i])
+    selesai
+    dft.pasang<Fungsi>(b.p.daftar_fungsi, indeks(id), f)
+selesai
+
 # Pelepas tipe: nama diisi `bangun_pelepas_nama` sebelum badannya dibangun.
 ekspor fungsi bangun_pelepas(b: *PembangunIr): Id
     var id = bangun_deklarasi(b, "", TipeIr.Nihil)

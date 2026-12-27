@@ -5,6 +5,7 @@ impor inti_alur.tabel ambil Id
 impor tengah_alur.ir ambil Program, TipeIr, program_awal, program_lepas
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir_serial ambil tulis_ir
+impor tengah_alur.periksa ambil Langgar, periksa_ir
 impor driver_alur.alp_taut ambil alp_taut_ir
 
 # Potongan modul `klien`: `pakai` memanggil `inti`, yang `luar` bila `berhak`; dibaca sebagai `modul`.
@@ -54,4 +55,36 @@ uji "alp taut: hak, pemilik modul, dan data rusak"
     pastikan(alp_taut_ir(&p, rusak[0:], "klien") == "bagian `IR` rusak", "rusak lolos")
     pastikan(dft.panjang(p.daftar_fungsi) == 0, "program berubah")
     program_lepas(p)
+selesai
+
+# Program konsumen: `main` memanggil deklarasi `klien.satu` bertanda `tipe`.
+fungsi taut_deklarasi(tipe: []TipeIr): teks
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    bg.bangun_modul(&b, "utama", salah)
+    bg.bangun_modul(&b, "klien", salah)
+    var d = bg.bangun_deklarasi(&b, "satu", TipeIr.I64)
+    bg.bangun_asal(&b, d, 1)
+    bg.bangun_tanda(&b, d, tipe)
+    var u = bg.bangun_fungsi(&b, "main", TipeIr.I64)
+    var arg = dft.baru<Id>()
+    var r = bg.bangun_panggil(&b, d, arg)
+    bg.bangun_kembalikan(&b, r)
+    bg.bangun_selesai(&b)
+    var sebab = coba_taut(&b.p, salah, "klien")
+    jika sebab == "" maka
+        jika bulat(periksa_ir(&b.p)) != bulat(Langgar.Sah) maka
+            sebab = "hasil tidak sah"
+        selesai
+    selesai
+    dft.lepas<Id>(arg)
+    bg.bangun_lepas(b)
+    kembalikan sebab
+selesai
+
+uji "alp taut: deklarasi konsumen diisi, tanda tangan beda ditolak"
+    var tanpa_param = dft.baru<TipeIr>()
+    pastikan(taut_deklarasi(dft.lihat(tanpa_param)) == "", "ditolak")
+    var satu = [TipeIr.I64]
+    pastikan(taut_deklarasi(satu[0:]) == "tanda tangan fungsi berbeda", "beda lolos")
+    dft.lepas<TipeIr>(tanpa_param)
 selesai
