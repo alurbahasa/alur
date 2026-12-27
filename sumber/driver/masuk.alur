@@ -18,7 +18,9 @@ ekspor fungsi masuk_periksa(d: *DaftarDiagnostik, u: Utama): boolan
         lapor_d(d, GalatD.UtamaTiada, "")
         kembalikan salah
     selesai
-    jika bulat(u.parameter) == bulat(ParameterUtama.Lain) atau bulat(u.hasil) == bulat(HasilUtama.Lain) maka
+    jika bulat(
+        u.parameter,
+    ) == bulat(ParameterUtama.Lain) atau bulat(u.hasil) == bulat(HasilUtama.Lain) maka
         lapor_d(d, GalatD.UtamaSalah, "")
         kembalikan salah
     selesai
