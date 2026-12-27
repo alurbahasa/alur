@@ -278,7 +278,7 @@ fungsi muat_calon(b: *Bangun, c: Calon, asal: Modul, nama: teks, r: Rentang): bu
     var bentrok = salah
     untuk i dalam 0 .. dft.panjang(g.modul) lakukan
         var m = dft.ambil(g.modul, i)
-        jika banding(lihat(m.nama), lihat(nama_graf)) == 0 maka
+        jika m.standar == folder.standar dan banding(lihat(m.nama), lihat(nama_graf)) == 0 maka
             bentrok = benar
         selesai
     selesai
@@ -366,7 +366,7 @@ fungsi selesaikan(b: *Bangun, m: bulat, slot: bulat)
         selesai
         untuk i dalam 0 .. b.k.jumlah_cari lakukan
             var f = dft.ambil(b.k.folder, i)
-            jika asal.folder < b.k.jumlah_cari atau f.standar maka
+            jika f.standar atau (asal.folder < b.k.jumlah_cari dan tidak asal.standar) maka
                 tambah_calon(b, &calon, i, nm, salah)
             selesai
         selesai

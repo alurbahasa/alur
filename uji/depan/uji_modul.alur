@@ -117,6 +117,22 @@ uji "modul: ambigu, tak terbaca, internal, varian, dependensi"
     kt.katalog_lepas(k)
 selesai
 
+uji "modul: ruang nama pustaka standar terpisah"
+    var k = kt.katalog_awal()
+    var utama = kt.katalog_folder(&k, salah, benar)
+    var std = kt.katalog_folder(&k, benar, benar)
+    var c = "uji/depan/data/modul/c.alur"
+    kt.katalog_modul(&k, utama, "b", c, salah)
+    kt.katalog_modul(&k, std, "a", "uji/depan/data/modul/a.alur", salah)
+    kt.katalog_modul(&k, std, "b", "uji/depan/data/modul/b.alur", salah)
+    kt.katalog_modul(&k, std, "c", c, salah)
+    kt.katalog_modul(&k, std, "u", c, salah)
+    kt.katalog_wajib(&k, "a")
+    kt.katalog_wajib(&k, "u")
+    pastikan(cocok("", k, "", salah), "nama pengguna sama dengan modul standar")
+    pastikan(cocok("impor b\n", k, "M0002", salah), "impor pengguna tetap ambigu")
+    kt.katalog_lepas(k)
+selesai
 uji "modul: batas jumlah"
     var k = kt.katalog_awal()
     var f = kt.katalog_folder(&k, salah, benar)

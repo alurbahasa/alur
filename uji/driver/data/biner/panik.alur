@@ -1,0 +1,4 @@
+# Nama sama dengan modul pustaka standar.
+fungsi utama(): bulat
+    kembalikan 3
+selesai

@@ -45,3 +45,7 @@ selesai
 uji "bangun: bingkai >= 4096"
     pastikan(bangun_jalan("uji/driver/data/biner/bingkai.alur") == 7, "bingkai")
 selesai
+
+uji "bangun: nama sumber sama dengan modul standar"
+    pastikan(bangun_jalan("uji/driver/data/biner/panik.alur") == 3, "3")
+selesai
