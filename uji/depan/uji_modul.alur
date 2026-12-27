@@ -3,7 +3,7 @@ impor berkas ambil baca_folder
 impor daftar sebagai dft
 impor depan_alur.cetak_modul ambil graf_modul_cetak
 impor depan_alur.katalog sebagai kt
-impor depan_alur.modul ambil graf_modul_bangun, graf_modul_lepas
+impor depan_alur.modul ambil graf_modul_bangun, graf_modul_bangun_paket, graf_modul_lepas
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.sumber sebagai sb
 impor teks ambil TeksMilik, banding, lepas, lihat, memuat, salin_teks
@@ -201,6 +201,30 @@ uji "modul: sumber depan terselesaikan"
         "semua berurutan",
     )
     graf_modul_lepas(g)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+    kt.katalog_lepas(k)
+selesai
+
+uji "modul: graf paket berakar semu"
+    var k = kt.katalog_awal()
+    var f = kt.katalog_folder(&k, salah, benar)
+    var c = "uji/depan/data/modul/c.alur"
+    kt.katalog_modul(&k, f, "x.a", c, salah)
+    kt.katalog_modul(&k, f, "y.a", c, salah)
+    var s = sb.daftar_sumber_awal()
+    var d = dg.daftar_diagnostik_awal()
+    var nama = ["x.a", "y.a"]
+    var g = graf_modul_bangun_paket(&s, nama[0:], "(paket)", k, &d)
+    pastikan(dg.daftar_diagnostik_jumlah(d) == 0, "ruas akhir sama tidak bentrok")
+    pastikan(dft.panjang(g.modul) == 3, "akar dan dua modul")
+    pastikan(dft.panjang(g.urutan) == 3, "urutan lengkap")
+    graf_modul_lepas(g)
+    var buruk = ["x.a\nimpor y"]
+    var h = graf_modul_bangun_paket(&s, buruk[0:], "(paket2)", k, &d)
+    pastikan(dg.daftar_diagnostik_jumlah(d) == 1, "nama tidak sah")
+    pastikan(dft.panjang(h.modul) == 1, "tanpa suntikan")
+    graf_modul_lepas(h)
     dg.daftar_diagnostik_lepas(d)
     sb.daftar_sumber_lepas(s)
     kt.katalog_lepas(k)

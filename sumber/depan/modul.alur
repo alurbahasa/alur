@@ -554,6 +554,36 @@ ekspor fungsi graf_modul_bangun(
     kembalikan g
 selesai
 
+# Graf paket: utama = sumber semu yang mengimpor tiap `nama_modul` dengan alias unik; modul paket
+# tidak pernah utama, sehingga boleh `ekspor`. Nama tidak sah dilewati (CWE-94). Selebihnya
+# sama dengan `graf_modul_bangun`; `jalur` = nama sumber semu.
+ekspor fungsi graf_modul_bangun_paket(
+    sumber: *DaftarSumber,
+    nama_modul: []teks,
+    jalur: teks,
+    k: Katalog,
+    diag: *DaftarDiagnostik,
+): GrafModul
+    var p = bgn.baru()
+    untuk i dalam 0 .. panjang(nama_modul) lakukan
+        jika jalur_sah(nama_modul[i]) maka
+            bgn.tambah(&p, "impor ")
+            bgn.tambah(&p, nama_modul[i])
+            bgn.tambah(&p, " sebagai m")
+            bgn.tambah_bulat(&p, i)
+            bgn.tambah(&p, "\n")
+        lainnya
+            var isi = pesan_isi(Pesan.NamaModul, nama_modul[i], "")
+            var kode = pesan_kode(Pesan.NamaModul)
+            var id = diagnostik_tambah(diag, Tingkat.Galat, kode, rentang_tanpa(), lihat(isi))
+            lepas(isi)
+        selesai
+    selesai
+    var akar = daftar_sumber_tambah(sumber, jalur, bgn.hasil(p))
+    pastikan(bulat(akar.status) == bulat(StatusSumber.Berhasil), "sumber semu paket")
+    bgn.lepas(p)
+    kembalikan graf_modul_bangun(sumber, akar.berkas, "", k, diag)
+selesai
 ekspor fungsi graf_modul_lepas(g: GrafModul)
     untuk i dalam 0 .. dft.panjang(g.modul) lakukan
         var m = dft.ambil(g.modul, i)
