@@ -1,8 +1,21 @@
 # Uji paket `depan`: bagian `ANTARMUKA`.
 impor daftar sebagai dft
 impor depan_alur.antarmuka sebagai am ambil AntarAnggota, AntarEkspor, AntarTipe, Antarmuka
+impor depan_alur.antarmuka_ekstrak ambil antarmuka_ekstrak
+impor depan_alur.inti_pohon ambil inti_awal, inti_lepas
+impor depan_alur.katalog sebagai kt
+impor depan_alur.modul ambil graf_modul_bangun, graf_modul_lepas
+impor depan_alur.nama ambil bernama_bangun
+impor depan_alur.sederhanakan ambil sederhanakan
+impor depan_alur.simbol sebagai sm
+impor depan_alur.tipe ambil bertipe_awal, bertipe_lepas
+impor depan_alur.tipe_deklarasi ambil tipe_deklarasi_modul
+impor depan_alur.tipe_periksa ambil tipe_periksa_modul
+impor inti_alur.diagnostik sebagai dg
 impor inti_alur.serial sebagai sr
+impor inti_alur.sumber sebagai sb
 impor teks sebagai tk
+impor teks.pembangun sebagai bgn
 
 fungsi simpul(macam: bulat, a: bulat, nama: bulat, jumlah: bulat): AntarTipe
     kembalikan AntarTipe(
@@ -79,4 +92,83 @@ uji "antarmuka: siklus tanpa nominal ditolak"
     pastikan(tidak am.antarmuka_tulis(&x, &w), "siklus")
     sr.penulis_lepas(w)
     am.antarmuka_lepas(x)
+selesai
+
+fungsi lihat_kode(x: dg.Diagnostik): teks
+    kembalikan tk.lihat(x.kode)
+selesai
+
+# Jalur penuh sumber -> `Bertipe` -> `ANTARMUKA`; `salah` = ditolak atau tulis/baca gagal.
+fungsi ekstrak(isi: teks, y: *Antarmuka): boolan
+    var k = kt.katalog_awal()
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&s, "u.alur", isi)
+    var d = dg.daftar_diagnostik_awal()
+    var g = graf_modul_bangun(&s, h.berkas, "u", k, &d)
+    var sumber = sb.daftar_sumber_nilai(&s)
+    var b = bernama_bangun(sumber, &g, &d, salah, taktanda64(7), taktanda64(11))
+    # Sumber uji = modul utama, jadi hanya `N0005` (`ekspor` di modul utama) yang boleh.
+    untuk i dalam 0 .. dg.daftar_diagnostik_jumlah(d) lakukan
+        var g1 = dft.ambil(d.isi, i)
+        pastikan(tk.banding(lihat_kode(g1), "N0005") == 0, "sumber uji bergalat")
+    selesai
+    # Daftar baru: nilai `tetap` hanya dihitung tanpa galat.
+    var d2 = dg.daftar_diagnostik_awal()
+    var t = bertipe_awal(dft.panjang(b.simbol), taktanda64(13))
+    var md = dft.ambil(g.modul, 0)
+    var inti = inti_awal()
+    sederhanakan(md.pohon, &inti)
+    tipe_deklarasi_modul(&t, &b, inti, 0, &d2)
+    tipe_periksa_modul(&t, &b, sumber, inti, 0, salah, &d2)
+    pastikan(dg.daftar_diagnostik_jumlah(d2) == 0, "tipe bergalat")
+    var x = am.antarmuka_baru()
+    var sah = antarmuka_ekstrak(&t, &b, &g, sumber, 0, &x)
+    jika sah maka
+        var w = sr.penulis_baru()
+        sah = am.antarmuka_tulis(&x, &w) dan am.antarmuka_baca(sr.penulis_hasil(w), y)
+        sr.penulis_lepas(w)
+    selesai
+    am.antarmuka_lepas(x)
+    inti_lepas(inti)
+    bertipe_lepas(t)
+    sm.bernama_lepas(b)
+    graf_modul_lepas(g)
+    dg.daftar_diagnostik_lepas(d)
+    dg.daftar_diagnostik_lepas(d2)
+    sb.daftar_sumber_lepas(s)
+    kt.katalog_lepas(k)
+    kembalikan sah
+selesai
+
+fungsi teks_ke(x: *Antarmuka, i: bulat): teks
+    var t = dft.lihat(x.teks)
+    kembalikan tk.lihat(t[i])
+selesai
+
+uji "antarmuka: ekstrak dari sumber"
+    var y = am.antarmuka_baru()
+    var j = bgn.baru()
+    bgn.tambah(&j, "ekspor rekaman P\n    x: bulat\n    y: bulat\nselesai\n\n")
+    bgn.tambah(&j, "ekspor tetap A = -5\nekspor tetap S = \"halo\"\n\n")
+    bgn.tambah(&j, "ekspor fungsi f(p: *P): bulat\n    kembalikan p.x\nselesai\n")
+    var isi = bgn.hasil(j)
+    pastikan(ekstrak(isi, &y), "ekstrak")
+    pastikan(dft.panjang(y.ekspor_) == 4, "jumlah")
+    var a = dft.ambil(y.ekspor_, 0)
+    pastikan(teks_ke(&y, a.nama) == "A", "urut")
+    pastikan(a.nilai == -5, "nilai")
+    var p = dft.ambil(y.ekspor_, 1)
+    var rek = dft.ambil(y.tipe, p.tipe)
+    pastikan(rek.anggota_jumlah == 2, "medan")
+    var s = dft.ambil(y.ekspor_, 2)
+    pastikan(teks_ke(&y, s.nilai) == "halo", "teks")
+    bgn.lepas(j)
+    am.antarmuka_lepas(y)
+selesai
+
+uji "antarmuka: ekstrak menolak generik"
+    var y = am.antarmuka_baru()
+    var isi = "ekspor fungsi f<T>(x: T): T\n    kembalikan x\nselesai\n"
+    pastikan(tidak ekstrak(isi, &y), "generik")
+    am.antarmuka_lepas(y)
 selesai

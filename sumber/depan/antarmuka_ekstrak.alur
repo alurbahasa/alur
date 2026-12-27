@@ -1,0 +1,380 @@
+# Ekstrak `ANTARMUKA` dari `Bertipe` modul `mi` (Desain Antarmuka bagian 3).
+impor antarmuka ambil AntarAnggota, AntarEkspor, AntarTipe, Antarmuka
+impor daftar sebagai dft ambil Daftar
+impor hash
+impor modul ambil GrafModul, Modul
+impor opsi ambil nilai_atau
+impor peta
+impor simbol ambil Bernama, BernamaModul, MacamSimbol, Simbol, bernama_anggota, bernama_simbol
+impor teks sebagai tk
+impor tipe ambil Bertipe, MacamTipe, Medan, Tipe, tipe_ambil
+impor urut ambil urut
+impor inti_alur.sumber ambil DaftarSumber, daftar_sumber_teks
+impor inti_alur.tabel ambil Id, id_kosong_p, indeks
+
+rekaman Ekstrak
+    mi: bulat
+    urutan: Daftar<Id> # tipe menurut penomoran simpul
+    nomor: peta.Peta<bulat, bulat> # `Id` tipe ke nomor simpul + 1
+    teks_: Daftar<teks> # pinjaman; urut tanpa ganda sesudah `susun_teks`
+    sah: boolan
+selesai
+
+fungsi kurang_teks(a: teks, b: teks): boolan
+    kembalikan tk.banding(a, b) < 0
+selesai
+
+fungsi kurang_bulat(a: bulat, b: bulat): boolan
+    kembalikan a < b
+selesai
+
+fungsi nama_modul(g: *GrafModul, mi: bulat): teks
+    var ms = dft.lihat(g.modul)
+    kembalikan tk.lihat(ms[mi].nama)
+selesai
+
+fungsi asing(e: *Ekstrak, bn: *Bernama, v: Tipe): boolan
+    jika id_kosong_p(v.simbol) maka
+        kembalikan salah
+    selesai
+    var s = bernama_simbol(bn, v.simbol)
+    jika id_kosong_p(s.modul) maka
+        e.sah = salah
+        kembalikan salah
+    selesai
+    kembalikan indeks(s.modul) != e.mi
+selesai
+
+# Tipe anak berurutan `a`, `b`, lalu anggota.
+fungsi anak(t: *Bertipe, v: Tipe, keluar: *Daftar<Id>)
+    jika tidak id_kosong_p(v.a) maka
+        dft.tambah(keluar, v.a)
+    selesai
+    jika tidak id_kosong_p(v.b) maka
+        dft.tambah(keluar, v.b)
+    selesai
+    var m = bulat(v.macam)
+    jika m == bulat(MacamTipe.Fungsi) maka
+        untuk i dalam 0 .. v.param_jumlah lakukan
+            var p = dft.ambil<Id>(t.param, v.param_mulai + i)
+            dft.tambah(keluar, p)
+        selesai
+    selesai
+    untuk i dalam 0 .. v.medan_jumlah lakukan
+        var md = dft.ambil<Medan>(t.medan, v.medan_mulai + i)
+        dft.tambah(keluar, md.tipe)
+    selesai
+selesai
+
+# DFS praurut bertumpukan sendiri.
+fungsi nomori(e: *Ekstrak, t: *Bertipe, bn: *Bernama, akar: Id)
+    var tumpukan = dft.baru<Id>()
+    var cabang = dft.baru<Id>()
+    dft.tambah(&tumpukan, akar)
+    selama e.sah dan dft.panjang(tumpukan) > 0 lakukan
+        var atas = dft.panjang(tumpukan) - 1
+        var id = dft.ambil(tumpukan, atas)
+        dft.hapus_di(&tumpukan, atas)
+        jika peta.memuat<bulat, bulat>(e.nomor, indeks(id)) maka
+            lanjut
+        selesai
+        dft.tambah(&e.urutan, id)
+        var no = dft.panjang(e.urutan)
+        peta.taruh<bulat, bulat>(&e.nomor, indeks(id), no)
+        var v = tipe_ambil(t, id)
+        var m = bulat(v.macam)
+        var nominal_ = m == bulat(MacamTipe.Rekaman) atau m == bulat(MacamTipe.Jenis)
+        jika v.generik atau (nominal_ dan v.param_jumlah > 0) maka
+            e.sah = salah
+        selesai
+        jika m == bulat(MacamTipe.Rusak) atau m == bulat(MacamTipe.Param) maka
+            e.sah = salah
+        selesai
+        jika e.sah dan tidak asing(e, bn, v) maka
+            anak(t, v, &cabang)
+            selama dft.panjang(cabang) > 0 lakukan
+                var k = dft.panjang(cabang) - 1
+                var c = dft.ambil(cabang, k)
+                dft.hapus_di(&cabang, k)
+                dft.tambah(&tumpukan, c)
+            selesai
+        selesai
+    selesai
+    dft.lepas(tumpukan)
+    dft.lepas(cabang)
+selesai
+
+fungsi kumpul_teks(
+    e: *Ekstrak,
+    t: *Bertipe,
+    bn: *Bernama,
+    g: *GrafModul,
+    sumber: DaftarSumber,
+)
+    var n = dft.panjang(e.urutan)
+    untuk i dalam 0 .. n lakukan
+        var id = dft.ambil(e.urutan, i)
+        var v = tipe_ambil(t, id)
+        jika id_kosong_p(v.simbol) maka
+            lanjut
+        selesai
+        var s = bernama_simbol(bn, v.simbol)
+        dft.tambah(&e.teks_, s.nama)
+        jika asing(e, bn, v) maka
+            dft.tambah(&e.teks_, nama_modul(g, indeks(s.modul)))
+        lainnya
+            untuk k dalam 0 .. v.medan_jumlah lakukan
+                var md = dft.ambil<Medan>(t.medan, v.medan_mulai + k)
+                dft.tambah(&e.teks_, daftar_sumber_teks(sumber, md.nama))
+            selesai
+        selesai
+    selesai
+selesai
+
+fungsi susun_teks(e: *Ekstrak)
+    var s = dft.lihat(e.teks_)
+    urut(s, kurang_teks)
+    var rapi = dft.baru<teks>()
+    untuk i dalam 0 .. panjang(s) lakukan
+        jika i == 0 maka
+            dft.tambah(&rapi, s[i])
+            lainnya jika tk.banding(s[i - 1], s[i]) != 0 maka
+                dft.tambah(&rapi, s[i])
+        selesai
+    selesai
+    dft.lepas(e.teks_)
+    e.teks_ = rapi
+selesai
+
+# `s` wajib sudah dikumpulkan.
+fungsi cari_teks(e: *Ekstrak, s: teks): bulat
+    var t = dft.lihat(e.teks_)
+    var kiri = 0
+    var kanan = panjang(t)
+    selama kiri < kanan lakukan
+        var tengah = (kiri + kanan) / 2
+        jika tk.banding(t[tengah], s) < 0 maka
+            kiri = tengah + 1
+        lainnya
+            kanan = tengah
+        selesai
+    selesai
+    kembalikan kiri
+selesai
+
+fungsi nomor_tipe(e: *Ekstrak, id: Id): bulat
+    jika id_kosong_p(id) maka
+        kembalikan 0
+    selesai
+    kembalikan nilai_atau(peta.cari<bulat, bulat>(e.nomor, indeks(id)), 0)
+selesai
+
+fungsi tambah_anggota(x: *Antarmuka, nama: bulat, tipe: bulat, tag: bulat)
+    dft.tambah(&x.anggota, AntarAnggota(nama: nama, tipe: tipe, tag: tag))
+selesai
+
+# Daftar modul: entri 0 = teks kosong (indeks teks 0).
+fungsi isi_modul(e: *Ekstrak, t: *Bertipe, bn: *Bernama, g: *GrafModul, x: *Antarmuka)
+    var calon = dft.baru<bulat>()
+    dft.tambah(&calon, 0)
+    var n = dft.panjang(e.urutan)
+    untuk i dalam 0 .. n lakukan
+        var id = dft.ambil(e.urutan, i)
+        var v = tipe_ambil(t, id)
+        jika asing(e, bn, v) maka
+            var s = bernama_simbol(bn, v.simbol)
+            var no = cari_teks(e, nama_modul(g, indeks(s.modul)))
+            dft.tambah(&calon, no)
+        selesai
+    selesai
+    var c = dft.lihat(calon)
+    urut(c, kurang_bulat)
+    untuk i dalam 0 .. panjang(c) lakukan
+        jika i == 0 maka
+            dft.tambah(&x.modul, c[i])
+            lainnya jika c[i - 1] != c[i] maka
+                dft.tambah(&x.modul, c[i])
+        selesai
+    selesai
+    dft.lepas(calon)
+selesai
+
+fungsi posisi_modul(x: *Antarmuka, no: bulat): bulat
+    var m = dft.lihat(x.modul)
+    var hasil = 0
+    untuk i dalam 0 .. panjang(m) lakukan
+        jika m[i] == no maka
+            hasil = i
+        selesai
+    selesai
+    kembalikan hasil
+selesai
+
+fungsi isi_simpul(
+    e: *Ekstrak,
+    t: *Bertipe,
+    bn: *Bernama,
+    g: *GrafModul,
+    sumber: DaftarSumber,
+    id: Id,
+    x: *Antarmuka,
+)
+    var v = tipe_ambil(t, id)
+    var bendera = 0
+    jika v.bertanda maka
+        bendera = 1
+    selesai
+    jika v.selang maka
+        bendera = bendera + 2
+    selesai
+    var y = AntarTipe(
+        macam: bulat(v.macam),
+        bit: v.bit,
+        bendera: bendera,
+        n: taktanda64(0),
+        a: 0,
+        b: 0,
+        modul: 0,
+        nama: 0,
+        anggota_mulai: dft.panjang(x.anggota),
+        anggota_jumlah: 0,
+    )
+    var luar_ = asing(e, bn, v)
+    jika tidak id_kosong_p(v.simbol) maka
+        var s = bernama_simbol(bn, v.simbol)
+        y.nama = cari_teks(e, s.nama)
+        jika luar_ maka
+            var no = cari_teks(e, nama_modul(g, indeks(s.modul)))
+            y.modul = posisi_modul(x, no)
+        selesai
+    selesai
+    jika tidak luar_ maka
+        y.n = v.n
+        y.a = nomor_tipe(e, v.a)
+        y.b = nomor_tipe(e, v.b)
+        jika bulat(v.macam) == bulat(MacamTipe.Fungsi) maka
+            untuk i dalam 0 .. v.param_jumlah lakukan
+                var p = dft.ambil<Id>(t.param, v.param_mulai + i)
+                tambah_anggota(x, 0, nomor_tipe(e, p) - 1, 0)
+            selesai
+        selesai
+        untuk i dalam 0 .. v.medan_jumlah lakukan
+            var md = dft.ambil<Medan>(t.medan, v.medan_mulai + i)
+            var no = cari_teks(e, daftar_sumber_teks(sumber, md.nama))
+            tambah_anggota(x, no, nomor_tipe(e, md.tipe) - 1, bulat(md.tag))
+        selesai
+    selesai
+    y.anggota_jumlah = dft.panjang(x.anggota) - y.anggota_mulai
+    dft.tambah(&x.tipe, y)
+selesai
+
+# Nama ekspor modul `mi`, urut byte.
+fungsi nama_ekspor(bn: *Bernama, mi: bulat): Daftar<teks>
+    var hasil = dft.baru<teks>()
+    var bm = dft.ambil<BernamaModul>(bn.modul, mi)
+    untuk i dalam 0 .. bm.atas_jumlah lakukan
+        var id = dft.ambil<Id>(bn.atas, bm.atas_mulai + i)
+        var s = bernama_simbol(bn, id)
+        jika s.diekspor maka
+            dft.tambah(&hasil, s.nama)
+        selesai
+    selesai
+    var h = dft.lihat(hasil)
+    urut(h, kurang_teks)
+    kembalikan hasil
+selesai
+
+# Fungsi, rekaman, jenis, galat, handle, tetap, tipe baru.
+fungsi boleh_ekspor(m: bulat): boolan
+    var deklarasi = m == bulat(MacamSimbol.Rekaman) atau m == bulat(MacamSimbol.Jenis)
+    var lain = m == bulat(MacamSimbol.Galat) atau m == bulat(MacamSimbol.Handle)
+    var nilai_ = m == bulat(MacamSimbol.Fungsi) atau m == bulat(MacamSimbol.Tetap)
+    kembalikan deklarasi atau lain atau nilai_ atau m == bulat(MacamSimbol.TipeBaru)
+selesai
+
+# Modul wajib sudah diperiksa tanpa galat; `x` wajib baru. `salah` = tidak dapat diekspor.
+ekspor fungsi antarmuka_ekstrak(
+    t: *Bertipe,
+    bn: *Bernama,
+    g: *GrafModul,
+    sumber: DaftarSumber,
+    mi: bulat,
+    x: *Antarmuka,
+): boolan
+    var e = Ekstrak(
+        mi: mi,
+        urutan: dft.baru<Id>(),
+        nomor: peta.baru<bulat,
+        bulat>(hash.hash_bulat, hash.sama_bulat, t.benih),
+        teks_: dft.baru<teks>(),
+        sah: benar,
+    )
+    var nama = nama_ekspor(bn, mi)
+    var jumlah = dft.panjang(nama)
+    dft.tambah(&e.teks_, "")
+    untuk i dalam 0 .. jumlah lakukan
+        var teks_nama = dft.ambil(nama, i)
+        var sim = bernama_anggota(bn, mi, teks_nama)
+        var s = bernama_simbol(bn, sim)
+        var tid = dft.ambil<Id>(t.simbol, indeks(sim))
+        jika tidak boleh_ekspor(bulat(s.macam)) atau id_kosong_p(tid) maka
+            e.sah = salah
+        lainnya
+            nomori(&e, t, bn, tid)
+            dft.tambah(&e.teks_, teks_nama)
+            var v = tipe_ambil(t, tid)
+            var tetap_ = bulat(s.macam) == bulat(MacamSimbol.Tetap)
+            jika tetap_ dan bulat(v.macam) == bulat(MacamTipe.Teks) maka
+                var k = nilai_atau(peta.cari<bulat, bulat>(t.nilai_tetap, indeks(sim)), 0)
+                var daftar_teks = dft.lihat(t.teks_tetap)
+                dft.tambah(&e.teks_, tk.lihat(daftar_teks[k]))
+            selesai
+        selesai
+    selesai
+    jika e.sah maka
+        kumpul_teks(&e, t, bn, g, sumber)
+        susun_teks(&e)
+        var semua = dft.lihat(e.teks_)
+        untuk i dalam 0 .. panjang(semua) lakukan
+            var salinan = tk.salin_teks(semua[i])
+            dft.tambah(&x.teks, salinan)
+        selesai
+        isi_modul(&e, t, bn, g, x)
+        var n = dft.panjang(e.urutan)
+        untuk i dalam 0 .. n lakukan
+            var id = dft.ambil(e.urutan, i)
+            isi_simpul(&e, t, bn, g, sumber, id, x)
+        selesai
+        untuk i dalam 0 .. jumlah lakukan
+            var teks_nama = dft.ambil(nama, i)
+            var sim = bernama_anggota(bn, mi, teks_nama)
+            var s = bernama_simbol(bn, sim)
+            var tid = dft.ambil<Id>(t.simbol, indeks(sim))
+            var nilai = 0
+            jika bulat(s.macam) == bulat(MacamSimbol.Tetap) maka
+                nilai = nilai_atau(peta.cari<bulat, bulat>(t.nilai_tetap, indeks(sim)), 0)
+                var v = tipe_ambil(t, tid)
+                jika bulat(v.macam) == bulat(MacamTipe.Teks) maka
+                    var daftar_teks = dft.lihat(t.teks_tetap)
+                    nilai = cari_teks(&e, tk.lihat(daftar_teks[nilai]))
+                selesai
+            selesai
+            var no_nama = cari_teks(&e, teks_nama)
+            var no_tipe = nomor_tipe(&e, tid) - 1
+            var butir = AntarEkspor(
+                nama: no_nama,
+                macam: bulat(s.macam),
+                bendera: 0,
+                tipe: no_tipe,
+                nilai: nilai,
+            )
+            dft.tambah(&x.ekspor_, butir)
+        selesai
+    selesai
+    var sah = e.sah
+    dft.lepas(nama)
+    dft.lepas(e.urutan)
+    dft.lepas(e.teks_)
+    peta.lepas<bulat, bulat>(e.nomor)
+    kembalikan sah
+selesai
