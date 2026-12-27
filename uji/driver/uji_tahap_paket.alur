@@ -6,14 +6,22 @@ impor driver_alur.alp_muat ambil AlpMuat, alp_muat, alp_muat_baru, alp_muat_lepa
 impor driver_alur.tahap sebagai th
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.serial ambil penulis_hasil
+impor opsi ambil Opsi
+impor target_alur.target ambil target_cari
 impor teks ambil lihat
 impor teks.pembangun sebagai bgn
 
 fungsi paket(folder: teks, s: *th.Sesi)
     # Target tetap: menurunkan pustaka standar di target lain belum didukung.
-    var isi = ["paket", folder, "--target", "windows-x86_64"]
+    var isi = ["paket", folder]
     var a = argumen_urai(isi[0:], &s.diag)
     pastikan(dg.daftar_diagnostik_jumlah(s.diag) == 0, "argumen")
+    cocokkan target_cari("windows-x86_64")
+        kasus Opsi.Ada(x) maka
+            a.target = x
+        kasus Opsi.Tidak maka
+            pastikan(salah, "target")
+    selesai
     th.tahap_paket(s, a, "pustaka")
 selesai
 
