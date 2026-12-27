@@ -171,3 +171,7 @@ uji "bangun: panggilan ke modul `.alp` dependensi"
     selesai
     pastikan(hasil == 7, "alp")
 selesai
+
+uji "bangun: aritmetika membungkus"
+    pastikan(bangun_jalan("uji/driver/data/biner/bungkus.alur") == 42, "bungkus")
+selesai

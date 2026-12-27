@@ -831,8 +831,14 @@ fungsi bawaan_(
                             penunjuk_geser_(t, p, s, inti, f, n)
                             lainnya jika (nama == "penunjuk_dari_bulat" atau nama == "bulat_dari_penunjuk") dan satu maka
                                 penunjuk_bulat_(t, p, s, inti, f, n, nama == "penunjuk_dari_bulat")
-                            lainnya
-                                kembalikan salah
+                                lainnya jika nama == "tambah_bungkus" dan dua maka
+                                    bungkus_(t, p, s, inti, f, n, Op.Tambah)
+                                    lainnya jika nama == "kurang_bungkus" dan dua maka
+                                        bungkus_(t, p, s, inti, f, n, Op.Kurang)
+                                        lainnya jika nama == "kali_bungkus" dan dua maka
+                                            bungkus_(t, p, s, inti, f, n, Op.Kali)
+                                        lainnya
+                                            kembalikan salah
     selesai
     kembalikan benar
 selesai
@@ -953,6 +959,34 @@ fungsi penunjuk_geser_(
     var jumlah = lebarkan(t, p, jumlah_simpul, ambil_nilai(s))
     var dasar = ambil_nilai(s)
     hasil_skalar(p, s, f, elemen(p, dasar, jumlah, w.ukuran))
+selesai
+
+# `*_bungkus(a, b)`: aritmetika tanpa pemeriksaan limpah.
+fungsi bungkus_(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+    op: Op,
+)
+    var ts = skalar_simpul(t, p, f.simpul)
+    jika tidak bulat_ir(ts) maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta(s, ph.pohon_anak(inti.pohon, n, 1))
+        minta(s, ph.pohon_anak(inti.pohon, n, 0))
+        kembalikan
+    selesai
+    var kanan = ambil_nilai(s)
+    var kiri = ambil_nilai(s)
+    hasil_skalar(p, s, f, bg.bangun_biner(&p.b, op, ts.tipe, kiri, kanan))
 selesai
 
 # `penunjuk_dari_bulat(n)` dan `bulat_dari_penunjuk(p)`.

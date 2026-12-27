@@ -1,0 +1,20 @@
+# Aritmetika membungkus pada 8 bit dan 64 bit.
+fungsi utama(): bulat
+    var a = taktanda8(200)
+    var b = tambah_bungkus(a, taktanda8(100))
+    jika b / taktanda8(2) != taktanda8(22) maka
+        kembalikan 1
+    selesai
+    var c = kurang_bungkus(taktanda8(1), taktanda8(2))
+    jika c != taktanda8(255) maka
+        kembalikan 2
+    selesai
+    var d = kali_bungkus(taktanda8(16), taktanda8(17))
+    jika d != taktanda8(16) maka
+        kembalikan 3
+    selesai
+    jika tambah_bungkus(9223372036854775807, 1) >= 0 maka
+        kembalikan 4
+    selesai
+    kembalikan 42
+selesai
