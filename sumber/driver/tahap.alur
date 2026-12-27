@@ -264,7 +264,12 @@ fungsi per_modul(
         selesai
         dft.tambah<ModulTurun>(
             &unit,
-            ModulTurun(mi: mi, inti: inti, titik: dft.baru<Lepas>()),
+            ModulTurun(
+                mi: mi,
+                inti: inti,
+                titik: dft.baru<Lepas>(),
+                alp: md.alp >= 0,
+            ),
         )
     selesai
     var n = dft.panjang<ModulTurun>(unit)

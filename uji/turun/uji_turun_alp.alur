@@ -1,0 +1,130 @@
+# Desain Paket 3e-2b: fungsi ekspor modul `.alp` dideklarasikan bertanda.
+impor daftar sebagai dft
+impor depan_alur.antarmuka sebagai am ambil Antarmuka
+impor depan_alur.antarmuka_ekstrak ambil antarmuka_ekstrak
+impor depan_alur.antarmuka_muat ambil antarmuka_muat_tipe
+impor depan_alur.inti_pohon ambil inti_awal, inti_lepas
+impor depan_alur.katalog sebagai kt
+impor depan_alur.milik ambil milik_periksa_modul
+impor depan_alur.modul ambil graf_modul_bangun, graf_modul_lepas
+impor depan_alur.nama ambil bernama_bangun
+impor depan_alur.sederhanakan ambil sederhanakan
+impor depan_alur.simbol sebagai sm
+impor depan_alur.tipe ambil bertipe_awal, bertipe_lepas
+impor depan_alur.tipe_deklarasi ambil tipe_deklarasi_modul
+impor depan_alur.tipe_periksa ambil tipe_periksa_modul
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.sumber sebagai sb
+impor inti_alur.tabel ambil indeks
+impor tengah_alur.bangun sebagai bg
+impor turun_alur.turun ambil FungsiModul, ModulTurun, turun_program
+
+# Antarmuka hasil ekstrak modul tunggal `isi`.
+fungsi ekstrak(isi: teks, x: *Antarmuka)
+    var k = kt.katalog_awal()
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&s, "m.alur", isi)
+    var d = dg.daftar_diagnostik_awal()
+    var g = graf_modul_bangun(&s, h.berkas, "m", k, &d)
+    var sumber = sb.daftar_sumber_nilai(&s)
+    var b = bernama_bangun(sumber, &g, &d, salah, taktanda64(7), taktanda64(11))
+    var t = bertipe_awal(dft.panjang(b.simbol), taktanda64(13))
+    # `ekspor` di modul utama = `N0005`; hanya galat Tipe yang diperiksa.
+    var d2 = dg.daftar_diagnostik_awal()
+    var md = dft.ambil(g.modul, 0)
+    var inti = inti_awal()
+    sederhanakan(md.pohon, &inti)
+    tipe_deklarasi_modul(&t, &b, inti, 0, &d2)
+    tipe_periksa_modul(&t, &b, sumber, inti, 0, salah, &d2)
+    pastikan(dg.daftar_diagnostik_jumlah(d2) == 0, "modul bergalat")
+    pastikan(antarmuka_ekstrak(&t, &b, &g, sumber, 0, x), "ekstrak")
+    inti_lepas(inti)
+    bertipe_lepas(t)
+    sm.bernama_lepas(b)
+    graf_modul_lepas(g)
+    dg.daftar_diagnostik_lepas(d)
+    dg.daftar_diagnostik_lepas(d2)
+    sb.daftar_sumber_lepas(s)
+    kt.katalog_lepas(k)
+selesai
+
+# Benar bila `f` modul `.alp` terdeklarasi dengan `jumlah` parameter IR.
+fungsi turunkan(antar: teks, isi: teks, jumlah: bulat): boolan
+    var z = am.antarmuka_baru()
+    ekstrak(antar, &z)
+    var k = kt.katalog_awal()
+    var fd = kt.katalog_folder(&k, salah, benar)
+    var tanpa_impor = dft.baru<teks>()
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&s, "u.alur", isi)
+    var d = dg.daftar_diagnostik_awal()
+    kt.katalog_alp(&k, fd, "m", "m.alp", dft.lihat(tanpa_impor), z)
+    var g = graf_modul_bangun(&s, h.berkas, "u", k, &d)
+    var sumber = sb.daftar_sumber_nilai(&s)
+    var b = bernama_bangun(sumber, &g, &d, salah, taktanda64(7), taktanda64(11))
+    var t = bertipe_awal(dft.panjang(b.simbol), taktanda64(13))
+    var nama = dft.baru<teks>()
+    dft.tambah(&nama, "u")
+    dft.tambah(&nama, "m")
+    var modul_ = dft.baru<ModulTurun>()
+    untuk j dalam 0 .. dft.panjang(g.urutan) lakukan
+        var mi = indeks(dft.ambil(g.urutan, j))
+        var md = dft.ambil(g.modul, mi)
+        var inti = inti_awal()
+        sederhanakan(md.pohon, &inti)
+        var alp = md.alp >= 0
+        jika alp maka
+            var a = dft.ambil(g.alp, md.alp)
+            var ant = a.ant
+            var u = a.muatan
+            pastikan(antarmuka_muat_tipe(&t, &b, &ant, dft.lihat(nama), &u), "muat tipe")
+            a.muatan = u
+            dft.pasang(g.alp, md.alp, a)
+        lainnya
+            tipe_deklarasi_modul(&t, &b, inti, mi, &d)
+            tipe_periksa_modul(&t, &b, sumber, inti, mi, salah, &d)
+        selesai
+        var titik = milik_periksa_modul(&t, &b, inti, mi, &d)
+        dft.tambah<ModulTurun>(&modul_, ModulTurun(mi: mi, inti: inti, titik: titik, alp: alp))
+    selesai
+    pastikan(dg.daftar_diagnostik_jumlah(d) == 0, "program bergalat")
+    var hasil = turun_program(&t, &b, sumber, modul_, &d, taktanda32(8))
+    var ketemu = salah
+    untuk i dalam 0 .. dft.panjang(hasil.b.p.daftar_fungsi) lakukan
+        var f = dft.ambil(hasil.b.p.daftar_fungsi, i)
+        jika f.nama == "f" maka
+            ketemu = f.tanda_jumlah == jumlah
+        selesai
+    selesai
+    var sah = hasil.sah dan ketemu
+    dft.lepas<FungsiModul>(hasil.per_modul)
+    bg.bangun_lepas(hasil.b)
+    untuk j dalam 0 .. dft.panjang<ModulTurun>(modul_) lakukan
+        var m = dft.ambil<ModulTurun>(modul_, j)
+        dft.lepas(m.titik)
+        inti_lepas(m.inti)
+    selesai
+    dft.lepas<ModulTurun>(modul_)
+    dft.lepas(nama)
+    dft.lepas(tanpa_impor)
+    bertipe_lepas(t)
+    sm.bernama_lepas(b)
+    graf_modul_lepas(g)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+    kt.katalog_lepas(k)
+    am.antarmuka_lepas(z)
+    kembalikan sah
+selesai
+
+uji "turun alp: ekspor dideklarasikan bertanda"
+    var antar = "ekspor fungsi f(a: bulat): bulat\n    kembalikan a\nselesai\n"
+    var isi = "impor m\n\nfungsi utama()\n    var x: bulat = m.f(2)\nselesai\n"
+    pastikan(turunkan(antar, isi, 1), "skalar")
+selesai
+
+uji "turun alp: hasil agregat = Ptr pertama"
+    var antar = "ekspor rekaman P\n    x: bulat\nselesai\n\nekspor fungsi f(a: bulat): P\n    kembalikan P(x: a)\nselesai\n"
+    var isi = "impor m\n\nfungsi utama()\n    var p = m.f(2)\nselesai\n"
+    pastikan(turunkan(antar, isi, 2), "agregat")
+selesai

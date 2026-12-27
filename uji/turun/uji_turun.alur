@@ -52,7 +52,7 @@ fungsi jalankan(isi: teks, standar: boolan, asal: boolan): TeksMilik
         tipe_deklarasi_modul(&t, &b, inti, mi, &d)
         tipe_periksa_modul(&t, &b, sb.daftar_sumber_nilai(&s), inti, mi, standar, &d)
         var titik = milik_periksa_modul(&t, &b, inti, mi, &d)
-        dft.tambah<ModulTurun>(&modul_, ModulTurun(mi: mi, inti: inti, titik: titik))
+        dft.tambah<ModulTurun>(&modul_, ModulTurun(mi: mi, inti: inti, titik: titik, alp: salah))
     selesai
     jika dg.daftar_diagnostik_jumlah(d) == 0 maka
         var hasil = turun_program(&t, &b, sb.daftar_sumber_nilai(&s), modul_, &d, taktanda32(8))

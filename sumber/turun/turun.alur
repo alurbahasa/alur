@@ -10,7 +10,7 @@ impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 impor depan_alur.inti_pohon ambil PohonInti, inti_asal
 impor depan_alur.milik_keadaan ambil Lepas
 impor depan_alur.pohon sebagai ph ambil JenisSimpul
-impor depan_alur.simbol sebagai sm ambil Bernama
+impor depan_alur.simbol sebagai sm ambil Bernama, BernamaModul, MacamSimbol
 impor depan_alur.tipe ambil Bertipe, MacamTipe, tipe_ambil, tipe_tanpa
 impor depan_alur.tipe_deklarasi ambil kerja_awal, kerja_lepas, terikat, tipe_dari_simpul
 impor tengah_alur.bangun sebagai bg
@@ -61,6 +61,7 @@ ekspor rekaman ModulTurun
     mi: bulat
     inti: PohonInti
     titik: dft.Daftar<Lepas>
+    alp: boolan # isi dari `ANTARMUKA`, tanpa badan
 selesai
 
 rekaman Fungsinya
@@ -167,6 +168,55 @@ fungsi deklarasi_luar(
     bg.bangun_asal(&p.b, tujuan, p.mi)
     peta.taruh<bulat, Id>(&p.fungsi_ir, indeks(sim), tujuan)
     peta.taruh<bulat, Id>(&p.fungsi_simpul, indeks(sim), id)
+selesai
+
+# Ekspor `.alp`: deklarasi bertanda; hasil agregat = `Ptr` pertama, lalu parameter.
+# Tipe tak didukung dilewati: pemanggilnya gagal `I0001`.
+fungsi deklarasi_ekspor(t: *Bertipe, p: *Penurun, sim: Id, nama: teks)
+    var tanda = tipe_ambil(t, dft.ambil<Id>(t.simbol, indeks(sim)))
+    var tipe = dft.baru<TipeIr>()
+    var hasil = TipeIr.Nihil
+    var agregat = id_kosong()
+    var sah = benar
+    jika agregat_p(t, &p.letak, tanda.a) maka
+        agregat = tanda.a
+        dft.tambah<TipeIr>(&tipe, TipeIr.Ptr)
+    lainnya
+        var ts = tipe_skalar(t, tanda.a)
+        sah = ts.sah
+        hasil = ts.tipe
+    selesai
+    untuk i dalam 0 .. tanda.param_jumlah lakukan
+        var w = dft.ambil<Id>(t.param, tanda.param_mulai + i)
+        jika agregat_p(t, &p.letak, w) maka
+            dft.tambah<TipeIr>(&tipe, TipeIr.Ptr)
+        lainnya
+            var ts = tipe_skalar(t, w)
+            sah = sah dan ts.sah
+            dft.tambah<TipeIr>(&tipe, ts.tipe)
+        selesai
+    selesai
+    jika sah maka
+        var tujuan = bg.bangun_deklarasi(&p.b, nama, hasil)
+        bg.bangun_asal(&p.b, tujuan, p.mi)
+        bg.bangun_tanda(&p.b, tujuan, dft.lihat(tipe))
+        peta.taruh<bulat, Id>(&p.fungsi_ir, indeks(sim), tujuan)
+        jika tidak id_kosong_p(agregat) maka
+            peta.taruh<bulat, Id>(&p.fungsi_hasil, indeks(sim), agregat)
+        selesai
+    selesai
+    dft.lepas<TipeIr>(tipe)
+selesai
+
+fungsi deklarasi_alp(t: *Bertipe, bn: *Bernama, p: *Penurun)
+    var m = dft.ambil<BernamaModul>(bn.modul, p.mi)
+    untuk i dalam 0 .. m.atas_jumlah lakukan
+        var sim = dft.ambil<Id>(bn.atas, m.atas_mulai + i)
+        var s = sm.bernama_simbol(bn, sim)
+        jika bulat(s.macam) == bulat(MacamSimbol.Fungsi) dan s.diekspor maka
+            deklarasi_ekspor(t, p, sim, s.nama)
+        selesai
+    selesai
 selesai
 
 # Parameter agregat = penunjuk ke salinan milik fungsi ini; skalar = variabel SSA.
@@ -412,7 +462,11 @@ ekspor fungsi turun_program(
             var m = dft.ambil<ModulTurun>(modul_, j)
             masuk_modul(t, bn, &p, m)
             tandai_beralamat(&p, m.inti)
-            deklarasi_modul(t, bn, &p, m.inti, &daftar_, j)
+            jika m.alp maka
+                deklarasi_alp(t, bn, &p)
+            lainnya
+                deklarasi_modul(t, bn, &p, m.inti, &daftar_, j)
+            selesai
         selesai
     selesai
     var utama = cari_utama(t, bn, &p, modul_, daftar_)

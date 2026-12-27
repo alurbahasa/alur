@@ -44,7 +44,7 @@ fungsi jalankan(isi: teks): teks
     tipe_periksa_modul(&t, &b, sb.daftar_sumber_nilai(&s), inti, 0, salah, &d)
     var titik = milik_periksa_modul(&t, &b, inti, 0, &d)
     var modul_ = dft.baru<ModulTurun>()
-    dft.tambah<ModulTurun>(&modul_, ModulTurun(mi: 0, inti: inti, titik: titik))
+    dft.tambah<ModulTurun>(&modul_, ModulTurun(mi: 0, inti: inti, titik: titik, alp: salah))
     var hasil = turun_program(&t, &b, sb.daftar_sumber_nilai(&s), modul_, &d, taktanda32(8))
     pastikan(hasil.sah, "turun")
     jika tidak id_kosong_p(hasil.utama.id) maka
