@@ -1,0 +1,64 @@
+# Teks bantuan (Desain Bantuan CLI): golden dan lebar maksimal 80.
+impor driver_alur.argumen ambil JUMLAH_PERINTAH, perintah_baris
+impor driver_alur.bantuan ambil bantuan_susun
+impor teks.pembangun sebagai bgn
+
+fungsi cocok(topik: teks, harapan: teks): boolan
+    var t = bgn.baru()
+    bantuan_susun(topik, &t)
+    var sama = bgn.hasil(t) == harapan
+    bgn.lepas(t)
+    kembalikan sama
+selesai
+
+fungsi muat_80(topik: teks): boolan
+    var t = bgn.baru()
+    bantuan_susun(topik, &t)
+    var s = bgn.hasil(t)
+    var lebar = 0
+    var sah = benar
+    untuk i dalam 0 .. panjang(s) lakukan
+        jika s[i] == byte(10) maka
+            lebar = 0
+        lainnya
+            lebar = lebar + 1
+            jika lebar > 80 maka
+                sah = salah
+            selesai
+        selesai
+    selesai
+    bgn.lepas(t)
+    kembalikan sah
+selesai
+
+uji "bantuan: ringkasan"
+    pastikan(
+        cocok(
+            "",
+            "Alur 0.0.0 (EKA)\n\nPemakaian: alur <perintah> [argumen]\n\nPerintah:\n  bangun <sumber>          Bangun aplikasi mandiri.\n  periksa <sumber>         Periksa sumber tanpa menulis biner.\n  cetak <tahap> <sumber>   Cetak keluaran satu tahap.\n  kunci <berkas>           Tulis alur.kunci untuk paket di vendor/.\n\nOpsi:\n  --versi                  Tampilkan versi.\n  --bantuan [perintah]     Tampilkan bantuan.\n",
+        ),
+        "ringkasan",
+    )
+selesai
+
+uji "bantuan: satu perintah"
+    pastikan(
+        cocok("kunci", "alur kunci <berkas>\n  Tulis alur.kunci untuk paket di vendor/.\n"),
+        "kunci",
+    )
+    pastikan(
+        cocok(
+            "periksa",
+            "alur periksa <sumber> [opsi]\n  Periksa sumber tanpa menulis biner.\n\nOpsi:\n  --pustaka-standar <folder>  Pustaka standar (bawaan: di sebelah alur).\n",
+        ),
+        "periksa",
+    )
+selesai
+
+uji "bantuan: lebar maksimal 80"
+    pastikan(muat_80(""), "ringkasan")
+    untuk i dalam 0 .. JUMLAH_PERINTAH lakukan
+        var b = perintah_baris(i)
+        pastikan(muat_80(b.nama), "perintah")
+    selesai
+selesai

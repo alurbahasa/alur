@@ -1,0 +1,81 @@
+# Susunan teks bantuan (Desain Bantuan CLI) dari tabel `driver/argumen`; lebar maksimal 80 kolom.
+impor teks.pembangun sebagai bgn ambil Pembangun
+impor inti_alur.versi ambil VERSI
+impor argumen ambil BarisOpsi, BarisPerintah, JUMLAH_OPSI, JUMLAH_PERINTAH, opsi_baris, perintah_baris, perintah_nomor
+
+tetap NAMA_SANDI = "EKA"
+tetap KOLOM_PERINTAH = 25
+tetap KOLOM_OPSI = 28
+
+# Satu baris tabel: `nama nilai`, diratakan sampai `kolom`, lalu `arti`.
+fungsi baris_tabel(t: *Pembangun, nama: teks, nilai: teks, kolom: bulat, arti: teks)
+    bgn.tambah(t, "  ")
+    bgn.tambah(t, nama)
+    var lebar = panjang(nama)
+    jika panjang(nilai) > 0 maka
+        bgn.tambah(t, " ")
+        bgn.tambah(t, nilai)
+        lebar = lebar + 1 + panjang(nilai)
+    selesai
+    untuk i dalam lebar .. kolom lakukan
+        bgn.tambah(t, " ")
+    selesai
+    bgn.tambah(t, arti)
+    bgn.tambah(t, "\n")
+selesai
+
+# Baris perintah yang berjalan; `opsi_` = yang berawalan `--`.
+fungsi daftar_perintah(t: *Pembangun, opsi_: boolan)
+    untuk i dalam 0 .. JUMLAH_PERINTAH lakukan
+        var b = perintah_baris(i)
+        var strip = b.nama[0] == byte(45)
+        jika b.jalan dan strip == opsi_ maka
+            baris_tabel(t, b.nama, b.argumen, KOLOM_PERINTAH, b.arti)
+        selesai
+    selesai
+selesai
+
+fungsi ringkasan(t: *Pembangun)
+    bgn.tambah(t, "Alur ")
+    bgn.tambah(t, VERSI)
+    bgn.tambah(t, " (")
+    bgn.tambah(t, NAMA_SANDI)
+    bgn.tambah(t, ")\n\nPemakaian: alur <perintah> [argumen]\n\nPerintah:\n")
+    daftar_perintah(t, salah)
+    bgn.tambah(t, "\nOpsi:\n")
+    daftar_perintah(t, benar)
+selesai
+
+fungsi satu_perintah(t: *Pembangun, b: BarisPerintah)
+    bgn.tambah(t, "alur ")
+    bgn.tambah(t, b.nama)
+    jika panjang(b.argumen) > 0 maka
+        bgn.tambah(t, " ")
+        bgn.tambah(t, b.argumen)
+    selesai
+    jika b.opsi != 0 maka
+        bgn.tambah(t, " [opsi]")
+    selesai
+    bgn.tambah(t, "\n  ")
+    bgn.tambah(t, b.arti)
+    bgn.tambah(t, "\n")
+    jika b.opsi != 0 maka
+        bgn.tambah(t, "\nOpsi:\n")
+        untuk i dalam 0 .. JUMLAH_OPSI lakukan
+            var o = opsi_baris(i)
+            jika (o.bit bit_dan b.opsi) != 0 maka
+                baris_tabel(t, o.nama, o.nilai, KOLOM_OPSI, o.arti)
+            selesai
+        selesai
+    selesai
+selesai
+
+# `topik` = nama perintah yang sudah disahkan pengurai; kosong = ringkasan.
+ekspor fungsi bantuan_susun(topik: teks, t: *Pembangun)
+    var i = perintah_nomor(topik)
+    jika i < 0 maka
+        ringkasan(t)
+    lainnya
+        satu_perintah(t, perintah_baris(i))
+    selesai
+selesai

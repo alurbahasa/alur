@@ -31,69 +31,229 @@ ekspor rekaman Argumen
     waktu: boolan
 selesai
 
+# Tabel perintah dan opsi (Desain Bantuan CLI): satu sumber bagi pengurai dan teks bantuan.
+ekspor rekaman BarisPerintah
+    perintah: Perintah
+    nama: teks
+    argumen: teks
+    wajib: bulat # argumen posisi minimal
+    batas: bulat # argumen posisi maksimal
+    opsi: bulat # gabungan bit `BarisOpsi`
+    jalan: boolan # salah = belum dikerjakan, tidak ditampilkan
+    arti: teks
+selesai
+
+ekspor rekaman BarisOpsi
+    nama: teks
+    bit: bulat
+    nilai: teks # kosong = tanpa nilai
+    arti: teks
+selesai
+
+ekspor tetap JUMLAH_PERINTAH = 8
+ekspor tetap JUMLAH_OPSI = 6
+
+# `i` di bawah `JUMLAH_PERINTAH`.
+ekspor fungsi perintah_baris(i: bulat): BarisPerintah
+    jika i == 0 maka
+        kembalikan BarisPerintah(
+            perintah: Perintah.Bangun,
+            nama: "bangun",
+            argumen: "<sumber>",
+            wajib: 1,
+            batas: 1,
+            opsi: 63,
+            jalan: benar,
+            arti: "Bangun aplikasi mandiri.",
+        )
+    selesai
+    jika i == 1 maka
+        kembalikan BarisPerintah(
+            perintah: Perintah.Paket,
+            nama: "paket",
+            argumen: "<modul>",
+            wajib: 1,
+            batas: 1,
+            opsi: 1,
+            jalan: salah,
+            arti: "Bangun pustaka.",
+        )
+    selesai
+    jika i == 2 maka
+        kembalikan BarisPerintah(
+            perintah: Perintah.Periksa,
+            nama: "periksa",
+            argumen: "<sumber>",
+            wajib: 1,
+            batas: 1,
+            opsi: 32,
+            jalan: benar,
+            arti: "Periksa sumber tanpa menulis biner.",
+        )
+    selesai
+    jika i == 3 maka
+        kembalikan BarisPerintah(
+            perintah: Perintah.Cetak,
+            nama: "cetak",
+            argumen: "<tahap> <sumber>",
+            wajib: 2,
+            batas: 2,
+            opsi: 32,
+            jalan: benar,
+            arti: "Cetak keluaran satu tahap.",
+        )
+    selesai
+    jika i == 4 maka
+        kembalikan BarisPerintah(
+            perintah: Perintah.Kunci,
+            nama: "kunci",
+            argumen: "<berkas>",
+            wajib: 1,
+            batas: 1,
+            opsi: 0,
+            jalan: benar,
+            arti: "Tulis alur.kunci untuk paket di vendor/.",
+        )
+    selesai
+    jika i == 5 maka
+        kembalikan BarisPerintah(
+            perintah: Perintah.Jelaskan,
+            nama: "jelaskan",
+            argumen: "<kode>",
+            wajib: 1,
+            batas: 1,
+            opsi: 0,
+            jalan: salah,
+            arti: "Uraikan satu kode galat.",
+        )
+    selesai
+    jika i == 6 maka
+        kembalikan BarisPerintah(
+            perintah: Perintah.Versi,
+            nama: "--versi",
+            argumen: "",
+            wajib: 0,
+            batas: 0,
+            opsi: 0,
+            jalan: benar,
+            arti: "Tampilkan versi.",
+        )
+    selesai
+    kembalikan BarisPerintah(
+        perintah: Perintah.Bantuan,
+        nama: "--bantuan",
+        argumen: "[perintah]",
+        wajib: 0,
+        batas: 1,
+        opsi: 0,
+        jalan: benar,
+        arti: "Tampilkan bantuan.",
+    )
+selesai
+
+# `i` di bawah `JUMLAH_OPSI`.
+ekspor fungsi opsi_baris(i: bulat): BarisOpsi
+    jika i == 0 maka
+        kembalikan BarisOpsi(
+            nama: "-o",
+            bit: 1,
+            nilai: "<keluaran>",
+            arti: "Berkas keluaran (bawaan: nama sumber).",
+        )
+    selesai
+    jika i == 1 maka
+        kembalikan BarisOpsi(
+            nama: "--target",
+            bit: 2,
+            nilai: "<nama>",
+            arti: "Target keluaran (bawaan: sistem ini).",
+        )
+    selesai
+    jika i == 2 maka
+        kembalikan BarisOpsi(
+            nama: "--profil",
+            bit: 4,
+            nilai: "<debug|rilis>",
+            arti: "Profil (bawaan: debug).",
+        )
+    selesai
+    jika i == 3 maka
+        kembalikan BarisOpsi(
+            nama: "--pustaka",
+            bit: 8,
+            nilai: "<folder>",
+            arti: "Folder pustaka tambahan.",
+        )
+    selesai
+    jika i == 4 maka
+        kembalikan BarisOpsi(
+            nama: "--pustaka-standar",
+            bit: 32,
+            nilai: "<folder>",
+            arti: "Pustaka standar (bawaan: di sebelah alur).",
+        )
+    selesai
+    kembalikan BarisOpsi(nama: "--waktu", bit: 16, nilai: "", arti: "Tampilkan waktu per tahap.")
+selesai
+
+# `-h` dan `--help` = alias tersembunyi `--bantuan`.
+fungsi alias_bantuan(nama: teks): boolan
+    kembalikan nama == "--bantuan" atau nama == "-h" atau nama == "--help"
+selesai
+
+# Nomor baris perintah; -1 = tidak dikenal.
+ekspor fungsi perintah_nomor(nama: teks): bulat
+    var cari = nama
+    jika alias_bantuan(nama) maka
+        cari = "--bantuan"
+    selesai
+    untuk i dalam 0 .. JUMLAH_PERINTAH lakukan
+        var b = perintah_baris(i)
+        jika b.nama == cari maka
+            kembalikan i
+        selesai
+    selesai
+    kembalikan -1
+selesai
+
 fungsi perintah_cari(nama: teks): Perintah
-    jika nama == "bangun" maka
-        kembalikan Perintah.Bangun
+    var i = perintah_nomor(nama)
+    jika i < 0 maka
+        kembalikan Perintah.TakSah
     selesai
-    jika nama == "paket" maka
-        kembalikan Perintah.Paket
+    var b = perintah_baris(i)
+    kembalikan b.perintah
+selesai
+
+fungsi baris_dari(p: Perintah): BarisPerintah
+    untuk i dalam 0 .. JUMLAH_PERINTAH - 1 lakukan
+        var b = perintah_baris(i)
+        jika bulat(b.perintah) == bulat(p) maka
+            kembalikan b
+        selesai
     selesai
-    jika nama == "periksa" maka
-        kembalikan Perintah.Periksa
-    selesai
-    jika nama == "cetak" maka
-        kembalikan Perintah.Cetak
-    selesai
-    jika nama == "jelaskan" maka
-        kembalikan Perintah.Jelaskan
-    selesai
-    jika nama == "kunci" maka
-        kembalikan Perintah.Kunci
-    selesai
-    jika nama == "--versi" maka
-        kembalikan Perintah.Versi
-    selesai
-    jika nama == "--bantuan" maka
-        kembalikan Perintah.Bantuan
-    selesai
-    kembalikan Perintah.TakSah
+    kembalikan perintah_baris(JUMLAH_PERINTAH - 1)
 selesai
 
 # Bit opsi; 0 = tidak dikenal.
 fungsi opsi_bit(nama: teks): bulat
-    jika nama == "-o" maka
-        kembalikan 1
-    selesai
-    jika nama == "--target" maka
-        kembalikan 2
-    selesai
-    jika nama == "--profil" maka
-        kembalikan 4
-    selesai
-    jika nama == "--pustaka" maka
-        kembalikan 8
-    selesai
-    jika nama == "--waktu" maka
-        kembalikan 16
-    selesai
-    jika nama == "--pustaka-standar" maka
-        kembalikan 32
+    untuk i dalam 0 .. JUMLAH_OPSI lakukan
+        var o = opsi_baris(i)
+        jika o.nama == nama maka
+            kembalikan o.bit
+        selesai
     selesai
     kembalikan 0
 selesai
 
-# Gabungan bit opsi yang diterima perintah `p`.
-fungsi opsi_sah(p: Perintah): bulat
-    jika bulat(p) == bulat(Perintah.Bangun) maka
-        kembalikan 63
+# Benar = `nama` perintah yang berjalan.
+fungsi topik_sah(nama: teks): boolan
+    var i = perintah_nomor(nama)
+    jika i < 0 maka
+        kembalikan salah
     selesai
-    jika bulat(p) == bulat(Perintah.Paket) maka
-        kembalikan 1
-    selesai
-    jika bulat(p) == bulat(Perintah.Periksa) atau bulat(p) == bulat(Perintah.Cetak) maka
-        kembalikan 32
-    selesai
-    kembalikan 0
+    var b = perintah_baris(i)
+    kembalikan b.jalan
 selesai
 
 # Isi opsi bernilai ke `a`; salah = sudah dilaporkan.
@@ -141,14 +301,8 @@ fungsi posisi_isi(a: *Argumen, ke: bulat, nilai: teks, d: *DaftarDiagnostik): bo
         kembalikan salah
     selesai
     var cetak_ = bulat(a.perintah) == bulat(Perintah.Cetak)
-    var batas = 1
-    jika cetak_ maka
-        batas = 2
-    selesai
-    jika bulat(a.perintah) == bulat(Perintah.Versi) maka
-        batas = 0
-    selesai
-    jika ke >= batas maka
+    var baris = baris_dari(a.perintah)
+    jika ke >= baris.batas maka
         lapor_d(d, GalatD.ArgumenBerlebih, nilai)
         kembalikan salah
     selesai
@@ -161,25 +315,13 @@ fungsi posisi_isi(a: *Argumen, ke: bulat, nilai: teks, d: *DaftarDiagnostik): bo
         kembalikan salah
     selesai
     jika bulat(a.perintah) == bulat(Perintah.Bantuan) maka
-        var topik = perintah_cari(nilai)
-        jika bulat(topik) == bulat(Perintah.TakSah) maka
+        jika tidak topik_sah(nilai) maka
             lapor_d(d, GalatD.NilaiTakSah, nilai)
             kembalikan salah
         selesai
     selesai
     a.masukan = nilai
     kembalikan benar
-selesai
-
-# Jumlah argumen posisi wajib.
-fungsi posisi_wajib(p: Perintah): bulat
-    jika bulat(p) == bulat(Perintah.Cetak) maka
-        kembalikan 2
-    selesai
-    jika bulat(p) == bulat(Perintah.Versi) atau bulat(p) == bulat(Perintah.Bantuan) maka
-        kembalikan 0
-    selesai
-    kembalikan 1
 selesai
 
 fungsi urai_sisa(a: *Argumen, isi: []teks, d: *DaftarDiagnostik): boolan
@@ -199,8 +341,15 @@ fungsi urai_sisa(a: *Argumen, isi: []teks, d: *DaftarDiagnostik): boolan
             selesai
             ke = ke + 1
         lainnya
+            # `alur <perintah> --bantuan` = `alur --bantuan <perintah>`.
+            jika alias_bantuan(x) dan topik_sah(isi[0]) maka
+                a.perintah = Perintah.Bantuan
+                a.masukan = isi[0]
+                kembalikan benar
+            selesai
             var bit = opsi_bit(x)
-            jika (bit bit_dan opsi_sah(a.perintah)) == 0 maka
+            var baris = baris_dari(a.perintah)
+            jika (bit bit_dan baris.opsi) == 0 maka
                 lapor_d(d, GalatD.OpsiTakDikenal, x)
                 kembalikan salah
             selesai
@@ -223,7 +372,8 @@ fungsi urai_sisa(a: *Argumen, isi: []teks, d: *DaftarDiagnostik): boolan
             selesai
         selesai
     selesai
-    jika ke < posisi_wajib(a.perintah) maka
+    var akhir = baris_dari(a.perintah)
+    jika ke < akhir.wajib maka
         lapor_d(d, GalatD.ArgumenKurang, isi[0])
         kembalikan salah
     selesai
@@ -256,27 +406,4 @@ ekspor fungsi argumen_urai(isi: []teks, d: *DaftarDiagnostik): Argumen
         a.perintah = Perintah.TakSah
     selesai
     kembalikan a
-selesai
-
-# `topik` = nama perintah; kosong = seluruh perintah.
-ekspor fungsi bantuan_teks(topik: teks): teks
-    jika topik == "bangun" maka
-        kembalikan "alur bangun <sumber> [-o <keluaran>] [--target <nama>] [--profil <debug|rilis>] [--pustaka <folder>] [--pustaka-standar <folder>] [--waktu]\n  Bangun aplikasi mandiri.\n"
-    selesai
-    jika topik == "paket" maka
-        kembalikan "alur paket <modul> [-o <paket.alp>]\n  Bangun pustaka.\n"
-    selesai
-    jika topik == "periksa" maka
-        kembalikan "alur periksa <sumber> [--pustaka-standar <folder>]\n  Tampilkan diagnostik tanpa membuat biner.\n"
-    selesai
-    jika topik == "cetak" maka
-        kembalikan "alur cetak <tahap> <sumber> [--pustaka-standar <folder>]\n  Cetak keluaran satu tahap.\n"
-    selesai
-    jika topik == "kunci" maka
-        kembalikan "alur kunci <berkas>\n  Tulis alur.kunci: hash paket di vendor/.\n"
-    selesai
-    jika topik == "jelaskan" maka
-        kembalikan "alur jelaskan <kode>\n  Uraikan satu kode galat.\n"
-    selesai
-    kembalikan "Pemakaian: alur <perintah> [argumen]\n  bangun <sumber>\n  paket <modul>\n  periksa <sumber>\n  cetak <tahap> <sumber>\n  jelaskan <kode>\n  kunci <berkas>\n  --versi\n  --bantuan [perintah]\n"
 selesai

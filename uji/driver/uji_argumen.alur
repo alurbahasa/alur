@@ -2,7 +2,7 @@
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.tabel ambil id_dari_indeks
 impor inti_alur.target ambil Target
-impor driver_alur.argumen ambil Argumen, Perintah, argumen_urai, bantuan_teks
+impor driver_alur.argumen ambil Argumen, Perintah, argumen_urai
 impor pass_alur.rencana ambil Profil
 impor teks ambil lihat
 
@@ -57,7 +57,6 @@ uji "argumen: cetak, versi, bantuan"
     pastikan(bulat(b.perintah) == bulat(Perintah.Versi), "versi")
     var c = argumen_urai(bantuan[0:], &d)
     pastikan(c.masukan == "bangun", "topik")
-    pastikan(panjang(bantuan_teks(c.masukan)) > 0, "teks bantuan")
     pastikan(dg.daftar_diagnostik_jumlah(d) == 0, "tanpa galat")
     dg.daftar_diagnostik_lepas(d)
 selesai
@@ -85,4 +84,18 @@ selesai
 uji "argumen: D0005"
     var isi = ["bangun", "a.alur", "--target", "lain"]
     pastikan(ditolak(isi[0:], "D0005"), "target")
+selesai
+
+uji "argumen: alias bantuan"
+    var d = dg.daftar_diagnostik_awal()
+    var sesudah = ["bangun", "-h"]
+    var a = argumen_urai(sesudah[0:], &d)
+    pastikan(bulat(a.perintah) == bulat(Perintah.Bantuan) dan a.masukan == "bangun", "-h")
+    var awal = ["--help"]
+    var b = argumen_urai(awal[0:], &d)
+    pastikan(bulat(b.perintah) == bulat(Perintah.Bantuan), "--help")
+    pastikan(dg.daftar_diagnostik_jumlah(d) == 0, "tanpa galat")
+    dg.daftar_diagnostik_lepas(d)
+    var tersembunyi = ["--bantuan", "paket"]
+    pastikan(ditolak(tersembunyi[0:], "D0001"), "belum berjalan")
 selesai
