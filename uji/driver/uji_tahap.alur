@@ -4,6 +4,8 @@ impor driver_alur.keluar ambil kode_keluar_hasil
 impor driver_alur.tahap sebagai th
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.sumber sebagai sb
+impor opsi ambil Opsi
+impor target_alur.target ambil target_cari
 impor teks ambil banding, memuat
 impor teks.pembangun sebagai bgn
 
@@ -89,6 +91,17 @@ uji "tahap: modul wajib dimuat dan turun tanpa diagnostik"
     pastikan(k == 0 dan memuat(keluar, "panik"), "panik")
     pastikan(memuat(keluar, "memori_jalan"), "memori_jalan")
     th.sesi_lepas(s)
-    var ir = ["cetak", "ir", "uji/driver/data/tahap/utama.alur"]
-    pastikan(kode(ir[0:]) == 0, "ir")
+    # Cakupan driver `windows-x86_64`: host Linux belum menurunkan `panggilan_sistem`.
+    var w = th.sesi_awal()
+    var isi_ir = ["cetak", "ir", "uji/driver/data/tahap/utama.alur"]
+    var a = argumen_urai(isi_ir[0:], &w.diag)
+    cocokkan target_cari("windows-x86_64")
+        kasus Opsi.Ada(x) maka
+            a.target = x
+        kasus Opsi.Tidak maka
+            pastikan(salah, "target")
+    selesai
+    th.tahap_jalankan(&w, a, "pustaka")
+    pastikan(kode_keluar_hasil(w.diag) == 0, "ir")
+    th.sesi_lepas(w)
 selesai
