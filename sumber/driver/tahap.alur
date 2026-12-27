@@ -35,7 +35,7 @@ impor depan_alur.cetak_milik ambil milik_cetak
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.cetak_ir ambil cetak_ir
 impor tengah_alur.periksa ambil Langgar, periksa_ir
-impor turun_alur.turun ambil ModulTurun, turun_program
+impor turun_alur.turun ambil FungsiModul, ModulTurun, turun_program
 
 # Urutan = urutan jalan.
 tetap TAHAP = ["leksikal", "sintaks", "modul", "nama", "inti", "tipe", "milik", "ir"]
@@ -129,6 +129,7 @@ fungsi turunkan(
         selesai
         cetak_ir(&s.keluaran, &hasil.b.p)
     selesai
+    dft.lepas<FungsiModul>(hasil.per_modul)
     bg.bangun_lepas(hasil.b)
 selesai
 

@@ -27,6 +27,14 @@ ekspor rekaman HasilTurun
     sah: boolan
     b: bg.PembangunIr
     utama: Utama
+    per_modul: dft.Daftar<FungsiModul> # milik pemanggil
+selesai
+
+# Fungsi Alur tingkat atas per modul; `nama` dipinjam dari `b`.
+ekspor rekaman FungsiModul
+    mi: bulat
+    nama: teks
+    id: Id
 selesai
 
 ekspor jenis HasilUtama
@@ -316,6 +324,17 @@ fungsi cari_utama(
     kembalikan u
 selesai
 
+# Fungsi `nama` milik modul `mi`; kosong = tidak ada.
+ekspor fungsi turun_cari(daftar_: dft.Daftar<FungsiModul>, mi: bulat, nama: teks): Id
+    untuk i dalam 0 .. dft.panjang<FungsiModul>(daftar_) lakukan
+        var f = dft.ambil<FungsiModul>(daftar_, i)
+        jika f.mi == mi dan f.nama == nama maka
+            kembalikan f.id
+        selesai
+    selesai
+    kembalikan id_kosong()
+selesai
+
 # Menurunkan seluruh program; `modul_` tidak kosong, urut dependensi (`GrafModul.urutan`).
 # Hanya dipanggil bila tahap depan tanpa galat. Fitur belum diturunkan = `I0001` di `d`.
 ekspor fungsi turun_program(
@@ -422,6 +441,13 @@ ekspor fungsi turun_program(
         var n = ph.pohon_simpul(m.inti.pohon, p.gagal)
         var x = dg.diagnostik_tambah(d, Tingkat.Galat, "I0001", n.rentang, "fitur belum diturunkan")
     selesai
+    var fungsi_ = dft.baru<FungsiModul>()
+    untuk i dalam 0 .. dft.panjang<Fungsinya>(daftar_) lakukan
+        var f = dft.ambil<Fungsinya>(daftar_, i)
+        var m = dft.ambil<ModulTurun>(modul_, f.modul)
+        var g = dft.ambil<Fungsi>(p.b.p.daftar_fungsi, indeks(f.tujuan))
+        dft.tambah<FungsiModul>(&fungsi_, FungsiModul(mi: m.mi, nama: g.nama, id: f.tujuan))
+    selesai
     dft.lepas<Fungsinya>(daftar_)
     peta.lepas<bulat, bulat>(p.peubah)
     peta.lepas<bulat, bulat>(p.sementara)
@@ -437,5 +463,5 @@ ekspor fungsi turun_program(
     dft.lepas<Pelepas>(p.antre_lepas)
     instansi_lepas(p.inst)
     kerja_lepas(p.kerja)
-    kembalikan HasilTurun(sah: sah, b: p.b, utama: utama)
+    kembalikan HasilTurun(sah: sah, b: p.b, utama: utama, per_modul: fungsi_)
 selesai

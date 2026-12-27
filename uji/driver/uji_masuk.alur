@@ -12,13 +12,13 @@ impor depan_alur.tipe_deklarasi ambil tipe_deklarasi_modul
 impor depan_alur.tipe_periksa ambil tipe_periksa_modul
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.sumber sebagai sb
-impor inti_alur.tabel ambil id_kosong
+impor inti_alur.tabel ambil id_kosong, id_kosong_p, indeks
 impor teks ambil lihat
 impor teks.pembangun sebagai bgn
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.periksa ambil Langgar, periksa_ir
 impor tengah_alur.ir ambil TipeIr
-impor turun_alur.turun ambil ModulTurun, turun_program
+impor turun_alur.turun ambil ModulTurun, turun_cari, turun_program
 impor driver_alur.masuk ambil masuk_periksa, masuk_bangun
 
 # Hasil = kode diagnostik pertama; "" = `titik_masuk` terbangun dan lolos pemeriksa IR.
@@ -47,6 +47,11 @@ fungsi jalankan(isi: teks): teks
     dft.tambah<ModulTurun>(&modul_, ModulTurun(mi: 0, inti: inti, titik: titik))
     var hasil = turun_program(&t, &b, sb.daftar_sumber_nilai(&s), modul_, &d, taktanda32(8))
     pastikan(hasil.sah, "turun")
+    jika tidak id_kosong_p(hasil.utama.id) maka
+        var ketemu = turun_cari(hasil.per_modul, 0, "utama")
+        pastikan(indeks(ketemu) == indeks(hasil.utama.id), "cari utama")
+    selesai
+    pastikan(id_kosong_p(turun_cari(hasil.per_modul, 1, "utama")), "modul lain")
     var kode = ""
     jika masuk_periksa(&d, hasil.utama) maka
         var keluar = bg.bangun_fungsi(&hasil.b, "keluar_program", TipeIr.Nihil)
