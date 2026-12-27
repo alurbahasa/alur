@@ -11,7 +11,7 @@ impor tengah_alur.ir_tautan ambil GalatTautan, tautkan_ir
 impor alp_muat ambil AlpMuat
 
 # Fungsi berbadan non-lokal milik `modul`; tanpa panggilan `luar`.
-fungsi periksa_isi(q: *Program, modul: teks): teks
+ekspor fungsi periksa_isi(q: *Program, modul: teks): teks
     untuk i dalam 0 .. dft.panjang(q.daftar_fungsi) lakukan
         var f = dft.ambil(q.daftar_fungsi, i)
         jika punya_badan(f) dan tidak fungsi_lokal(f) maka

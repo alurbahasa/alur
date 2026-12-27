@@ -1,0 +1,3 @@
+ekspor sebaris fungsi f(a: bulat): bulat
+    kembalikan a
+selesai

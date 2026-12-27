@@ -1,0 +1,3 @@
+ekspor fungsi f<T>(a: T): T
+    kembalikan a
+selesai

@@ -1,0 +1,3 @@
+ekspor fungsi f(a: bulat): bulat
+    kembalikan a
+selesai

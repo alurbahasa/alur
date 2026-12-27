@@ -1,0 +1,146 @@
+# Desain Paket bagian 7: susun satu `.alp`, lalu muat kembali.
+impor berkas ambil ModeBuka, buka, hapus, tulis_semua, tutup
+impor daftar sebagai dft
+impor teks ambil lihat
+impor inti_alur.serial ambil penulis_baru, penulis_hasil, penulis_lepas
+impor inti_alur.versi ambil VERSI
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.sumber sebagai sb
+impor inti_alur.tabel ambil indeks
+impor depan_alur.inti_pohon ambil inti_awal, inti_lepas
+impor depan_alur.katalog sebagai kt
+impor depan_alur.milik ambil milik_periksa_modul
+impor depan_alur.modul ambil graf_modul_bangun_paket, graf_modul_lepas
+impor depan_alur.nama ambil bernama_bangun
+impor depan_alur.sederhanakan ambil sederhanakan
+impor depan_alur.simbol sebagai sm
+impor depan_alur.tipe ambil bertipe_awal, bertipe_lepas
+impor depan_alur.tipe_deklarasi ambil tipe_deklarasi_modul
+impor depan_alur.tipe_periksa ambil tipe_periksa_modul
+impor paket_alur.alp_isi ambil Butir, Kepala
+impor paket_alur.manifes ambil Stabilitas
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.periksa ambil Langgar, periksa_ir
+impor tengah_alur.ir_serial ambil TENGAH_VERSI_IR
+impor turun_alur.turun ambil FungsiModul, ModulTurun, turun_program
+impor driver_alur.alp_muat ambil alp_muat, alp_muat_baru, alp_muat_lepas
+impor driver_alur.alp_susun ambil alp_susun
+
+tetap JALUR = "uji/driver/data/susun.alp"
+
+fungsi muat_ulang(data: []byte)
+    jika buka(JALUR, ModeBuka.Tulis) galat e maka
+        pastikan(salah, "buka")
+    lainnya b
+        jika tulis_semua(b, data) galat e2 maka
+            pastikan(salah, "tulis")
+        lainnya ok
+            pastikan(ok, "tulis")
+        selesai
+        jika tutup(b) galat e3 maka
+            pastikan(salah, "tutup")
+        lainnya ok2
+            pastikan(ok2, "tutup")
+        selesai
+    selesai
+    var a = alp_muat_baru()
+    pastikan(alp_muat(JALUR, "m", "uji", &a) == "", "muat ulang")
+    alp_muat_lepas(a)
+    jika hapus(JALUR) galat e4 maka
+        pastikan(salah, "hapus")
+    lainnya ok3
+        pastikan(ok3, "hapus")
+    selesai
+selesai
+
+# Alasan `alp_susun` untuk modul paket `m` bersumber `jalur`; hasil sah dimuat ulang.
+fungsi susun(jalur: teks): teks
+    var k = kt.katalog_awal()
+    var f = kt.katalog_folder(&k, salah, benar)
+    kt.katalog_modul(&k, f, "m", jalur, salah)
+    var s = sb.daftar_sumber_awal()
+    var d = dg.daftar_diagnostik_awal()
+    var daftar_nama = ["m"]
+    var g = graf_modul_bangun_paket(&s, daftar_nama[0:], "(paket)", k, &d)
+    var sumber = sb.daftar_sumber_nilai(&s)
+    var b = bernama_bangun(sumber, &g, &d, salah, taktanda64(7), taktanda64(11))
+    var t = bertipe_awal(dft.panjang(b.simbol), taktanda64(13))
+    var unit = dft.baru<ModulTurun>()
+    untuk j dalam 0 .. dft.panjang(g.urutan) lakukan
+        var mi = indeks(dft.ambil(g.urutan, j))
+        var md = dft.ambil(g.modul, mi)
+        var inti = inti_awal()
+        sederhanakan(md.pohon, &inti)
+        tipe_deklarasi_modul(&t, &b, inti, mi, &d)
+        tipe_periksa_modul(&t, &b, sumber, inti, mi, salah, &d)
+        var titik = milik_periksa_modul(&t, &b, inti, mi, &d)
+        dft.tambah<ModulTurun>(&unit, ModulTurun(mi: mi, inti: inti, titik: titik, alp: salah))
+    selesai
+    pastikan(dg.daftar_diagnostik_jumlah(d) == 0, "sumber bergalat")
+    var hasil = turun_program(&t, &b, sumber, unit, &d, taktanda32(8))
+    pastikan(hasil.sah, "turun")
+    untuk i dalam 0 .. dft.panjang(g.modul) lakukan
+        var md = dft.ambil(g.modul, i)
+        bg.bangun_modul(&hasil.b, lihat(md.nama), md.standar)
+    selesai
+    pastikan(bulat(periksa_ir(&hasil.b.p)) == bulat(Langgar.Sah), "IR")
+    var kepala = Kepala(
+        versi_kompilator: VERSI,
+        versi_ir: TENGAH_VERSI_IR,
+        nama_target: "uji",
+        nama_paket: "p",
+        versi_paket: "0.1.0",
+        edisi: "",
+        modul: "m",
+        sumber: "",
+    )
+    var butir = dft.baru<Butir>()
+    var w = penulis_baru()
+    var sebab = alp_susun(
+        &t,
+        &b,
+        &g,
+        sumber,
+        1,
+        &hasil.b.p,
+        kepala,
+        Stabilitas.Uji,
+        salah,
+        dft.lihat(butir),
+        &w,
+    )
+    jika sebab == "" maka
+        muat_ulang(penulis_hasil(w))
+    lainnya
+        pastikan(panjang(penulis_hasil(w)) == 0, "tolakan menulis byte")
+    selesai
+    penulis_lepas(w)
+    dft.lepas<Butir>(butir)
+    dft.lepas<FungsiModul>(hasil.per_modul)
+    bg.bangun_lepas(hasil.b)
+    untuk j dalam 0 .. dft.panjang<ModulTurun>(unit) lakukan
+        var m = dft.ambil<ModulTurun>(unit, j)
+        dft.lepas(m.titik)
+        inti_lepas(m.inti)
+    selesai
+    dft.lepas<ModulTurun>(unit)
+    bertipe_lepas(t)
+    sm.bernama_lepas(b)
+    graf_modul_lepas(g)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+    kt.katalog_lepas(k)
+    kembalikan sebab
+selesai
+
+uji "alp susun: modul sah dapat dimuat ulang"
+    pastikan(susun("uji/driver/data/susun/sah.alur") == "", "ditolak")
+selesai
+
+uji "alp susun: sebaris, generik, dan luar ditolak"
+    var tak_ekspor = "modul mengekspor generik, `sebaris`, atau tipe yang tak dapat diekspor"
+    pastikan(susun("uji/driver/data/susun/sebaris.alur") == tak_ekspor, "sebaris lolos")
+    pastikan(susun("uji/driver/data/susun/generik.alur") == tak_ekspor, "generik lolos")
+    var tanpa_hak = "`IR` memanggil fungsi `luar` tanpa hak"
+    pastikan(susun("uji/driver/data/susun/luar.alur") == tanpa_hak, "luar lolos")
+selesai
