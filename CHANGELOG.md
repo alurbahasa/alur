@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Tolok ukur `make tolok`: waktu kompilasi, waktu jalan, dan ukuran biner terhadap `gcc -O2`.
 - Program `alur`: semua perintah dapat dijalankan dari satu biner (`make bangun`).
 - Kompilator: `alur paket` menulis `.alp` per modul beserta `alur.paket` (`-o`, bawaan `bangun/paket`).
 - Kompilator: program yang memakai modul `.alp` dependensi dapat ditaut dan dibangun.

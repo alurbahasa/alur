@@ -1,0 +1,20 @@
+# Tolok ukur rekursi dan panggilan fungsi.
+impor konsol sebagai ks
+impor teks.pembangun sebagai bgn
+
+fungsi fib(n: bulat): bulat
+    jika n < 2 maka
+        kembalikan n
+    selesai
+    kembalikan fib(n - 1) + fib(n - 2)
+selesai
+
+fungsi utama()
+    var t = bgn.baru()
+    bgn.tambah_bulat(&t, fib(35))
+    bgn.tambah(&t, "\n")
+    jika ks.tulis(ks.keluar(), bgn.hasil(t)) galat _ maka
+    lainnya
+    selesai
+    bgn.lepas(t)
+selesai

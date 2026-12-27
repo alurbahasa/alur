@@ -1,0 +1,17 @@
+# Tolok ukur aritmetika bulat dalam loop.
+impor konsol sebagai ks
+impor teks.pembangun sebagai bgn
+
+fungsi utama()
+    var s = 0
+    untuk i dalam 0 .. 200000000 lakukan
+        s = (s + i * 7 + 3) % 1000003
+    selesai
+    var t = bgn.baru()
+    bgn.tambah_bulat(&t, s)
+    bgn.tambah(&t, "\n")
+    jika ks.tulis(ks.keluar(), bgn.hasil(t)) galat _ maka
+    lainnya
+    selesai
+    bgn.lepas(t)
+selesai

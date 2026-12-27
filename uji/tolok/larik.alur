@@ -1,0 +1,27 @@
+# Tolok ukur akses larik beserta pemeriksaan batas.
+impor konsol sebagai ks
+impor teks.pembangun sebagai bgn
+
+tetap N = 100000
+
+fungsi utama()
+    var p = alokasi<bulat>(N)
+    var a = irisan(p, N)
+    untuk i dalam 0 .. N lakukan
+        a[i] = i
+    selesai
+    var s = 0
+    untuk r dalam 0 .. 1000 lakukan
+        untuk i dalam 0 .. N lakukan
+            s = (s + a[i] + r) % 1000003
+        selesai
+    selesai
+    bebaskan(p, N)
+    var t = bgn.baru()
+    bgn.tambah_bulat(&t, s)
+    bgn.tambah(&t, "\n")
+    jika ks.tulis(ks.keluar(), bgn.hasil(t)) galat _ maka
+    lainnya
+    selesai
+    bgn.lepas(t)
+selesai

@@ -1,0 +1,27 @@
+# Tolok ukur bangun dan pindai teks.
+impor konsol sebagai ks
+impor teks.pembangun sebagai bgn
+
+fungsi utama()
+    var s = 0
+    untuk r dalam 0 .. 50 lakukan
+        var b = bgn.baru()
+        untuk i dalam 0 .. 100000 lakukan
+            bgn.tambah(&b, "alur ")
+        selesai
+        var h = bgn.hasil(b)
+        untuk i dalam 0 .. panjang(h) lakukan
+            jika h[i] == byte(97) maka
+                s = s + 1
+            selesai
+        selesai
+        bgn.lepas(b)
+    selesai
+    var t = bgn.baru()
+    bgn.tambah_bulat(&t, s)
+    bgn.tambah(&t, "\n")
+    jika ks.tulis(ks.keluar(), bgn.hasil(t)) galat _ maka
+    lainnya
+    selesai
+    bgn.lepas(t)
+selesai

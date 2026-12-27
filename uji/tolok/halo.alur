@@ -1,0 +1,8 @@
+# Tolok ukur ukuran biner minimum.
+impor konsol sebagai ks
+
+fungsi utama()
+    jika ks.tulis(ks.keluar(), "halo\n") galat _ maka
+    lainnya
+    selesai
+selesai

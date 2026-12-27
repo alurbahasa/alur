@@ -1,0 +1,30 @@
+# Tolok ukur 10^6 kunci: taruh dan cari.
+impor hash
+impor konsol sebagai ks
+impor opsi ambil Opsi
+impor peta
+impor teks.pembangun sebagai bgn
+
+fungsi utama()
+    var p = peta.baru<bulat, bulat>(hash.hash_bulat, hash.sama_bulat, taktanda64(3))
+    untuk i dalam 0 .. 1000000 lakukan
+        peta.taruh<bulat, bulat>(&p, i, i % 1000)
+    selesai
+    var s = 0
+    untuk i dalam 0 .. 1000000 lakukan
+        cocokkan peta.cari<bulat, bulat>(p, i)
+            kasus Opsi.Ada(v) maka
+                s = s + v
+            kasus Opsi.Tidak maka
+                s = s - 1
+        selesai
+    selesai
+    peta.lepas<bulat, bulat>(p)
+    var t = bgn.baru()
+    bgn.tambah_bulat(&t, s)
+    bgn.tambah(&t, "\n")
+    jika ks.tulis(ks.keluar(), bgn.hasil(t)) galat _ maka
+    lainnya
+    selesai
+    bgn.lepas(t)
+selesai

@@ -15,7 +15,7 @@ endif
 UJI := $(patsubst %.alur,%.uji,$(filter-out $(KECUALI),$(wildcard uji/pustaka/*.alur uji/inti/*.alur uji/target/*.alur uji/paket/*.alur uji/depan/*.alur uji/tengah/*.alur uji/turun/*.alur uji/pass/*.alur uji/kodegen/*.alur uji/format/*.alur uji/driver/*.alur)))
 FORMAT_SUMBER := $(wildcard sumber/*/*.alur pustaka/*.alur pustaka/*/*.alur uji/*/*.alur)
 
-.PHONY: bangun uji periksa-format versi-alurc sha-alurc-linux sha-alurc-windows $(UJI)
+.PHONY: bangun tolok uji periksa-format versi-alurc sha-alurc-linux sha-alurc-windows $(UJI)
 
 uji: $(UJI)
 
@@ -27,6 +27,12 @@ bangun:
 	mkdir -p bangun && rm -rf bangun/pustaka && cp -R pustaka bangun/
 	$(ALURC) bangun sumber/driver/utama.alur --pustaka-standar pustaka -o bangun/alur$(EXE)
 	bangun/alur$(EXE) --versi
+
+# Tolok ukur (Desain Tolok Ukur); hasil TSV di stdout.
+tolok: bangun
+	mkdir -p bangun/tolok
+	$(ALURC) bangun uji/tolok/ukur.alur --pustaka-standar pustaka -o bangun/tolok/ukur$(EXE)
+	bangun/tolok/ukur$(EXE) bangun/alur$(EXE) pustaka bangun/tolok
 
 $(UJI): %.uji: %.alur
 	$(ALURC) uji --pustaka-standar pustaka $<
