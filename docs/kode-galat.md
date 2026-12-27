@@ -52,6 +52,8 @@ Kode tidak dipakai ulang. Pesan lengkap milik berkas di kolom Pemilik (dalam `su
 | M0017 | dependensi tidak dapat dimuat | `depan/pesan` |
 | M0018 | siklus antarpaket | `depan/pesan` |
 | M0022 | pohon paket ditolak | `depan/pesan` |
+| M0029 | berkas `.alp` ditolak | `depan/pesan` |
+| M0030 | graf modul `.alp` ditolak | `depan/pesan` |
 
 ## Nama
 

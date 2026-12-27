@@ -39,6 +39,14 @@ ekspor fungsi alp_muat_lepas(a: AlpMuat)
     lepas(a.id)
 selesai
 
+ekspor fungsi alp_muat_lepas_semua(x: Daftar<AlpMuat>)
+    untuk i dalam 0 .. dft.panjang(x) lakukan
+        var a = dft.ambil(x, i)
+        alp_muat_lepas(a)
+    selesai
+    dft.lepas(x)
+selesai
+
 # Menambah isi `b` ke `a.data`; `salah` = gagal baca atau melebihi `batas_berkas`.
 fungsi baca_semua(b: Berkas, a: *AlpMuat): boolan
     var blok = alokasi<byte>(BLOK)

@@ -120,6 +120,8 @@ ekspor jenis Pesan
     DependensiTiada
     SiklusPaket
     PohonTerlarang
+    BerkasAlp
+    GrafAlp
 selesai
 
 ekspor fungsi pesan_kode(p: Pesan): teks
@@ -132,6 +134,10 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "M0018"
         kasus Pesan.PohonTerlarang maka
             kembalikan "M0022"
+        kasus Pesan.BerkasAlp maka
+            kembalikan "M0029"
+        kasus Pesan.GrafAlp maka
+            kembalikan "M0030"
         kasus Pesan.KarakterAsing maka
             kembalikan "L0001"
         kasus Pesan.KendaliAsing maka
@@ -371,6 +377,10 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "siklus antarpaket melalui `{}`"
         kasus Pesan.PohonTerlarang maka
             kembalikan "pohon paket ditolak (tautan atau melewati batas): `{}`"
+        kasus Pesan.BerkasAlp maka
+            kembalikan "berkas `.alp` `{}` ditolak: {}"
+        kasus Pesan.GrafAlp maka
+            kembalikan "graf modul `.alp` ditolak: {}"
         kasus Pesan.KarakterAsing maka
             kembalikan "karakter `{}` tidak dikenal"
         kasus Pesan.KendaliAsing maka

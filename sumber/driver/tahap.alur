@@ -6,7 +6,8 @@ impor teks ambil akhir_dengan, lihat
 impor teks.pembangun sebagai bgn ambil Pembangun
 impor argumen ambil Argumen, Perintah
 impor keluar ambil GalatD, lapor_d
-impor pencari ambil pencari_susun
+impor pencari ambil pencari_susun, pencari_tolak_taut
+impor alp_muat ambil AlpMuat, alp_muat_lepas_semua
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.fatal ambil galat_internal
 impor inti_alur.sumber sebagai sb
@@ -296,12 +297,14 @@ fungsi per_modul(
                 selesai
                 pokok = dft.ambil<ModulTurun>(unit, utama)
                 jika bersih(s) maka
-                    jika sasaran >= T_IR maka
-                        turunkan(s, g, &t, b, unit, sasaran, a.target)
-                    lainnya
-                        jika bulat(a.perintah) == bulat(Perintah.Cetak) maka
-                            milik_cetak(pokok.titik, b, pokok.inti, isi, 0, &s.keluaran)
-                        selesai
+                    jika sasaran >= T_IR dan dft.panjang(g.alp) > 0 maka
+                        pencari_tolak_taut(&s.diag)
+                        lainnya jika sasaran >= T_IR maka
+                            turunkan(s, g, &t, b, unit, sasaran, a.target)
+                        lainnya
+                            jika bulat(a.perintah) == bulat(Perintah.Cetak) maka
+                                milik_cetak(pokok.titik, b, pokok.inti, isi, 0, &s.keluaran)
+                            selesai
                     selesai
                 selesai
             selesai
@@ -336,7 +339,8 @@ fungsi seluruh_program(
     jika panjang(a.pustaka_standar) > 0 maka
         folder = a.pustaka_standar
     selesai
-    var k = pencari_susun(&s.sumber, &s.diag, a.masukan, folder, a.pustaka, a.target)
+    var muat = dft.baru<AlpMuat>()
+    var k = pencari_susun(&s.sumber, &s.diag, a.masukan, folder, a.pustaka, a.target, &muat)
     jika bersih(s) maka
         var isi = sb.daftar_sumber_nilai(&s.sumber)
         var g = graf_modul_bangun(&s.sumber, berkas.berkas, batang(a.masukan), k, &s.diag)
@@ -366,6 +370,7 @@ fungsi seluruh_program(
         graf_modul_lepas(g)
     selesai
     kt.katalog_lepas(k)
+    alp_muat_lepas_semua(muat)
 selesai
 
 # Menjalankan `periksa`, `cetak`, atau `bangun`; `standar` = folder pustaka standar bila tanpa `--pustaka-standar`. Hasil ada di `s`.

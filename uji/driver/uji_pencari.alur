@@ -5,6 +5,7 @@ impor proses ambil folder_biner, jalankan
 impor depan_alur.katalog sebagai kt
 impor depan_alur.modul ambil graf_modul_bangun, graf_modul_lepas
 impor driver_alur.pencari ambil pencari_susun
+impor driver_alur.alp_muat ambil AlpMuat, alp_muat_lepas_semua
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.sumber sebagai sb
 impor inti_alur.target ambil Os
@@ -16,7 +17,8 @@ impor teks.pembangun sebagai bgn
 fungsi kode_galat(utama: teks): TeksMilik
     var s = sb.daftar_sumber_awal()
     var d = dg.daftar_diagnostik_awal()
-    var k = pencari_susun(&s, &d, utama, "pustaka", "", target_host())
+    var muat = dft.baru<AlpMuat>()
+    var k = pencari_susun(&s, &d, utama, "pustaka", "", target_host(), &muat)
     jika dg.daftar_diagnostik_jumlah(d) == 0 maka
         var h = sb.daftar_sumber_muat(&s, utama)
         var g = graf_modul_bangun(&s, h.berkas, "utama", k, &d)
@@ -30,6 +32,7 @@ fungsi kode_galat(utama: teks): TeksMilik
     var hasil = bgn.ke_teks(p)
     bgn.lepas(p)
     kt.katalog_lepas(k)
+    alp_muat_lepas_semua(muat)
     dg.daftar_diagnostik_lepas(d)
     sb.daftar_sumber_lepas(s)
     kembalikan hasil

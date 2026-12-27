@@ -6,6 +6,7 @@ impor jalur ambil adalah_absolut, induk, komponen
 impor teks ambil TeksMilik, akhir_dengan, banding, huruf_kecil, lepas, lihat, salin_teks
 impor teks.pembangun sebagai bgn
 impor urut ambil urut
+impor alp_muat ambil AlpMuat, alp_muat, alp_muat_baru, alp_muat_lepas, alp_muat_lepas_semua, alp_periksa_graf
 impor keluar ambil GalatD, lapor_d
 impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah
 impor inti_alur.posisi ambil rentang_tanpa
@@ -43,6 +44,7 @@ rekaman Calon
     kunci: TeksMilik # huruf kecil
     nama: TeksMilik
     jalur: TeksMilik
+    alp: boolan
 selesai
 
 rekaman Pencari
@@ -51,12 +53,26 @@ rekaman Pencari
     k: kt.Katalog
     paket: Daftar<Paket>
     sisi: Daftar<Sisi>
+    muat: *Daftar<AlpMuat> # milik pemanggil
+    target: teks
+    baca_alp: boolan # folder yang ditelusuri adalah dependensi
 selesai
 
 fungsi lapor_m(p: *Pencari, pesan: Pesan, a: teks)
     var isi = pesan_isi(pesan, a, "")
     var x = diagnostik_tambah(p.dg, Tingkat.Galat, pesan_kode(pesan), rentang_tanpa(), lihat(isi))
     lepas(isi)
+selesai
+
+fungsi lapor_alasan(dg: *DaftarDiagnostik, pesan: Pesan, a: teks, c: teks)
+    var isi = pesan_isi(pesan, a, c)
+    var x = diagnostik_tambah(dg, Tingkat.Galat, pesan_kode(pesan), rentang_tanpa(), lihat(isi))
+    lepas(isi)
+selesai
+
+# IR `.alp` belum ditaut (3e).
+ekspor fungsi pencari_tolak_taut(dg: *DaftarDiagnostik)
+    lapor_alasan(dg, Pesan.GrafAlp, "penautan `.alp` belum didukung", "")
 selesai
 
 # `a` + `pisah` + `b`; salah satu kosong = tanpa pemisah. Milik pemanggil.
@@ -155,6 +171,11 @@ fungsi entri(
         batang = n[0:panjang(n) - 5]
         berkas_ = ruas_sah(batang)
     selesai
+    var alp_ = p.baca_alp dan a.tingkat > 0 dan akhir_dengan(n, ".alp")
+    jika alp_ maka
+        batang = n[0:panjang(n) - 4]
+        berkas_ = ruas_sah(batang)
+    selesai
     var folder_ = ruas_sah(n)
     jika tidak (berkas_ atau folder_) maka
         kembalikan benar
@@ -187,11 +208,19 @@ fungsi entri(
                 selesai
             lainnya
                 jika berkas_ maka
-                    var nama = sambung(lihat(a.awalan), ".", batang)
+                    # F17: `a/a.alp` = modul `a`, `a/b.alp` = modul `a.b`.
+                    var awalan = lihat(a.awalan)
+                    var diri = alp_ dan a.tingkat == 1 dan awalan == batang
+                    var induk_ = awalan
+                    jika diri maka
+                        induk_ = ""
+                    selesai
+                    var nama = sambung(induk_, ".", batang)
                     var c = Calon(
                         kunci: huruf_kecil(lihat(nama)),
                         nama: nama,
                         jalur: salin_teks(lihat(penuh)),
+                        alp: alp_,
                     )
                     dft.tambah<Calon>(calon, c)
                 selesai
@@ -201,6 +230,25 @@ fungsi entri(
     lepas(rel)
     lepas(penuh)
     kembalikan terus
+selesai
+
+# Berkas yang ditolak tidak didaftarkan.
+fungsi muat_berkas_alp(p: *Pencari, f: bulat, nama: teks, jalur_: teks)
+    var a = alp_muat_baru()
+    var sebab = alp_muat(jalur_, nama, p.target, &a)
+    jika sebab != "" maka
+        lapor_alasan(p.dg, Pesan.BerkasAlp, jalur_, sebab)
+        alp_muat_lepas(a)
+    lainnya
+        var impor_ = dft.baru<teks>()
+        var butir = dft.lihat(a.isi.butir)
+        untuk i dalam 0 .. panjang(butir) lakukan
+            dft.tambah<teks>(&impor_, butir[i].nama)
+        selesai
+        kt.katalog_alp(&p.k, f, nama, jalur_, dft.lihat<teks>(impor_), a.ant)
+        dft.lepas<teks>(impor_)
+        dft.tambah(p.muat, a)
+    selesai
 selesai
 
 # Modul di bawah `akar` dimasukkan ke folder katalog `f`, urut nama.
@@ -248,7 +296,11 @@ fungsi telusur(p: *Pencari, f: bulat, akar: teks)
             var lagi = dft.ambil<Calon>(calon, j + 1)
             ambigu = ambigu atau banding(lihat(lagi.kunci), lihat(c.kunci)) == 0
         selesai
-        kt.katalog_modul(&p.k, f, lihat(c.nama), lihat(c.jalur), ambigu)
+        jika c.alp dan tidak ambigu maka
+            muat_berkas_alp(p, f, lihat(c.nama), lihat(c.jalur))
+        lainnya
+            kt.katalog_modul(&p.k, f, lihat(c.nama), lihat(c.jalur), ambigu)
+        selesai
     selesai
     untuk j dalam 0 .. banyak lakukan
         var c = dft.ambil<Calon>(calon, j)
@@ -308,6 +360,7 @@ fungsi folder_baru(
     t: Target,
 ): bulat
     var f = kt.katalog_folder(&p.k, standar, pencarian)
+    p.baca_alp = tidak (standar atau pencarian)
     telusur(p, f, jalur_)
     var m = manifes_kosong()
     var rusak = salah
@@ -450,10 +503,22 @@ fungsi graf_paket(p: *Pencari, utama: teks, standar: teks, pustaka: teks, t: Tar
         i = i + 1
     selesai
     periksa_siklus(p)
+    var sebab = alp_periksa_graf(dft.lihat(p.muat.*))
+    jika sebab != "" maka
+        lapor_alasan(p.dg, Pesan.GrafAlp, sebab, "")
+    selesai
 selesai
 
-fungsi pencari_awal(sumber: *DaftarSumber, dg: *DaftarDiagnostik): Pencari
+fungsi pencari_awal(
+    sumber: *DaftarSumber,
+    dg: *DaftarDiagnostik,
+    muat: *Daftar<AlpMuat>,
+    target: teks,
+): Pencari
     kembalikan Pencari(
+        muat: muat,
+        target: target,
+        baca_alp: salah,
         sumber: sumber,
         dg: dg,
         k: kt.katalog_awal(),
@@ -482,8 +547,9 @@ ekspor fungsi pencari_susun(
     standar: teks,
     pustaka: teks,
     t: Target,
+    muat: *Daftar<AlpMuat>,
 ): kt.Katalog
-    var p = pencari_awal(sumber, dg)
+    var p = pencari_awal(sumber, dg, muat, t.nama)
     graf_paket(&p, utama, standar, pustaka, t)
     var k = p.k
     graf_paket_lepas(p)
@@ -497,7 +563,8 @@ ekspor fungsi pencari_vendor(
     utama: teks,
     t: Target,
 ): Daftar<TeksMilik>
-    var p = pencari_awal(sumber, dg)
+    var muat = dft.baru<AlpMuat>()
+    var p = pencari_awal(sumber, dg, &muat, t.nama)
     graf_paket(&p, utama, "", "", t)
     var akar = baku(induk(utama))
     var mulai = 0
@@ -518,5 +585,6 @@ ekspor fungsi pencari_vendor(
     lepas(akar)
     kt.katalog_lepas(p.k)
     graf_paket_lepas(p)
+    alp_muat_lepas_semua(muat)
     kembalikan hasil
 selesai
