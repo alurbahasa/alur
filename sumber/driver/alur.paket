@@ -13,3 +13,5 @@ turun_alur = { jalur = "../turun" }
 target_alur = { jalur = "../target" }
 pass_alur = { jalur = "../pass" }
 tengah_alur = { jalur = "../tengah" }
+kodegen_alur = { jalur = "../kodegen" }
+format_alur = { jalur = "../format" }

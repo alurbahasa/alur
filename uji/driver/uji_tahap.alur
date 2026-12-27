@@ -1,4 +1,5 @@
 # Tahap `periksa` dan `cetak` (Desain Driver 12.4): golden tiap tahap dan kode keluar.
+impor daftar sebagai dft
 impor driver_alur.argumen ambil argumen_urai
 impor driver_alur.keluar ambil kode_keluar_hasil
 impor driver_alur.tahap sebagai th
@@ -104,4 +105,20 @@ uji "tahap: modul wajib dimuat dan turun tanpa diagnostik"
     th.tahap_jalankan(&w, a, "pustaka")
     pastikan(kode_keluar_hasil(w.diag) == 0, "ir")
     th.sesi_lepas(w)
+selesai
+
+uji "tahap: bangun menghasilkan biner"
+    var s = th.sesi_awal()
+    var isi = ["bangun", "uji/driver/data/tahap/utama.alur"]
+    var a = argumen_urai(isi[0:], &s.diag)
+    cocokkan target_cari("windows-x86_64")
+        kasus Opsi.Ada(x) maka
+            a.target = x
+        kasus Opsi.Tidak maka
+            pastikan(salah, "target")
+    selesai
+    th.tahap_jalankan(&s, a, "pustaka")
+    pastikan(kode_keluar_hasil(s.diag) == 0, "bangun")
+    pastikan(dft.panjang<byte>(s.biner.isi) > 0, "biner kosong")
+    th.sesi_lepas(s)
 selesai

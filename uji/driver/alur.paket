@@ -14,3 +14,5 @@ target_alur = { jalur = "../../sumber/target" }
 pass_alur = { jalur = "../../sumber/pass" }
 tengah_alur = { jalur = "../../sumber/tengah" }
 driver_alur = { jalur = "../../sumber/driver" }
+kodegen_alur = { jalur = "../../sumber/kodegen" }
+format_alur = { jalur = "../../sumber/format" }

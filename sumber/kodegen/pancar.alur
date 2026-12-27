@@ -448,6 +448,10 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata, pos: bulat
         epilog(k, a, t_.bingkai)
         kembalikan
     selesai
+    jika op == bulat(MirOp.Jebak) maka
+        x86.jebak(k)
+        kembalikan
+    selesai
     jika mr.mir_panggilan(x.op) maka
         var ofs = 0
         jika op == bulat(MirOp.PanggilRuntime) maka

@@ -41,6 +41,7 @@ ekspor jenis MirOp
     CabangBendera
     PanggilImpor # lewat slot alamat impor
     PanggilRuntime # `imm` = `Runtime`
+    Jebak # titik tak terjangkau; penutup blok
 selesai
 
 # Rutin runtime yang dipanggil kode mesin lewat nama simbol.
@@ -179,7 +180,7 @@ ekspor fungsi mir_info(op: MirOp): InfoMir
     jika k == bulat(MirOp.SetelPecahan) maka
         kembalikan info(salah, benar, salah, 0, 0)
     selesai
-    jika k == bulat(MirOp.CabangBendera) maka
+    jika k == bulat(MirOp.CabangBendera) atau k == bulat(MirOp.Jebak) maka
         kembalikan info(salah, salah, salah, 0, 0)
     selesai
     jika k == bulat(MirOp.KeAngka) atau k == bulat(MirOp.KeBulat) maka
@@ -465,6 +466,9 @@ fungsi nama_op(x: MirInstr): teks
     selesai
     jika k == bulat(MirOp.Panik) maka
         kembalikan "panik"
+    selesai
+    jika k == bulat(MirOp.Jebak) maka
+        kembalikan "jebak"
     selesai
     jika k == bulat(MirOp.Setel) maka
         kembalikan "setel"

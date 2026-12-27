@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: tahap `kodegen` dan `format` menghasilkan biner `windows-x86_64` di memori.
 - Kompilator: `panik` dan `memori_jalan` selalu dimuat dari pustaka standar.
 - Pustaka: rutin alokasi dan pelepasan waktu jalan (`memori_jalan`).
 - Kompilator: kode mesin `alokasi` dan `lepas` memanggil rutin runtime.

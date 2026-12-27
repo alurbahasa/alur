@@ -636,6 +636,10 @@ selesai
 fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
     var x = dft.ambil<ir.Instr>(p.instr, i)
     var op = bulat(x.op)
+    jika op == bulat(Op.TakTerjangkau) maka
+        keluar(k, MirOp.Jebak, 0, salah, TANPA, TANPA, 0)
+        kembalikan
+    selesai
     jika op == bulat(Op.Kembalikan) maka
         pilih_kembalikan(k, p, x)
         kembalikan
