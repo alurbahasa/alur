@@ -7,6 +7,8 @@ impor inti_alur.diagnostik sebagai dg
 impor inti_alur.serial sebagai srl
 impor inti_alur.sumber sebagai sb
 impor inti_alur.tabel ambil id_dari_indeks
+impor opsi ambil Opsi
+impor proses sebagai pr
 impor teks ambil lihat, memuat
 impor teks.pembangun sebagai bgn
 
@@ -73,7 +75,18 @@ uji "uraian: arti sama dengan indeks"
 selesai
 
 uji "uraian: pemicu menghasilkan kodenya"
-    var jalur = "uji/driver/data/tahap/contoh_uraian.alur"
+    # Contoh ditulis di folder sementara sistem, di luar repo.
+    var dasar = "/tmp"
+    cocokkan pr.lingkungan("TEMP")
+        kasus Opsi.Ada(x) maka
+            dasar = x
+        kasus Opsi.Tidak maka
+            dasar = "/tmp"
+    selesai
+    var j = bgn.baru()
+    bgn.tambah(&j, dasar)
+    bgn.tambah(&j, "/alur_contoh_uraian.alur")
+    var jalur = bgn.hasil(j)
     var gagal = 0
     untuk i dalam 0 .. JUMLAH_URAIAN lakukan
         var b = uraian_baris(i)
@@ -89,5 +102,6 @@ uji "uraian: pemicu menghasilkan kodenya"
             selesai
         selesai
     selesai
+    bgn.lepas(j)
     pastikan(gagal == 0, "pemicu salah")
 selesai

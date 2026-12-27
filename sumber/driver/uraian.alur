@@ -8,7 +8,7 @@ ekspor rekaman BarisUraian
     teruji: boolan # salah = `pemicu` berupa keterangan
 selesai
 
-ekspor tetap JUMLAH_URAIAN = 16
+ekspor tetap JUMLAH_URAIAN = 63
 
 # `i` di bawah `JUMLAH_URAIAN`.
 ekspor fungsi uraian_baris(i: bulat): BarisUraian
@@ -162,12 +162,482 @@ ekspor fungsi uraian_baris(i: bulat): BarisUraian
             teruji: benar,
         )
     selesai
+    jika i == 15 maka
+        kembalikan BarisUraian(
+            kode: "S0008",
+            arti: "`var` di tingkat atas",
+            pemicu: "var a = 1\n",
+            sebab: "`var` hanya sah di dalam fungsi.",
+            perbaikan: "Pakai `tetap` atau pindahkan ke fungsi.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 16 maka
+        kembalikan BarisUraian(
+            kode: "N0001",
+            arti: "nama tidak terdefinisi",
+            pemicu: "fungsi f()\n    g()\nselesai\n",
+            sebab: "Nama belum dideklarasikan atau diimpor.",
+            perbaikan: "Deklarasikan atau impor nama itu.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 17 maka
+        kembalikan BarisUraian(
+            kode: "N0002",
+            arti: "nama ganda di satu lingkup",
+            pemicu: "rekaman R\n    x: bulat\n    x: bulat\nselesai\n",
+            sebab: "Satu nama dideklarasikan dua kali.",
+            perbaikan: "Ganti salah satu nama.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 18 maka
+        kembalikan BarisUraian(
+            kode: "N0003",
+            arti: "nama bentrok dengan modul yang diimpor",
+            pemicu: "nama lokal sama dengan modul yang diimpor",
+            sebab: "Nama menutupi modul impor.",
+            perbaikan: "Ganti nama atau beri alias impor.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 19 maka
+        kembalikan BarisUraian(
+            kode: "N0004",
+            arti: "anggota tidak ada",
+            pemicu: "galat G\n    Satu\nselesai\nfungsi f()\n    var x = G.Dua\nselesai\n",
+            sebab: "Anggota itu tidak ada atau tidak diekspor.",
+            perbaikan: "Pakai anggota yang ada.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 20 maka
+        kembalikan BarisUraian(
+            kode: "N0005",
+            arti: "`ekspor` di modul utama",
+            pemicu: "ekspor fungsi g()\nselesai\n",
+            sebab: "Modul utama tidak diimpor siapa pun.",
+            perbaikan: "Hapus `ekspor`.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 21 maka
+        kembalikan BarisUraian(
+            kode: "N0006",
+            arti: "tipe tidak diekspor dipakai antarmuka `ekspor`",
+            pemicu: "rekaman R\n    x: bulat\nselesai\nekspor fungsi f(a: R)\nselesai\n",
+            sebab: "Antarmuka publik memakai tipe privat.",
+            perbaikan: "Ekspor tipe itu juga.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 22 maka
+        kembalikan BarisUraian(
+            kode: "N0007",
+            arti: "jenis nama salah",
+            pemicu: "fungsi f(a: f)\nselesai\n",
+            sebab: "Jenis nama tidak cocok dengan pemakaiannya.",
+            perbaikan: "Pakai nama tipe, nilai, atau modul yang sesuai.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 23 maka
+        kembalikan BarisUraian(
+            kode: "N0008",
+            arti: "nama bukan nilai",
+            pemicu: "fungsi f()\n    var x = bulat\nselesai\n",
+            sebab: "Nama tipe atau modul dipakai sebagai nilai.",
+            perbaikan: "Pakai variabel, konstanta, atau panggilan.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 24 maka
+        kembalikan BarisUraian(
+            kode: "N0009",
+            arti: "hanya sah di dalam fungsi",
+            pemicu: "kembalikan\n",
+            sebab: "Pernyataan ditulis di luar fungsi.",
+            perbaikan: "Pindahkan ke dalam fungsi.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 25 maka
+        kembalikan BarisUraian(
+            kode: "N0010",
+            arti: "hanya sah di dalam perulangan",
+            pemicu: "fungsi f()\n    hentikan\nselesai\n",
+            sebab: "Pernyataan ditulis di luar perulangan.",
+            perbaikan: "Pindahkan ke dalam perulangan.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 26 maka
+        kembalikan BarisUraian(
+            kode: "N0011",
+            arti: "pemakaian generik salah",
+            pemicu: "fungsi f(a: bulat<bulat>)\nselesai\n",
+            sebab: "Argumen tipe tidak sesuai deklarasi generik.",
+            perbaikan: "Sesuaikan argumen tipe.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 27 maka
+        kembalikan BarisUraian(
+            kode: "T0002",
+            arti: "tipe tidak cocok",
+            pemicu: "fungsi f()\n    tulis(1)\nselesai\n",
+            sebab: "Tipe nilai berbeda dari yang diminta.",
+            perbaikan: "Ubah nilai atau konversikan.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 28 maka
+        kembalikan BarisUraian(
+            kode: "T0003",
+            arti: "operasi, medan, atau varian tidak berlaku",
+            pemicu: "fungsi f(a: bulat)\n    var x = a(1)\nselesai\n",
+            sebab: "Tipe itu tidak mendukung operasi tersebut.",
+            perbaikan: "Pakai operasi yang dimiliki tipenya.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 29 maka
+        kembalikan BarisUraian(
+            kode: "T0004",
+            arti: "jumlah atau susunan argumen salah",
+            pemicu: "fungsi f()\n    tulis(\"a\", \"b\")\nselesai\n",
+            sebab: "Argumen kurang, lebih, atau salah susunan.",
+            perbaikan: "Cocokkan dengan deklarasi.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 30 maka
+        kembalikan BarisUraian(
+            kode: "T0005",
+            arti: "literal di luar rentang tipe",
+            pemicu: "fungsi f()\n    var x = bulat8(300)\nselesai\n",
+            sebab: "Literal tidak muat dalam tipe.",
+            perbaikan: "Perkecil nilai atau lebarkan tipe.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 31 maka
+        kembalikan BarisUraian(
+            kode: "T0006",
+            arti: "tipe tidak dapat disimpulkan",
+            pemicu: "fungsi f()\n    var a = kosong\nselesai\n",
+            sebab: "Tidak ada petunjuk tipe.",
+            perbaikan: "Tulis anotasi tipe.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 32 maka
+        kembalikan BarisUraian(
+            kode: "T0007",
+            arti: "`kembalikan` kurang atau berlebih",
+            pemicu: "fungsi f()\n    kembalikan 1\nselesai\n",
+            sebab: "`kembalikan` tidak cocok dengan hasil fungsi.",
+            perbaikan: "Sesuaikan tipe hasil atau tiap jalur.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 33 maka
+        kembalikan BarisUraian(
+            kode: "T0008",
+            arti: "tipe memuat dirinya menurut nilai",
+            pemicu: "rekaman R\n    a: [2]R\nselesai\n",
+            sebab: "Ukuran tipe menjadi tak hingga.",
+            perbaikan: "Simpan lewat penunjuk.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 34 maka
+        kembalikan BarisUraian(
+            kode: "T0009",
+            arti: "sasaran penugasan tidak sah",
+            pemicu: "fungsi f()\n    untuk i dalam 0 .. 3 lakukan\n        i = 1\n    selesai\nselesai\n",
+            sebab: "Sasaran itu tidak boleh ditugasi.",
+            perbaikan: "Tugasi variabel lain.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 35 maka
+        kembalikan BarisUraian(
+            kode: "T0010",
+            arti: "bukan nilai `T!G`",
+            pemicu: "fungsi g(): bulat\n    var x = coba 1\n    kembalikan x\nselesai\n",
+            sebab: "Operasi galat dipakai pada nilai biasa.",
+            perbaikan: "Pakai pada hasil `T!G`.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 36 maka
+        kembalikan BarisUraian(
+            kode: "T0011",
+            arti: "`coba` tidak sesuai hasil fungsi",
+            pemicu: "galat A\n    Satu\nselesai\nfungsi f(): bulat!A\n    kembalikan 1\nselesai\nfungsi g(): bulat\n    var x = coba f()\n    kembalikan x\nselesai\n",
+            sebab: "Fungsi tidak dapat meneruskan galat itu.",
+            perbaikan: "Samakan tipe galat atau tangani di tempat.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 37 maka
+        kembalikan BarisUraian(
+            kode: "T0012",
+            arti: "dilarang di dalam `tunda`",
+            pemicu: "fungsi f()\n    tunda kembalikan\nselesai\n",
+            sebab: "`tunda` tidak boleh keluar dari alur.",
+            perbaikan: "Pindahkan keluar dari `tunda`.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 38 maka
+        kembalikan BarisUraian(
+            kode: "T0013",
+            arti: "kasus kurang",
+            pemicu: "fungsi f(a: bulat)\n    cocokkan a\n        kasus 1 maka\n            tulis(\"t\")\n    selesai\nselesai\n",
+            sebab: "Ada nilai yang tidak tertangani.",
+            perbaikan: "Tambah kasus atau `kasus _`.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 39 maka
+        kembalikan BarisUraian(
+            kode: "T0014",
+            arti: "kasus tidak terjangkau",
+            pemicu: "jenis B\n    Titik\n    Bola(bulat)\nselesai\nfungsi f(a: B)\n    cocokkan a\n        kasus _ maka\n            tulis(\"x\")\n        kasus B.Titik maka\n            tulis(\"t\")\n    selesai\nselesai\n",
+            sebab: "Kasus sudah tertangkap sebelumnya.",
+            perbaikan: "Hapus atau pindahkan ke atas.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 40 maka
+        kembalikan BarisUraian(
+            kode: "T0015",
+            arti: "varian lebih dari 256",
+            pemicu: "`jenis` dengan lebih dari 256 varian",
+            sebab: "Penanda varian satu byte.",
+            perbaikan: "Pecah `jenis`.",
+            teruji: salah,
+        )
+    selesai
+    jika i == 41 maka
+        kembalikan BarisUraian(
+            kode: "T0016",
+            arti: "bukan ekspresi konstan",
+            pemicu: "fungsi f(): bulat\n    kembalikan 1\nselesai\ntetap b = f()\n",
+            sebab: "Nilai harus diketahui saat kompilasi.",
+            perbaikan: "Pakai literal atau `tetap` lain.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 42 maka
+        kembalikan BarisUraian(
+            kode: "T0017",
+            arti: "menugasi `tetap`",
+            pemicu: "tetap batas = 1\nfungsi f()\n    batas = 2\nselesai\n",
+            sebab: "`tetap` tidak dapat diubah.",
+            perbaikan: "Pakai `var`.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 43 maka
+        kembalikan BarisUraian(
+            kode: "T0018",
+            arti: "bukan nilai opsional",
+            pemicu: "fungsi f()\n    jika ada a = 1 maka\n        kembalikan\n    selesai\nselesai\n",
+            sebab: "`jika ada` butuh nilai opsional.",
+            perbaikan: "Pakai `jika` biasa.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 44 maka
+        kembalikan BarisUraian(
+            kode: "T0019",
+            arti: "argumen tipe tidak tersimpul",
+            pemicu: "fungsi k<T>()\nselesai\nfungsi f()\n    k()\nselesai\n",
+            sebab: "Argumen tipe tidak dapat disimpulkan.",
+            perbaikan: "Tulis argumen tipe.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 45 maka
+        kembalikan BarisUraian(
+            kode: "T0020",
+            arti: "instansi generik terlalu dalam",
+            pemicu: "rekaman P<T>\n    berikut: *P<*T>\nselesai\nfungsi f(a: P<bulat>)\nselesai\n",
+            sebab: "Instansi generik tidak berujung.",
+            perbaikan: "Hindari tipe yang membungkus dirinya.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 46 maka
+        kembalikan BarisUraian(
+            kode: "T0021",
+            arti: "fungsi generik dipakai sebagai nilai",
+            pemicu: "fungsi sama<T>(a: T): T\n    kembalikan a\nselesai\nfungsi f()\n    var x = sama\nselesai\n",
+            sebab: "Fungsi generik belum punya instansi.",
+            perbaikan: "Panggil langsung dengan argumen.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 47 maka
+        kembalikan BarisUraian(
+            kode: "T0027",
+            arti: "alamat medan kemas",
+            pemicu: "kemas rekaman K\n    a: bulat8\n    b: bulat\nselesai\nfungsi f(k: K)\n    var p = &k.b\nselesai\n",
+            sebab: "Medan kemas tidak selaras.",
+            perbaikan: "Salin ke variabel dulu.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 48 maka
+        kembalikan BarisUraian(
+            kode: "T0028",
+            arti: "dasar tipe baru tidak sah",
+            pemicu: "jenis X = teks\n",
+            sebab: "Tipe itu tidak boleh menjadi dasar.",
+            perbaikan: "Pakai dasar yang sah atau `rekaman`.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 49 maka
+        kembalikan BarisUraian(
+            kode: "T0029",
+            arti: "bawaan khusus pustaka standar",
+            pemicu: "fungsi f(p: *byte)\n    var a = bulat_dari_penunjuk(p)\nselesai\n",
+            sebab: "Bawaan penunjuk dibatasi untuk pustaka standar.",
+            perbaikan: "Pakai fungsi pustaka standar.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 50 maka
+        kembalikan BarisUraian(
+            kode: "T0030",
+            arti: "`lainnya` tanpa muatan",
+            pemicu: "galat G\n    A\nselesai\nfungsi f(): !G\n    kembalikan G.A\nselesai\nfungsi h()\n    jika f() galat e maka\n        kembalikan\n    lainnya v\n        kembalikan\n    selesai\nselesai\n",
+            sebab: "`lainnya` mengikat nilai yang tidak ada.",
+            perbaikan: "Hapus nama sesudah `lainnya`.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 51 maka
+        kembalikan BarisUraian(
+            kode: "T0033",
+            arti: "nilai varian tidak sah",
+            pemicu: "jenis W\n    A = 1\n    B = 1\nselesai\n",
+            sebab: "Nilai varian ganda atau di luar batas.",
+            perbaikan: "Beri nilai unik.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 52 maka
+        kembalikan BarisUraian(
+            kode: "T0034",
+            arti: "nilai varian pada `jenis` bermuatan",
+            pemicu: "jenis V\n    A(bulat) = 1\n    B\nselesai\n",
+            sebab: "Nilai eksplisit hanya untuk `jenis` tanpa muatan.",
+            perbaikan: "Hapus nilai atau muatan.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 53 maka
+        kembalikan BarisUraian(
+            kode: "T0035",
+            arti: "konversi `jenis` tidak sah",
+            pemicu: "jenis W\n    Merah\n    Biru\nselesai\nfungsi f(w: W)\n    var x = angka(w)\nselesai\n",
+            sebab: "Konversi itu tidak didukung `jenis`.",
+            perbaikan: "Konversikan ke `bulat`.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 54 maka
+        kembalikan BarisUraian(
+            kode: "K0001",
+            arti: "dipakai setelah dipindah",
+            pemicu: "fungsi ambil_(p: ^bulat)\nselesai\nfungsi f(p: ^bulat)\n    ambil_(p)\n    ambil_(p)\nselesai\n",
+            sebab: "Pemilik sudah dipindah.",
+            perbaikan: "Pindahkan sekali, atau pinjam.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 55 maka
+        kembalikan BarisUraian(
+            kode: "K0002",
+            arti: "cabang tidak sepakat soal pemindahan",
+            pemicu: "fungsi ambil_(p: ^bulat)\nselesai\nfungsi f(p: ^bulat, c: boolan)\n    jika c maka\n        ambil_(p)\n    selesai\nselesai\n",
+            sebab: "Hanya sebagian cabang memindah nilai.",
+            perbaikan: "Pindahkan di semua cabang atau tidak sama sekali.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 56 maka
+        kembalikan BarisUraian(
+            kode: "K0003",
+            arti: "dipindah di dalam perulangan",
+            pemicu: "fungsi ambil_(p: ^bulat)\nselesai\nfungsi f(p: ^bulat, c: boolan)\n    selama c lakukan\n        ambil_(p)\n    selesai\nselesai\n",
+            sebab: "Putaran berikutnya memakai nilai yang sudah pindah.",
+            perbaikan: "Pindahkan di luar perulangan.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 57 maka
+        kembalikan BarisUraian(
+            kode: "K0004",
+            arti: "pemindahan sebagian",
+            pemicu: "rekaman K\n    isi: ^bulat\nselesai\nfungsi ambil_(p: ^bulat)\nselesai\nfungsi f(x: K)\n    ambil_(x.isi)\nselesai\n",
+            sebab: "Satu medan tidak boleh dipindah sendiri.",
+            perbaikan: "Pindahkan seluruh nilai atau pinjam.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 58 maka
+        kembalikan BarisUraian(
+            kode: "K0005",
+            arti: "memindah pinjaman atau nilai tingkat atas",
+            pemicu: "rekaman K\n    isi: ^bulat\nselesai\nfungsi ambil_(p: ^bulat)\nselesai\nfungsi f(x: *K)\n    ambil_(x.isi)\nselesai\n",
+            sebab: "Peminjam bukan pemilik.",
+            perbaikan: "Pinjamkan lagi, jangan pindahkan.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 59 maka
+        kembalikan BarisUraian(
+            kode: "K0006",
+            arti: "nilai tanpa pemilik",
+            pemicu: "fungsi buat(): ^bulat\n    kembalikan buat()\nselesai\nfungsi f()\n    buat()\nselesai\n",
+            sebab: "Hasil berpemilik dibuang.",
+            perbaikan: "Simpan hasilnya.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 60 maka
+        kembalikan BarisUraian(
+            kode: "K0008",
+            arti: "akses bertentangan dengan pinjaman",
+            pemicu: "fungsi f(): bulat\n    var x = 1\n    var p: *baca bulat = &x\n    x = 2\n    kembalikan p.*\nselesai\n",
+            sebab: "Nilai diubah atau dibaca saat masih dipinjam.",
+            perbaikan: "Akhiri pinjaman dulu.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 61 maka
+        kembalikan BarisUraian(
+            kode: "K0009",
+            arti: "pinjaman ganda",
+            pemicu: "fungsi ubah(a: *bulat, b: bulat)\n    a.* = b\nselesai\nfungsi f()\n    var x = 1\n    ubah(&x, x)\nselesai\n",
+            sebab: "Nilai dipinjam tulis bersamaan dengan akses lain.",
+            perbaikan: "Salin nilainya dulu.",
+            teruji: benar,
+        )
+    selesai
     kembalikan BarisUraian(
-        kode: "S0008",
-        arti: "`var` di tingkat atas",
-        pemicu: "var a = 1\n",
-        sebab: "`var` hanya sah di dalam fungsi.",
-        perbaikan: "Pakai `tetap` atau pindahkan ke fungsi.",
+        kode: "K0010",
+        arti: "pinjaman keluar dari lingkup",
+        pemicu: "fungsi f(): bulat\n    var y = 0\n    var p = &y\n    jika benar maka\n        var x = 1\n        p = &x\n    selesai\n    kembalikan p.*\nselesai\n",
+        sebab: "Pinjaman hidup lebih lama dari nilainya.",
+        perbaikan: "Deklarasikan nilai di lingkup luar.",
         teruji: benar,
     )
 selesai
