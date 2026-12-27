@@ -120,7 +120,7 @@ fungsi tulis_instr(k: *bgn.Pembangun, p: *Program, n: *Nomor, id: Id, x: Instr)
         bgn.tambah(k, ", ")
         bgn.tambah_bulat(k, bulat(x.selaras))
     selesai
-    jika bulat(x.op) == bulat(Op.LepasUkur) maka
+    jika bulat(x.op) == bulat(Op.LepasUkur) atau bulat(x.op) == bulat(Op.Alokasi) maka
         bgn.tambah(k, " ")
         bgn.tambah_bulat(k, bulat(x.selaras))
     selesai

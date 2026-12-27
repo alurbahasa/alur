@@ -345,6 +345,13 @@ fungsi periksa_operan(
         selesai
         kembalikan Langgar.Sah
     selesai
+    jika a == bulat(AturanTipe.Alokasi) maka
+        var tipe_sah = sama_tipe(pertama, TipeIr.I64) dan sama_tipe(x.tipe, TipeIr.Ptr)
+        jika tidak tipe_sah atau x.selaras == taktanda32(0) maka
+            kembalikan Langgar.TipeOperan
+        selesai
+        kembalikan Langgar.Sah
+    selesai
     jika a >= bulat(AturanTipe.Slot) maka
         jika memori_sah(a, x, pertama, kedua) maka
             kembalikan Langgar.Sah

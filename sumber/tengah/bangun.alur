@@ -611,6 +611,16 @@ ekspor fungsi bangun_bebas_ukur(b: *PembangunIr, penunjuk: Id, byte_: Id, selara
     instr_pasang(b, id, x)
 selesai
 
+# Alokasi `byte_` byte (`i64`, lebih dari 0) saat jalan.
+ekspor fungsi bangun_alokasi(b: *PembangunIr, byte_: Id, selaras: taktanda32): Id
+    var id = sisip(b, Op.Alokasi, TipeIr.Ptr)
+    var x = instr_ambil(b, id)
+    x.arg = rangkai_tambah(&b.p, x.arg, byte_)
+    x.selaras = selaras
+    instr_pasang(b, id, x)
+    kembalikan id
+selesai
+
 ekspor fungsi bangun_panik(b: *PembangunIr, kode: bulat)
     var id = sisip(b, Op.Panik, TipeIr.Nihil)
     var x = instr_ambil(b, id)

@@ -1,0 +1,42 @@
+fungsi pesan_ -> ptr
+b0(v0: i64):
+  v1 = konstan i64 0
+  v2 = banding kurang_sama i1 v0, v1
+  cabang v2, b1, b2
+b1:
+  panik 7
+b2:
+  v3 = konstan i64 1152921504606846975
+  v4 = banding lebih i1 v0, v3
+  cabang v4, b3, b4
+b3:
+  panik 7
+b4:
+  v5 = konstan i64 8
+  v6 = kali i64 v0, v5
+  v7 = alokasi ptr 8 v6
+  kembalikan v7
+fungsi buang -> nihil
+b0(v0: ptr, v1: i64):
+  v2 = konstan i64 0
+  v3 = banding kurang i1 v1, v2
+  cabang v3, b1, b2
+b1:
+  panik 7
+b2:
+  v4 = konstan i64 1152921504606846975
+  v5 = banding lebih i1 v1, v4
+  cabang v5, b3, b4
+b3:
+  panik 7
+b4:
+  v6 = konstan i64 8
+  v7 = kali i64 v1, v6
+  v8 = konstan i64 0
+  v9 = banding tak_sama i1 v7, v8
+  cabang v9, b5, b6
+b5:
+  lepas_ukur 8 v0, v7
+  lompat b6
+b6:
+  kembalikan

@@ -1,0 +1,8 @@
+fungsi pesan_(n: bulat): *bulat
+    var p = alokasi<bulat>(n)
+    kembalikan p
+selesai
+
+fungsi buang(p: *bulat, n: bulat)
+    bebaskan(p, n)
+selesai

@@ -150,6 +150,8 @@ selesai
 
 tetap CACAH_MAKS = 576460752303423488 # 2^59
 tetap KODE_CACAH = 11
+tetap KODE_BATAS = 7
+tetap BULAT_MAKS = 9223372036854775807
 
 # `syarat` benar = panik `kode`; blok aktif menjadi blok lanjutan.
 fungsi panik_jika(p: *Penurun, syarat: Id, kode: bulat)
@@ -821,12 +823,16 @@ fungsi bawaan_(
             data_irisan_(t, p, s, inti, f, n)
             lainnya jika (nama == "irisan" atau nama == "teks_dari") dan dua maka
                 irisan_(t, p, s, inti, f, n)
-                lainnya jika nama == "penunjuk_geser" dan dua maka
-                    penunjuk_geser_(t, p, s, inti, f, n)
-                    lainnya jika (nama == "penunjuk_dari_bulat" atau nama == "bulat_dari_penunjuk") dan satu maka
-                        penunjuk_bulat_(t, p, s, inti, f, n, nama == "penunjuk_dari_bulat")
-                    lainnya
-                        kembalikan salah
+                lainnya jika nama == "alokasi" dan satu maka
+                    alokasi_(t, p, s, inti, f, n)
+                    lainnya jika nama == "bebaskan" dan dua maka
+                        bebaskan_(t, p, s, inti, f, n)
+                        lainnya jika nama == "penunjuk_geser" dan dua maka
+                            penunjuk_geser_(t, p, s, inti, f, n)
+                            lainnya jika (nama == "penunjuk_dari_bulat" atau nama == "bulat_dari_penunjuk") dan satu maka
+                                penunjuk_bulat_(t, p, s, inti, f, n, nama == "penunjuk_dari_bulat")
+                            lainnya
+                                kembalikan salah
     selesai
     kembalikan benar
 selesai
@@ -838,6 +844,86 @@ fungsi hasil_skalar(p: *Penurun, s: *Tumpukan, f: Bingkai, v: Id)
         lainnya jika bulat(f.mode) == bulat(Mode.Isi) maka
             bg.bangun_simpan(&p.b, alamat_isi(p, f), v)
     selesai
+selesai
+
+# `jumlah` yang memenuhi `kecil` terhadap 0, atau yang byte-nya melebihi `bulat`, = panik batas.
+# Hasil = `jumlah * ukuran`.
+fungsi byte_diperiksa(p: *Penurun, jumlah: Id, ukuran: bulat, kecil: Kondisi): Id
+    var nol = bg.bangun_konstan(&p.b, TipeIr.I64, 0)
+    panik_jika(p, bg.bangun_banding(&p.b, kecil, jumlah, nol), KODE_BATAS)
+    var batas = bg.bangun_konstan(&p.b, TipeIr.I64, BULAT_MAKS / ukuran)
+    panik_jika(p, bg.bangun_banding(&p.b, Kondisi.Lebih, jumlah, batas), KODE_BATAS)
+    var lebar = bg.bangun_konstan(&p.b, TipeIr.I64, ukuran)
+    kembalikan bg.bangun_biner(&p.b, Op.Kali, TipeIr.I64, jumlah, lebar)
+selesai
+
+fungsi alokasi_(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+)
+    var jumlah_simpul = ph.pohon_anak(inti.pohon, n, 0)
+    var x = tipe_ambil(t, tipe_kini(t, p, f.simpul))
+    var w = tata(t, &p.letak, x.a)
+    var bulat_sah = bulat_ir(skalar_simpul(t, p, jumlah_simpul))
+    jika tidak w.sah atau w.ukuran == 0 atau tidak bulat_sah maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta(s, jumlah_simpul)
+        kembalikan
+    selesai
+    var jumlah = lebarkan(t, p, jumlah_simpul, ambil_nilai(s))
+    var byte_ = byte_diperiksa(p, jumlah, w.ukuran, Kondisi.KurangSama)
+    hasil_skalar(p, s, f, bg.bangun_alokasi(&p.b, byte_, taktanda32(w.selaras)))
+selesai
+
+fungsi bebaskan_(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+)
+    var penunjuk_simpul = ph.pohon_anak(inti.pohon, n, 0)
+    var jumlah_simpul = ph.pohon_anak(inti.pohon, n, 1)
+    var x = tipe_ambil(t, tipe_kini(t, p, penunjuk_simpul))
+    var w = tata(t, &p.letak, x.a)
+    var bulat_sah = bulat_ir(skalar_simpul(t, p, jumlah_simpul))
+    jika tidak w.sah atau w.ukuran == 0 atau tidak bulat_sah maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta(s, jumlah_simpul)
+        minta(s, penunjuk_simpul)
+        kembalikan
+    selesai
+    var jumlah = lebarkan(t, p, jumlah_simpul, ambil_nilai(s))
+    var penunjuk = ambil_nilai(s)
+    var byte_ = byte_diperiksa(p, jumlah, w.ukuran, Kondisi.Kurang)
+    var lepaskan = bg.bangun_blok(&p.b)
+    var lanjutan = bg.bangun_blok(&p.b)
+    var nol = bg.bangun_konstan(&p.b, TipeIr.I64, 0)
+    var ada_isi = bg.bangun_banding(&p.b, Kondisi.TakSama, byte_, nol)
+    bg.bangun_cabang(&p.b, ada_isi, lepaskan, lanjutan)
+    bg.bangun_segel(&p.b, lepaskan)
+    bg.bangun_pilih(&p.b, lepaskan)
+    bg.bangun_bebas_ukur(&p.b, penunjuk, byte_, taktanda32(w.selaras))
+    bg.bangun_lompat(&p.b, lanjutan)
+    bg.bangun_segel(&p.b, lanjutan)
+    bg.bangun_pilih(&p.b, lanjutan)
 selesai
 
 # `penunjuk_geser<T>(p, n)` = `p + n * ukuran(T)`, tanpa pemeriksaan.
@@ -1864,7 +1950,7 @@ ekspor fungsi turun_ekspresi(
     kembalikan hasil
 selesai
 
-# `coba e` atau `tegas e` sebagai pernyataan: nilai, bila ada, dibuang.
+# Ekspresi sebagai pernyataan (panggilan, `coba`, `tegas`): nilai, bila ada, dibuang.
 ekspor fungsi turun_buang(
     t: *Bertipe,
     bn: *Bernama,

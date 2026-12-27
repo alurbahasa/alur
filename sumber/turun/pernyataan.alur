@@ -552,7 +552,7 @@ fungsi satu(t: *Bertipe, bn: *Bernama, p: *Penurun, k: *Keadaan, inti: PohonInti
                 penugasan(t, bn, p, inti, id, n)
                 lainnya jika m == bulat(JenisSimpul.Panggilan) maka
                     jika tidak panggilan_agregat(t, bn, p, inti, id, n) maka
-                        var v = turun_ekspresi(t, bn, p, inti, id)
+                        turun_buang(t, bn, p, inti, id)
                     selesai
                     lainnya jika m == bulat(JenisSimpul.Jika) maka
                         jika_(t, bn, p, k, inti, id, n)
