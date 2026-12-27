@@ -1,0 +1,76 @@
+# Penyusun struktur IR (Desain IR Serial): menambah fungsi, blok, instruksi, dan tepi. Pemilik tunggal rantai `Program`;
+# dipakai pembangun dan pembaca `.alp`.
+impor daftar sebagai dft
+impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
+impor ir ambil Blok, Fungsi, Instr, Op, Program, rangkai_kosong, rangkai_tambah
+
+# `f.masuk` dan `f.terakhir` diabaikan: blok ditambah lewat `rakit_blok`.
+ekspor fungsi rakit_fungsi(p: *Program, f: Fungsi): Id
+    var id = id_dari_indeks(dft.panjang<Fungsi>(p.daftar_fungsi))
+    var x = f
+    x.masuk = id_kosong()
+    x.terakhir = id_kosong()
+    dft.tambah<Fungsi>(&p.daftar_fungsi, x)
+    kembalikan id
+selesai
+
+# Blok kosong di ekor fungsi `f`, belum tersegel.
+ekspor fungsi rakit_blok(p: *Program, f: Id): Id
+    var id = id_dari_indeks(dft.panjang<Blok>(p.blok))
+    dft.tambah<Blok>(
+        &p.blok,
+        Blok(
+            param: rangkai_kosong(),
+            belum: rangkai_kosong(),
+            pred: rangkai_kosong(),
+            jumlah_pred: 0,
+            tersegel: salah,
+            pertama: id_kosong(),
+            terakhir: id_kosong(),
+            berikut: id_kosong(),
+        ),
+    )
+    var fn_ = dft.ambil<Fungsi>(p.daftar_fungsi, indeks(f))
+    jika id_kosong_p(fn_.masuk) maka
+        fn_.masuk = id
+    lainnya
+        var akhir = dft.ambil<Blok>(p.blok, indeks(fn_.terakhir))
+        akhir.berikut = id
+        dft.pasang<Blok>(p.blok, indeks(fn_.terakhir), akhir)
+    selesai
+    fn_.terakhir = id
+    dft.pasang<Fungsi>(p.daftar_fungsi, indeks(f), fn_)
+    kembalikan id
+selesai
+
+# `ParamBlok` masuk daftar parameter blok; lainnya ke ekor rantai instruksi.
+ekspor fungsi rakit_instr(p: *Program, blok: Id, x: Instr): Id
+    var id = id_dari_indeks(dft.panjang<Instr>(p.instr))
+    var baru = x
+    baru.blok = blok
+    baru.berikut = id_kosong()
+    dft.tambah<Instr>(&p.instr, baru)
+    var bl = dft.ambil<Blok>(p.blok, indeks(blok))
+    jika bulat(x.op) == bulat(Op.ParamBlok) maka
+        bl.param = rangkai_tambah(p, bl.param, id)
+    lainnya
+        jika id_kosong_p(bl.pertama) maka
+            bl.pertama = id
+        lainnya
+            var akhir = dft.ambil<Instr>(p.instr, indeks(bl.terakhir))
+            akhir.berikut = id
+            dft.pasang<Instr>(p.instr, indeks(bl.terakhir), akhir)
+        selesai
+        bl.terakhir = id
+    selesai
+    dft.pasang<Blok>(p.blok, indeks(blok), bl)
+    kembalikan id
+selesai
+
+# Pendahulu baru `sasaran` = sisi `sisi` (0 atau 1) terminator `t`.
+ekspor fungsi rakit_tepi(p: *Program, sasaran: Id, t: Id, sisi: bulat)
+    var bl = dft.ambil<Blok>(p.blok, indeks(sasaran))
+    bl.pred = rangkai_tambah(p, bl.pred, id_dari_indeks(indeks(t) * 2 + sisi))
+    bl.jumlah_pred = bl.jumlah_pred + 1
+    dft.pasang<Blok>(p.blok, indeks(sasaran), bl)
+selesai

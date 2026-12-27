@@ -5,6 +5,8 @@ impor daftar sebagai dft
 impor tengah_alur.ir ambil Kondisi, Op, TipeIr
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.cetak_ir ambil cetak_ir
+impor tengah_alur.ir_rakit sebagai rk
+impor tengah_alur.periksa ambil Langgar, periksa_ir
 
 fungsi periksa(b: *bg.PembangunIr, harap: teks)
     bg.bangun_selesai(b)
@@ -131,5 +133,31 @@ uji "ir: panggilan"
         &b,
         "fungsi catat -> nihil\nb0(v0: i64):\n  kembalikan\nfungsi dobel -> i64\nb0(v0: i64):\n  v1 = tambah i64 v0, v0\n  kembalikan v1\nfungsi utama -> i64\nb0:\n  v0 = konstan i64 4\n  panggil @catat(v0)\n  v1 = panggil i64 @dobel(v0)\n  kembalikan v1\n",
     )
+    bg.bangun_lepas(b)
+selesai
+
+# Tepi dan rantai yang disusun langsung lewat penyusun diterima pemeriksa.
+uji "ir: rakit blok dan tepi"
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.Nihil)
+    var lanjutan = bg.bangun_blok(&b)
+    bg.bangun_lompat(&b, lanjutan)
+    bg.bangun_segel(&b, lanjutan)
+    bg.bangun_pilih(&b, lanjutan)
+    bg.bangun_kembalikan(&b, id_kosong())
+    bg.bangun_selesai(&b)
+    var contoh = dft.ambil(b.p.daftar_fungsi, 0)
+    var g = rk.rakit_fungsi(&b.p, contoh)
+    var awal = rk.rakit_blok(&b.p, g)
+    var akhir = rk.rakit_blok(&b.p, g)
+    var asal = dft.ambil(b.p.instr, 0)
+    var lompat = rk.rakit_instr(&b.p, awal, asal)
+    var x = dft.ambil(b.p.instr, 2)
+    x.s1 = akhir
+    dft.pasang(b.p.instr, 2, x)
+    rk.rakit_tepi(&b.p, akhir, lompat, 0)
+    var pulang = dft.ambil(b.p.instr, 1)
+    rk.rakit_instr(&b.p, akhir, pulang)
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "IR ditolak")
     bg.bangun_lepas(b)
 selesai

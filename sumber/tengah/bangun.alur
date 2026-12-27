@@ -9,6 +9,7 @@ impor teks ambil lihat, salin_teks
 impor inti_alur.fatal ambil galat_internal
 impor inti_alur.posisi ambil Rentang, rentang_tanpa
 impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
+impor ir_rakit sebagai rk
 impor ir ambil Blok, DataIr, Fungsi, Instr, Kondisi, Op, Operan, Program, Rangkai, TipeIr, op_info, program_awal, program_lepas, rangkai_kosong, rangkai_tambah
 
 # `def`: (blok, variabel) ke nilai di akhir blok.
@@ -93,29 +94,24 @@ fungsi ukuran_tipe(b: *PembangunIr, t: TipeIr): taktanda32
     kembalikan taktanda32(0)
 selesai
 
-fungsi instr_baru(b: *PembangunIr, op: Op, t: TipeIr, blok: Id): Id
-    var id = id_dari_indeks(dft.panjang<Instr>(b.p.instr))
+fungsi instr_baru(b: *PembangunIr, op: Op, t: TipeIr): Instr
     var u = ukuran_tipe(b, t)
-    dft.tambah<Instr>(
-        &b.p.instr,
-        Instr(
-            op: op,
-            tipe: t,
-            ukuran: u,
-            selaras: u,
-            rentang: b.rentang,
-            imm: 0,
-            arg: rangkai_kosong(),
-            s1: id_kosong(),
-            s2: id_kosong(),
-            arg1: rangkai_kosong(),
-            arg2: rangkai_kosong(),
-            blok: blok,
-            berikut: id_kosong(),
-            ganti: id_kosong(),
-        ),
+    kembalikan Instr(
+        op: op,
+        tipe: t,
+        ukuran: u,
+        selaras: u,
+        rentang: b.rentang,
+        imm: 0,
+        arg: rangkai_kosong(),
+        s1: id_kosong(),
+        s2: id_kosong(),
+        arg1: rangkai_kosong(),
+        arg2: rangkai_kosong(),
+        blok: id_kosong(),
+        berikut: id_kosong(),
+        ganti: id_kosong(),
     )
-    kembalikan id
 selesai
 
 # Instruksi baru di ekor blok aktif.
@@ -128,64 +124,27 @@ fungsi sisip(b: *PembangunIr, op: Op, t: TipeIr): Id
             galat_internal("tengah", "instruksi sesudah penutup blok")
         selesai
     selesai
-    var id = instr_baru(b, op, t, b.blok)
-    jika id_kosong_p(bl.pertama) maka
-        bl.pertama = id
-    lainnya
-        var akhir = instr_ambil(b, bl.terakhir)
-        akhir.berikut = id
-        instr_pasang(b, bl.terakhir, akhir)
-    selesai
-    bl.terakhir = id
-    blok_pasang(b, b.blok, bl)
-    kembalikan id
+    var x = instr_baru(b, op, t)
+    kembalikan rk.rakit_instr(&b.p, b.blok, x)
 selesai
 
 ekspor fungsi bangun_blok(b: *PembangunIr): Id
-    var id = id_dari_indeks(dft.panjang<Blok>(b.p.blok))
-    dft.tambah<Blok>(
-        &b.p.blok,
-        Blok(
-            param: rangkai_kosong(),
-            belum: rangkai_kosong(),
-            pred: rangkai_kosong(),
-            jumlah_pred: 0,
-            tersegel: salah,
-            pertama: id_kosong(),
-            terakhir: id_kosong(),
-            berikut: id_kosong(),
-        ),
-    )
-    var f = dft.ambil<Fungsi>(b.p.daftar_fungsi, indeks(b.fungsi_kini))
-    jika id_kosong_p(f.masuk) maka
-        f.masuk = id
-    lainnya
-        var akhir = blok_ambil(b, f.terakhir)
-        akhir.berikut = id
-        blok_pasang(b, f.terakhir, akhir)
-    selesai
-    f.terakhir = id
-    dft.pasang<Fungsi>(b.p.daftar_fungsi, indeks(b.fungsi_kini), f)
-    kembalikan id
+    kembalikan rk.rakit_blok(&b.p, b.fungsi_kini)
 selesai
 
 # Fungsi tanpa badan, agar dapat dipanggil sebelum dibangun. `nama` dipinjam selama `Program` hidup.
 ekspor fungsi bangun_deklarasi(b: *PembangunIr, nama: teks, hasil: TipeIr): Id
-    var id = id_dari_indeks(dft.panjang<Fungsi>(b.p.daftar_fungsi))
-    dft.tambah<Fungsi>(
-        &b.p.daftar_fungsi,
-        Fungsi(
-            nama: nama,
-            pelepas: salah,
-            nomor: 0,
-            hasil: hasil,
-            masuk: id_kosong(),
-            terakhir: id_kosong(),
-            pustaka: 0,
-            modul: 0,
-        ),
+    var f = Fungsi(
+        nama: nama,
+        pelepas: salah,
+        nomor: 0,
+        hasil: hasil,
+        masuk: id_kosong(),
+        terakhir: id_kosong(),
+        pustaka: 0,
+        modul: 0,
     )
-    kembalikan id
+    kembalikan rk.rakit_fungsi(&b.p, f)
 selesai
 
 # Fungsi `luar`: tanpa badan; `pustaka` disalin.
@@ -264,14 +223,9 @@ ekspor fungsi bangun_pilih(b: *PembangunIr, blok: Id)
 selesai
 
 fungsi param_baru(b: *PembangunIr, blok: Id, t: TipeIr, variabel: bulat): Id
-    var id = instr_baru(b, Op.ParamBlok, t, blok)
-    var x = instr_ambil(b, id)
+    var x = instr_baru(b, Op.ParamBlok, t)
     x.imm = variabel
-    instr_pasang(b, id, x)
-    var bl = blok_ambil(b, blok)
-    bl.param = rangkai_tambah(&b.p, bl.param, id)
-    blok_pasang(b, blok, bl)
-    kembalikan id
+    kembalikan rk.rakit_instr(&b.p, blok, x)
 selesai
 
 # Parameter fungsi: parameter blok masuk yang sedang aktif.
@@ -440,10 +394,7 @@ fungsi sambung(b: *PembangunIr, sasaran: Id, t: Id, sisi: bulat)
     jika bl.tersegel maka
         galat_internal("tengah", "pendahulu baru pada blok tersegel")
     selesai
-    var tepi = id_dari_indeks(indeks(t) * 2 + sisi)
-    bl.pred = rangkai_tambah(&b.p, bl.pred, tepi)
-    bl.jumlah_pred = bl.jumlah_pred + 1
-    blok_pasang(b, sasaran, bl)
+    rk.rakit_tepi(&b.p, sasaran, t, sisi)
 selesai
 
 ekspor fungsi bangun_lompat(b: *PembangunIr, sasaran: Id)
