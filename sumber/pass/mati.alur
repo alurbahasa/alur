@@ -1,0 +1,98 @@
+# Buang instruksi mati (Desain Optimasi bagian 6).
+impor daftar sebagai dft
+impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
+impor tengah_alur.ir ambil Blok, Instr, Op, Operan, Program, Rangkai, op_info
+
+rekaman Tanda
+    hidup: dft.Daftar<boolan> # per entri tabel `instr`
+    antre: dft.Daftar<bulat> # hidup, operannya belum ditandai
+selesai
+
+# Instruksi yang wajib tetap walau hasilnya tak dipakai: tanpa hasil, berefek, atau dapat menjebak.
+fungsi akar(op: Op): boolan
+    var info = op_info(op)
+    jika tidak info.hasil maka
+        kembalikan benar
+    selesai
+    var k = bulat(op)
+    var berefek = k == bulat(Op.Panggil) atau k == bulat(Op.PanggilTl) atau k == bulat(Op.Alokasi)
+    var menjebak = k == bulat(Op.Muat) atau k == bulat(Op.Bagi) atau k == bulat(Op.Sisa)
+    kembalikan berefek atau menjebak
+selesai
+
+fungsi tandai(t: *Tanda, i: bulat)
+    jika tidak dft.ambil<boolan>(t.hidup, i) maka
+        dft.pasang<boolan>(t.hidup, i, benar)
+        dft.tambah<bulat>(&t.antre, i)
+    selesai
+selesai
+
+fungsi tandai_rangkai(p: *Program, t: *Tanda, r: Rangkai)
+    var n = r.kepala
+    selama tidak id_kosong_p(n) lakukan
+        var o = dft.ambil<Operan>(p.operan, indeks(n))
+        tandai(t, indeks(o.nilai))
+        n = o.berikut
+    selesai
+selesai
+
+fungsi tandai_akar(p: *Program, t: *Tanda)
+    untuk b dalam 0 .. dft.panjang<Blok>(p.blok) lakukan
+        var bl = dft.ambil<Blok>(p.blok, b)
+        var i = bl.pertama
+        selama tidak id_kosong_p(i) lakukan
+            var x = dft.ambil<Instr>(p.instr, indeks(i))
+            jika akar(x.op) maka
+                tandai(t, indeks(i))
+            selesai
+            i = x.berikut
+        selesai
+    selesai
+selesai
+
+# Rantai instruksi blok `b` tanpa instruksi mati.
+fungsi rapikan_blok(p: *Program, t: *Tanda, b: bulat)
+    var bl = dft.ambil<Blok>(p.blok, b)
+    var i = bl.pertama
+    bl.pertama = id_kosong()
+    bl.terakhir = id_kosong()
+    selama tidak id_kosong_p(i) lakukan
+        var x = dft.ambil<Instr>(p.instr, indeks(i))
+        var berikut = x.berikut
+        jika dft.ambil<boolan>(t.hidup, indeks(i)) maka
+            jika id_kosong_p(bl.pertama) maka
+                bl.pertama = i
+            lainnya
+                var e = dft.ambil<Instr>(p.instr, indeks(bl.terakhir))
+                e.berikut = i
+                dft.pasang<Instr>(p.instr, indeks(bl.terakhir), e)
+            selesai
+            bl.terakhir = i
+            x.berikut = id_kosong()
+            dft.pasang<Instr>(p.instr, indeks(i), x)
+        selesai
+        i = berikut
+    selesai
+    dft.pasang<Blok>(p.blok, b, bl)
+selesai
+
+ekspor fungsi buang_mati(p: *Program)
+    var t = Tanda(hidup: dft.baru<boolan>(), antre: dft.baru<bulat>())
+    untuk i dalam 0 .. dft.panjang<Instr>(p.instr) lakukan
+        dft.tambah<boolan>(&t.hidup, salah)
+    selesai
+    tandai_akar(p, &t)
+    var k = 0
+    selama k < dft.panjang<bulat>(t.antre) lakukan
+        var x = dft.ambil<Instr>(p.instr, dft.ambil<bulat>(t.antre, k))
+        tandai_rangkai(p, &t, x.arg)
+        tandai_rangkai(p, &t, x.arg1)
+        tandai_rangkai(p, &t, x.arg2)
+        k = k + 1
+    selesai
+    untuk b dalam 0 .. dft.panjang<Blok>(p.blok) lakukan
+        rapikan_blok(p, &t, b)
+    selesai
+    dft.lepas<boolan>(t.hidup)
+    dft.lepas<bulat>(t.antre)
+selesai

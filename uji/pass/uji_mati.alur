@@ -1,0 +1,32 @@
+# Uji `pass/mati` (Desain Optimasi bagian 6).
+impor daftar sebagai dft
+impor tengah_alur.ir ambil Op, TipeIr, urutan_instr, Fungsi
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.periksa ambil Langgar, periksa_ir
+impor pass_alur.mati ambil buang_mati
+
+fungsi jumlah_instr(b: *bg.PembangunIr): bulat
+    var f = dft.ambil<Fungsi>(b.p.daftar_fungsi, 0)
+    var u = urutan_instr(&b.p, f)
+    var n = dft.panjang<bulat>(u)
+    dft.lepas<bulat>(u)
+    kembalikan n
+selesai
+
+uji "mati: rantai tak terpakai dilepas, yang dipakai tetap"
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
+    var satu = bg.bangun_konstan(&b, TipeIr.I64, 1)
+    var dua = bg.bangun_konstan(&b, TipeIr.I64, 2)
+    var mati = bg.bangun_biner(&b, Op.Tambah, TipeIr.I64, dua, dua)
+    var mati_juga = bg.bangun_biner(&b, Op.Kali, TipeIr.I64, mati, dua)
+    var jebak = bg.bangun_biner(&b, Op.Bagi, TipeIr.I64, satu, satu)
+    bg.bangun_kembalikan(&b, satu)
+    bg.bangun_selesai(&b)
+    pastikan(jumlah_instr(&b) == 6, "awal")
+    buang_mati(&b.p)
+    # tersisa: `satu`, `bagi`, `kembalikan`
+    pastikan(jumlah_instr(&b) == 3, "sisa")
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    bg.bangun_lepas(b)
+selesai
