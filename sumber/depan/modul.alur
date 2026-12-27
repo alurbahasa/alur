@@ -405,6 +405,55 @@ fungsi selesaikan(b: *Bangun, m: bulat, slot: bulat)
     selesai
 selesai
 
+# Menyelesaikan impor sampai tumpukan kosong; modul selesai masuk `urutan`.
+fungsi telusuri(b: *Bangun)
+    var g = b.g
+    selama dft.panjang(b.tumpukan) > 0 lakukan
+        var atas = dft.panjang(b.tumpukan) - 1
+        var t = dft.ambil(b.tumpukan, atas)
+        var m = dft.ambil(g.modul, t.modul)
+        jika t.indeks < m.impor_jumlah maka
+            var slot = m.impor_mulai + t.indeks
+            t.indeks = t.indeks + 1
+            dft.pasang(b.tumpukan, atas, t)
+            selesaikan(b, t.modul, slot)
+        lainnya
+            warnai(b, t.modul, 2)
+            dft.tambah(&g.urutan, id_dari_indeks(t.modul))
+            dft.hapus_di(&b.tumpukan, atas)
+        selesai
+    selesai
+selesai
+
+# `Katalog.wajib` dimuat dari folder standar sesudah graf `akar`.
+fungsi muat_wajib(b: *Bangun, akar: bulat)
+    var g = b.g
+    untuk i dalam 0 .. dft.panjang(b.k.wajib) lakukan
+        var nama = dft.ambil(b.k.wajib, i)
+        var calon = dft.baru<Calon>()
+        untuk f dalam 0 .. b.k.jumlah_cari lakukan
+            var x = dft.ambil(b.k.folder, f)
+            jika x.standar maka
+                tambah_calon(b, &calon, f, nama, salah)
+            selesai
+        selesai
+        jika dft.panjang(calon) == 0 maka
+            lapor(b, Pesan.ModulTiada, rentang_tanpa(), nama, "")
+        lainnya
+            var asal = dft.ambil(g.modul, akar)
+            var s = muat_calon(b, dft.ambil(calon, 0), asal, nama, rentang_tanpa())
+            jika s >= 0 maka
+                var tm = dft.ambil(g.modul, s)
+                jika tm.warna == 0 maka
+                    dorong(b, s)
+                    telusuri(b)
+                selesai
+            selesai
+        selesai
+        dft.lepas(calon)
+    selesai
+selesai
+
 # Membangun graf dari berkas `utama` (sudah ada di `sumber`); `nama_utama` "" = tanpa nama.
 # Meminjam `k`; pemanggil wajib `graf_modul_lepas`.
 ekspor fungsi graf_modul_bangun(
@@ -425,21 +474,8 @@ ekspor fungsi graf_modul_bangun(
     )
     var akar = buat_modul(&b, utama, nama_utama, 0, nama_utama, "", salah)
     dorong(&b, akar)
-    selama dft.panjang(b.tumpukan) > 0 lakukan
-        var atas = dft.panjang(b.tumpukan) - 1
-        var t = dft.ambil(b.tumpukan, atas)
-        var m = dft.ambil(g.modul, t.modul)
-        jika t.indeks < m.impor_jumlah maka
-            var slot = m.impor_mulai + t.indeks
-            t.indeks = t.indeks + 1
-            dft.pasang(b.tumpukan, atas, t)
-            selesaikan(&b, t.modul, slot)
-        lainnya
-            warnai(&b, t.modul, 2)
-            dft.tambah(&g.urutan, id_dari_indeks(t.modul))
-            dft.hapus_di(&b.tumpukan, atas)
-        selesai
-    selesai
+    telusuri(&b)
+    muat_wajib(&b, akar)
     dft.lepas(b.tumpukan)
     kembalikan g
 selesai

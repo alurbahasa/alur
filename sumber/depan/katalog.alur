@@ -34,10 +34,16 @@ selesai
 ekspor rekaman Katalog
     folder: Daftar<Folder>
     jumlah_cari: bulat
+    wajib: Daftar<teks> # modul folder standar yang dimuat walau tidak diimpor
 selesai
 
 ekspor fungsi katalog_awal(): Katalog
-    kembalikan Katalog(folder: dft.baru<Folder>(), jumlah_cari: 0)
+    kembalikan Katalog(folder: dft.baru<Folder>(), jumlah_cari: 0, wajib: dft.baru<teks>())
+selesai
+
+# `nama` dipinjam; wajib literal.
+ekspor fungsi katalog_wajib(k: *Katalog, nama: teks)
+    dft.tambah(&k.wajib, nama)
 selesai
 
 # `pencarian` = folder pencarian; wajib sebelum folder dependensi pertama. Hasil = nomor folder.
@@ -141,6 +147,7 @@ ekspor fungsi adalah_internal(k: Katalog, folder: bulat, nama: teks): boolan
 selesai
 
 ekspor fungsi katalog_lepas(k: Katalog)
+    dft.lepas(k.wajib)
     untuk i dalam 0 .. dft.panjang(k.folder) lakukan
         var f = dft.ambil(k.folder, i)
         untuk j dalam 0 .. dft.panjang(f.modul) lakukan

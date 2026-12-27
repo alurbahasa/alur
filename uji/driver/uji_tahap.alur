@@ -4,25 +4,26 @@ impor driver_alur.keluar ambil kode_keluar_hasil
 impor driver_alur.tahap sebagai th
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.sumber sebagai sb
-impor teks ambil banding
+impor teks ambil banding, memuat
 impor teks.pembangun sebagai bgn
 
 # Menjalankan argumen; hasil = kode keluar.
-fungsi jalan(isi: []teks, s: *th.Sesi): bulat
+fungsi jalan(isi: []teks, standar: teks, s: *th.Sesi): bulat
     var a = argumen_urai(isi, &s.diag)
     jika dg.daftar_diagnostik_jumlah(s.diag) == 0 maka
-        th.tahap_jalankan(s, a, "pustaka")
+        th.tahap_jalankan(s, a, standar)
     selesai
     kembalikan kode_keluar_hasil(s.diag)
 selesai
 
 fungsi kode(isi: []teks): bulat
     var s = th.sesi_awal()
-    var hasil = jalan(isi, &s)
+    var hasil = jalan(isi, "pustaka", &s)
     th.sesi_lepas(s)
     kembalikan hasil
 selesai
 
+# Golden tanpa folder standar: modul wajib diuji terpisah.
 fungsi golden_cocok(tahap: teks): boolan
     var j = bgn.baru()
     bgn.tambah(&j, "uji/driver/data/tahap/")
@@ -30,7 +31,7 @@ fungsi golden_cocok(tahap: teks): boolan
     bgn.tambah(&j, ".keluaran")
     var s = th.sesi_awal()
     var isi = ["cetak", tahap, "uji/driver/data/tahap/utama.alur"]
-    var k = jalan(isi[0:], &s)
+    var k = jalan(isi[0:], "", &s)
     var h = sb.daftar_sumber_muat(&s.sumber, bgn.hasil(j))
     var harapan = sb.sumber_isi(sb.daftar_sumber_ambil(sb.daftar_sumber_nilai(&s.sumber), h.berkas))
     var sama = k == 0 dan banding(bgn.hasil(s.keluaran), harapan) == 0
@@ -71,11 +72,23 @@ selesai
 uji "tahap: diagnostik tak terpancar terdeteksi"
     var rusak = ["periksa", "uji/driver/data/tahap/salah.alur"]
     var s = th.sesi_awal()
-    var k = jalan(rusak[0:], &s)
+    var k = jalan(rusak[0:], "pustaka", &s)
     pastikan(k == 1 dan th.sesi_tak_terpancar(&s), "belum dipancarkan")
     var p = bgn.baru()
     th.sesi_pancarkan(&s, &p)
     pastikan(tidak th.sesi_tak_terpancar(&s), "sudah dipancarkan")
     bgn.lepas(p)
     th.sesi_lepas(s)
+selesai
+
+uji "tahap: modul wajib dimuat dan turun tanpa diagnostik"
+    var s = th.sesi_awal()
+    var isi = ["cetak", "modul", "uji/driver/data/tahap/utama.alur"]
+    var k = jalan(isi[0:], "pustaka", &s)
+    var keluar = bgn.hasil(s.keluaran)
+    pastikan(k == 0 dan memuat(keluar, "panik"), "panik")
+    pastikan(memuat(keluar, "memori_jalan"), "memori_jalan")
+    th.sesi_lepas(s)
+    var ir = ["cetak", "ir", "uji/driver/data/tahap/utama.alur"]
+    pastikan(kode(ir[0:]) == 0, "ir")
 selesai

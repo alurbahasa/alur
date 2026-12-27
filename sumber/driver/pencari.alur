@@ -434,6 +434,9 @@ ekspor fungsi pencari_susun(
         var s = baku(standar)
         x = folder_baru(&p, lihat(s), benar, benar, t)
         lepas(s)
+        # Rutin waktu jalan yang dirujuk kodegen.
+        kt.katalog_wajib(&p.k, "panik")
+        kt.katalog_wajib(&p.k, "memori_jalan")
     selesai
     jika panjang(pustaka) > 0 maka
         var s = baku(pustaka)
