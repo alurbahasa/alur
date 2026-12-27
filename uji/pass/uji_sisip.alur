@@ -1,0 +1,36 @@
+# Uji `pass/sisip` (Desain Optimasi bagian 9).
+impor daftar sebagai dft
+impor inti_alur.tabel ambil Id, indeks
+impor tengah_alur.ir ambil Instr, Op, TipeIr, Kondisi
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.periksa ambil Langgar, periksa_ir
+impor pass_alur.sisip ambil sisip_panggilan
+impor pass_alur.sederhana ambil lipat_konstan
+
+uji "sebaris: fungsi satu blok disalin"
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var g = bg.bangun_fungsi(&b, "kurang", TipeIr.I1)
+    var p = bg.bangun_param(&b, TipeIr.I64)
+    var q = bg.bangun_param(&b, TipeIr.I64)
+    var r = bg.bangun_banding(&b, Kondisi.KurangT, p, q)
+    bg.bangun_kembalikan(&b, r)
+    bg.bangun_selesai(&b)
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I1)
+    var x = bg.bangun_konstan(&b, TipeIr.I64, 1)
+    var y = bg.bangun_konstan(&b, TipeIr.I64, 2)
+    var arg = dft.baru<Id>()
+    dft.tambah<Id>(&arg, x)
+    dft.tambah<Id>(&arg, y)
+    var h = bg.bangun_panggil(&b, g, arg)
+    bg.bangun_kembalikan(&b, h)
+    bg.bangun_selesai(&b)
+    dft.lepas<Id>(arg)
+    sisip_panggilan(&b.p)
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    lipat_konstan(&b.p)
+    var n = dft.panjang<Instr>(b.p.instr)
+    var akhir = dft.ambil<Instr>(b.p.instr, n - 1)
+    pastikan(bulat(akhir.op) == bulat(Op.Konstan), "disalin")
+    pastikan(akhir.imm == 1, "nilai")
+    bg.bangun_lepas(b)
+selesai

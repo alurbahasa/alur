@@ -1,0 +1,179 @@
+# Inline fungsi kecil satu blok (Desain Optimasi bagian 9).
+impor daftar sebagai dft
+impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
+impor tengah_alur.ir ambil Blok, Fungsi, Instr, Op, Operan, Program, Rangkai, rangkai_kosong, rangkai_tambah
+impor tengah_alur.ir_rakit ambil rakit_instr
+
+tetap BATAS_BADAN = 8
+
+rekaman Peta
+    ganti: dft.Daftar<bulat> # hasil `panggil` yang disalin -> nilai kembalian; -1 = tetap
+    lokal: dft.Daftar<bulat> # nilai sasaran -> salinannya di pemanggil
+selesai
+
+fungsi nilai_baru(m: *Peta, v: bulat): bulat
+    var w = dft.ambil<bulat>(m.ganti, v)
+    jika w < 0 maka
+        kembalikan v
+    selesai
+    kembalikan nilai_baru(m, w)
+selesai
+
+fungsi layak(p: *Program, nf: bulat, pemanggil: bulat): boolan
+    var f = dft.ambil<Fungsi>(p.daftar_fungsi, nf)
+    jika nf == pemanggil atau f.pustaka > 0 atau id_kosong_p(f.masuk) maka
+        kembalikan salah
+    selesai
+    var bl = dft.ambil<Blok>(p.blok, indeks(f.masuk))
+    jika tidak id_kosong_p(bl.berikut) maka
+        kembalikan salah
+    selesai
+    var n = 0
+    var i = bl.pertama
+    selama tidak id_kosong_p(i) lakukan
+        var x = dft.ambil<Instr>(p.instr, indeks(i))
+        var k = bulat(x.op)
+        jika k == bulat(Op.Slot) atau k == bulat(Op.Alokasi) maka
+            kembalikan salah
+        selesai
+        jika id_kosong_p(x.berikut) maka
+            kembalikan k == bulat(Op.Kembalikan) dan n <= BATAS_BADAN
+        selesai
+        n = n + 1
+        i = x.berikut
+    selesai
+    kembalikan salah
+selesai
+
+# Operan `r` disalin lewat peta nilai sasaran.
+fungsi salin_arg(p: *Program, m: *Peta, r: Rangkai): Rangkai
+    var hasil = rangkai_kosong()
+    var n = r.kepala
+    selama tidak id_kosong_p(n) lakukan
+        var o = dft.ambil<Operan>(p.operan, indeks(n))
+        var v = nilai_baru(m, indeks(o.nilai))
+        var w = dft.ambil<bulat>(m.lokal, v)
+        hasil = rangkai_tambah(p, hasil, id_dari_indeks(w))
+        n = o.berikut
+    selesai
+    kembalikan hasil
+selesai
+
+# Salin badan sasaran `panggil` ke ekor blok `b`; catat pengganti hasilnya.
+fungsi sisipkan(p: *Program, m: *Peta, b: Id, panggil: bulat)
+    var c = dft.ambil<Instr>(p.instr, panggil)
+    var f = dft.ambil<Fungsi>(p.daftar_fungsi, c.imm)
+    var bl = dft.ambil<Blok>(p.blok, indeks(f.masuk))
+    var q = bl.param.kepala
+    var a = c.arg.kepala
+    selama tidak id_kosong_p(q) lakukan
+        var oq = dft.ambil<Operan>(p.operan, indeks(q))
+        var oa = dft.ambil<Operan>(p.operan, indeks(a))
+        var arg = nilai_baru(m, indeks(oa.nilai))
+        dft.pasang<bulat>(m.lokal, indeks(oq.nilai), arg)
+        q = oq.berikut
+        a = oa.berikut
+    selesai
+    var i = bl.pertama
+    selama tidak id_kosong_p(i) lakukan
+        var x = dft.ambil<Instr>(p.instr, indeks(i))
+        jika bulat(x.op) == bulat(Op.Kembalikan) maka
+            jika tidak id_kosong_p(x.arg.kepala) maka
+                var o = dft.ambil<Operan>(p.operan, indeks(x.arg.kepala))
+                var v = nilai_baru(m, indeks(o.nilai))
+                var w = dft.ambil<bulat>(m.lokal, v)
+                dft.pasang<bulat>(m.ganti, panggil, w)
+            selesai
+        lainnya
+            var asal = indeks(i)
+            var berikut = x.berikut
+            x.arg = salin_arg(p, m, x.arg)
+            var baru = rakit_instr(p, b, x)
+            # Tabel `instr` bertambah: peta mengikuti.
+            dft.tambah<bulat>(&m.ganti, -1)
+            dft.tambah<bulat>(&m.lokal, -1)
+            dft.pasang<bulat>(m.lokal, asal, indeks(baru))
+            i = berikut
+            lanjut
+        selesai
+        i = x.berikut
+    selesai
+selesai
+
+fungsi sambung(p: *Program, b: bulat, i: Id)
+    var bl = dft.ambil<Blok>(p.blok, b)
+    var x = dft.ambil<Instr>(p.instr, indeks(i))
+    x.berikut = id_kosong()
+    dft.pasang<Instr>(p.instr, indeks(i), x)
+    jika id_kosong_p(bl.pertama) maka
+        bl.pertama = i
+    lainnya
+        var e = dft.ambil<Instr>(p.instr, indeks(bl.terakhir))
+        e.berikut = i
+        dft.pasang<Instr>(p.instr, indeks(bl.terakhir), e)
+    selesai
+    bl.terakhir = i
+    dft.pasang<Blok>(p.blok, b, bl)
+selesai
+
+fungsi sebaris_blok(p: *Program, m: *Peta, b: bulat, pemanggil: bulat)
+    var bl = dft.ambil<Blok>(p.blok, b)
+    var i = bl.pertama
+    bl.pertama = id_kosong()
+    bl.terakhir = id_kosong()
+    dft.pasang<Blok>(p.blok, b, bl)
+    selama tidak id_kosong_p(i) lakukan
+        var x = dft.ambil<Instr>(p.instr, indeks(i))
+        var berikut = x.berikut
+        var disalin = salah
+        jika bulat(x.op) == bulat(Op.Panggil) maka
+            disalin = layak(p, x.imm, pemanggil)
+        selesai
+        jika disalin maka
+            sisipkan(p, m, id_dari_indeks(b), indeks(i))
+        lainnya
+            sambung(p, b, i)
+        selesai
+        i = berikut
+    selesai
+selesai
+
+fungsi ganti_rangkai(p: *Program, m: *Peta, r: Rangkai)
+    var n = r.kepala
+    selama tidak id_kosong_p(n) lakukan
+        var o = dft.ambil<Operan>(p.operan, indeks(n))
+        o.nilai = id_dari_indeks(nilai_baru(m, indeks(o.nilai)))
+        dft.pasang<Operan>(p.operan, indeks(n), o)
+        n = o.berikut
+    selesai
+selesai
+
+ekspor fungsi sisip_panggilan(p: *Program)
+    var m = Peta(ganti: dft.baru<bulat>(), lokal: dft.baru<bulat>())
+    untuk i dalam 0 .. dft.panjang<Instr>(p.instr) lakukan
+        dft.tambah<bulat>(&m.ganti, -1)
+        dft.tambah<bulat>(&m.lokal, -1)
+    selesai
+    untuk nf dalam 0 .. dft.panjang<Fungsi>(p.daftar_fungsi) lakukan
+        var f = dft.ambil<Fungsi>(p.daftar_fungsi, nf)
+        var b = f.masuk
+        selama tidak id_kosong_p(b) lakukan
+            sebaris_blok(p, &m, indeks(b), nf)
+            var bl = dft.ambil<Blok>(p.blok, indeks(b))
+            b = bl.berikut
+        selesai
+    selesai
+    untuk b dalam 0 .. dft.panjang<Blok>(p.blok) lakukan
+        var bl = dft.ambil<Blok>(p.blok, b)
+        var i = bl.pertama
+        selama tidak id_kosong_p(i) lakukan
+            var x = dft.ambil<Instr>(p.instr, indeks(i))
+            ganti_rangkai(p, &m, x.arg)
+            ganti_rangkai(p, &m, x.arg1)
+            ganti_rangkai(p, &m, x.arg2)
+            i = x.berikut
+        selesai
+    selesai
+    dft.lepas<bulat>(m.ganti)
+    dft.lepas<bulat>(m.lokal)
+selesai

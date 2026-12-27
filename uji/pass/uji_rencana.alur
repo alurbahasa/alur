@@ -37,9 +37,9 @@ uji "rencana: daftar pass per profil"
     var d = daftar_profil(Profil.Debug)
     var r = daftar_profil(Profil.Rilis)
     pastikan(dft.panjang<Pass>(d) == 0, "debug")
-    pastikan(dft.panjang<Pass>(r) == 3, "rilis")
+    pastikan(dft.panjang<Pass>(r) == 4, "rilis")
     var pertama = dft.ambil<Pass>(r, 0)
-    pastikan(pertama.nama == "sederhana", "urutan")
+    pastikan(pertama.nama == "sebaris", "urutan")
     dft.lepas<Pass>(d)
     dft.lepas<Pass>(r)
 selesai
