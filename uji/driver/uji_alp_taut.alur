@@ -1,0 +1,57 @@
+# Desain Paket bagian 6: taut potongan `.alp` dan hak.
+impor daftar sebagai dft
+impor inti_alur.serial ambil penulis_baru, penulis_hasil, penulis_lepas
+impor inti_alur.tabel ambil Id
+impor tengah_alur.ir ambil Program, TipeIr, program_awal, program_lepas
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.ir_serial ambil tulis_ir
+impor driver_alur.alp_taut ambil alp_taut_ir
+
+# Potongan modul `klien`: `pakai` memanggil `inti`, yang `luar` bila `berhak`; dibaca sebagai `modul`.
+fungsi coba_taut(p: *Program, berhak: boolan, modul: teks): teks
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    bg.bangun_modul(&b, "utama", salah)
+    bg.bangun_modul(&b, "klien", salah)
+    var tujuan = bg.bangun_luar(&b, "keluar", TipeIr.I64, "kernel32.dll")
+    jika tidak berhak maka
+        tujuan = bg.bangun_fungsi(&b, "satu", TipeIr.I64)
+        bg.bangun_asal(&b, tujuan, 1)
+        var k = bg.bangun_konstan(&b, TipeIr.I64, 1)
+        bg.bangun_kembalikan(&b, k)
+    selesai
+    var u = bg.bangun_fungsi(&b, "pakai", TipeIr.I64)
+    bg.bangun_asal(&b, u, 1)
+    var arg = dft.baru<Id>()
+    var r = bg.bangun_panggil(&b, tujuan, arg)
+    bg.bangun_kembalikan(&b, r)
+    bg.bangun_selesai(&b)
+    var w = penulis_baru()
+    tulis_ir(&w, &b.p, 1)
+    var isi = penulis_hasil(w)
+    var sebab = alp_taut_ir(p, isi, modul)
+    penulis_lepas(w)
+    dft.lepas<Id>(arg)
+    bg.bangun_lepas(b)
+    kembalikan sebab
+selesai
+
+uji "alp taut: potongan sah ditaut, definisi ganda ditolak"
+    var p = program_awal()
+    pastikan(coba_taut(&p, salah, "klien") == "", "ditolak")
+    pastikan(dft.panjang(p.daftar_fungsi) == 2, "jumlah fungsi")
+    pastikan(coba_taut(&p, salah, "klien") == "definisi fungsi ganda", "ganda lolos")
+    program_lepas(p)
+selesai
+
+uji "alp taut: hak, pemilik modul, dan data rusak"
+    var p = program_awal()
+    pastikan(
+        coba_taut(&p, benar, "klien") == "`IR` memanggil fungsi `luar` tanpa hak",
+        "luar lolos",
+    )
+    pastikan(coba_taut(&p, salah, "lain") == "`IR` mendefinisikan fungsi modul lain", "modul lolos")
+    var rusak = [byte(1)]
+    pastikan(alp_taut_ir(&p, rusak[0:], "klien") == "bagian `IR` rusak", "rusak lolos")
+    pastikan(dft.panjang(p.daftar_fungsi) == 0, "program berubah")
+    program_lepas(p)
+selesai
