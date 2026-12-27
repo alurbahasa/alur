@@ -200,7 +200,11 @@ fungsi salin_badan(p: *Program, q: *Program, pt: *Peta, b: Fungsi, f: Id)
     var dasar = dft.panjang(p.instr)
     var blok_dasar = dft.panjang(p.blok)
     untuk i dalam 0 .. dft.panjang(blok) lakukan
-        rk.rakit_blok(p, f)
+        var id = rk.rakit_blok(p, f)
+        # Potongan IR selalu utuh.
+        var bl = dft.ambil(p.blok, indeks(id))
+        bl.tersegel = benar
+        dft.pasang(p.blok, indeks(id), bl)
     selesai
     untuk i dalam 0 .. dft.panjang(urut) lakukan
         var x = dft.ambil(q.instr, dft.ambil(urut, i))

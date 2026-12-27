@@ -1,5 +1,17 @@
 # Uji Windows (Desain Driver 12.6-4): biner hasil `bangun` dijalankan.
-impor berkas sebagai bk
+impor berkas sebagai bk ambil ModeBuka, buat_folder, buka, tulis_semua, tutup
+impor daftar sebagai dft
+impor depan_alur.antarmuka ambil AntarAnggota, AntarEkspor, AntarTipe, antarmuka_baru, antarmuka_lepas, antarmuka_tulis
+impor inti_alur.serial ambil penulis_baru, penulis_hasil, penulis_lepas
+impor inti_alur.versi ambil VERSI
+impor paket_alur.alp sebagai wd ambil bagian_antarmuka, bagian_ir
+impor paket_alur.alp_isi ambil Butir, Kepala, isi_tulis
+impor paket_alur.manifes ambil Stabilitas
+impor target_alur.target ambil target_host
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.ir ambil TipeIr
+impor tengah_alur.ir_serial ambil TENGAH_VERSI_IR, tulis_ir
+impor teks ambil salin_teks
 impor driver_alur.argumen ambil argumen_urai
 impor driver_alur.driver ambil driver_bangun
 impor driver_alur.keluar ambil kode_keluar_hasil
@@ -57,4 +69,105 @@ selesai
 uji "bangun: argumen program"
     var a = ["satu", "dua tiga"]
     pastikan(bangun_jalan_dengan("uji/driver/data/biner/argumen.alur", a[0:]) == 38, "argumen")
+selesai
+
+tetap FOLDER_ALP = "uji/driver/data/biner_alp/lib/a"
+tetap ALP = "uji/driver/data/biner_alp/lib/a/a.alp"
+
+fungsi simpul(macam: bulat, a: bulat, jumlah: bulat): AntarTipe
+    kembalikan AntarTipe(
+        macam: macam,
+        bit: 64,
+        bendera: 1,
+        n: taktanda64(0),
+        a: a,
+        b: 0,
+        modul: 0,
+        nama: 0,
+        anggota_mulai: 0,
+        anggota_jumlah: jumlah,
+    )
+selesai
+
+# `.alp` modul `a`: `ekspor fungsi dua(x: bulat): bulat` yang mengembalikan `x`.
+fungsi tulis_alp()
+    var x = antarmuka_baru()
+    dft.tambah(&x.teks, salin_teks(""))
+    dft.tambah(&x.teks, salin_teks("dua"))
+    dft.tambah(&x.modul, 0)
+    var f = simpul(20, 2, 1)
+    f.bit = 0
+    f.bendera = 0
+    dft.tambah(&x.tipe, f)
+    dft.tambah(&x.tipe, simpul(2, 0, 0))
+    dft.tambah(&x.anggota, AntarAnggota(nama: 0, tipe: 1, tag: 0))
+    dft.tambah(&x.ekspor_, AntarEkspor(nama: 1, macam: 1, bendera: 0, tipe: 0, nilai: 0))
+    var wa = penulis_baru()
+    pastikan(antarmuka_tulis(&x, &wa), "antarmuka")
+
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    bg.bangun_modul(&b, "utama", salah)
+    bg.bangun_modul(&b, "a", salah)
+    var d = bg.bangun_fungsi(&b, "dua", TipeIr.I64)
+    bg.bangun_asal(&b, d, 1)
+    var par = bg.bangun_param(&b, TipeIr.I64)
+    bg.bangun_kembalikan(&b, par)
+    bg.bangun_selesai(&b)
+    var wi = penulis_baru()
+    tulis_ir(&wi, &b.p, 1)
+
+    var k = Kepala(
+        versi_kompilator: VERSI,
+        versi_ir: TENGAH_VERSI_IR,
+        nama_target: target_host().nama,
+        nama_paket: "lib",
+        versi_paket: "0.0.0",
+        edisi: "",
+        modul: "a",
+        sumber: "",
+    )
+    var tanpa = dft.baru<Butir>()
+    var p = wd.penulis_alp_baru()
+    pastikan(isi_tulis(k, Stabilitas.Uji, salah, dft.lihat(tanpa), &p), "isi")
+    pastikan(wd.tambah_bagian(&p, bagian_antarmuka, penulis_hasil(wa)), "bagian antarmuka")
+    pastikan(wd.tambah_bagian(&p, bagian_ir, penulis_hasil(wi)), "bagian ir")
+    var w = penulis_baru()
+    pastikan(wd.serial(p, &w), "serial")
+    jika buat_folder(FOLDER_ALP) galat _ maka
+        pastikan(salah, "folder")
+    lainnya _
+    selesai
+    jika buka(ALP, ModeBuka.Tulis) galat _ maka
+        pastikan(salah, "buka")
+    lainnya h
+        jika tulis_semua(h, penulis_hasil(w)) galat _ maka
+            pastikan(salah, "tulis")
+        lainnya _
+        selesai
+        jika tutup(h) galat _ maka
+            pastikan(salah, "tutup")
+        lainnya _
+        selesai
+    selesai
+    dft.lepas(tanpa)
+    penulis_lepas(w)
+    penulis_lepas(wi)
+    penulis_lepas(wa)
+    antarmuka_lepas(x)
+    bg.bangun_lepas(b)
+    wd.penulis_alp_lepas(p)
+selesai
+
+uji "bangun: panggilan ke modul `.alp` dependensi"
+    tulis_alp()
+    var hasil = bangun_jalan("uji/driver/data/biner_alp/utama/utama.alur")
+    jika bk.hapus(ALP) galat _ maka
+        pastikan(salah, "hapus")
+    lainnya _
+    selesai
+    jika bk.hapus(FOLDER_ALP) galat _ maka
+        pastikan(salah, "hapus folder")
+    lainnya _
+    selesai
+    pastikan(hasil == 7, "alp")
 selesai

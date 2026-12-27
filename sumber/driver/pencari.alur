@@ -73,9 +73,11 @@ fungsi lapor_alasan(dg: *DaftarDiagnostik, pesan: Pesan, a: teks, c: teks)
     lepas(isi)
 selesai
 
-# IR `.alp` belum ditaut (3e).
-ekspor fungsi pencari_tolak_taut(dg: *DaftarDiagnostik)
-    lapor_alasan(dg, Pesan.GrafAlp, "penautan `.alp` belum didukung", "")
+# Penautan `IR` modul `.alp` bernama `modul` ditolak.
+ekspor fungsi pencari_tolak_taut(dg: *DaftarDiagnostik, modul: teks, sebab: teks)
+    var isi = sambung(modul, ": ", sebab)
+    lapor_alasan(dg, Pesan.GrafAlp, lihat(isi), "")
+    lepas(isi)
 selesai
 
 # `a` + `pisah` + `b`; salah satu kosong = tanpa pemisah. Milik pemanggil.

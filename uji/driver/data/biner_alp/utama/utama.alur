@@ -1,0 +1,5 @@
+impor lib.a
+
+fungsi utama(): bulat
+    kembalikan a.dua(7)
+selesai

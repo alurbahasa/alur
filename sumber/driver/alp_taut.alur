@@ -120,3 +120,15 @@ ekspor fungsi alp_taut(p: *Program, a: *AlpMuat, nama: []teks): teks
     dft.lepas(asal)
     kembalikan sebab
 selesai
+
+# Sesudah semua `.alp` ditaut: tiap fungsi non-`luar` wajib berbadan; "" = sah.
+ekspor fungsi alp_taut_lengkap(p: *Program): teks
+    var sebab = ""
+    untuk i dalam 0 .. dft.panjang(p.daftar_fungsi) lakukan
+        var f = dft.ambil(p.daftar_fungsi, i)
+        jika f.pustaka == 0 dan tidak punya_badan(f) maka
+            sebab = "`IR` tidak mendefinisikan fungsi ekspor"
+        selesai
+    selesai
+    kembalikan sebab
+selesai

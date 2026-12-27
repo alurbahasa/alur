@@ -8,6 +8,7 @@ impor argumen ambil Argumen, Perintah
 impor keluar ambil GalatD, lapor_d
 impor pencari ambil pencari_susun, pencari_periksa_impor, pencari_tolak_taut
 impor alp_muat ambil AlpMuat, alp_muat_lepas_semua
+impor alp_taut ambil alp_taut, alp_taut_lengkap
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.fatal ambil galat_internal
 impor inti_alur.sumber sebagai sb
@@ -191,6 +192,45 @@ fungsi binerkan(s: *Sesi, g: *GrafModul, hasil: *HasilTurun, sasaran: Target)
     ob.objek_lepas(o)
 selesai
 
+# Menaut `IR` tiap modul `.alp` graf ke `p`; `salah` = ditolak (sudah dilaporkan).
+fungsi taut_alp(
+    s: *Sesi,
+    g: *GrafModul,
+    p: *ir.Program,
+    k: kt.Katalog,
+    muat: Daftar<AlpMuat>,
+): boolan
+    var sah = benar
+    untuk i dalam 0 .. dft.panjang(g.modul) lakukan
+        var md = dft.ambil(g.modul, i)
+        jika md.alp >= 0 dan sah maka
+            var a = dft.ambil(muat, kt.cari_alp(k, md.folder, lihat(md.kunci)))
+            var nama = dft.baru<teks>()
+            dft.tambah(&nama, lihat(md.nama))
+            var butir = dft.lihat(a.isi.butir)
+            untuk j dalam 0 .. panjang(butir) lakukan
+                var sisi = dft.ambil(g.sisi, md.impor_mulai + j)
+                var tujuan = dft.ambil(g.modul, indeks(sisi.modul))
+                dft.tambah(&nama, lihat(tujuan.nama))
+            selesai
+            var sebab = alp_taut(p, &a, dft.lihat(nama))
+            jika sebab != "" maka
+                pencari_tolak_taut(&s.diag, lihat(md.nama), sebab)
+                sah = salah
+            selesai
+            dft.lepas(nama)
+        selesai
+    selesai
+    jika sah dan dft.panjang(g.alp) > 0 maka
+        var sebab = alp_taut_lengkap(p)
+        jika sebab != "" maka
+            pencari_tolak_taut(&s.diag, "program", sebab)
+            sah = salah
+        selesai
+    selesai
+    kembalikan sah
+selesai
+
 fungsi turunkan(
     s: *Sesi,
     g: *GrafModul,
@@ -199,21 +239,25 @@ fungsi turunkan(
     unit: Daftar<ModulTurun>,
     sasaran: bulat,
     target: Target,
+    k: kt.Katalog,
+    muat: Daftar<AlpMuat>,
 )
     var isi = sb.daftar_sumber_nilai(&s.sumber)
     var hasil = turun_program(t, b, isi, unit, &s.diag, target.ukuran_penunjuk)
     jika hasil.sah dan bersih(s) maka
-        jika bulat(periksa_ir(&hasil.b.p)) != bulat(Langgar.Sah) maka
-            galat_internal("turun", "IR ditolak pemeriksa")
-        selesai
         untuk i dalam 0 .. dft.panjang(g.modul) lakukan
             var md = dft.ambil(g.modul, i)
             bg.bangun_modul(&hasil.b, lihat(md.nama), md.standar)
         selesai
-        jika sasaran == T_IR maka
-            cetak_ir(&s.keluaran, &hasil.b.p)
-        lainnya
-            binerkan(s, g, &hasil, target)
+        jika taut_alp(s, g, &hasil.b.p, k, muat) maka
+            jika bulat(periksa_ir(&hasil.b.p)) != bulat(Langgar.Sah) maka
+                galat_internal("turun", "IR ditolak pemeriksa")
+            selesai
+            jika sasaran == T_IR maka
+                cetak_ir(&s.keluaran, &hasil.b.p)
+            lainnya
+                binerkan(s, g, &hasil, target)
+            selesai
         selesai
     selesai
     dft.lepas<FungsiModul>(hasil.per_modul)
@@ -250,6 +294,8 @@ fungsi per_modul(
     b: *sm.Bernama,
     a: Argumen,
     sasaran: bulat,
+    k: kt.Katalog,
+    muat: Daftar<AlpMuat>,
 )
     var isi = sb.daftar_sumber_nilai(&s.sumber)
     var unit = dft.baru<ModulTurun>()
@@ -302,14 +348,12 @@ fungsi per_modul(
                 selesai
                 pokok = dft.ambil<ModulTurun>(unit, utama)
                 jika bersih(s) maka
-                    jika sasaran >= T_IR dan dft.panjang(g.alp) > 0 maka
-                        pencari_tolak_taut(&s.diag)
-                        lainnya jika sasaran >= T_IR maka
-                            turunkan(s, g, &t, b, unit, sasaran, a.target)
-                        lainnya
-                            jika bulat(a.perintah) == bulat(Perintah.Cetak) maka
-                                milik_cetak(pokok.titik, b, pokok.inti, isi, 0, &s.keluaran)
-                            selesai
+                    jika sasaran >= T_IR maka
+                        turunkan(s, g, &t, b, unit, sasaran, a.target, k, muat)
+                    lainnya
+                        jika bulat(a.perintah) == bulat(Perintah.Cetak) maka
+                            milik_cetak(pokok.titik, b, pokok.inti, isi, 0, &s.keluaran)
+                        selesai
                     selesai
                 selesai
             selesai
@@ -369,7 +413,7 @@ fungsi seluruh_program(
                     jika sasaran == T_NAMA maka
                         bernama_cetak(b, g, isi, &s.keluaran)
                     lainnya
-                        per_modul(s, &g, &b, a, sasaran)
+                        per_modul(s, &g, &b, a, sasaran, k, muat)
                     selesai
                 selesai
                 sm.bernama_lepas(b)
