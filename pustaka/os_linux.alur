@@ -940,8 +940,8 @@ ekspor fungsi os_memori_ambil(ukuran: bulat): *byte
     jika errno_dari(dasar) != 0 maka
         kembalikan penunjuk_dari_bulat(0)
     selesai
-    var kepala = irisan(penunjuk_dari_bulat < bulat > (dasar), 1)
-    kepala[0] = total
+    var kepala = irisan(penunjuk_dari_bulat(dasar), 8)
+    bn.tulis_u64_le(kepala, 0, taktanda64(total))
     kembalikan penunjuk_dari_bulat(dasar + 16)
 selesai
 
@@ -951,6 +951,6 @@ ekspor fungsi os_memori_lepas(p: *byte)
         kembalikan
     selesai
     var dasar = alamat - 16
-    var kepala = irisan(penunjuk_dari_bulat < bulat > (dasar), 1)
-    panggilan_sistem(11, dasar, kepala[0])
+    var kepala = irisan(penunjuk_dari_bulat(dasar), 8)
+    panggilan_sistem(11, dasar, bulat(bn.baca_u64_le(kepala, 0)))
 selesai
