@@ -5,6 +5,7 @@ impor jalur ambil nama_berkas
 impor teks ambil TeksMilik, akhir_dengan, banding, lepas, lihat, salin_teks
 impor teks.pembangun sebagai bgn ambil Pembangun
 impor argumen ambil Argumen, Perintah
+impor pass_alur.rencana ambil Pass, Profil, daftar_profil, jalankan_pass
 impor keluar ambil GalatD, lapor_d
 impor pencari ambil IsiPaket, InfoPaket, ModulPaket, hash_folder, isi_paket_awal, isi_paket_lepas, pencari_susun, pencari_susun_paket, pencari_periksa_impor, pencari_tolak_taut
 impor alp_susun ambil alp_susun
@@ -86,6 +87,7 @@ ekspor rekaman Sesi
     biner: Penulis # isi berkas hasil `bangun`; kosong = tidak ada
     paket: IsiPaket # masukan `alur paket`
     alp: Daftar<HasilAlp> # hasil `alur paket`; kosong bila satu modul gagal
+    profil: Profil
 selesai
 
 ekspor fungsi sesi_awal(): Sesi
@@ -97,6 +99,7 @@ ekspor fungsi sesi_awal(): Sesi
         biner: srl.penulis_baru(),
         paket: isi_paket_awal(),
         alp: dft.baru<HasilAlp>(),
+        profil: Profil.Debug,
     )
 selesai
 
@@ -415,6 +418,16 @@ fungsi susun_paket(
     dft.lepas<TeksMilik>(cache)
 selesai
 
+# Daftar pass profil atas IR yang sah.
+fungsi optimalkan(p: *ir.Program, profil: Profil)
+    var daftar_ = daftar_profil(profil)
+    var h = jalankan_pass(p, daftar_, -1)
+    dft.lepas<Pass>(daftar_)
+    jika bulat(h.langgar) != bulat(Langgar.Sah) maka
+        galat_internal("pass", h.pelanggar)
+    selesai
+selesai
+
 fungsi turunkan(
     s: *Sesi,
     g: *GrafModul,
@@ -436,6 +449,9 @@ fungsi turunkan(
         jika taut_alp(s, g, &hasil.b.p, k, muat) maka
             jika bulat(periksa_ir(&hasil.b.p)) != bulat(Langgar.Sah) maka
                 galat_internal("turun", "IR ditolak pemeriksa")
+            selesai
+            jika sasaran != T_PAKET maka
+                optimalkan(&hasil.b.p, s.profil)
             selesai
             jika sasaran == T_IR maka
                 cetak_ir(&s.keluaran, &hasil.b.p)
@@ -634,6 +650,7 @@ ekspor fungsi tahap_jalankan(s: *Sesi, a: Argumen, standar: teks)
     jika bulat(a.perintah) == bulat(Perintah.Bangun) maka
         sasaran = T_BINER
     selesai
+    s.profil = a.profil
     var berkas = sb.daftar_sumber_muat(&s.sumber, a.masukan)
     jika bulat(berkas.status) != bulat(sb.StatusSumber.Berhasil) maka
         lapor_d(&s.diag, GalatD.FolderTakTerbaca, a.masukan)

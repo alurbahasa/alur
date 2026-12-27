@@ -112,13 +112,15 @@ fungsi ukur(alur: teks, pustaka: teks, folder: teks, nama: teks)
     var sumber_a = sambung("uji/tolok/", nama, ".alur")
     var sumber_c = sambung("uji/tolok/", nama, ".c")
 
-    var a = irisan(alokasi<teks>(6), 6)
+    var a = irisan(alokasi<teks>(8), 8)
     a[0] = "bangun"
     a[1] = tk.lihat(sumber_a)
     a[2] = "--pustaka-standar"
     a[3] = pustaka
     a[4] = "-o"
     a[5] = tk.lihat(biner_a)
+    a[6] = "--profil"
+    a[7] = "rilis"
     catat(nama, "alur", "kompilasi", bangun(alur, a))
 
     var c = irisan(alokasi<teks>(4), 4)
