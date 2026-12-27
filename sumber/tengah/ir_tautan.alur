@@ -164,7 +164,7 @@ selesai
 
 fungsi salin_instr(p: *Program, q: *Program, pt: *Peta, x: Instr, dasar: bulat, blok_dasar: bulat)
     var y = x
-    jika bulat(x.op) == bulat(Op.Panggil) maka
+    jika bulat(x.op) == bulat(Op.Panggil) atau bulat(x.op) == bulat(Op.AlamatFungsi) maka
         y.imm = dft.ambil(pt.tujuan, x.imm)
     selesai
     jika bulat(x.op) == bulat(Op.AlamatData) maka

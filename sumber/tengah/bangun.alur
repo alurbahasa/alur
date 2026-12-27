@@ -595,6 +595,31 @@ ekspor fungsi bangun_bebas_ukur(b: *PembangunIr, penunjuk: Id, byte_: Id, selara
     instr_pasang(b, id, x)
 selesai
 
+ekspor fungsi bangun_alamat_fungsi(b: *PembangunIr, f: Id): Id
+    var id = sisip(b, Op.AlamatFungsi, TipeIr.Ptr)
+    var x = instr_ambil(b, id)
+    x.imm = indeks(f)
+    instr_pasang(b, id, x)
+    kembalikan id
+selesai
+
+# Panggilan lewat `penunjuk`; `arg` dipinjam.
+ekspor fungsi bangun_panggil_tl(
+    b: *PembangunIr,
+    hasil: TipeIr,
+    penunjuk: Id,
+    arg: dft.Daftar<Id>,
+): Id
+    var id = sisip(b, Op.PanggilTl, hasil)
+    var x = instr_ambil(b, id)
+    x.arg = rangkai_tambah(&b.p, x.arg, penunjuk)
+    untuk i dalam 0 .. dft.panjang<Id>(arg) lakukan
+        x.arg = rangkai_tambah(&b.p, x.arg, dft.ambil<Id>(arg, i))
+    selesai
+    instr_pasang(b, id, x)
+    kembalikan id
+selesai
+
 # Alokasi `byte_` byte (`i64`, lebih dari 0) saat jalan.
 ekspor fungsi bangun_alokasi(b: *PembangunIr, byte_: Id, selaras: taktanda32): Id
     var id = sisip(b, Op.Alokasi, TipeIr.Ptr)

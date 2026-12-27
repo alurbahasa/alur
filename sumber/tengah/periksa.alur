@@ -228,6 +228,41 @@ fungsi periksa_operan(
         selesai
         kembalikan periksa_argumen(p, k, d, x.arg, g.masuk, indeks(x.blok))
     selesai
+    jika bulat(inf.aturan) == bulat(AturanTipe.AlamatFungsi) maka
+        jika x.imm < 0 atau x.imm >= dft.panjang<Fungsi>(p.daftar_fungsi) maka
+            kembalikan Langgar.Sasaran
+        selesai
+        # Fungsi `luar` memakai konvensi lain.
+        var tuju = dft.ambil<Fungsi>(p.daftar_fungsi, x.imm)
+        jika tuju.pustaka > 0 maka
+            kembalikan Langgar.Sasaran
+        selesai
+        jika tidak sama_tipe(x.tipe, TipeIr.Ptr) maka
+            kembalikan Langgar.TipeOperan
+        selesai
+        kembalikan Langgar.Sah
+    selesai
+    # Tanda tangan sasaran `panggil_tl` tidak dapat dibuktikan statis.
+    jika bulat(inf.aturan) == bulat(AturanTipe.PanggilTl) maka
+        var q = x.arg.kepala
+        jika id_kosong_p(q) maka
+            kembalikan Langgar.JumlahOperan
+        selesai
+        var pertama_ = dft.ambil<Operan>(p.operan, indeks(q))
+        selama tidak id_kosong_p(q) lakukan
+            var o = dft.ambil<Operan>(p.operan, indeks(q))
+            var h = periksa_pakai(p, k, d, o.nilai, indeks(x.blok))
+            jika bulat(h) != bulat(Langgar.Sah) maka
+                kembalikan h
+            selesai
+            q = o.berikut
+        selesai
+        var sasaran_ = instr_di(p, indeks(pertama_.nilai))
+        jika tidak sama_tipe(sasaran_.tipe, TipeIr.Ptr) maka
+            kembalikan Langgar.TipeOperan
+        selesai
+        kembalikan Langgar.Sah
+    selesai
     jika bulat(inf.aturan) == bulat(AturanTipe.AlamatData) maka
         jika x.imm < 0 atau x.imm >= dft.panjang<DataIr>(p.data) maka
             kembalikan Langgar.Sasaran

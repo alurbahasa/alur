@@ -350,3 +350,24 @@ uji "periksa: potong tidak menyempit"
     harap(&b, Langgar.TipeOperan)
     bg.bangun_lepas(b)
 selesai
+
+uji "periksa: nilai fungsi"
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var g = bg.bangun_fungsi(&b, "g", TipeIr.Nihil)
+    bg.bangun_kembalikan(&b, id_kosong())
+    bg.bangun_selesai(&b)
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.Nihil)
+    var alamat = bg.bangun_alamat_fungsi(&b, g)
+    var arg = dft.baru<Id>()
+    var panggil = bg.bangun_panggil_tl(&b, TipeIr.Nihil, alamat, arg)
+    bg.bangun_kembalikan(&b, id_kosong())
+    bg.bangun_selesai(&b)
+    harap(&b, Langgar.Sah)
+    ganti_op(&b, 1, Op.Konstan)
+    var x = dft.ambil<Instr>(b.p.instr, 1)
+    x.tipe = TipeIr.I64
+    dft.pasang<Instr>(b.p.instr, 1, x)
+    harap(&b, Langgar.TipeOperan)
+    dft.lepas<Id>(arg)
+    bg.bangun_lepas(b)
+selesai

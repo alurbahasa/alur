@@ -54,6 +54,8 @@ ekspor jenis Op
     KePtr
     DariPtr
     Alokasi
+    AlamatFungsi
+    PanggilTl
 selesai
 
 # Kondisi `Banding` (Alur C); akhiran `T` = tak bertanda. Urutan dipakai pemeriksa.
@@ -96,6 +98,8 @@ ekspor jenis AturanTipe
     KePtr
     DariPtr
     Alokasi
+    AlamatFungsi
+    PanggilTl
 selesai
 
 # Satu baris per instruksi: sumber pencetak dan pemeriksa.
@@ -119,7 +123,7 @@ ekspor rekaman Rangkai
     ekor: Id
 selesai
 
-# `imm`: konstanta; `Kondisi` (`Banding`); indeks fungsi (`Panggil`); 1 = bertanda (`Bagi`, `Sisa`, `Limpah*`, `Perluas`, `GeserKanan`); kode (`Panik`); indeks data (`AlamatData`); byte (`Slot`, `Salin`, `Lepas`); variabel sumber `ParamBlok` (-1 = parameter fungsi).
+# `imm`: konstanta; `Kondisi` (`Banding`); indeks fungsi (`Panggil`, `AlamatFungsi`); 1 = bertanda (`Bagi`, `Sisa`, `Limpah*`, `Perluas`, `GeserKanan`); kode (`Panik`); indeks data (`AlamatData`); byte (`Slot`, `Salin`, `Lepas`); variabel sumber `ParamBlok` (-1 = parameter fungsi).
 # `ganti`: nilai pengganti parameter blok redundan.
 ekspor rekaman Instr
     op: Op
@@ -295,6 +299,12 @@ ekspor fungsi op_info(op: Op): InfoOp
     selesai
     jika k == bulat(Op.Banding) maka
         kembalikan info("banding", 2, 0, benar, salah, AturanTipe.Banding)
+    selesai
+    jika k == bulat(Op.AlamatFungsi) maka
+        kembalikan info("alamat_fungsi", 0, 0, benar, salah, AturanTipe.AlamatFungsi)
+    selesai
+    jika k == bulat(Op.PanggilTl) maka
+        kembalikan info("panggil_tl", -1, 0, benar, salah, AturanTipe.PanggilTl)
     selesai
     jika k == bulat(Op.Panggil) maka
         kembalikan info("panggil", -1, 0, benar, salah, AturanTipe.Panggil)
@@ -524,7 +534,13 @@ ekspor fungsi op_dari(k: bulat): Op
     jika k == 35 maka
         kembalikan Op.DariPtr
     selesai
-    kembalikan Op.Alokasi
+    jika k == 36 maka
+        kembalikan Op.Alokasi
+    selesai
+    jika k == 37 maka
+        kembalikan Op.AlamatFungsi
+    selesai
+    kembalikan Op.PanggilTl
 selesai
 
 ekspor fungsi program_awal(): Program

@@ -52,7 +52,9 @@ fungsi tutup(s: *Pilihan, p: *Program, modul: bulat)
             var u = urutan_instr(p, f)
             untuk j dalam 0 .. dft.panjang(u) lakukan
                 var x = dft.ambil(p.instr, dft.ambil(u, j))
-                jika bulat(x.op) == bulat(Op.Panggil) maka
+                jika bulat(
+                    x.op,
+                ) == bulat(Op.Panggil) atau bulat(x.op) == bulat(Op.AlamatFungsi) maka
                     pilih_fungsi(s, p, x.imm, modul)
                 selesai
                 jika bulat(x.op) == bulat(Op.AlamatData) maka
@@ -117,7 +119,7 @@ fungsi tulis_instr(
     blok: Daftar<bulat>,
 )
     var imm = x.imm
-    jika bulat(x.op) == bulat(Op.Panggil) maka
+    jika bulat(x.op) == bulat(Op.Panggil) atau bulat(x.op) == bulat(Op.AlamatFungsi) maka
         imm = posisi(s.daftar_fungsi, x.imm)
     selesai
     jika bulat(x.op) == bulat(Op.AlamatData) maka
@@ -323,7 +325,7 @@ fungsi baca_instr(
     nblok: bulat,
 )
     var k = bulat(baca_u8(r))
-    jika k > bulat(Op.Alokasi) maka
+    jika k > bulat(Op.PanggilTl) maka
         r.gagal = benar
         kembalikan
     selesai
@@ -352,7 +354,7 @@ fungsi baca_instr(
     jika inf.sasaran == 1 dan id_kosong_p(s1) maka
         r.gagal = benar
     selesai
-    jika k == bulat(Op.Panggil) maka
+    jika k == bulat(Op.Panggil) atau k == bulat(Op.AlamatFungsi) maka
         jika imm < 0 atau imm >= dft.panjang(p.daftar_fungsi) maka
             r.gagal = benar
         selesai
