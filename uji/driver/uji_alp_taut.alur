@@ -2,7 +2,7 @@
 impor daftar sebagai dft
 impor inti_alur.serial ambil penulis_baru, penulis_hasil, penulis_lepas
 impor inti_alur.tabel ambil Id
-impor tengah_alur.ir ambil Program, TipeIr, program_awal, program_lepas
+impor tengah_alur.ir ambil Program, TipeIr, modul_stabil, program_awal, program_lepas
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir_serial ambil tulis_ir
 impor tengah_alur.periksa ambil Langgar, periksa_ir
@@ -29,7 +29,8 @@ fungsi coba_taut(p: *Program, berhak: boolan, modul: teks): teks
     var w = penulis_baru()
     tulis_ir(&w, &b.p, 1)
     var isi = penulis_hasil(w)
-    var sebab = alp_taut_ir(p, isi, modul)
+    var nama = [modul]
+    var sebab = alp_taut_ir(p, isi, nama[0:], nama[0:])
     penulis_lepas(w)
     dft.lepas<Id>(arg)
     bg.bangun_lepas(b)
@@ -52,7 +53,8 @@ uji "alp taut: hak, pemilik modul, dan data rusak"
     )
     pastikan(coba_taut(&p, salah, "lain") == "`IR` mendefinisikan fungsi modul lain", "modul lolos")
     var rusak = [byte(1)]
-    pastikan(alp_taut_ir(&p, rusak[0:], "klien") == "bagian `IR` rusak", "rusak lolos")
+    var nama = ["klien"]
+    pastikan(alp_taut_ir(&p, rusak[0:], nama[0:], nama[0:]) == "bagian `IR` rusak", "rusak lolos")
     pastikan(dft.panjang(p.daftar_fungsi) == 0, "program berubah")
     program_lepas(p)
 selesai
@@ -87,4 +89,53 @@ uji "alp taut: deklarasi konsumen diisi, tanda tangan beda ditolak"
     var satu = [TipeIr.I64]
     pastikan(taut_deklarasi(satu[0:]) == "tanda tangan fungsi berbeda", "beda lolos")
     dft.lepas<TipeIr>(tanpa_param)
+selesai
+
+# Potongan `klien` yang memanggil deklarasi `src.b.dua`, ditaut dengan peta `asal` ke `tujuan`.
+fungsi taut_peta(p: *Program, asal: []teks, tujuan: []teks): teks
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    bg.bangun_modul(&b, "utama", salah)
+    bg.bangun_modul(&b, "klien", salah)
+    bg.bangun_modul(&b, "src.b", salah)
+    var d = bg.bangun_deklarasi(&b, "dua", TipeIr.I64)
+    bg.bangun_asal(&b, d, 2)
+    var u = bg.bangun_fungsi(&b, "pakai", TipeIr.I64)
+    bg.bangun_asal(&b, u, 1)
+    var arg = dft.baru<Id>()
+    var r = bg.bangun_panggil(&b, d, arg)
+    bg.bangun_kembalikan(&b, r)
+    bg.bangun_selesai(&b)
+    var w = penulis_baru()
+    tulis_ir(&w, &b.p, 1)
+    var sebab = alp_taut_ir(p, penulis_hasil(w), asal, tujuan)
+    penulis_lepas(w)
+    dft.lepas<Id>(arg)
+    bg.bangun_lepas(b)
+    kembalikan sebab
+selesai
+
+# Benar bila `p` punya fungsi `nama` milik modul bernama `modul`.
+fungsi milik(p: *Program, nama: teks, modul: teks): boolan
+    var ada_ = salah
+    untuk i dalam 0 .. dft.panjang(p.daftar_fungsi) lakukan
+        var f = dft.ambil(p.daftar_fungsi, i)
+        var pemilik = modul_stabil(p, f.modul)
+        jika f.nama == nama dan pemilik == modul maka
+            ada_ = benar
+        selesai
+    selesai
+    kembalikan ada_
+selesai
+
+uji "alp taut: nama modul dipetakan, rujukan di luar `DEPENDENSI` ditolak"
+    var p = program_awal()
+    var sendiri = ["klien"]
+    var sebab = taut_peta(&p, sendiri[0:], sendiri[0:])
+    pastikan(sebab == "`IR` merujuk modul di luar `DEPENDENSI`", "rujukan lolos")
+    var asal = ["klien", "src.b"]
+    var tujuan = ["lib.klien", "b"]
+    pastikan(taut_peta(&p, asal[0:], tujuan[0:]) == "", "ditolak")
+    pastikan(milik(&p, "pakai", "lib.klien"), "pemilik")
+    pastikan(milik(&p, "dua", "b"), "dependensi")
+    program_lepas(p)
 selesai

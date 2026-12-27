@@ -4,6 +4,7 @@ impor daftar sebagai dft
 impor opsi ambil Opsi
 impor paket_alur.alp sebagai wd ambil bagian_ir
 impor tengah_alur.ir ambil Op, Program, fungsi_lokal, modul_stabil, program_lepas, punya_badan, sama_teks
+impor teks ambil lepas, lihat, salin_teks
 impor tengah_alur.periksa ambil Langgar, periksa_potongan
 impor tengah_alur.ir_serial ambil baca_ir
 impor tengah_alur.ir_tautan ambil GalatTautan, tautkan_ir
@@ -32,16 +33,60 @@ fungsi periksa_isi(q: *Program, modul: teks): teks
     kembalikan ""
 selesai
 
-# Menaut potongan `data` milik modul `modul` ke `p`; "" = sah.
-ekspor fungsi alp_taut_ir(p: *Program, data: []byte, modul: teks): teks
+# Posisi `nama` di `daftar_`; -1 = tidak ada.
+fungsi posisi_nama(daftar_: []teks, nama: teks): bulat
+    var hasil = -1
+    untuk i dalam 0 .. panjang(daftar_) lakukan
+        jika sama_teks(daftar_[i], nama) maka
+            hasil = i
+        selesai
+    selesai
+    kembalikan hasil
+selesai
+
+# Rujukan ke fungsi modul lain wajib dikenal: `asal` atau modul standar `@`.
+fungsi periksa_rujukan(q: *Program, asal: []teks): teks
+    untuk i dalam 0 .. dft.panjang(q.daftar_fungsi) lakukan
+        var f = dft.ambil(q.daftar_fungsi, i)
+        jika f.pustaka == 0 dan tidak fungsi_lokal(f) maka
+            var nama = modul_stabil(q, f.modul)
+            var standar = panjang(nama) > 0 dan nama[0:1] == "@"
+            jika tidak standar dan posisi_nama(asal, nama) < 0 maka
+                kembalikan "`IR` merujuk modul di luar `DEPENDENSI`"
+            selesai
+        selesai
+    selesai
+    kembalikan ""
+selesai
+
+# Mengganti nama modul potongan dari `asal[i]` menjadi `tujuan[i]`.
+fungsi petakan_modul(q: *Program, asal: []teks, tujuan: []teks)
+    untuk i dalam 1 .. dft.panjang(q.modul) lakukan
+        var k = posisi_nama(asal, modul_stabil(q, i))
+        jika k >= 0 maka
+            var d = dft.ambil(q.modul, i)
+            lepas(d.isi)
+            d.isi = salin_teks(tujuan[k])
+            dft.pasang(q.modul, i, d)
+        selesai
+    selesai
+selesai
+
+# Menaut potongan `data` ke `p`; "" = sah. `asal` = nama modul di potongan, `asal[0]` pemiliknya;
+# `tujuan` = nama di program, sejajar.
+ekspor fungsi alp_taut_ir(p: *Program, data: []byte, asal: []teks, tujuan: []teks): teks
     var h = baca_ir(data)
     var sebab = "bagian `IR` rusak"
     jika h.sah maka
         jika bulat(periksa_potongan(&h.p)) == bulat(Langgar.Sah) maka
-            sebab = periksa_isi(&h.p, modul)
+            sebab = periksa_isi(&h.p, asal[0])
         selesai
     selesai
     jika sebab == "" maka
+        sebab = periksa_rujukan(&h.p, asal)
+    selesai
+    jika sebab == "" maka
+        petakan_modul(&h.p, asal, tujuan)
         var t = tautkan_ir(p, &h.p)
         cocokkan t.kode
             kasus GalatTautan.Sah maka
@@ -55,12 +100,23 @@ ekspor fungsi alp_taut_ir(p: *Program, data: []byte, modul: teks): teks
     kembalikan sebab
 selesai
 
-# Menaut satu `.alp` termuat ke `p`; "" = sah.
-ekspor fungsi alp_taut(p: *Program, a: *AlpMuat): teks
+# Menaut satu `.alp` termuat ke `p`; "" = sah. `nama` = nama graf modulnya, lalu tiap `DEPENDENSI`.
+ekspor fungsi alp_taut(p: *Program, a: *AlpMuat, nama: []teks): teks
+    var butir = dft.lihat(a.isi.butir)
+    jika panjang(nama) != panjang(butir) + 1 maka
+        kembalikan "`DEPENDENSI` tidak sejajar dengan graf"
+    selesai
+    var asal = dft.baru<teks>()
+    dft.tambah(&asal, a.isi.kepala.modul)
+    untuk i dalam 0 .. panjang(butir) lakukan
+        dft.tambah<teks>(&asal, butir[i].nama)
+    selesai
+    var sebab = "bagian `IR` hilang"
     cocokkan wd.cari(a.wadah, bagian_ir)
         kasus Opsi.Ada(b) maka
-            kembalikan alp_taut_ir(p, b.data, a.isi.kepala.modul)
+            sebab = alp_taut_ir(p, b.data, dft.lihat(asal), nama)
         kasus Opsi.Tidak maka
-            kembalikan "bagian `IR` hilang"
     selesai
+    dft.lepas(asal)
+    kembalikan sebab
 selesai
