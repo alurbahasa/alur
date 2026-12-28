@@ -1,13 +1,18 @@
 # Pembantu kode mesin yang dipancarkan hanya bila dirujuk (Desain Driver bagian 3).
 impor daftar sebagai dft
 impor x86 sebagai x86 ambil Alu, Syarat, Alamat
-impor objek sebagai ob ambil ModelObjek, Simbol, JenisSimbol, Seksi, Pelepasan
+impor objek sebagai ob ambil ModelObjek, Simbol, JenisSimbol, Seksi, Pelepasan, Pembungkus, Relok, JenisRelok
 
 tetap RAX = 0
 tetap RCX = 1
 tetap RDX = 2
+tetap RSP = 4
+tetap RSI = 6
+tetap RDI = 7
 tetap TANPA = -1
 tetap HALAMAN = 4096
+# 10 `xmm` 16 byte, ditambah 8 agar `rsp` rata 16 sesudah dua `push`.
+tetap BINGKAI_BUNGKUS = 168
 
 fungsi alamat(basis: bulat, geser: bulat): Alamat
     kembalikan Alamat(basis: basis, indeks: TANPA, skala: 1, disp: geser)
@@ -44,6 +49,49 @@ fungsi probe_tumpukan(o: *ModelObjek, s: bulat, awal: bulat)
     x86.kembali(&o.kode)
 selesai
 
+# Pembungkus Win64 (`extern "system"`): `rcx` = argumen, hasil 0. Menyimpan register yang
+# wajib dipertahankan Win64 tetapi dirusak konvensi internal: `rdi`, `rsi`, `xmm6`-`xmm15`.
+fungsi pembungkus_win64(o: *ModelObjek, s: bulat, nomor: bulat, awal: bulat)
+    simpan_reg(o, s, awal, RDI)
+    simpan_reg(o, s, awal, RSI)
+    x86.pesan_tumpukan(&o.kode, BINGKAI_BUNGKUS)
+    var ofs = dft.panjang<byte>(o.kode.isi) - awal
+    dft.tambah<Pelepasan>(&o.pelepasan, Pelepasan(
+            simbol: s,
+            ofs: ofs,
+            reg: TANPA,
+            ukuran: BINGKAI_BUNGKUS,
+        ))
+    untuk i dalam 0 .. 10 lakukan
+        x86.simpan_xmm_penuh(&o.kode, alamat(RSP, 16 * i), 6 + i)
+        ofs = dft.panjang<byte>(o.kode.isi) - awal
+        dft.tambah<Pelepasan>(&o.pelepasan, Pelepasan(
+                simbol: s,
+                ofs: ofs,
+                reg: 22 + i,
+                ukuran: 16 * i,
+            ))
+    selesai
+    x86.alu(&o.kode, Alu.Salin, benar, RDI, RCX)
+    var sasaran = x86.panggil(&o.kode)
+    var sah = ob.tambah_relok(o, Relok(
+            seksi: Seksi.Kode,
+            ofs: sasaran,
+            jenis_relok: JenisRelok.Rel32,
+            simbol: ob.simbol_fungsi(o, nomor),
+            tambah: -4,
+        ))
+    pastikan(sah, "pembantu: relokasi pembungkus tidak sah")
+    untuk i dalam 0 .. 10 lakukan
+        x86.muat_xmm_penuh(&o.kode, 6 + i, alamat(RSP, 16 * i))
+    selesai
+    x86.lepas_tumpukan(&o.kode, BINGKAI_BUNGKUS)
+    x86.tarik(&o.kode, RSI)
+    x86.tarik(&o.kode, RDI)
+    x86.alu(&o.kode, Alu.Xor, salah, RAX, RAX)
+    x86.kembali(&o.kode)
+selesai
+
 # Dipanggil sekali sesudah semua fungsi dipancarkan.
 ekspor fungsi pancar_pembantu(o: *ModelObjek)
     untuk i dalam 0 .. dft.panjang<Simbol>(o.simbol) lakukan
@@ -60,5 +108,17 @@ ekspor fungsi pancar_pembantu(o: *ModelObjek)
                     ukuran: dft.panjang<byte>(o.kode.isi) - awal,
                 ))
         selesai
+    selesai
+    untuk i dalam 0 .. dft.panjang<Pembungkus>(o.pembungkus) lakukan
+        var x = dft.ambil<Pembungkus>(o.pembungkus, i)
+        var awal = ob.mulai_fungsi(o)
+        pembungkus_win64(o, x.simbol, x.nomor, awal)
+        dft.pasang<Simbol>(o.simbol, x.simbol, Simbol(
+                nama: "",
+                jenis_simbol: JenisSimbol.Fungsi,
+                seksi: Seksi.Kode,
+                ofs: awal,
+                ukuran: dft.panjang<byte>(o.kode.isi) - awal,
+            ))
     selesai
 selesai

@@ -533,7 +533,9 @@ fungsi sse_reg(o: *Penulis, awalan: bulat, op: bulat, w: boolan, reg: bulat, rm:
 selesai
 
 fungsi sse_memori(o: *Penulis, awalan: bulat, op: bulat, reg: bulat, a: Alamat)
-    b8(o, awalan)
+    jika awalan != 0 maka
+        b8(o, awalan)
+    selesai
     rex_memori(o, salah, reg, a, salah)
     b8(o, 15)
     b8(o, op)
@@ -555,6 +557,15 @@ selesai
 
 ekspor fungsi simpan_xmm(o: *Penulis, ganda: boolan, a: Alamat, sumber: bulat)
     sse_memori(o, awalan_skalar(ganda), 17, sumber, a)
+selesai
+
+# `movaps` 128 bit; alamat wajib rata 16.
+ekspor fungsi muat_xmm_penuh(o: *Penulis, tujuan: bulat, a: Alamat)
+    sse_memori(o, 0, 40, tujuan, a)
+selesai
+
+ekspor fungsi simpan_xmm_penuh(o: *Penulis, a: Alamat, sumber: bulat)
+    sse_memori(o, 0, 41, sumber, a)
 selesai
 
 # `ucomisd` atau `ucomiss`: tak terurut mengeset `ZF`, `PF`, `CF`.

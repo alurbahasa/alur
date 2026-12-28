@@ -450,6 +450,9 @@ fungsi nama_op(x: MirInstr): teks
         kembalikan "panggil_jalan"
     selesai
     jika k == bulat(MirOp.AlamatFungsi) maka
+        jika x.varian == 1 maka
+            kembalikan "alamat_sistem"
+        selesai
         kembalikan "alamat_fungsi"
     selesai
     jika k == bulat(MirOp.PanggilTl) maka

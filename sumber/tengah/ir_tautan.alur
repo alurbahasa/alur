@@ -2,7 +2,7 @@
 impor daftar sebagai dft
 impor teks ambil lihat, salin_teks
 impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
-impor ir ambil DataIr, Fungsi, Instr, Op, Program, Rangkai, fungsi_lokal, modul_stabil, punya_badan, rangkai_kosong, rangkai_tambah, sama_teks, tipe_parameter, urutan_blok, urutan_instr
+impor ir ambil DataIr, Fungsi, Instr, Op, Program, Rangkai, fungsi_lokal, modul_stabil, punya_badan, rangkai_kosong, rangkai_tambah, sama_teks, tipe_parameter, urutan_blok, urutan_instr, rujuk_fungsi_p
 impor ir_rakit sebagai rk
 
 ekspor jenis GalatTautan
@@ -164,7 +164,7 @@ selesai
 
 fungsi salin_instr(p: *Program, q: *Program, pt: *Peta, x: Instr, dasar: bulat, blok_dasar: bulat)
     var y = x
-    jika bulat(x.op) == bulat(Op.Panggil) atau bulat(x.op) == bulat(Op.AlamatFungsi) maka
+    jika rujuk_fungsi_p(x.op) maka
         y.imm = dft.ambil(pt.tujuan, x.imm)
     selesai
     jika bulat(x.op) == bulat(Op.AlamatData) maka

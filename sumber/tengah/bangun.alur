@@ -621,6 +621,17 @@ ekspor fungsi bangun_alamat_fungsi(b: *PembangunIr, f: Id): Id
     kembalikan id
 selesai
 
+# Mengubah `alamat_fungsi` menjadi `alamat_sistem`; salah = `id` bukan `alamat_fungsi`.
+ekspor fungsi jadikan_alamat_sistem(b: *PembangunIr, id: Id): boolan
+    var x = instr_ambil(b, id)
+    jika bulat(x.op) != bulat(Op.AlamatFungsi) maka
+        kembalikan salah
+    selesai
+    x.op = Op.AlamatSistem
+    instr_pasang(b, id, x)
+    kembalikan benar
+selesai
+
 # Panggilan lewat `penunjuk`; `arg` dipinjam.
 ekspor fungsi bangun_panggil_tl(
     b: *PembangunIr,

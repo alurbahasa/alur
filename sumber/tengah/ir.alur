@@ -58,6 +58,7 @@ ekspor jenis Op
     PanggilTl
     PolaBit
     Akar
+    AlamatSistem
 selesai
 
 # Kondisi `Banding` (Alur C); akhiran `T` = tak bertanda. Urutan dipakai pemeriksa.
@@ -310,6 +311,9 @@ ekspor fungsi op_info(op: Op): InfoOp
     jika k == bulat(Op.Akar) maka
         kembalikan info("akar", 1, 0, benar, salah, AturanTipe.Akar)
     selesai
+    jika k == bulat(Op.AlamatSistem) maka
+        kembalikan info("alamat_sistem", 0, 0, benar, salah, AturanTipe.AlamatFungsi)
+    selesai
     jika k == bulat(Op.PolaBit) maka
         kembalikan info("pola_bit", 1, 0, benar, salah, AturanTipe.PolaBit)
     selesai
@@ -556,7 +560,17 @@ ekspor fungsi op_dari(k: bulat): Op
     jika k == 39 maka
         kembalikan Op.PolaBit
     selesai
-    kembalikan Op.Akar
+    jika k == 40 maka
+        kembalikan Op.Akar
+    selesai
+    kembalikan Op.AlamatSistem
+selesai
+
+# `imm` instruksi berisi nomor fungsi.
+ekspor fungsi rujuk_fungsi_p(op: Op): boolan
+    var k = bulat(op)
+    var alamat = k == bulat(Op.AlamatFungsi) atau k == bulat(Op.AlamatSistem)
+    kembalikan alamat atau k == bulat(Op.Panggil)
 selesai
 
 ekspor fungsi program_awal(): Program

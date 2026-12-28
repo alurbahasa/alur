@@ -1,0 +1,7 @@
+fungsi kerja -> nihil
+b0(v0: ptr):
+  kembalikan
+fungsi utama -> nihil
+b0:
+  v0 = alamat_sistem ptr @kerja
+  kembalikan

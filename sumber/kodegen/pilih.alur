@@ -852,6 +852,15 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
         keluar(k, MirOp.AlamatFungsi, 0, salah, v, TANPA, x.imm)
         kembalikan
     selesai
+    jika op == bulat(Op.AlamatSistem) maka
+        # `varian` 1 = pembungkus Win64; System V memakai alamat fungsinya.
+        var bungkus = 0
+        jika bulat(k.abi) == bulat(Abi.WindowsX64) maka
+            bungkus = 1
+        selesai
+        keluar(k, MirOp.AlamatFungsi, bungkus, salah, v, TANPA, x.imm)
+        kembalikan
+    selesai
     jika op == bulat(Op.AlamatData) maka
         keluar(k, MirOp.AlamatData, 0, salah, v, TANPA, x.imm)
         kembalikan

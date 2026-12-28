@@ -1,0 +1,6 @@
+fungsi kerja(x: *byte)
+selesai
+
+fungsi utama()
+    var m: *byte = alamat_sistem(kerja)
+selesai

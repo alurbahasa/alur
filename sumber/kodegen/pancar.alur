@@ -528,7 +528,12 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata, pos: bulat
             x86.muat(k, x.varian, t, alamat_reg(dari, 0))
             lainnya jika op == bulat(MirOp.AlamatFungsi) maka
                 var ofs = x86.lea_rip(k, t)
-                dft.tambah<Tambalan>(&t_.rujuk, Tambalan(ofs: ofs, blok: x.imm))
+                var rujukan = Tambalan(ofs: ofs, blok: x.imm)
+                jika x.varian == 1 maka
+                    dft.tambah<Tambalan>(&t_.rujuk_sistem, rujukan)
+                lainnya
+                    dft.tambah<Tambalan>(&t_.rujuk, rujukan)
+                selesai
                 lainnya jika op == bulat(MirOp.AlamatData) maka
                     var ofs = x86.lea_rip(k, t)
                     dft.tambah<Tambalan>(&t_.acuan_data, Tambalan(ofs: ofs, blok: x.imm))
@@ -589,6 +594,7 @@ rekaman Tata
     bingkai: bulat
     lokal: bulat # offset area `slot` dari `rsp`
     rujuk: dft.Daftar<Tambalan> # panggilan fungsi Alur
+    rujuk_sistem: dft.Daftar<Tambalan> # alamat pembungkus, per nomor fungsi
     kelas: dft.Daftar<boolan> # register maya -> kelas `xmm`
 selesai
 
@@ -887,6 +893,7 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
         kelas: f.kelas_xmm,
         lokal: awal_lokal(a),
         rujuk: dft.baru<Tambalan>(),
+        rujuk_sistem: dft.baru<Tambalan>(),
     )
     jika t.bingkai > 0 maka
         jika t.bingkai >= HALAMAN maka
@@ -926,6 +933,19 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
             galat_internal("kodegen", "relokasi panggilan tidak sah")
         selesai
     selesai
+    untuk i dalam 0 .. dft.panjang<Tambalan>(t.rujuk_sistem) lakukan
+        var x = dft.ambil<Tambalan>(t.rujuk_sistem, i)
+        var sah = ob.tambah_relok(o, Relok(
+                seksi: Seksi.Kode,
+                ofs: x.ofs,
+                jenis_relok: JenisRelok.Rel32,
+                simbol: ob.simbol_pembungkus(o, x.blok),
+                tambah: -4,
+            ))
+        jika tidak sah maka
+            galat_internal("kodegen", "relokasi pembungkus tidak sah")
+        selesai
+    selesai
     untuk i dalam 0 .. dft.panjang<Tambalan>(t.acuan_data) lakukan
         var x = dft.ambil<Tambalan>(t.acuan_data, i)
         var sah = ob.tambah_relok(o, Relok(
@@ -941,6 +961,7 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
     selesai
     dft.lepas<Tambalan>(t.acuan_data)
     dft.lepas<Tambalan>(t.rujuk)
+    dft.lepas<Tambalan>(t.rujuk_sistem)
     dft.lepas<bulat>(t.awal)
     dft.lepas<Tambalan>(t.tambal)
     dft.lepas<Tambalan>(t.runtime)

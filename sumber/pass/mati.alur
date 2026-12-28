@@ -1,7 +1,7 @@
 # Buang instruksi dan parameter blok mati, tandai fungsi hidup (Desain Optimasi bagian 6).
 impor daftar sebagai dft
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
-impor tengah_alur.ir ambil Blok, Fungsi, Instr, Op, Operan, Program, Rangkai, op_info, rangkai_kosong, rangkai_tambah, urutan_instr
+impor tengah_alur.ir ambil Blok, Fungsi, Instr, Op, Operan, Program, Rangkai, op_info, rujuk_fungsi_p, rangkai_kosong, rangkai_tambah, urutan_instr
 
 rekaman Tanda
     hidup: dft.Daftar<boolan> # per entri tabel `instr`
@@ -237,8 +237,7 @@ ekspor fungsi fungsi_hidup(p: *Program, akar_: dft.Daftar<bulat>): dft.Daftar<bo
         untuk j dalam 0 .. dft.panjang<bulat>(u) lakukan
             var n = dft.ambil<bulat>(u, j)
             var x = dft.ambil<Instr>(p.instr, n)
-            var op = bulat(x.op)
-            jika op == bulat(Op.Panggil) atau op == bulat(Op.AlamatFungsi) maka
+            jika rujuk_fungsi_p(x.op) maka
                 tandai(&t, x.imm)
             selesai
         selesai

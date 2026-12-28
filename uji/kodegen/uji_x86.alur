@@ -256,7 +256,7 @@ selesai
 
 uji "x86: sse"
     var o = srl.penulis_baru()
-    var h = irisan(alokasi<teks>(23), 23)
+    var h = irisan(alokasi<teks>(25), 25)
     x86.salin_xmm(&o, 1, 10)
     h[0] = "movapsxmm1,xmm10"
     x86.muat_xmm(&o, benar, 0, m(0, 0))
@@ -303,6 +303,10 @@ uji "x86: sse"
     h[21] = "movdr11d,xmm12"
     x86.hitung_sse(&o, Sse.Tambah, salah, 0, 7)
     h[22] = "addssxmm0,xmm7"
+    x86.simpan_xmm_penuh(&o, m(4, 32), 6)
+    h[23] = "movapsXMMWORDPTR[rsp+0x20],xmm6"
+    x86.muat_xmm_penuh(&o, 15, m(4, 144))
+    h[24] = "movapsxmm15,XMMWORDPTR[rsp+0x90]"
     pastikan(cocok(o, "alur_x86_sse.bin", h), "sse")
     srl.penulis_lepas(o)
 selesai

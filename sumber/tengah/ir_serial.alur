@@ -4,7 +4,7 @@ impor teks ambil lepas, lihat
 impor inti_alur.serial ambil Pembaca, Penulis, baca_sleb, baca_teks, baca_u8, baca_uleb, pembaca_awal, sisa, teks_dari_byte, tulis_sleb, tulis_teks, tulis_u8, tulis_uleb
 impor inti_alur.posisi ambil rentang_tanpa
 impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
-impor ir ambil DataIr, Fungsi, Instr, Op, Program, Rangkai, TipeIr, fungsi_lokal, modul_stabil, op_dari, op_info, program_awal, punya_badan, rangkai_kosong, rangkai_tambah, tipe_dari, tipe_parameter, urutan_blok, urutan_instr
+impor ir ambil DataIr, Fungsi, Instr, Op, Program, Rangkai, TipeIr, fungsi_lokal, modul_stabil, op_dari, op_info, program_awal, punya_badan, rangkai_kosong, rangkai_tambah, tipe_dari, tipe_parameter, urutan_blok, urutan_instr, rujuk_fungsi_p
 impor ir_rakit sebagai rk
 impor periksa ambil Langgar, periksa_potongan
 
@@ -52,9 +52,7 @@ fungsi tutup(s: *Pilihan, p: *Program, modul: bulat)
             var u = urutan_instr(p, f)
             untuk j dalam 0 .. dft.panjang(u) lakukan
                 var x = dft.ambil(p.instr, dft.ambil(u, j))
-                jika bulat(
-                    x.op,
-                ) == bulat(Op.Panggil) atau bulat(x.op) == bulat(Op.AlamatFungsi) maka
+                jika rujuk_fungsi_p(x.op) maka
                     pilih_fungsi(s, p, x.imm, modul)
                 selesai
                 jika bulat(x.op) == bulat(Op.AlamatData) maka
@@ -119,7 +117,7 @@ fungsi tulis_instr(
     blok: Daftar<bulat>,
 )
     var imm = x.imm
-    jika bulat(x.op) == bulat(Op.Panggil) atau bulat(x.op) == bulat(Op.AlamatFungsi) maka
+    jika rujuk_fungsi_p(x.op) maka
         imm = posisi(s.daftar_fungsi, x.imm)
     selesai
     jika bulat(x.op) == bulat(Op.AlamatData) maka
@@ -325,7 +323,7 @@ fungsi baca_instr(
     nblok: bulat,
 )
     var k = bulat(baca_u8(r))
-    jika k > bulat(Op.Akar) maka
+    jika k > bulat(Op.AlamatSistem) maka
         r.gagal = benar
         kembalikan
     selesai
@@ -354,7 +352,7 @@ fungsi baca_instr(
     jika inf.sasaran == 1 dan id_kosong_p(s1) maka
         r.gagal = benar
     selesai
-    jika k == bulat(Op.Panggil) atau k == bulat(Op.AlamatFungsi) maka
+    jika rujuk_fungsi_p(op) maka
         jika imm < 0 atau imm >= dft.panjang(p.daftar_fungsi) maka
             r.gagal = benar
         selesai

@@ -4,7 +4,7 @@ impor teks.pembangun sebagai bgn
 impor teks ambil lihat
 impor inti_alur.cetak ambil teks_lolos
 impor inti_alur.tabel ambil Id, id_kosong_p, indeks
-impor ir ambil Blok, DataIr, Fungsi, Instr, Op, Program, Rangkai, TipeIr, instr_hasil, kondisi_nama, op_bertanda, op_info, tipe_nama
+impor ir ambil Blok, DataIr, Fungsi, Instr, Op, Program, Rangkai, TipeIr, instr_hasil, kondisi_nama, op_bertanda, op_info, tipe_nama, rujuk_fungsi_p
 
 rekaman Nomor
     nilai: dft.Daftar<bulat> # per `Id` instruksi
@@ -108,7 +108,7 @@ fungsi tulis_instr(k: *bgn.Pembangun, p: *Program, n: *Nomor, id: Id, x: Instr)
         bgn.tambah(k, " ")
         bgn.tambah(k, tipe_nama(x.tipe))
     selesai
-    jika bulat(x.op) == bulat(Op.AlamatFungsi) maka
+    jika rujuk_fungsi_p(x.op) dan bulat(x.op) != bulat(Op.Panggil) maka
         tulis_rujukan(k, dft.ambil<Fungsi>(p.daftar_fungsi, x.imm))
         bgn.tambah(k, "\n")
         kembalikan

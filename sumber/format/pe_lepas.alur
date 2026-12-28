@@ -6,6 +6,9 @@ impor inti_alur.serial sebagai srl ambil Penulis
 impor kodegen_alur.objek sebagai ob ambil ModelObjek, Pelepasan, Simbol
 impor teks.pembangun sebagai bgn
 
+# Nomor register `xmm0` di `Pelepasan.reg` (Desain Kodegen).
+tetap XMM0 = 16
+
 ekspor rekaman BarisLepas
     simbol: bulat
     ofs: bulat # awal `UNWIND_INFO` di `.xdata`
@@ -24,6 +27,9 @@ selesai
 
 # Jumlah slot kode 2 byte.
 fungsi slot(x: Pelepasan): bulat
+    jika x.reg >= XMM0 maka
+        kembalikan 2
+    selesai
     jika x.reg >= 0 maka
         kembalikan 1
     selesai
@@ -36,9 +42,14 @@ fungsi slot(x: Pelepasan): bulat
     kembalikan 3
 selesai
 
-# `PUSH_NONVOL` 0, `ALLOC_LARGE` 1, `ALLOC_SMALL` 2; byte kedua = op + info * 16.
+# `PUSH_NONVOL` 0, `ALLOC_LARGE` 1, `ALLOC_SMALL` 2, `SAVE_XMM128` 8; byte kedua = op + info * 16.
 fungsi tulis_kode(p: *Penulis, x: Pelepasan)
     srl.tulis_u8(p, byte(x.ofs))
+    jika x.reg >= XMM0 maka
+        srl.tulis_u8(p, byte(8 + (x.reg - XMM0) * 16))
+        srl.tulis_u16(p, taktanda16(x.ukuran / 16))
+        kembalikan
+    selesai
     jika x.reg >= 0 maka
         srl.tulis_u8(p, byte(x.reg * 16))
         kembalikan
