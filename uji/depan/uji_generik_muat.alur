@@ -1,16 +1,17 @@
 impor depan_alur.bagian_generik sebagai bg ambil GenItem, GenLepas, GenSimpul
-impor depan_alur.generik_muat ambil generik_muat_ikatan, generik_muat_pohon
+impor depan_alur.generik_muat ambil generik_muat_ikatan, generik_muat_pohon, generik_muat_tipe
 impor depan_alur.milik_keadaan ambil Lepas
 impor depan_alur.modul ambil GrafModul, Impor, Modul, ModulAlp, graf_modul_lepas
 impor depan_alur.simbol sebagai sm ambil Ikatan, MacamSimbol, Simbol
 impor depan_alur.inti_pohon ambil inti_awal, inti_lepas
+impor depan_alur.tipe ambil bertipe_awal, bertipe_lepas, tipe_simpul
 impor depan_alur.token ambil jenis_token_ke
 impor depan_alur.pohon ambil JenisSimpul, jenis_simpul_ke
 impor daftar sebagai dft
 impor teks ambil salin_teks
 impor inti_alur.sumber sebagai sb
 impor inti_alur.posisi ambil Rentang, rentang_tanpa
-impor inti_alur.tabel ambil Id, id_kosong, indeks
+impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
 
 fungsi daun(nama: bulat, a: bulat): GenSimpul
     kembalikan GenSimpul(
@@ -167,4 +168,41 @@ selesai
 
 uji "generik_muat: ikatan ke bukan deklarasi ditolak"
     ikatan_uji(bulat(JenisSimpul.Program), salah)
+selesai
+
+uji "generik_muat: tipe per simpul dipulihkan"
+    var x = bg.generik_baru()
+    var hampa = salin_teks("")
+    var nama = salin_teks("x")
+    dft.tambah(&x.teks, hampa)
+    dft.tambah(&x.teks, nama)
+    var p = daun(1, 0)
+    p.tipe = 1
+    var q = daun(0, 1)
+    dft.tambah(&x.simpul, p)
+    dft.tambah(&x.simpul, q)
+    var it = GenItem(nama: 1, simpul_mulai: 0, simpul_jumlah: 2, lepas_mulai: 0, lepas_jumlah: 0)
+    dft.tambah(&x.item, it)
+    var s = sb.daftar_sumber_awal()
+    var inti = inti_awal()
+    var akar = dft.baru<Id>()
+    var rentang = dft.baru<Rentang>()
+    pastikan(generik_muat_pohon(&x, &s, "m.alp", &inti, &akar, &rentang), "muat")
+    var t = bertipe_awal(0, taktanda64(3))
+    var tipe_ = dft.baru<Id>()
+    pastikan(
+        tidak generik_muat_tipe(&x, &t, 0, dft.lihat(tipe_), dft.lihat(akar), 2),
+        "di luar graf",
+    )
+    dft.tambah(&tipe_, id_dari_indeks(5))
+    pastikan(generik_muat_tipe(&x, &t, 0, dft.lihat(tipe_), dft.lihat(akar), 2), "tipe")
+    pastikan(indeks(tipe_simpul(&t, 0, id_dari_indeks(0))) == 5, "bertipe")
+    pastikan(id_kosong_p(tipe_simpul(&t, 0, id_dari_indeks(1))), "tanpa tipe")
+    dft.lepas(tipe_)
+    bertipe_lepas(t)
+    dft.lepas(akar)
+    dft.lepas(rentang)
+    inti_lepas(inti)
+    sb.daftar_sumber_lepas(s)
+    bg.generik_lepas(x)
 selesai
