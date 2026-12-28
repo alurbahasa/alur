@@ -12,7 +12,7 @@ impor depan_alur.tipe_deklarasi ambil tipe_deklarasi_modul
 impor depan_alur.tipe_periksa ambil tipe_periksa_modul
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.sumber sebagai sb
-impor inti_alur.tabel ambil id_kosong, id_kosong_p, indeks
+impor inti_alur.tabel ambil id_kosong, id_kosong_p, indeks, Id
 impor teks ambil lihat
 impor teks.pembangun sebagai bgn
 impor tengah_alur.bangun sebagai bg
@@ -44,7 +44,10 @@ fungsi jalankan(isi: teks): teks
     tipe_periksa_modul(&t, &b, sb.daftar_sumber_nilai(&s), inti, 0, salah, &d)
     var titik = milik_periksa_modul(&t, &b, inti, 0, &d)
     var modul_ = dft.baru<ModulTurun>()
-    dft.tambah<ModulTurun>(&modul_, ModulTurun(mi: 0, inti: inti, titik: titik, alp: salah))
+    dft.tambah<ModulTurun>(
+        &modul_,
+        ModulTurun(mi: 0, inti: inti, titik: titik, akar: dft.baru<Id>(), alp: salah),
+    )
     var hasil = turun_program(&t, &b, sb.daftar_sumber_nilai(&s), modul_, &d, taktanda32(8))
     pastikan(hasil.sah, "turun")
     jika tidak id_kosong_p(hasil.utama.id) maka

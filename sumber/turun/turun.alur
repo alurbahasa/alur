@@ -61,7 +61,8 @@ ekspor rekaman ModulTurun
     mi: bulat
     inti: PohonInti
     titik: dft.Daftar<Lepas>
-    alp: boolan # isi dari `ANTARMUKA`, tanpa badan
+    akar: dft.Daftar<Id> # akar item generik modul `.alp`
+    alp: boolan # isi dari `.alp`
 selesai
 
 rekaman Fungsinya

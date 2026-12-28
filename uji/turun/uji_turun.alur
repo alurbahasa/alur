@@ -13,7 +13,7 @@ impor depan_alur.tipe_deklarasi ambil tipe_deklarasi_modul
 impor depan_alur.tipe_periksa ambil tipe_periksa_modul
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.sumber sebagai sb
-impor inti_alur.tabel ambil indeks
+impor inti_alur.tabel ambil indeks, Id
 impor teks ambil TeksMilik, banding, lepas, lihat, salin_teks
 impor teks.pembangun sebagai bgn
 impor tengah_alur.bangun sebagai bg
@@ -52,7 +52,10 @@ fungsi jalankan(isi: teks, standar: boolan, asal: boolan): TeksMilik
         tipe_deklarasi_modul(&t, &b, inti, mi, &d)
         tipe_periksa_modul(&t, &b, sb.daftar_sumber_nilai(&s), inti, mi, standar, &d)
         var titik = milik_periksa_modul(&t, &b, inti, mi, &d)
-        dft.tambah<ModulTurun>(&modul_, ModulTurun(mi: mi, inti: inti, titik: titik, alp: salah))
+        dft.tambah<ModulTurun>(
+            &modul_,
+            ModulTurun(mi: mi, inti: inti, titik: titik, akar: dft.baru<Id>(), alp: salah),
+        )
     selesai
     jika dg.daftar_diagnostik_jumlah(d) == 0 maka
         var hasil = turun_program(&t, &b, sb.daftar_sumber_nilai(&s), modul_, &d, taktanda32(8))

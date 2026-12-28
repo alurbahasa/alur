@@ -32,11 +32,13 @@ impor depan_alur.sintaksis ambil sintaksis
 impor depan_alur.cetak_pohon ambil pohon_cetak
 impor depan_alur.modul ambil GrafModul, Modul, graf_modul_bangun, graf_modul_bangun_paket, graf_modul_lepas, lapor_alp
 impor depan_alur.antarmuka_muat ambil antarmuka_muat_tipe
+impor depan_alur.generik_muat ambil generik_muat_ikatan, generik_muat_pohon, generik_muat_tipe
+impor inti_alur.posisi ambil Rentang
 impor depan_alur.cetak_modul ambil graf_modul_cetak
 impor depan_alur.nama ambil bernama_bangun
 impor depan_alur.cetak_nama ambil bernama_cetak
 impor depan_alur.simbol sebagai sm
-impor depan_alur.inti_pohon ambil inti_awal, inti_lepas
+impor depan_alur.inti_pohon ambil PohonInti, inti_awal, inti_lepas
 impor depan_alur.sederhanakan ambil sederhanakan
 impor depan_alur.cetak_inti ambil inti_cetak
 impor depan_alur.tipe ambil Bertipe, bertipe_awal, bertipe_lepas
@@ -515,6 +517,67 @@ fungsi tipe_alp(s: *Sesi, g: *GrafModul, t: *Bertipe, b: *sm.Bernama, mi: bulat)
     dft.lepas(nama)
 selesai
 
+# Memulihkan `inti`, ikatan, dan titik lepas item generik modul `.alp` ke-`mi`.
+fungsi pulih_alp(
+    s: *Sesi,
+    g: *GrafModul,
+    b: *sm.Bernama,
+    mi: bulat,
+    k: kt.Katalog,
+    muat: Daftar<AlpMuat>,
+    inti: *PohonInti,
+    akar: *Daftar<Id>,
+    titik: *Daftar<Lepas>,
+)
+    var md = dft.ambil(g.modul, mi)
+    var a = dft.ambil(muat, kt.cari_alp(k, md.folder, lihat(md.kunci)))
+    var x = a.gen
+    jika dft.panjang(x.item) == 0 maka
+        kembalikan
+    selesai
+    var lama = sb.daftar_sumber_nilai(&s.sumber)
+    var asal = sb.daftar_sumber_ambil(lama, md.berkas)
+    var jalur_ = sb.sumber_jalur(asal)
+    var rentang = dft.baru<Rentang>()
+    var sah = generik_muat_pohon(&x, &s.sumber, jalur_, inti, akar, &rentang)
+    jika sah maka
+        var isi = sb.daftar_sumber_nilai(&s.sumber)
+        var r = dft.lihat(rentang)
+        var ak = dft.lihat(akar.*)
+        sah = generik_muat_ikatan(&x, b, isi, g, mi, r, ak, titik)
+    selesai
+    jika tidak sah maka
+        lapor_alp(&s.diag, lihat(md.nama))
+    selesai
+    dft.lepas(rentang)
+selesai
+
+# Tipe per simpul item generik; dipanggil sesudah `tipe_alp`.
+fungsi tipe_generik(
+    s: *Sesi,
+    g: *GrafModul,
+    t: *Bertipe,
+    m: ModulTurun,
+    k: kt.Katalog,
+    muat: Daftar<AlpMuat>,
+)
+    var md = dft.ambil(g.modul, m.mi)
+    var a = dft.ambil(muat, kt.cari_alp(k, md.folder, lihat(md.kunci)))
+    var x = a.gen
+    var ma = dft.ambil(g.alp, md.alp)
+    var u = ma.muatan
+    var n = dft.panjang(x.item)
+    # Pemulihan atau muatan yang gagal sudah dilaporkan.
+    jika n == 0 atau dft.panjang(m.akar) != n atau tidak u.sah maka
+        kembalikan
+    selesai
+    var jumlah = dft.panjang(m.inti.pohon.simpul)
+    var tipe = dft.lihat(u.tipe)
+    jika tidak generik_muat_tipe(&x, t, m.mi, tipe, dft.lihat(m.akar), jumlah) maka
+        lapor_alp(&s.diag, lihat(md.nama))
+    selesai
+selesai
+
 # Tahap `inti` sampai `ir`, semua modul urut dependensi.
 fungsi per_modul(
     s: *Sesi,
@@ -525,7 +588,6 @@ fungsi per_modul(
     k: kt.Katalog,
     muat: Daftar<AlpMuat>,
 )
-    var isi = sb.daftar_sumber_nilai(&s.sumber)
     var unit = dft.baru<ModulTurun>()
     var utama = 0
     untuk j dalam 0 .. dft.panjang(g.urutan) lakukan
@@ -533,6 +595,11 @@ fungsi per_modul(
         var md = dft.ambil(g.modul, mi)
         var inti = inti_awal()
         sederhanakan(md.pohon, &inti)
+        var titik = dft.baru<Lepas>()
+        var akar = dft.baru<Id>()
+        jika md.alp >= 0 maka
+            pulih_alp(s, g, b, mi, k, muat, &inti, &akar, &titik)
+        selesai
         jika mi == 0 maka
             utama = j
         selesai
@@ -541,11 +608,14 @@ fungsi per_modul(
             ModulTurun(
                 mi: mi,
                 inti: inti,
-                titik: dft.baru<Lepas>(),
+                titik: titik,
+                akar: akar,
                 alp: md.alp >= 0,
             ),
         )
     selesai
+    # Diambil sesudah pemulihan: sumber semu `.alp` ikut.
+    var isi = sb.daftar_sumber_nilai(&s.sumber)
     var n = dft.panjang<ModulTurun>(unit)
     var pokok = dft.ambil<ModulTurun>(unit, utama)
     jika sasaran == T_INTI maka
@@ -557,6 +627,7 @@ fungsi per_modul(
             var md = dft.ambil(g.modul, m.mi)
             jika md.alp >= 0 maka
                 tipe_alp(s, g, &t, b, m.mi)
+                tipe_generik(s, g, &t, m, k, muat)
             lainnya
                 tipe_deklarasi_modul(&t, b, m.inti, m.mi, &s.diag)
                 tipe_periksa_modul(&t, b, isi, m.inti, m.mi, md.standar, &s.diag)
@@ -570,6 +641,10 @@ fungsi per_modul(
             jika bersih(s) maka
                 untuk j dalam 0 .. n lakukan
                     var m = dft.ambil<ModulTurun>(unit, j)
+                    # Titik lepas modul `.alp` berasal dari pemulihan.
+                    jika m.alp maka
+                        lanjut
+                    selesai
                     dft.lepas<Lepas>(m.titik)
                     m.titik = milik_periksa_modul(&t, b, m.inti, m.mi, &s.diag)
                     dft.pasang<ModulTurun>(unit, j, m)
@@ -591,6 +666,7 @@ fungsi per_modul(
     untuk j dalam 0 .. n lakukan
         var m = dft.ambil<ModulTurun>(unit, j)
         dft.lepas<Lepas>(m.titik)
+        dft.lepas(m.akar)
         inti_lepas(m.inti)
     selesai
     dft.lepas<ModulTurun>(unit)

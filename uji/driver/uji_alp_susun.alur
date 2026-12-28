@@ -6,7 +6,7 @@ impor inti_alur.serial ambil penulis_baru, penulis_hasil, penulis_lepas
 impor inti_alur.versi ambil VERSI
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.sumber sebagai sb
-impor inti_alur.tabel ambil indeks
+impor inti_alur.tabel ambil indeks, Id
 impor depan_alur.inti_pohon ambil inti_awal, inti_lepas
 impor depan_alur.katalog sebagai kt
 impor depan_alur.milik ambil milik_periksa_modul
@@ -74,7 +74,10 @@ fungsi susun(jalur: teks, muat: teks): teks
         tipe_deklarasi_modul(&t, &b, inti, mi, &d)
         tipe_periksa_modul(&t, &b, sumber, inti, mi, salah, &d)
         var titik = milik_periksa_modul(&t, &b, inti, mi, &d)
-        dft.tambah<ModulTurun>(&unit, ModulTurun(mi: mi, inti: inti, titik: titik, alp: salah))
+        dft.tambah<ModulTurun>(
+            &unit,
+            ModulTurun(mi: mi, inti: inti, titik: titik, akar: dft.baru<Id>(), alp: salah),
+        )
     selesai
     pastikan(dg.daftar_diagnostik_jumlah(d) == 0, "sumber bergalat")
     var hasil = turun_program(&t, &b, sumber, unit, &d, taktanda32(8))

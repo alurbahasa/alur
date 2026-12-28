@@ -91,7 +91,10 @@ fungsi turunkan(antar: teks, isi: teks, jumlah: bulat): boolan
             tipe_periksa_modul(&t, &b, sumber, inti, mi, salah, &d)
         selesai
         var titik = milik_periksa_modul(&t, &b, inti, mi, &d)
-        dft.tambah<ModulTurun>(&modul_, ModulTurun(mi: mi, inti: inti, titik: titik, alp: alp))
+        dft.tambah<ModulTurun>(
+            &modul_,
+            ModulTurun(mi: mi, inti: inti, titik: titik, akar: dft.baru<Id>(), alp: alp),
+        )
     selesai
     pastikan(dg.daftar_diagnostik_jumlah(d) == 0, "program bergalat")
     var hasil = turun_program(&t, &b, sumber, modul_, &d, taktanda32(8))
