@@ -1,0 +1,354 @@
+# Model, tulis, baca bagian `GENERIK` `.alp` (Desain Generik bagian 6). Masukan tak tepercaya.
+impor daftar sebagai dft ambil Daftar
+impor inti_alur.serial ambil Pembaca, Penulis, baca_tabel_teks, baca_u8, baca_uleb, sisa, pembaca_awal, tulis_tabel_teks, tulis_u8, tulis_uleb
+impor teks sebagai tk ambil TeksMilik
+
+ekspor tetap versi_generik = 1
+ekspor tetap batas_teks_generik = 4096
+ekspor tetap batas_str_generik = 16384
+ekspor tetap batas_simpul_generik = 65536
+# Jumlah varian `JenisSimpul`, `JenisToken`, `JenisLepas`; dijaga uji.
+ekspor tetap jumlah_macam_simpul = 78
+ekspor tetap jumlah_operator = 75
+ekspor tetap jumlah_macam_lepas = 6
+
+# `a`, `b`, `c`, `tipe` = indeks + 1, 0 = tidak ada. `ikat`: 0 tidak ada, 1 lokal, 2 luar.
+ekspor rekaman GenSimpul
+    macam: bulat
+    a: bulat
+    b: bulat
+    c: bulat
+    daftar_mulai: bulat
+    daftar_jumlah: bulat
+    nama: bulat
+    nama2: bulat
+    bilangan: taktanda64
+    bit_angka_: taktanda64
+    karakter: bulat
+    op: bulat
+    isi: bulat
+    tipe: bulat
+    ikat: bulat
+    ikat_a: bulat # lokal: simpul; luar: teks modul
+    ikat_b: bulat # luar: teks nama
+    baris: bulat
+    kolom: bulat
+selesai
+
+ekspor rekaman GenLepas
+    macam: bulat
+    titik: bulat
+    simbol: bulat # simpul + 1; 0 = bukan variabel
+selesai
+
+# Simpul pascaurut, akar terakhir. Indeks simpul lokal per item.
+ekspor rekaman GenItem
+    nama: bulat
+    simpul_mulai: bulat
+    simpul_jumlah: bulat
+    lepas_mulai: bulat
+    lepas_jumlah: bulat
+selesai
+
+# Pemilik tunggal = pemanggil (`generik_lepas`). `daftar` berisi indeks simpul + 1.
+ekspor rekaman Generik
+    teks: Daftar<TeksMilik>
+    item: Daftar<GenItem>
+    simpul: Daftar<GenSimpul>
+    daftar: Daftar<bulat>
+    lepas_: Daftar<GenLepas>
+selesai
+
+ekspor fungsi generik_baru(): Generik
+    kembalikan Generik(
+        teks: dft.baru<TeksMilik>(),
+        item: dft.baru<GenItem>(),
+        simpul: dft.baru<GenSimpul>(),
+        daftar: dft.baru<bulat>(),
+        lepas_: dft.baru<GenLepas>(),
+    )
+selesai
+
+ekspor fungsi generik_lepas(x: Generik)
+    var t = dft.lihat(x.teks)
+    untuk i dalam 0 .. panjang(t) lakukan
+        tk.lepas(t[i])
+    selesai
+    dft.lepas(x.teks)
+    dft.lepas(x.item)
+    dft.lepas(x.simpul)
+    dft.lepas(x.daftar)
+    dft.lepas(x.lepas_)
+selesai
+
+# Anak `v` (indeks + 1) wajib lebih kecil dari induk `i` dan belum berinduk.
+fungsi anak_sah(induk: *Daftar<bulat>, v: bulat, i: bulat): boolan
+    jika v == 0 maka
+        kembalikan benar
+    selesai
+    jika v < 0 atau v > i maka
+        kembalikan salah
+    selesai
+    var n = dft.ambil(induk.*, v - 1)
+    dft.pasang(induk.*, v - 1, n + 1)
+    kembalikan n == 0
+selesai
+
+fungsi simpul_sah(v: GenSimpul, ns: bulat, n: bulat, jumlah_tipe: bulat): boolan
+    var macam = v.macam >= 0 dan v.macam < jumlah_macam_simpul dan v.op >= 0 dan v.op < jumlah_operator
+    var teks_ = v.nama < ns dan v.nama2 < ns dan v.isi < ns dan v.tipe <= jumlah_tipe
+    var ikat = v.ikat == 0
+    jika v.ikat == 1 maka
+        ikat = v.ikat_a < n
+        lainnya jika v.ikat == 2 maka
+            ikat = v.ikat_a < ns dan v.ikat_b < ns dan v.ikat_b > 0
+    selesai
+    kembalikan macam dan teks_ dan ikat
+selesai
+
+fungsi item_sah(x: *Generik, it: GenItem, jumlah_tipe: bulat): boolan
+    var ns = dft.panjang(x.teks)
+    var n = it.simpul_jumlah
+    var sah = it.nama > 0 dan it.nama < ns dan n > 0
+    var induk = dft.baru<bulat>()
+    untuk i dalam 0 .. n lakukan
+        dft.tambah(&induk, 0)
+    selesai
+    untuk i dalam 0 .. n lakukan
+        var v = dft.ambil(x.simpul, it.simpul_mulai + i)
+        sah = sah dan simpul_sah(v, ns, n, jumlah_tipe)
+        sah = anak_sah(&induk, v.a, i) dan sah
+        sah = anak_sah(&induk, v.b, i) dan sah
+        sah = anak_sah(&induk, v.c, i) dan sah
+        untuk k dalam 0 .. v.daftar_jumlah lakukan
+            var c = dft.ambil(x.daftar, v.daftar_mulai + k)
+            sah = anak_sah(&induk, c, i) dan sah
+        selesai
+    selesai
+    # Semua simpul kecuali akar tepat satu induk (lebih dari satu ditolak `anak_sah`).
+    untuk i dalam 0 .. n - 1 lakukan
+        sah = sah dan dft.ambil(induk, i) == 1
+    selesai
+    untuk k dalam 0 .. it.lepas_jumlah lakukan
+        var l = dft.ambil(x.lepas_, it.lepas_mulai + k)
+        sah = sah dan l.macam >= 0 dan l.macam < jumlah_macam_lepas dan l.titik < n dan l.simbol <= n
+    selesai
+    dft.lepas(induk)
+    kembalikan sah
+selesai
+
+fungsi isi_sah(x: *Generik, jumlah_tipe: bulat): boolan
+    var ns = dft.panjang(x.teks)
+    jika ns == 0 maka
+        kembalikan salah
+    selesai
+    var t = dft.lihat(x.teks)
+    var sah = panjang(tk.lihat(t[0])) == 0 dan dft.panjang(x.simpul) <= batas_simpul_generik
+    var sebelum = 0
+    untuk i dalam 0 .. dft.panjang(x.item) lakukan
+        var it = dft.ambil(x.item, i)
+        sah = sah dan it.nama > sebelum
+        sebelum = it.nama
+        jika sah maka
+            sah = item_sah(x, it, jumlah_tipe)
+        selesai
+    selesai
+    kembalikan sah
+selesai
+
+fungsi angka(w: *Penulis, v: bulat)
+    tulis_uleb(w, taktanda64(v))
+selesai
+
+fungsi tulis_simpul(w: *Penulis, x: *Generik, v: GenSimpul)
+    tulis_u8(w, byte(v.macam))
+    angka(w, v.a)
+    angka(w, v.b)
+    angka(w, v.c)
+    angka(w, v.daftar_jumlah)
+    untuk k dalam 0 .. v.daftar_jumlah lakukan
+        angka(w, dft.ambil(x.daftar, v.daftar_mulai + k))
+    selesai
+    angka(w, v.nama)
+    angka(w, v.nama2)
+    tulis_uleb(w, v.bilangan)
+    tulis_uleb(w, v.bit_angka_)
+    angka(w, v.karakter)
+    tulis_u8(w, byte(v.op))
+    angka(w, v.isi)
+    angka(w, v.tipe)
+    tulis_u8(w, byte(v.ikat))
+    jika v.ikat == 1 maka
+        angka(w, v.ikat_a)
+        lainnya jika v.ikat == 2 maka
+            angka(w, v.ikat_a)
+            angka(w, v.ikat_b)
+    selesai
+    angka(w, v.baris)
+    angka(w, v.kolom)
+selesai
+
+# `salah` = isi tidak sah; `w` tidak berubah.
+ekspor fungsi generik_tulis(x: *Generik, jumlah_tipe: bulat, w: *Penulis): boolan
+    jika tidak isi_sah(x, jumlah_tipe) maka
+        kembalikan salah
+    selesai
+    var semua = dft.baru<teks>()
+    var t = dft.lihat(x.teks)
+    untuk i dalam 0 .. panjang(t) lakukan
+        dft.tambah(&semua, tk.lihat(t[i]))
+    selesai
+    var tabel = dft.lihat(semua)
+    var urut = benar
+    untuk i dalam 1 .. panjang(tabel) lakukan
+        jika tk.banding(tabel[i - 1], tabel[i]) >= 0 maka
+            urut = salah
+        selesai
+    selesai
+    jika urut maka
+        angka(w, versi_generik)
+        urut = tulis_tabel_teks(w, tabel, batas_str_generik, batas_teks_generik)
+    selesai
+    dft.lepas(semua)
+    jika tidak urut maka
+        kembalikan salah
+    selesai
+    angka(w, dft.panjang(x.item))
+    untuk i dalam 0 .. dft.panjang(x.item) lakukan
+        var it = dft.ambil(x.item, i)
+        angka(w, it.nama)
+        angka(w, it.simpul_jumlah)
+        untuk k dalam 0 .. it.simpul_jumlah lakukan
+            tulis_simpul(w, x, dft.ambil(x.simpul, it.simpul_mulai + k))
+        selesai
+        angka(w, it.lepas_jumlah)
+        untuk k dalam 0 .. it.lepas_jumlah lakukan
+            var l = dft.ambil(x.lepas_, it.lepas_mulai + k)
+            tulis_u8(w, byte(l.macam))
+            angka(w, l.titik)
+            angka(w, l.simbol)
+        selesai
+    selesai
+    kembalikan benar
+selesai
+
+# Bilangan 0 .. 4294967295; lebih = pembaca gagal.
+fungsi ambil_angka(r: *Pembaca): bulat
+    var v = baca_uleb(r)
+    jika v > taktanda64(4294967295) maka
+        r.gagal = benar
+        kembalikan 0
+    selesai
+    kembalikan bulat(v)
+selesai
+
+# Jumlah entri: dibatasi `maks` dan sisa byte.
+fungsi ambil_jumlah(r: *Pembaca, maks: bulat): bulat
+    var n = ambil_angka(r)
+    jika n > maks atau n > sisa(r) maka
+        r.gagal = benar
+        kembalikan 0
+    selesai
+    kembalikan n
+selesai
+
+fungsi baca_simpul(r: *Pembaca, x: *Generik)
+    var macam = bulat(baca_u8(r))
+    var a = ambil_angka(r)
+    var b = ambil_angka(r)
+    var c = ambil_angka(r)
+    var mulai = dft.panjang(x.daftar)
+    var jumlah = ambil_jumlah(r, batas_simpul_generik - mulai)
+    untuk k dalam 0 .. jumlah lakukan
+        dft.tambah(&x.daftar, ambil_angka(r))
+    selesai
+    var nama = ambil_angka(r)
+    var nama2 = ambil_angka(r)
+    var bilangan_ = baca_uleb(r)
+    var bit_ = baca_uleb(r)
+    var karakter = ambil_angka(r)
+    var op = bulat(baca_u8(r))
+    var isi = ambil_angka(r)
+    var tipe = ambil_angka(r)
+    var ikat = bulat(baca_u8(r))
+    var ikat_a = 0
+    var ikat_b = 0
+    jika ikat == 1 maka
+        ikat_a = ambil_angka(r)
+        lainnya jika ikat == 2 maka
+            ikat_a = ambil_angka(r)
+            ikat_b = ambil_angka(r)
+    selesai
+    var baris = ambil_angka(r)
+    var kolom = ambil_angka(r)
+    var v = GenSimpul(
+        macam: macam,
+        a: a,
+        b: b,
+        c: c,
+        daftar_mulai: mulai,
+        daftar_jumlah: jumlah,
+        nama: nama,
+        nama2: nama2,
+        bilangan: bilangan_,
+        bit_angka_: bit_,
+        karakter: karakter,
+        op: op,
+        isi: isi,
+        tipe: tipe,
+        ikat: ikat,
+        ikat_a: ikat_a,
+        ikat_b: ikat_b,
+        baris: baris,
+        kolom: kolom,
+    )
+    dft.tambah(&x.simpul, v)
+selesai
+
+fungsi baca_item(r: *Pembaca, x: *Generik)
+    var nama = ambil_angka(r)
+    var mulai = dft.panjang(x.simpul)
+    var n = ambil_jumlah(r, batas_simpul_generik - mulai)
+    untuk k dalam 0 .. n lakukan
+        jika tidak r.gagal maka
+            baca_simpul(r, x)
+        selesai
+    selesai
+    var lepas_mulai = dft.panjang(x.lepas_)
+    var nl = ambil_jumlah(r, batas_simpul_generik - lepas_mulai)
+    untuk k dalam 0 .. nl lakukan
+        var macam = bulat(baca_u8(r))
+        var titik = ambil_angka(r)
+        var simbol = ambil_angka(r)
+        dft.tambah(&x.lepas_, GenLepas(macam: macam, titik: titik, simbol: simbol))
+    selesai
+    var it = GenItem(
+        nama: nama,
+        simpul_mulai: mulai,
+        simpul_jumlah: dft.panjang(x.simpul) - mulai,
+        lepas_mulai: lepas_mulai,
+        lepas_jumlah: nl,
+    )
+    dft.tambah(&x.item, it)
+selesai
+
+# `x` wajib baru (`generik_baru`); `jumlah_tipe` = simpul tipe `ANTARMUKA`; `salah` = bagian rusak.
+ekspor fungsi generik_baca(data: []byte, jumlah_tipe: bulat, x: *Generik): boolan
+    var r = pembaca_awal(data)
+    jika ambil_angka(&r) != versi_generik maka
+        kembalikan salah
+    selesai
+    jika tidak baca_tabel_teks(&r, &x.teks, batas_str_generik, batas_teks_generik) maka
+        kembalikan salah
+    selesai
+    var n = ambil_jumlah(&r, batas_str_generik)
+    untuk i dalam 0 .. n lakukan
+        jika tidak r.gagal maka
+            baca_item(&r, x)
+        selesai
+    selesai
+    jika r.gagal atau sisa(&r) != 0 maka
+        kembalikan salah
+    selesai
+    kembalikan isi_sah(x, jumlah_tipe)
+selesai

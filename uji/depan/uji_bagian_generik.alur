@@ -1,0 +1,113 @@
+impor daftar sebagai dft
+impor depan_alur.bagian_generik sebagai bg
+impor depan_alur.milik_keadaan ambil JenisLepas
+impor depan_alur.pohon ambil JenisSimpul
+impor depan_alur.token ambil JenisToken
+impor inti_alur.serial sebagai sr
+impor teks sebagai tk
+
+fungsi salin(s: teks): tk.TeksMilik
+    var p = sr.penulis_baru()
+    untuk i dalam 0 .. panjang(s) lakukan
+        sr.tulis_u8(&p, s[i])
+    selesai
+    var t = sr.teks_dari_byte(sr.penulis_hasil(p))
+    sr.penulis_lepas(p)
+    kembalikan t
+selesai
+
+fungsi simpul(macam: bulat, a: bulat, b: bulat): bg.GenSimpul
+    kembalikan bg.GenSimpul(
+        macam: macam,
+        a: a,
+        b: b,
+        c: 0,
+        daftar_mulai: 0,
+        daftar_jumlah: 0,
+        nama: 0,
+        nama2: 0,
+        bilangan: taktanda64(7),
+        bit_angka_: taktanda64(0),
+        karakter: 0,
+        op: 0,
+        isi: 0,
+        tipe: 1,
+        ikat: 0,
+        ikat_a: 0,
+        ikat_b: 0,
+        baris: 1,
+        kolom: 2,
+    )
+selesai
+
+# Satu item `f`: dua daun dan satu akar.
+fungsi contoh(x: *bg.Generik)
+    var t0 = salin("")
+    var t1 = salin("f")
+    dft.tambah(&x.teks, t0)
+    dft.tambah(&x.teks, t1)
+    dft.tambah(&x.simpul, simpul(1, 0, 0))
+    var daun = simpul(1, 0, 0)
+    daun.ikat = 1
+    dft.tambah(&x.simpul, daun)
+    dft.tambah(&x.simpul, simpul(1, 1, 2))
+    dft.tambah(&x.lepas_, bg.GenLepas(macam: 0, titik: 2, simbol: 1))
+    var it = bg.GenItem(nama: 1, simpul_mulai: 0, simpul_jumlah: 3, lepas_mulai: 0, lepas_jumlah: 1)
+    dft.tambah(&x.item, it)
+selesai
+
+fungsi tulis(x: *bg.Generik): boolan
+    var w = sr.penulis_baru()
+    var sah = bg.generik_tulis(x, 1, &w)
+    sr.penulis_lepas(w)
+    kembalikan sah
+selesai
+
+uji "bagian generik: jumlah varian sesuai enum"
+    pastikan(bulat(JenisSimpul.IrisanElemen) + 1 == bg.jumlah_macam_simpul, "simpul")
+    pastikan(bulat(JenisToken.Seru) + 1 == bg.jumlah_operator, "operator")
+    pastikan(bulat(JenisLepas.Muatan) + 1 == bg.jumlah_macam_lepas, "lepas")
+selesai
+
+uji "bagian generik: tulis lalu baca"
+    var x = bg.generik_baru()
+    contoh(&x)
+    var w = sr.penulis_baru()
+    pastikan(bg.generik_tulis(&x, 1, &w), "tulis")
+    var y = bg.generik_baru()
+    pastikan(bg.generik_baca(sr.penulis_hasil(w), 1, &y), "baca")
+    var w2 = sr.penulis_baru()
+    pastikan(bg.generik_tulis(&y, 1, &w2), "tulis ulang")
+    var p = sr.penulis_hasil(w)
+    var q = sr.penulis_hasil(w2)
+    pastikan(panjang(p) == panjang(q), "panjang")
+    untuk i dalam 0 .. panjang(p) lakukan
+        pastikan(p[i] == q[i], "byte")
+    selesai
+    untuk n dalam 0 .. panjang(p) lakukan
+        var z = bg.generik_baru()
+        pastikan(tidak bg.generik_baca(p[0:n], 1, &z), "terpotong")
+        bg.generik_lepas(z)
+    selesai
+    var z = bg.generik_baru()
+    pastikan(tidak bg.generik_baca(p, 0, &z), "tipe di luar tabel")
+    bg.generik_lepas(z)
+    sr.penulis_lepas(w2)
+    sr.penulis_lepas(w)
+    bg.generik_lepas(y)
+    bg.generik_lepas(x)
+selesai
+
+uji "bagian generik: pohon rusak ditolak"
+    var x = bg.generik_baru()
+    contoh(&x)
+    dft.pasang(x.simpul, 2, simpul(1, 1, 1))
+    pastikan(tidak tulis(&x), "dua induk")
+    dft.pasang(x.simpul, 2, simpul(1, 3, 2))
+    pastikan(tidak tulis(&x), "anak tidak lebih kecil")
+    dft.pasang(x.simpul, 2, simpul(1, 1, 0))
+    pastikan(tidak tulis(&x), "yatim")
+    dft.pasang(x.simpul, 2, simpul(78, 1, 2))
+    pastikan(tidak tulis(&x), "macam")
+    bg.generik_lepas(x)
+selesai
