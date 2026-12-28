@@ -1,0 +1,28 @@
+# Bawaan `*_limpah`: keluar 0 bila semua hasil benar.
+fungsi utama(): bulat
+    var h = 0
+    jika tambah_limpah(2, 3, &h) atau h != 5 maka
+        kembalikan 1
+    selesai
+    var maks = 9223372036854775807
+    jika tidak tambah_limpah(maks, 1, &h) atau h >= 0 maka
+        kembalikan 2
+    selesai
+    jika tidak kurang_limpah(0 - maks, 2, &h) atau h != maks maka
+        kembalikan 3
+    selesai
+    jika kali_limpah(6, 7, &h) atau h != 42 maka
+        kembalikan 4
+    selesai
+    jika tidak kali_limpah(maks, 2, &h) atau h != 0 - 2 maka
+        kembalikan 5
+    selesai
+    var k = taktanda64(0)
+    jika tidak kurang_limpah(taktanda64(1), taktanda64(2), &k) maka
+        kembalikan 6
+    selesai
+    jika kali_limpah(taktanda64(6), taktanda64(7), &k) atau k != taktanda64(42) maka
+        kembalikan 7
+    selesai
+    kembalikan 0
+selesai

@@ -7,6 +7,9 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
 Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
 ## [Unreleased]
+### Fixed
+- Kompilator: `tambah_limpah`, `kurang_limpah`, dan `kali_limpah` dapat dibangun, sehingga `bilangan.aman` bisa dipakai.
+
 ### Changed
 - Kompilator: operan konstan disandikan langsung di instruksi.
 - Profil rilis: perkalian dengan 1 dihapus.
