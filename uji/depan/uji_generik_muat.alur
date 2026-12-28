@@ -1,12 +1,15 @@
 impor depan_alur.bagian_generik sebagai bg ambil GenItem, GenSimpul
-impor depan_alur.generik_muat ambil generik_muat_pohon
+impor depan_alur.generik_muat ambil generik_muat_ikatan, generik_muat_pohon
+impor depan_alur.modul ambil GrafModul, Impor, Modul, ModulAlp, graf_modul_lepas
+impor depan_alur.simbol sebagai sm ambil Ikatan, MacamSimbol, Simbol
 impor depan_alur.inti_pohon ambil inti_awal, inti_lepas
 impor depan_alur.token ambil jenis_token_ke
-impor depan_alur.pohon ambil jenis_simpul_ke
+impor depan_alur.pohon ambil JenisSimpul, jenis_simpul_ke
 impor daftar sebagai dft
 impor teks ambil salin_teks
 impor inti_alur.sumber sebagai sb
-impor inti_alur.tabel ambil Id, indeks
+impor inti_alur.posisi ambil Rentang, rentang_tanpa
+impor inti_alur.tabel ambil Id, id_kosong, indeks
 
 fungsi daun(nama: bulat, a: bulat): GenSimpul
     kembalikan GenSimpul(
@@ -56,7 +59,8 @@ uji "generik_muat: pohon dan posisi dipulihkan"
     var s = sb.daftar_sumber_awal()
     var inti = inti_awal()
     var akar = dft.baru<Id>()
-    pastikan(generik_muat_pohon(&x, &s, "m.alp", &inti, &akar), "muat")
+    var rentang = dft.baru<Rentang>()
+    pastikan(generik_muat_pohon(&x, &s, "m.alp", &inti, &akar, &rentang), "muat")
     var r = dft.ambil(akar, 0)
     pastikan(indeks(r) == 1, "akar terakhir")
     var n = dft.ambil(inti.pohon.simpul, 1)
@@ -67,7 +71,83 @@ uji "generik_muat: pohon dan posisi dipulihkan"
     var pos = sb.sumber_posisi(sb.daftar_sumber_ambil(sumber, d.rentang.berkas), d.rentang.mulai)
     pastikan(pos.baris == taktanda32(4) dan pos.kolom == taktanda32(9), "posisi")
     dft.lepas(akar)
+    dft.lepas(rentang)
     inti_lepas(inti)
     sb.daftar_sumber_lepas(s)
     bg.generik_lepas(x)
+selesai
+
+fungsi ikatan_uji(macam_dekl: bulat, harap_sah: boolan)
+    var x = bg.generik_baru()
+    var hampa = salin_teks("")
+    var nama = salin_teks("x")
+    var tipe_ = salin_teks("bulat")
+    dft.tambah(&x.teks, hampa)
+    dft.tambah(&x.teks, nama)
+    dft.tambah(&x.teks, tipe_)
+    var p = daun(1, 0)
+    p.macam = macam_dekl
+    p.ikat = 1
+    var q = daun(1, 0)
+    q.macam = bulat(JenisSimpul.Nama)
+    q.ikat = 1
+    var r = daun(2, 0)
+    r.ikat = 2
+    r.ikat_b = 2
+    dft.tambah(&x.simpul, p)
+    dft.tambah(&x.simpul, q)
+    dft.tambah(&x.simpul, r)
+    var it = GenItem(nama: 1, simpul_mulai: 0, simpul_jumlah: 3, lepas_mulai: 0, lepas_jumlah: 0)
+    dft.tambah(&x.item, it)
+    var s = sb.daftar_sumber_awal()
+    var inti = inti_awal()
+    var akar = dft.baru<Id>()
+    var rentang = dft.baru<Rentang>()
+    pastikan(generik_muat_pohon(&x, &s, "m.alp", &inti, &akar, &rentang), "muat")
+    var b = sm.bernama_awal()
+    var bawaan_ = sm.bernama_tambah_simbol(&b, Simbol(
+            macam: MacamSimbol.BawaanTipe,
+            nama: "bulat",
+            rentang: rentang_tanpa(),
+            modul: id_kosong(),
+            simpul: id_kosong(),
+            target: id_kosong(),
+            diekspor: salah,
+            atas: benar,
+            tidak_ditugasi: salah,
+            tparam: 0,
+        ))
+    sm.bernama_siapkan(&b, 1, taktanda64(7))
+    var g = GrafModul(
+        modul: dft.baru<Modul>(),
+        sisi: dft.baru<Impor>(),
+        urutan: dft.baru<Id>(),
+        alp: dft.baru<ModulAlp>(),
+    )
+    var sumber = sb.daftar_sumber_nilai(&s)
+    var sah = generik_muat_ikatan(&x, &b, sumber, &g, 0, dft.lihat(rentang), dft.lihat(akar))
+    pastikan(sah == harap_sah, "hasil")
+    jika harap_sah maka
+        pastikan(dft.panjang(b.ikatan) == 3, "jumlah")
+        var a0 = dft.ambil(b.ikatan, 0)
+        var a1 = dft.ambil(b.ikatan, 1)
+        var a2 = dft.ambil(b.ikatan, 2)
+        pastikan(indeks(a0.simbol) == indeks(a1.simbol), "lokal satu simbol")
+        pastikan(indeks(a2.simbol) == indeks(bawaan_), "bawaan")
+    selesai
+    graf_modul_lepas(g)
+    sm.bernama_lepas(b)
+    dft.lepas(akar)
+    dft.lepas(rentang)
+    inti_lepas(inti)
+    sb.daftar_sumber_lepas(s)
+    bg.generik_lepas(x)
+selesai
+
+uji "generik_muat: ikatan lokal dan bawaan"
+    ikatan_uji(bulat(JenisSimpul.Parameter), benar)
+selesai
+
+uji "generik_muat: ikatan ke bukan deklarasi ditolak"
+    ikatan_uji(bulat(JenisSimpul.Program), salah)
 selesai

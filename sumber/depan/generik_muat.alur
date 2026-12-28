@@ -3,12 +3,14 @@ impor bagian_generik ambil GenSimpul, Generik
 impor daftar sebagai dft ambil Daftar
 impor inti_pohon ambil PohonInti, inti_tambah
 impor token ambil jenis_token_ke
-impor pohon sebagai ph ambil jenis_simpul_ke
+impor pohon sebagai ph ambil JenisSimpul, jenis_simpul_ke
+impor modul ambil GrafModul
+impor simbol ambil Bernama, BernamaModul, Ikatan, MacamSimbol, Simbol, bernama_simbol, bernama_tambah_simbol
 impor teks sebagai tk
 impor teks.pembangun sebagai bgn
 impor inti_alur.posisi ambil Posisi, Rentang, rentang_buat, rentang_tanpa
-impor inti_alur.sumber ambil DaftarSumber, StatusSumber, daftar_sumber_tambah, daftar_sumber_titik
-impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong
+impor inti_alur.sumber ambil DaftarSumber, StatusSumber, daftar_sumber_nilai, daftar_sumber_tambah, daftar_sumber_teks, daftar_sumber_titik
+impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
 
 # `v` = indeks lokal + 1; `dasar` = awal item di `PohonInti`.
 fungsi anak_id(v: bulat, dasar: bulat): Id
@@ -95,21 +97,257 @@ ekspor fungsi generik_muat_pohon(
     jalur: teks,
     inti: *PohonInti,
     akar: *Daftar<Id>,
+    rentang: *Daftar<Rentang>,
 ): boolan
     var berkas = id_kosong()
-    var rentang = dft.baru<Rentang>()
-    var sah = teks_sumber(x, s, jalur, &berkas, &rentang)
+    var sah = teks_sumber(x, s, jalur, &berkas, rentang)
     jika sah maka
         untuk i dalam 0 .. dft.panjang(x.item) lakukan
             var it = dft.ambil(x.item, i)
             var dasar = dft.panjang(inti.pohon.simpul)
             untuk j dalam 0 .. it.simpul_jumlah lakukan
                 var v = dft.ambil(x.simpul, it.simpul_mulai + j)
-                pulih_simpul(x, v, s, berkas, dft.lihat(rentang), dasar, inti)
+                pulih_simpul(x, v, s, berkas, dft.lihat(rentang.*), dasar, inti)
             selesai
             dft.tambah(akar, id_dari_indeks(dft.panjang(inti.pohon.simpul) - 1))
         selesai
     selesai
-    dft.lepas(rentang)
+    kembalikan sah
+selesai
+
+# ---- Ikatan (Desain Generik bagian 8) ----
+
+# Modul bernama `nama`; -1 = tidak dimuat.
+fungsi modul_bernama(g: *GrafModul, nama: teks): bulat
+    var ms = dft.lihat(g.modul)
+    var hasil = -1
+    untuk i dalam 0 .. panjang(ms) lakukan
+        jika tk.lihat(ms[i].nama) == nama maka
+            hasil = i
+        selesai
+    selesai
+    kembalikan hasil
+selesai
+
+fungsi cari_bawaan(b: *Bernama, nama: teks): Id
+    var hasil = id_kosong()
+    untuk i dalam 0 .. dft.panjang(b.simbol) lakukan
+        var y = dft.ambil(b.simbol, i)
+        var m = bulat(y.macam)
+        var bawaan_ = m == bulat(MacamSimbol.BawaanTipe) atau m == bulat(MacamSimbol.BawaanFungsi)
+        jika bawaan_ dan y.nama == nama maka
+            hasil = id_dari_indeks(i)
+            hentikan
+        selesai
+    selesai
+    kembalikan hasil
+selesai
+
+# Simbol atas modul ke-`mi`, termasuk yang tidak diekspor.
+fungsi cari_atas(b: *Bernama, mi: bulat, nama: teks): Id
+    var bm = dft.ambil<BernamaModul>(b.modul, mi)
+    var hasil = id_kosong()
+    untuk i dalam 0 .. bm.atas_jumlah lakukan
+        var id = dft.ambil(b.atas, bm.atas_mulai + i)
+        var y = bernama_simbol(b, id)
+        jika y.nama == nama maka
+            hasil = id
+            hentikan
+        selesai
+    selesai
+    kembalikan hasil
+selesai
+
+# Simbol `Modul` alias milik modul `mi`; dibuat sekali, dicari sejak `awal`.
+fungsi simbol_alias(b: *Bernama, mi: bulat, sasaran: bulat, nama: teks, r: Rentang, awal: bulat): Id
+    untuk i dalam awal .. dft.panjang(b.simbol) lakukan
+        var y = dft.ambil(b.simbol, i)
+        jika bulat(y.macam) == bulat(MacamSimbol.Modul) dan y.nama == nama maka
+            kembalikan id_dari_indeks(i)
+        selesai
+    selesai
+    kembalikan bernama_tambah_simbol(b, Simbol(
+            macam: MacamSimbol.Modul,
+            nama: nama,
+            rentang: r,
+            modul: id_dari_indeks(mi),
+            simpul: id_kosong(),
+            target: id_dari_indeks(sasaran),
+            diekspor: salah,
+            atas: benar,
+            tidak_ditugasi: salah,
+            tparam: 0,
+        ))
+selesai
+
+fungsi jika_p(macam: bulat): boolan
+    var j = macam == bulat(JenisSimpul.Jika) atau macam == bulat(JenisSimpul.JikaGalat)
+    kembalikan j atau macam == bulat(JenisSimpul.JikaAda)
+selesai
+
+# Simbol lokal baru dari deklarasi `simpul`; kosong = simpul itu bukan deklarasi.
+fungsi simbol_lokal(
+    b: *Bernama,
+    mi: bulat,
+    macam: bulat,
+    simpul: Id,
+    nama: teks,
+    r: Rentang,
+): Id
+    var m = MacamSimbol.Var
+    var tetap_ = salah
+    jika macam == bulat(JenisSimpul.Tetap) maka
+        m = MacamSimbol.Tetap
+        lainnya jika macam == bulat(JenisSimpul.Parameter) maka
+            m = MacamSimbol.Parameter
+            lainnya jika macam == bulat(JenisSimpul.ParamTipe) maka
+                m = MacamSimbol.ParamTipe
+                lainnya jika macam == bulat(
+                    JenisSimpul.Untuk,
+                ) atau macam == bulat(JenisSimpul.Nama) maka
+                    tetap_ = benar
+                    lainnya jika macam != bulat(JenisSimpul.Var) dan tidak jika_p(macam) maka
+                        kembalikan id_kosong()
+    selesai
+    kembalikan bernama_tambah_simbol(b, Simbol(
+            macam: m,
+            nama: nama,
+            rentang: r,
+            modul: id_dari_indeks(mi),
+            simpul: simpul,
+            target: id_kosong(),
+            diekspor: salah,
+            atas: salah,
+            tidak_ditugasi: tetap_,
+            tparam: 0,
+        ))
+selesai
+
+fungsi ikat_item(
+    x: *Generik,
+    b: *Bernama,
+    sumber: DaftarSumber,
+    g: *GrafModul,
+    mi: bulat,
+    rentang: []Rentang,
+    mulai: bulat,
+    jumlah: bulat,
+    dasar: bulat,
+    awal: bulat,
+): boolan
+    var satu = dft.baru<Id>() # simbol `nama` per simpul deklarasi
+    var dua = dft.baru<Id>() # simbol `nama2`
+    var alias_ = dft.baru<bulat>() # teks modul + 1; 0 = bukan alias
+    untuk j dalam 0 .. jumlah lakukan
+        dft.tambah(&satu, id_kosong())
+        dft.tambah(&dua, id_kosong())
+        dft.tambah(&alias_, 0)
+    selesai
+    untuk j dalam 0 .. jumlah lakukan
+        var v = dft.ambil(x.simpul, mulai + j)
+        var medan_ = v.macam == bulat(JenisSimpul.Medan) dan v.a > 0
+        jika medan_ dan v.ikat == 2 dan v.nama == v.ikat_b maka
+            dft.pasang(alias_, v.a - 1, v.ikat_a + 1)
+        selesai
+    selesai
+    var t = dft.lihat(x.teks)
+    var sah = benar
+    untuk j dalam 0 .. jumlah lakukan
+        var v = dft.ambil(x.simpul, mulai + j)
+        jika v.ikat == 0 maka
+            lanjut
+        selesai
+        var sim = id_kosong()
+        jika v.ikat == 1 maka
+            var d = dft.ambil(x.simpul, mulai + v.ikat_a)
+            var lain_ = v.ikat_a != j dan (v.nama == 0 atau v.nama == d.nama2)
+            var kedua = jika_p(d.macam) dan d.nama2 != 0 dan lain_
+            var n = d.nama
+            sim = dft.ambil(satu, v.ikat_a)
+            jika kedua maka
+                n = d.nama2
+                sim = dft.ambil(dua, v.ikat_a)
+            selesai
+            jika id_kosong_p(sim) dan n != 0 maka
+                var di = id_dari_indeks(dasar + v.ikat_a)
+                sim = simbol_lokal(
+                    b,
+                    mi,
+                    d.macam,
+                    di,
+                    daftar_sumber_teks(sumber, rentang[n]),
+                    rentang[n],
+                )
+                jika kedua maka
+                    dft.pasang(dua, v.ikat_a, sim)
+                lainnya
+                    dft.pasang(satu, v.ikat_a, sim)
+                selesai
+            selesai
+            lainnya jika panjang(tk.lihat(t[v.ikat_a])) == 0 maka
+                sim = cari_bawaan(b, tk.lihat(t[v.ikat_b]))
+            lainnya
+                var m = modul_bernama(g, tk.lihat(t[v.ikat_a]))
+                var alias_p = dft.ambil(alias_, j) == v.ikat_a + 1
+                jika m >= 0 dan alias_p maka
+                    var r = rentang[v.ikat_b]
+                    sim = simbol_alias(b, mi, m, daftar_sumber_teks(sumber, r), r, awal)
+                    lainnya jika m >= 0 maka
+                        sim = cari_atas(b, m, tk.lihat(t[v.ikat_b]))
+                selesai
+        selesai
+        jika id_kosong_p(sim) maka
+            sah = salah
+            hentikan
+        selesai
+        dft.tambah(&b.ikatan, Ikatan(
+                modul: id_dari_indeks(mi),
+                simpul: id_dari_indeks(dasar + j),
+                simbol: sim,
+            ))
+    selesai
+    dft.lepas(satu)
+    dft.lepas(dua)
+    dft.lepas(alias_)
+    kembalikan sah
+selesai
+
+# Ikatan semua item ke modul `.alp` ke-`mi`; `rentang` dan `akar` dari `generik_muat_pohon`.
+# `nama` simbol meminjam isi `sumber`. `salah` = sasaran ikatan tidak ada.
+ekspor fungsi generik_muat_ikatan(
+    x: *Generik,
+    b: *Bernama,
+    sumber: DaftarSumber,
+    g: *GrafModul,
+    mi: bulat,
+    rentang: []Rentang,
+    akar: []Id,
+): boolan
+    var awal_ikat = dft.panjang(b.ikatan)
+    var awal_simbol = dft.panjang(b.simbol)
+    var sah = benar
+    untuk i dalam 0 .. dft.panjang(x.item) lakukan
+        var it = dft.ambil(x.item, i)
+        var dasar = indeks(akar[i]) + 1 - it.simpul_jumlah
+        jika tidak ikat_item(
+            x,
+            b,
+            sumber,
+            g,
+            mi,
+            rentang,
+            it.simpul_mulai,
+            it.simpul_jumlah,
+            dasar,
+            awal_simbol,
+        ) maka
+            sah = salah
+            hentikan
+        selesai
+    selesai
+    var bm = dft.ambil<BernamaModul>(b.modul, mi)
+    bm.ikat_mulai = awal_ikat
+    bm.ikat_jumlah = dft.panjang(b.ikatan) - awal_ikat
+    dft.pasang<BernamaModul>(b.modul, mi, bm)
     kembalikan sah
 selesai
