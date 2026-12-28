@@ -1,0 +1,73 @@
+impor depan_alur.bagian_generik sebagai bg ambil GenItem, GenSimpul
+impor depan_alur.generik_muat ambil generik_muat_pohon
+impor depan_alur.inti_pohon ambil inti_awal, inti_lepas
+impor depan_alur.token ambil jenis_token_ke
+impor depan_alur.pohon ambil jenis_simpul_ke
+impor daftar sebagai dft
+impor teks ambil salin_teks
+impor inti_alur.sumber sebagai sb
+impor inti_alur.tabel ambil Id, indeks
+
+fungsi daun(nama: bulat, a: bulat): GenSimpul
+    kembalikan GenSimpul(
+        macam: 1,
+        a: a,
+        b: 0,
+        c: 0,
+        daftar_mulai: 0,
+        daftar_jumlah: 0,
+        nama: nama,
+        nama2: 0,
+        bilangan: taktanda64(5),
+        bit_angka_: taktanda64(0),
+        karakter: 0,
+        op: 2,
+        isi: 0,
+        tipe: 0,
+        ikat: 0,
+        ikat_a: 0,
+        ikat_b: 0,
+        baris: 4,
+        kolom: 9,
+    )
+selesai
+
+uji "generik_muat: kode ke varian bolak-balik"
+    untuk k dalam 0 .. bg.jumlah_macam_simpul lakukan
+        pastikan(bulat(jenis_simpul_ke(k)) == k, "simpul")
+    selesai
+    untuk k dalam 0 .. bg.jumlah_operator lakukan
+        pastikan(bulat(jenis_token_ke(k)) == k, "token")
+    selesai
+selesai
+
+uji "generik_muat: pohon dan posisi dipulihkan"
+    var x = bg.generik_baru()
+    var hampa = salin_teks("")
+    var nama = salin_teks("x")
+    dft.tambah(&x.teks, hampa)
+    dft.tambah(&x.teks, nama)
+    var p = daun(1, 0)
+    var q = daun(0, 1)
+    dft.tambah(&x.simpul, p)
+    dft.tambah(&x.simpul, q)
+    var it = GenItem(nama: 1, simpul_mulai: 0, simpul_jumlah: 2, lepas_mulai: 0, lepas_jumlah: 0)
+    dft.tambah(&x.item, it)
+    var s = sb.daftar_sumber_awal()
+    var inti = inti_awal()
+    var akar = dft.baru<Id>()
+    pastikan(generik_muat_pohon(&x, &s, "m.alp", &inti, &akar), "muat")
+    var r = dft.ambil(akar, 0)
+    pastikan(indeks(r) == 1, "akar terakhir")
+    var n = dft.ambil(inti.pohon.simpul, 1)
+    pastikan(indeks(n.a) == 0, "anak")
+    var d = dft.ambil(inti.pohon.simpul, 0)
+    var sumber = sb.daftar_sumber_nilai(&s)
+    pastikan(sb.daftar_sumber_teks(sumber, d.nama) == "x", "nama")
+    var pos = sb.sumber_posisi(sb.daftar_sumber_ambil(sumber, d.rentang.berkas), d.rentang.mulai)
+    pastikan(pos.baris == taktanda32(4) dan pos.kolom == taktanda32(9), "posisi")
+    dft.lepas(akar)
+    inti_lepas(inti)
+    sb.daftar_sumber_lepas(s)
+    bg.generik_lepas(x)
+selesai

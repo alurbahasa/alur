@@ -243,3 +243,230 @@ ekspor rekaman Token
     nilai_karakter: taktanda32
     nilai_teks: TeksMilik
 selesai
+
+# Varian `JenisToken` berkode `k`; di luar selang = `Eof`.
+ekspor fungsi jenis_token_ke(k: bulat): JenisToken
+    jika k == 1 maka
+        kembalikan JenisToken.Nl
+    selesai
+    jika k == 2 maka
+        kembalikan JenisToken.Pengenal
+    selesai
+    jika k == 3 maka
+        kembalikan JenisToken.Bulat
+    selesai
+    jika k == 4 maka
+        kembalikan JenisToken.Angka
+    selesai
+    jika k == 5 maka
+        kembalikan JenisToken.Teks
+    selesai
+    jika k == 6 maka
+        kembalikan JenisToken.Karakter
+    selesai
+    jika k == 7 maka
+        kembalikan JenisToken.TakSah
+    selesai
+    jika k == 8 maka
+        kembalikan JenisToken.KataVar
+    selesai
+    jika k == 9 maka
+        kembalikan JenisToken.KataJika
+    selesai
+    jika k == 10 maka
+        kembalikan JenisToken.KataMaka
+    selesai
+    jika k == 11 maka
+        kembalikan JenisToken.KataLainnya
+    selesai
+    jika k == 12 maka
+        kembalikan JenisToken.KataSelama
+    selesai
+    jika k == 13 maka
+        kembalikan JenisToken.KataLakukan
+    selesai
+    jika k == 14 maka
+        kembalikan JenisToken.KataFungsi
+    selesai
+    jika k == 15 maka
+        kembalikan JenisToken.KataRekaman
+    selesai
+    jika k == 16 maka
+        kembalikan JenisToken.KataGalat
+    selesai
+    jika k == 17 maka
+        kembalikan JenisToken.KataKembalikan
+    selesai
+    jika k == 18 maka
+        kembalikan JenisToken.KataSelesai
+    selesai
+    jika k == 19 maka
+        kembalikan JenisToken.KataBenar
+    selesai
+    jika k == 20 maka
+        kembalikan JenisToken.KataSalah
+    selesai
+    jika k == 21 maka
+        kembalikan JenisToken.KataKosong
+    selesai
+    jika k == 22 maka
+        kembalikan JenisToken.KataDan
+    selesai
+    jika k == 23 maka
+        kembalikan JenisToken.KataAtau
+    selesai
+    jika k == 24 maka
+        kembalikan JenisToken.KataTidak
+    selesai
+    jika k == 25 maka
+        kembalikan JenisToken.KataTidakAman
+    selesai
+    jika k == 26 maka
+        kembalikan JenisToken.KataTunda
+    selesai
+    jika k == 27 maka
+        kembalikan JenisToken.KataCoba
+    selesai
+    jika k == 28 maka
+        kembalikan JenisToken.KataTegas
+    selesai
+    jika k == 29 maka
+        kembalikan JenisToken.KataPastikan
+    selesai
+    jika k == 30 maka
+        kembalikan JenisToken.KataImpor
+    selesai
+    jika k == 31 maka
+        kembalikan JenisToken.KataEkspor
+    selesai
+    jika k == 32 maka
+        kembalikan JenisToken.KataLuar
+    selesai
+    jika k == 33 maka
+        kembalikan JenisToken.KataHentikan
+    selesai
+    jika k == 34 maka
+        kembalikan JenisToken.KataLanjut
+    selesai
+    jika k == 35 maka
+        kembalikan JenisToken.KataUntuk
+    selesai
+    jika k == 36 maka
+        kembalikan JenisToken.KataDalam
+    selesai
+    jika k == 37 maka
+        kembalikan JenisToken.KataJenis
+    selesai
+    jika k == 38 maka
+        kembalikan JenisToken.KataCocokkan
+    selesai
+    jika k == 39 maka
+        kembalikan JenisToken.KataKasus
+    selesai
+    jika k == 40 maka
+        kembalikan JenisToken.KataTetap
+    selesai
+    jika k == 41 maka
+        kembalikan JenisToken.KataAda
+    selesai
+    jika k == 42 maka
+        kembalikan JenisToken.KataBitDan
+    selesai
+    jika k == 43 maka
+        kembalikan JenisToken.KataBitAtau
+    selesai
+    jika k == 44 maka
+        kembalikan JenisToken.KataBitXor
+    selesai
+    jika k == 45 maka
+        kembalikan JenisToken.KataBitTak
+    selesai
+    jika k == 46 maka
+        kembalikan JenisToken.KataGeserKiri
+    selesai
+    jika k == 47 maka
+        kembalikan JenisToken.KataGeserKanan
+    selesai
+    jika k == 48 maka
+        kembalikan JenisToken.KataSebaris
+    selesai
+    jika k == 49 maka
+        kembalikan JenisToken.KataJanganSebaris
+    selesai
+    jika k == 50 maka
+        kembalikan JenisToken.KataUji
+    selesai
+    jika k == 51 maka
+        kembalikan JenisToken.Plus
+    selesai
+    jika k == 52 maka
+        kembalikan JenisToken.Min
+    selesai
+    jika k == 53 maka
+        kembalikan JenisToken.Bintang
+    selesai
+    jika k == 54 maka
+        kembalikan JenisToken.Miring
+    selesai
+    jika k == 55 maka
+        kembalikan JenisToken.Persen
+    selesai
+    jika k == 56 maka
+        kembalikan JenisToken.Tugas
+    selesai
+    jika k == 57 maka
+        kembalikan JenisToken.Sama
+    selesai
+    jika k == 58 maka
+        kembalikan JenisToken.Beda
+    selesai
+    jika k == 59 maka
+        kembalikan JenisToken.Kecil
+    selesai
+    jika k == 60 maka
+        kembalikan JenisToken.Besar
+    selesai
+    jika k == 61 maka
+        kembalikan JenisToken.KecilSama
+    selesai
+    jika k == 62 maka
+        kembalikan JenisToken.BesarSama
+    selesai
+    jika k == 63 maka
+        kembalikan JenisToken.KurungBuka
+    selesai
+    jika k == 64 maka
+        kembalikan JenisToken.KurungTutup
+    selesai
+    jika k == 65 maka
+        kembalikan JenisToken.Koma
+    selesai
+    jika k == 66 maka
+        kembalikan JenisToken.TitikDua
+    selesai
+    jika k == 67 maka
+        kembalikan JenisToken.Titik
+    selesai
+    jika k == 68 maka
+        kembalikan JenisToken.TitikTitik
+    selesai
+    jika k == 69 maka
+        kembalikan JenisToken.SikuBuka
+    selesai
+    jika k == 70 maka
+        kembalikan JenisToken.SikuTutup
+    selesai
+    jika k == 71 maka
+        kembalikan JenisToken.Alamat
+    selesai
+    jika k == 72 maka
+        kembalikan JenisToken.Tanya
+    selesai
+    jika k == 73 maka
+        kembalikan JenisToken.Topi
+    selesai
+    jika k == 74 maka
+        kembalikan JenisToken.Seru
+    selesai
+    kembalikan JenisToken.Eof
+selesai

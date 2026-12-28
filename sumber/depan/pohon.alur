@@ -309,3 +309,239 @@ selesai
 ekspor fungsi simpul_nama(j: JenisSimpul): teks
     kembalikan nama_simpul[bulat(j)]
 selesai
+
+# Varian `JenisSimpul` berkode `k`; di luar selang = `Galat`.
+ekspor fungsi jenis_simpul_ke(k: bulat): JenisSimpul
+    jika k == 1 maka
+        kembalikan JenisSimpul.Program
+    selesai
+    jika k == 2 maka
+        kembalikan JenisSimpul.Badan
+    selesai
+    jika k == 3 maka
+        kembalikan JenisSimpul.Impor
+    selesai
+    jika k == 4 maka
+        kembalikan JenisSimpul.Ekspor
+    selesai
+    jika k == 5 maka
+        kembalikan JenisSimpul.Var
+    selesai
+    jika k == 6 maka
+        kembalikan JenisSimpul.Tetap
+    selesai
+    jika k == 7 maka
+        kembalikan JenisSimpul.Penugasan
+    selesai
+    jika k == 8 maka
+        kembalikan JenisSimpul.Jika
+    selesai
+    jika k == 9 maka
+        kembalikan JenisSimpul.JikaGalat
+    selesai
+    jika k == 10 maka
+        kembalikan JenisSimpul.JikaAda
+    selesai
+    jika k == 11 maka
+        kembalikan JenisSimpul.Selama
+    selesai
+    jika k == 12 maka
+        kembalikan JenisSimpul.Untuk
+    selesai
+    jika k == 13 maka
+        kembalikan JenisSimpul.TidakAman
+    selesai
+    jika k == 14 maka
+        kembalikan JenisSimpul.Tunda
+    selesai
+    jika k == 15 maka
+        kembalikan JenisSimpul.Kembalikan
+    selesai
+    jika k == 16 maka
+        kembalikan JenisSimpul.Hentikan
+    selesai
+    jika k == 17 maka
+        kembalikan JenisSimpul.Lanjut
+    selesai
+    jika k == 18 maka
+        kembalikan JenisSimpul.Pastikan
+    selesai
+    jika k == 19 maka
+        kembalikan JenisSimpul.Uji
+    selesai
+    jika k == 20 maka
+        kembalikan JenisSimpul.Cocokkan
+    selesai
+    jika k == 21 maka
+        kembalikan JenisSimpul.Kasus
+    selesai
+    jika k == 22 maka
+        kembalikan JenisSimpul.Fungsi
+    selesai
+    jika k == 23 maka
+        kembalikan JenisSimpul.Parameter
+    selesai
+    jika k == 24 maka
+        kembalikan JenisSimpul.DaftarParamTipe
+    selesai
+    jika k == 25 maka
+        kembalikan JenisSimpul.ParamTipe
+    selesai
+    jika k == 26 maka
+        kembalikan JenisSimpul.Rekaman
+    selesai
+    jika k == 27 maka
+        kembalikan JenisSimpul.MedanDekl
+    selesai
+    jika k == 28 maka
+        kembalikan JenisSimpul.Jenis
+    selesai
+    jika k == 29 maka
+        kembalikan JenisSimpul.VarianDekl
+    selesai
+    jika k == 30 maka
+        kembalikan JenisSimpul.GalatDekl
+    selesai
+    jika k == 31 maka
+        kembalikan JenisSimpul.TipeBaru
+    selesai
+    jika k == 32 maka
+        kembalikan JenisSimpul.Luar
+    selesai
+    jika k == 33 maka
+        kembalikan JenisSimpul.FungsiLuar
+    selesai
+    jika k == 34 maka
+        kembalikan JenisSimpul.Handle
+    selesai
+    jika k == 35 maka
+        kembalikan JenisSimpul.Nama
+    selesai
+    jika k == 36 maka
+        kembalikan JenisSimpul.TipeNama
+    selesai
+    jika k == 37 maka
+        kembalikan JenisSimpul.TipePenunjuk
+    selesai
+    jika k == 38 maka
+        kembalikan JenisSimpul.TipePenunjukKosong
+    selesai
+    jika k == 39 maka
+        kembalikan JenisSimpul.TipePemilik
+    selesai
+    jika k == 40 maka
+        kembalikan JenisSimpul.TipePemilikKosong
+    selesai
+    jika k == 41 maka
+        kembalikan JenisSimpul.TipeMentah
+    selesai
+    jika k == 42 maka
+        kembalikan JenisSimpul.TipeLarikPemilik
+    selesai
+    jika k == 43 maka
+        kembalikan JenisSimpul.TipeIrisan
+    selesai
+    jika k == 44 maka
+        kembalikan JenisSimpul.TipeLarik
+    selesai
+    jika k == 45 maka
+        kembalikan JenisSimpul.TipeFungsi
+    selesai
+    jika k == 46 maka
+        kembalikan JenisSimpul.TipeFungsiKosong
+    selesai
+    jika k == 47 maka
+        kembalikan JenisSimpul.TipeHasil
+    selesai
+    jika k == 48 maka
+        kembalikan JenisSimpul.TipePenunjukBaca
+    selesai
+    jika k == 49 maka
+        kembalikan JenisSimpul.Bulat
+    selesai
+    jika k == 50 maka
+        kembalikan JenisSimpul.Angka
+    selesai
+    jika k == 51 maka
+        kembalikan JenisSimpul.Teks
+    selesai
+    jika k == 52 maka
+        kembalikan JenisSimpul.Karakter
+    selesai
+    jika k == 53 maka
+        kembalikan JenisSimpul.Benar
+    selesai
+    jika k == 54 maka
+        kembalikan JenisSimpul.Salah
+    selesai
+    jika k == 55 maka
+        kembalikan JenisSimpul.Kosong
+    selesai
+    jika k == 56 maka
+        kembalikan JenisSimpul.Larik
+    selesai
+    jika k == 57 maka
+        kembalikan JenisSimpul.Kelompok
+    selesai
+    jika k == 58 maka
+        kembalikan JenisSimpul.Uner
+    selesai
+    jika k == 59 maka
+        kembalikan JenisSimpul.Alamat
+    selesai
+    jika k == 60 maka
+        kembalikan JenisSimpul.Biner
+    selesai
+    jika k == 61 maka
+        kembalikan JenisSimpul.Panggilan
+    selesai
+    jika k == 62 maka
+        kembalikan JenisSimpul.Pembuatan
+    selesai
+    jika k == 63 maka
+        kembalikan JenisSimpul.PembuatanMilik
+    selesai
+    jika k == 64 maka
+        kembalikan JenisSimpul.Instansi
+    selesai
+    jika k == 65 maka
+        kembalikan JenisSimpul.ArgBernama
+    selesai
+    jika k == 66 maka
+        kembalikan JenisSimpul.Medan
+    selesai
+    jika k == 67 maka
+        kembalikan JenisSimpul.Indeks
+    selesai
+    jika k == 68 maka
+        kembalikan JenisSimpul.Irisan
+    selesai
+    jika k == 69 maka
+        kembalikan JenisSimpul.Deref
+    selesai
+    jika k == 70 maka
+        kembalikan JenisSimpul.Blok
+    selesai
+    jika k == 71 maka
+        kembalikan JenisSimpul.SementaraDekl
+    selesai
+    jika k == 72 maka
+        kembalikan JenisSimpul.Sementara
+    selesai
+    jika k == 73 maka
+        kembalikan JenisSimpul.SementaraNaik
+    selesai
+    jika k == 74 maka
+        kembalikan JenisSimpul.Coba
+    selesai
+    jika k == 75 maka
+        kembalikan JenisSimpul.RentangDekl
+    selesai
+    jika k == 76 maka
+        kembalikan JenisSimpul.IrisanDekl
+    selesai
+    jika k == 77 maka
+        kembalikan JenisSimpul.IrisanElemen
+    selesai
+    kembalikan JenisSimpul.Galat
+selesai

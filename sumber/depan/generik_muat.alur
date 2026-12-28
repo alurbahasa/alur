@@ -1,0 +1,115 @@
+# Pemulihan `GENERIK` `.alp` menjadi `PohonInti` (Desain Generik). Masukan sudah lolos `generik_baca`.
+impor bagian_generik ambil GenSimpul, Generik
+impor daftar sebagai dft ambil Daftar
+impor inti_pohon ambil PohonInti, inti_tambah
+impor token ambil jenis_token_ke
+impor pohon sebagai ph ambil jenis_simpul_ke
+impor teks sebagai tk
+impor teks.pembangun sebagai bgn
+impor inti_alur.posisi ambil Posisi, Rentang, rentang_buat, rentang_tanpa
+impor inti_alur.sumber ambil DaftarSumber, StatusSumber, daftar_sumber_tambah, daftar_sumber_titik
+impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong
+
+# `v` = indeks lokal + 1; `dasar` = awal item di `PohonInti`.
+fungsi anak_id(v: bulat, dasar: bulat): Id
+    jika v == 0 maka
+        kembalikan id_kosong()
+    selesai
+    kembalikan id_dari_indeks(dasar + v - 1)
+selesai
+
+# Tabel teks sebagai sumber semu; `rentang` sejajar `x.teks`, teks kosong = tanpa rentang.
+fungsi teks_sumber(
+    x: *Generik,
+    s: *DaftarSumber,
+    jalur: teks,
+    berkas: *Id,
+    rentang: *Daftar<Rentang>,
+): boolan
+    var p = bgn.baru()
+    var t = dft.lihat(x.teks)
+    untuk i dalam 0 .. panjang(t) lakukan
+        bgn.tambah(&p, tk.lihat(t[i]))
+    selesai
+    var h = daftar_sumber_tambah(s, jalur, bgn.hasil(p))
+    bgn.lepas(p)
+    jika bulat(h.status) != bulat(StatusSumber.Berhasil) maka
+        kembalikan salah
+    selesai
+    berkas.* = h.berkas
+    var mulai = 0
+    untuk i dalam 0 .. panjang(t) lakukan
+        var akhir = mulai + panjang(tk.lihat(t[i]))
+        var r = rentang_tanpa()
+        jika akhir > mulai maka
+            r = rentang_buat(h.berkas, taktanda32(mulai), taktanda32(akhir))
+        selesai
+        dft.tambah(rentang, r)
+        mulai = akhir
+    selesai
+    kembalikan benar
+selesai
+
+fungsi pulih_simpul(
+    x: *Generik,
+    v: GenSimpul,
+    s: *DaftarSumber,
+    berkas: Id,
+    rentang: []Rentang,
+    dasar: bulat,
+    inti: *PohonInti,
+)
+    var r = rentang_tanpa()
+    jika v.baris > 0 maka
+        var pos = Posisi(baris: taktanda32(v.baris), kolom: taktanda32(v.kolom))
+        var ofset = daftar_sumber_titik(s, berkas, pos)
+        r = rentang_buat(berkas, ofset, ofset)
+    selesai
+    var n = ph.simpul_baru(jenis_simpul_ke(v.macam), r)
+    n.a = anak_id(v.a, dasar)
+    n.b = anak_id(v.b, dasar)
+    n.c = anak_id(v.c, dasar)
+    n.daftar_mulai = taktanda32(dft.panjang(inti.pohon.daftar))
+    n.daftar_jumlah = taktanda32(v.daftar_jumlah)
+    untuk j dalam 0 .. v.daftar_jumlah lakukan
+        var no = dft.ambil(x.daftar, v.daftar_mulai + j)
+        dft.tambah(&inti.pohon.daftar, anak_id(no, dasar))
+    selesai
+    n.nama = rentang[v.nama]
+    n.nama2 = rentang[v.nama2]
+    n.nilai_bulat = v.bilangan
+    n.nilai_angka = angka_bit(v.bit_angka_)
+    n.nilai_karakter = taktanda32(v.karakter)
+    n.nilai_op = jenis_token_ke(v.op)
+    var t = dft.lihat(x.teks)
+    tk.lepas(n.nilai_teks)
+    n.nilai_teks = tk.salin_teks(tk.lihat(t[v.isi]))
+    var id = id_dari_indeks(dft.panjang(inti.pohon.simpul))
+    var baru = inti_tambah(inti, n, id, salah) # asal = simpul itu sendiri
+selesai
+
+# Menambah simpul semua item ke `inti`; `akar` menerima akar tiap item. `salah` = ditolak tahap Sumber.
+ekspor fungsi generik_muat_pohon(
+    x: *Generik,
+    s: *DaftarSumber,
+    jalur: teks,
+    inti: *PohonInti,
+    akar: *Daftar<Id>,
+): boolan
+    var berkas = id_kosong()
+    var rentang = dft.baru<Rentang>()
+    var sah = teks_sumber(x, s, jalur, &berkas, &rentang)
+    jika sah maka
+        untuk i dalam 0 .. dft.panjang(x.item) lakukan
+            var it = dft.ambil(x.item, i)
+            var dasar = dft.panjang(inti.pohon.simpul)
+            untuk j dalam 0 .. it.simpul_jumlah lakukan
+                var v = dft.ambil(x.simpul, it.simpul_mulai + j)
+                pulih_simpul(x, v, s, berkas, dft.lihat(rentang), dasar, inti)
+            selesai
+            dft.tambah(akar, id_dari_indeks(dft.panjang(inti.pohon.simpul) - 1))
+        selesai
+    selesai
+    dft.lepas(rentang)
+    kembalikan sah
+selesai
