@@ -1,5 +1,9 @@
 impor lib.g
 
 fungsi utama(): bulat
-    kembalikan g.pilih(7)
+    var n = 0
+    jika g.pilih(benar) maka
+        n = g.pilih(7)
+    selesai
+    kembalikan n + g.ulang(7, 3) + g.hitung(benar, 5) + g.banyak(benar)
 selesai

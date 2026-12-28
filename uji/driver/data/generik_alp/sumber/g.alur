@@ -5,3 +5,26 @@ selesai
 ekspor fungsi pilih<T>(a: T): T
     kembalikan dasar(a)
 selesai
+
+fungsi tujuh(): bulat
+    kembalikan 7
+selesai
+
+ekspor fungsi banyak<T>(a: T): bulat
+    kembalikan tujuh()
+selesai
+
+ekspor fungsi ulang<T>(a: T, n: bulat): T
+    jika n == 0 maka
+        kembalikan a
+    selesai
+    kembalikan ulang(a, n - 1)
+selesai
+
+ekspor fungsi hitung<T>(a: T, n: bulat): bulat
+    var j = 0
+    untuk i dalam 0 .. n lakukan
+        j = j + i
+    selesai
+    kembalikan j
+selesai

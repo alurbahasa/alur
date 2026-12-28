@@ -228,7 +228,8 @@ fungsi susun_generik()
     th.sesi_lepas(s)
 selesai
 
-uji "bangun: generik dari `.alp` dependensi"
+uji "bangun: generik dari sumber dan `.alp` sama"
+    var dari_sumber = bangun_jalan("uji/driver/data/generik_alp/utama_sumber/utama.alur")
     susun_generik()
     var hasil = bangun_jalan("uji/driver/data/generik_alp/utama/utama.alur")
     jika bk.hapus("uji/driver/data/generik_alp/lib/g/g.alp") galat _ maka
@@ -239,7 +240,8 @@ uji "bangun: generik dari `.alp` dependensi"
         pastikan(salah, "hapus folder")
     lainnya _
     selesai
-    pastikan(hasil == 7, "generik")
+    pastikan(dari_sumber == 31, "sumber")
+    pastikan(hasil == dari_sumber, "alp")
 selesai
 uji "bangun: aritmetika membungkus"
     pastikan(bangun_jalan("uji/driver/data/biner/bungkus.alur") == 42, "bungkus")
