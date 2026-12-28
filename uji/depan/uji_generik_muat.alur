@@ -1,5 +1,6 @@
-impor depan_alur.bagian_generik sebagai bg ambil GenItem, GenSimpul
+impor depan_alur.bagian_generik sebagai bg ambil GenItem, GenLepas, GenSimpul
 impor depan_alur.generik_muat ambil generik_muat_ikatan, generik_muat_pohon
+impor depan_alur.milik_keadaan ambil Lepas
 impor depan_alur.modul ambil GrafModul, Impor, Modul, ModulAlp, graf_modul_lepas
 impor depan_alur.simbol sebagai sm ambil Ikatan, MacamSimbol, Simbol
 impor depan_alur.inti_pohon ambil inti_awal, inti_lepas
@@ -97,7 +98,8 @@ fungsi ikatan_uji(macam_dekl: bulat, harap_sah: boolan)
     dft.tambah(&x.simpul, p)
     dft.tambah(&x.simpul, q)
     dft.tambah(&x.simpul, r)
-    var it = GenItem(nama: 1, simpul_mulai: 0, simpul_jumlah: 3, lepas_mulai: 0, lepas_jumlah: 0)
+    dft.tambah(&x.lepas_, GenLepas(macam: 1, titik: 2, simbol: 1))
+    var it = GenItem(nama: 1, simpul_mulai: 0, simpul_jumlah: 3, lepas_mulai: 0, lepas_jumlah: 1)
     dft.tambah(&x.item, it)
     var s = sb.daftar_sumber_awal()
     var inti = inti_awal()
@@ -125,7 +127,17 @@ fungsi ikatan_uji(macam_dekl: bulat, harap_sah: boolan)
         alp: dft.baru<ModulAlp>(),
     )
     var sumber = sb.daftar_sumber_nilai(&s)
-    var sah = generik_muat_ikatan(&x, &b, sumber, &g, 0, dft.lihat(rentang), dft.lihat(akar))
+    var titik = dft.baru<Lepas>()
+    var sah = generik_muat_ikatan(
+        &x,
+        &b,
+        sumber,
+        &g,
+        0,
+        dft.lihat(rentang),
+        dft.lihat(akar),
+        &titik,
+    )
     pastikan(sah == harap_sah, "hasil")
     jika harap_sah maka
         pastikan(dft.panjang(b.ikatan) == 3, "jumlah")
@@ -134,7 +146,12 @@ fungsi ikatan_uji(macam_dekl: bulat, harap_sah: boolan)
         var a2 = dft.ambil(b.ikatan, 2)
         pastikan(indeks(a0.simbol) == indeks(a1.simbol), "lokal satu simbol")
         pastikan(indeks(a2.simbol) == indeks(bawaan_), "bawaan")
+        var l = dft.ambil(titik, 0)
+        pastikan(indeks(l.simbol) == indeks(a0.simbol), "simbol lepas")
+        pastikan(indeks(l.titik) == 2, "titik lepas")
+        pastikan(bulat(l.macam) == 1, "macam lepas")
     selesai
+    dft.lepas(titik)
     graf_modul_lepas(g)
     sm.bernama_lepas(b)
     dft.lepas(akar)

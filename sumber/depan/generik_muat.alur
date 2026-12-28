@@ -4,6 +4,7 @@ impor daftar sebagai dft ambil Daftar
 impor inti_pohon ambil PohonInti, inti_tambah
 impor token ambil jenis_token_ke
 impor pohon sebagai ph ambil JenisSimpul, jenis_simpul_ke
+impor milik_keadaan ambil Lepas, jenis_lepas_ke
 impor modul ambil GrafModul
 impor simbol ambil Bernama, BernamaModul, Ikatan, MacamSimbol, Simbol, bernama_simbol, bernama_tambah_simbol
 impor teks sebagai tk
@@ -225,6 +226,7 @@ selesai
 
 fungsi ikat_item(
     x: *Generik,
+    per: *Daftar<Id>, # simbol per simpul pengikat lokal
     b: *Bernama,
     sumber: DaftarSumber,
     g: *GrafModul,
@@ -242,6 +244,7 @@ fungsi ikat_item(
         dft.tambah(&satu, id_kosong())
         dft.tambah(&dua, id_kosong())
         dft.tambah(&alias_, 0)
+        dft.tambah(per, id_kosong())
     selesai
     untuk j dalam 0 .. jumlah lakukan
         var v = dft.ambil(x.simpul, mulai + j)
@@ -300,6 +303,9 @@ fungsi ikat_item(
             sah = salah
             hentikan
         selesai
+        jika v.ikat == 1 maka
+            dft.pasang(per.*, j, sim)
+        selesai
         dft.tambah(&b.ikatan, Ikatan(
                 modul: id_dari_indeks(mi),
                 simpul: id_dari_indeks(dasar + j),
@@ -312,7 +318,31 @@ fungsi ikat_item(
     kembalikan sah
 selesai
 
-# Ikatan semua item ke modul `.alp` ke-`mi`; `rentang` dan `akar` dari `generik_muat_pohon`.
+# Titik lepas item; `salah` = simbol tanpa pengikat.
+fungsi lepas_item(
+    x: *Generik,
+    per: []Id,
+    mulai: bulat,
+    jumlah: bulat,
+    dasar: bulat,
+    titik: *Daftar<Lepas>,
+): boolan
+    untuk k dalam 0 .. jumlah lakukan
+        var l = dft.ambil(x.lepas_, mulai + k)
+        var sim = id_kosong()
+        jika l.simbol > 0 maka
+            sim = per[l.simbol - 1]
+            jika id_kosong_p(sim) maka
+                kembalikan salah
+            selesai
+        selesai
+        var di = id_dari_indeks(dasar + l.titik)
+        dft.tambah(titik, Lepas(macam: jenis_lepas_ke(l.macam), titik: di, simbol: sim))
+    selesai
+    kembalikan benar
+selesai
+
+# Ikatan dan titik lepas semua item ke modul `.alp` ke-`mi`; `rentang` dan `akar` dari `generik_muat_pohon`.
 # `nama` simbol meminjam isi `sumber`. `salah` = sasaran ikatan tidak ada.
 ekspor fungsi generik_muat_ikatan(
     x: *Generik,
@@ -322,6 +352,7 @@ ekspor fungsi generik_muat_ikatan(
     mi: bulat,
     rentang: []Rentang,
     akar: []Id,
+    titik: *Daftar<Lepas>,
 ): boolan
     var awal_ikat = dft.panjang(b.ikatan)
     var awal_simbol = dft.panjang(b.simbol)
@@ -329,8 +360,10 @@ ekspor fungsi generik_muat_ikatan(
     untuk i dalam 0 .. dft.panjang(x.item) lakukan
         var it = dft.ambil(x.item, i)
         var dasar = indeks(akar[i]) + 1 - it.simpul_jumlah
-        jika tidak ikat_item(
+        var per = dft.baru<Id>()
+        sah = ikat_item(
             x,
+            &per,
             b,
             sumber,
             g,
@@ -340,8 +373,13 @@ ekspor fungsi generik_muat_ikatan(
             it.simpul_jumlah,
             dasar,
             awal_simbol,
-        ) maka
-            sah = salah
+        )
+        jika sah maka
+            var p = dft.lihat(per)
+            sah = lepas_item(x, p, it.lepas_mulai, it.lepas_jumlah, dasar, titik)
+        selesai
+        dft.lepas(per)
+        jika tidak sah maka
             hentikan
         selesai
     selesai

@@ -196,6 +196,19 @@ fungsi salin_simpul(
     dft.tambah(&x.simpul, v)
 selesai
 
+# Simpul pengikat deklarasi `no` (+1) dari item berjumlah `n` yang baru disalin.
+fungsi pengikat(x: *Generik, no: bulat, n: bulat, nama: teks): bulat
+    jika no == 0 maka
+        kembalikan 0
+    selesai
+    var d = dft.ambil(x.simpul, dft.panjang(x.simpul) - n + no - 1)
+    var t = dft.lihat(x.teks)
+    jika d.nama2 != 0 dan d.nama2 != d.nama dan tk.lihat(t[d.nama2]) == nama maka
+        kembalikan d.c
+    selesai
+    kembalikan no
+selesai
+
 # Titik `lepas` di dalam item, urutan pemeriksa milik dipertahankan.
 fungsi salin_lepas(
     s: *Salin,
@@ -221,7 +234,7 @@ fungsi salin_lepas(
         var simbol_ = 0
         jika tidak id_kosong_p(l.simbol) maka
             var y = bernama_simbol(bn, l.simbol)
-            simbol_ = cari_lokal(s, y.simpul, mulai, akhir)
+            simbol_ = pengikat(x, cari_lokal(s, y.simpul, mulai, akhir), n, y.nama)
             jika simbol_ == 0 maka
                 s.sah = salah
             selesai

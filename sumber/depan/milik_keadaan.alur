@@ -25,6 +25,26 @@ ekspor jenis JenisLepas
     Muatan
 selesai
 
+# Varian `JenisLepas` berkode `k`; di luar selang = `Akhir`.
+ekspor fungsi jenis_lepas_ke(k: bulat): JenisLepas
+    jika k == 1 maka
+        kembalikan JenisLepas.Kembalikan
+    selesai
+    jika k == 2 maka
+        kembalikan JenisLepas.Coba
+    selesai
+    jika k == 3 maka
+        kembalikan JenisLepas.Timpa
+    selesai
+    jika k == 4 maka
+        kembalikan JenisLepas.Lompat
+    selesai
+    jika k == 5 maka
+        kembalikan JenisLepas.Muatan
+    selesai
+    kembalikan JenisLepas.Akhir
+selesai
+
 # Titik `lepas`: `titik` = simpul inti; `simbol` kosong = bukan variabel.
 ekspor rekaman Lepas
     macam: JenisLepas
