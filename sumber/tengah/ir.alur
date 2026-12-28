@@ -56,6 +56,7 @@ ekspor jenis Op
     Alokasi
     AlamatFungsi
     PanggilTl
+    PolaBit
 selesai
 
 # Kondisi `Banding` (Alur C); akhiran `T` = tak bertanda. Urutan dipakai pemeriksa.
@@ -100,6 +101,7 @@ ekspor jenis AturanTipe
     Alokasi
     AlamatFungsi
     PanggilTl
+    PolaBit
 selesai
 
 # Satu baris per instruksi: sumber pencetak dan pemeriksa.
@@ -302,6 +304,9 @@ ekspor fungsi op_info(op: Op): InfoOp
     selesai
     jika k == bulat(Op.AlamatFungsi) maka
         kembalikan info("alamat_fungsi", 0, 0, benar, salah, AturanTipe.AlamatFungsi)
+    selesai
+    jika k == bulat(Op.PolaBit) maka
+        kembalikan info("pola_bit", 1, 0, benar, salah, AturanTipe.PolaBit)
     selesai
     jika k == bulat(Op.PanggilTl) maka
         kembalikan info("panggil_tl", -1, 0, benar, salah, AturanTipe.PanggilTl)
@@ -540,7 +545,10 @@ ekspor fungsi op_dari(k: bulat): Op
     jika k == 37 maka
         kembalikan Op.AlamatFungsi
     selesai
-    kembalikan Op.PanggilTl
+    jika k == 38 maka
+        kembalikan Op.PanggilTl
+    selesai
+    kembalikan Op.PolaBit
 selesai
 
 ekspor fungsi program_awal(): Program
