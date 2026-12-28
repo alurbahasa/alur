@@ -86,7 +86,7 @@ fungsi tambah_antarmuka(
     jika memakai_luar(b, ikut) maka
         sebab = "badan generik memanggil fungsi `luar`"
         lainnya jika tidak antarmuka_ekstrak(t, b, g, sumber, mi, tipe_, &nomor, ikut, &x) maka
-            sebab = "modul mengekspor `sebaris` atau tipe yang tak dapat diekspor"
+            sebab = "modul mengekspor tipe yang tak dapat diekspor"
             lainnya jika tidak antarmuka_tulis(&x, &p) maka
                 sebab = "`ANTARMUKA` melanggar batas"
                 lainnya jika tidak wd.tambah_bagian(w, bagian_antarmuka, penulis_hasil(p)) maka

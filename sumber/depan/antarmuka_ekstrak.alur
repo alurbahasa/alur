@@ -5,7 +5,6 @@ impor hash
 impor modul ambil GrafModul, Modul
 impor opsi ambil nilai_atau
 impor peta
-impor pohon ambil fungsi_sebaris, pohon_simpul
 impor tabel_teks ambil teks_cari, teks_rapikan
 impor simbol ambil Bernama, BernamaModul, MacamSimbol, Simbol, bernama_anggota, bernama_simbol
 impor teks sebagai tk
@@ -307,17 +306,6 @@ fungsi boleh_ekspor(m: bulat): boolan
     kembalikan deklarasi atau lain atau nilai_ atau m == bulat(MacamSimbol.TipeBaru)
 selesai
 
-# Badan `sebaris` wajib ikut `.alp`, belum didukung sampai tahap 4.
-fungsi berbadan_sebaris(g: *GrafModul, mi: bulat, s: Simbol): boolan
-    # Simbol injeksi `.alp` tanpa simpul pohon; `sebaris` sudah ditolak saat disusun.
-    jika bulat(s.macam) != bulat(MacamSimbol.Fungsi) atau id_kosong_p(s.simpul) maka
-        kembalikan salah
-    selesai
-    var ms = dft.lihat(g.modul)
-    var n = pohon_simpul(ms[mi].pohon, s.simpul)
-    kembalikan (n.nilai_bulat bit_dan fungsi_sebaris()) != taktanda64(0)
-selesai
-
 # Modul wajib sudah diperiksa tanpa galat; `x` wajib baru. `salah` = tidak dapat diekspor.
 # `jangkau` = simbol non-ekspor yang ikut ditulis berbendera `terjangkau`.
 # `simpul` = tipe per simpul inti (boleh kosong); `nomor` menerima indeks tipe `x` + 1 sejajar.
@@ -360,7 +348,7 @@ ekspor fungsi antarmuka_ekstrak(
         )
         var s = bernama_simbol(bn, sim)
         var tid = dft.ambil<Id>(t.simbol, indeks(sim))
-        var ditolak = tidak boleh_ekspor(bulat(s.macam)) atau berbadan_sebaris(g, mi, s)
+        var ditolak = tidak boleh_ekspor(bulat(s.macam))
         jika ditolak atau id_kosong_p(tid) maka
             e.sah = salah
         lainnya

@@ -9,6 +9,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 ## [Unreleased]
 ### Added
 - Kompilator: program dapat memakai fungsi generik dari modul `.alp` dependensi.
+- Kompilator: `alur paket` menerima fungsi `sebaris`.
 - Kompilator: perintah `alur vendor <folder> <berkas>` (`M0023`).
 - Kompilator: `alur.kunci` diverifikasi saat `periksa`, `cetak`, `bangun`, dan `paket` (`M0019` sampai `M0021`); opsi `--beku`.
 

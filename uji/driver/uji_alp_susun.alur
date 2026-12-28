@@ -166,9 +166,8 @@ uji "alp susun: badan generik pemanggil luar ditolak"
     pastikan(susun("uji/driver/data/susun/generik_luar.alur", "") == sebab, "luar lolos")
 selesai
 
-uji "alp susun: sebaris dan luar ditolak"
-    var tak_ekspor = "modul mengekspor `sebaris` atau tipe yang tak dapat diekspor"
-    pastikan(susun("uji/driver/data/susun/sebaris.alur", "") == tak_ekspor, "sebaris lolos")
+uji "alp susun: sebaris diterima, luar ditolak"
+    pastikan(susun("uji/driver/data/susun/sebaris.alur", "") == "", "sebaris ditolak")
     var tanpa_hak = "`IR` memanggil fungsi `luar` tanpa hak"
     pastikan(susun("uji/driver/data/susun/luar.alur", "") == tanpa_hak, "luar lolos")
 selesai

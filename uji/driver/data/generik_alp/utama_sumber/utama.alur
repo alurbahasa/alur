@@ -5,5 +5,5 @@ fungsi utama(): bulat
     jika g.pilih(benar) maka
         n = g.pilih(7)
     selesai
-    kembalikan n + g.ulang(7, 3) + g.hitung(benar, 5) + g.banyak(benar) + g.isi(7) + g.buka(7) + g.atau_dirinya(7)
+    kembalikan n + g.ulang(7, 3) + g.hitung(benar, 5) + g.banyak(benar) + g.isi(7) + g.buka(7) + g.atau_dirinya(7) + g.lipat(3) + g.dirinya(1)
 selesai

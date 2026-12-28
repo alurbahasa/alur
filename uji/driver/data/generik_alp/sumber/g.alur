@@ -11,6 +11,14 @@ fungsi tujuh(): bulat
     kembalikan 7
 selesai
 
+ekspor sebaris fungsi lipat(a: bulat): bulat
+    kembalikan a + tujuh()
+selesai
+
+ekspor sebaris fungsi dirinya<T>(a: T): T
+    kembalikan a
+selesai
+
 ekspor fungsi banyak<T>(a: T): bulat
     kembalikan tujuh()
 selesai
