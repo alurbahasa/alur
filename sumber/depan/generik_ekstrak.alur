@@ -1,18 +1,22 @@
-# Ekstrak item `GENERIK` dari inti (Desain Generik bagian 3 dan 6). Tahap 4c-2a: bentuk pohon, teks,
-# nilai, dan posisi; tipe, ikatan, dan titik lepas menyusul.
-impor bagian_generik ambil GenItem, GenSimpul, Generik, batas_simpul_generik
+# Ekstrak item `GENERIK` dari inti bertipe (Desain Generik bagian 3, 6, dan 7).
+impor bagian_generik ambil GenItem, GenLepas, GenSimpul, Generik, batas_simpul_generik
 impor daftar sebagai dft ambil Daftar
-impor inti_pohon ambil PohonInti
+impor inti_pohon ambil PohonInti, inti_asal
+impor milik_keadaan ambil Lepas
+impor modul ambil GrafModul
 impor pohon ambil Simpul
+impor simbol ambil Bernama, BernamaModul, Ikatan, MacamSimbol, Simbol, bernama_simbol
 impor tabel_teks ambil teks_cari, teks_rapikan
 impor teks sebagai tk
 impor inti_alur.posisi ambil Rentang, rentang_ada_berkas
 impor inti_alur.sumber ambil DaftarSumber, daftar_sumber_ambil, daftar_sumber_teks, sumber_posisi
-impor inti_alur.tabel ambil Id, id_kosong_p, indeks
+impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 
 rekaman Salin
     urutan: Daftar<Id> # praurut, deklarasi demi deklarasi
     lokal: Daftar<bulat> # `Id` inti ke indeks lokal + 1; 0 = belum dikunjungi
+    asal_lokal: Daftar<bulat> # `Id` asal ke indeks lokal + 1, item yang sedang disalin
+    ikat: Daftar<Id> # `Id` asal ke simbol
     teks_: Daftar<teks> # pinjaman
     sah: boolan
 selesai
@@ -71,7 +75,60 @@ fungsi nomor_anak(s: *Salin, id: Id): bulat
     kembalikan dft.ambil(s.lokal, indeks(id))
 selesai
 
-fungsi salin_simpul(s: *Salin, k: PohonInti, sumber: DaftarSumber, id: Id, x: *Generik)
+# Simbol yang diikat pada simpul inti `id`; kosong = tidak ada.
+fungsi simbol_ikat(s: *Salin, k: PohonInti, id: Id): Id
+    var asal = inti_asal(k, id)
+    jika id_kosong_p(asal) maka
+        kembalikan id_kosong()
+    selesai
+    kembalikan dft.ambil(s.ikat, indeks(asal))
+selesai
+
+fungsi ikat_luar(x: Simbol): boolan
+    kembalikan id_kosong_p(x.modul) atau x.atas atau bulat(x.macam) == bulat(MacamSimbol.Modul)
+selesai
+
+# Bawaan = teks kosong; modul impor = modul sasaran.
+fungsi ikat_modul(g: *GrafModul, x: Simbol): teks
+    var m = x.modul
+    jika bulat(x.macam) == bulat(MacamSimbol.Modul) maka
+        m = x.target
+    selesai
+    jika id_kosong_p(m) maka
+        kembalikan ""
+    selesai
+    var ms = dft.lihat(g.modul)
+    kembalikan tk.lihat(ms[indeks(m)].nama)
+selesai
+
+# Indeks lokal + 1 dari deklarasi `asal` dalam item `urutan[mulai .. akhir]`; 0 = di luar item.
+fungsi cari_lokal(s: *Salin, asal: Id, mulai: bulat, akhir: bulat): bulat
+    jika id_kosong_p(asal) maka
+        kembalikan 0
+    selesai
+    var n = akhir - mulai
+    var no = dft.ambil(s.lokal, indeks(asal))
+    jika no > 0 dan no <= n maka
+        jika indeks(dft.ambil(s.urutan, mulai + n - no)) == indeks(asal) maka
+            kembalikan no
+        selesai
+    selesai
+    # Simpul asal sudah diganti salinan (`tunda`).
+    kembalikan dft.ambil(s.asal_lokal, indeks(asal))
+selesai
+
+fungsi salin_simpul(
+    s: *Salin,
+    k: PohonInti,
+    sumber: DaftarSumber,
+    g: *GrafModul,
+    bn: *Bernama,
+    tipe: []bulat,
+    id: Id,
+    mulai_item: bulat,
+    akhir: bulat,
+    x: *Generik,
+)
     var simpul_ = dft.lihat(k.pohon.simpul)
     var anak = dft.lihat(k.pohon.daftar)
     var i = indeks(id)
@@ -90,6 +147,30 @@ fungsi salin_simpul(s: *Salin, k: PohonInti, sumber: DaftarSumber, id: Id, x: *G
         kolom = bulat(p.kolom)
     selesai
     var daftar_teks = dft.lihat(s.teks_)
+    var tipe_ = 0
+    jika i < panjang(tipe) maka
+        tipe_ = tipe[i]
+    selesai
+    var ikat = 0
+    var ikat_a = 0
+    var ikat_b = 0
+    var sim = simbol_ikat(s, k, id)
+    jika tidak id_kosong_p(sim) maka
+        var y = bernama_simbol(bn, sim)
+        jika ikat_luar(y) maka
+            ikat = 2
+            ikat_a = teks_cari(daftar_teks, ikat_modul(g, y))
+            ikat_b = teks_cari(daftar_teks, y.nama)
+        lainnya
+            var no = cari_lokal(s, y.simpul, mulai_item, akhir)
+            jika no == 0 maka
+                s.sah = salah
+            lainnya
+                ikat = 1
+                ikat_a = no - 1
+            selesai
+        selesai
+    selesai
     var v = GenSimpul(
         macam: bulat(simpul_[i].macam),
         a: nomor_anak(s, simpul_[i].a),
@@ -104,26 +185,80 @@ fungsi salin_simpul(s: *Salin, k: PohonInti, sumber: DaftarSumber, id: Id, x: *G
         karakter: bulat(simpul_[i].nilai_karakter),
         op: bulat(simpul_[i].nilai_op),
         isi: teks_cari(daftar_teks, tk.lihat(simpul_[i].nilai_teks)),
-        tipe: 0,
-        ikat: 0,
-        ikat_a: 0,
-        ikat_b: 0,
+        tipe: tipe_,
+        ikat: ikat,
+        ikat_a: ikat_a,
+        ikat_b: ikat_b,
         baris: baris,
         kolom: kolom,
     )
     dft.tambah(&x.simpul, v)
 selesai
 
-# `akar` = simpul deklarasi, urut byte nama; `x` wajib baru. `salah` = tidak dapat diekstrak, `x` tak terisi.
-ekspor fungsi generik_ekstrak(k: PohonInti, sumber: DaftarSumber, akar: []Id, x: *Generik): boolan
+# Titik `lepas` di dalam item, urutan pemeriksa milik dipertahankan.
+fungsi salin_lepas(
+    s: *Salin,
+    bn: *Bernama,
+    titik: []Lepas,
+    mulai: bulat,
+    akhir: bulat,
+    x: *Generik,
+)
+    var n = akhir - mulai
+    untuk i dalam 0 .. panjang(titik) lakukan
+        var l = titik[i]
+        jika id_kosong_p(l.titik) maka
+            lanjut
+        selesai
+        var no = dft.ambil(s.lokal, indeks(l.titik))
+        jika no == 0 atau no > n maka
+            lanjut
+        selesai
+        jika indeks(dft.ambil(s.urutan, mulai + n - no)) != indeks(l.titik) maka
+            lanjut
+        selesai
+        var simbol_ = 0
+        jika tidak id_kosong_p(l.simbol) maka
+            var y = bernama_simbol(bn, l.simbol)
+            simbol_ = cari_lokal(s, y.simpul, mulai, akhir)
+            jika simbol_ == 0 maka
+                s.sah = salah
+            selesai
+        selesai
+        dft.tambah(&x.lepas_, GenLepas(macam: bulat(l.macam), titik: no - 1, simbol: simbol_))
+    selesai
+selesai
+
+# `akar` = simpul deklarasi, urut byte nama. `tipe` = per simpul inti, indeks tipe `ANTARMUKA` + 1.
+# `x` wajib baru. `salah` = tidak dapat diekstrak; isi `x` wajib dibuang.
+ekspor fungsi generik_ekstrak(
+    k: PohonInti,
+    sumber: DaftarSumber,
+    g: *GrafModul,
+    bn: *Bernama,
+    mi: bulat,
+    tipe: []bulat,
+    titik: []Lepas,
+    akar: []Id,
+    x: *Generik,
+): boolan
     var s = Salin(
         urutan: dft.baru<Id>(),
         lokal: dft.baru<bulat>(),
+        asal_lokal: dft.baru<bulat>(),
+        ikat: dft.baru<Id>(),
         teks_: dft.baru<teks>(),
         sah: benar,
     )
     untuk i dalam 0 .. dft.panjang(k.pohon.simpul) lakukan
         dft.tambah(&s.lokal, 0)
+        dft.tambah(&s.asal_lokal, 0)
+        dft.tambah(&s.ikat, id_kosong())
+    selesai
+    var bm = dft.ambil<BernamaModul>(bn.modul, mi)
+    untuk i dalam 0 .. bm.ikat_jumlah lakukan
+        var y = dft.ambil<Ikatan>(bn.ikatan, bm.ikat_mulai + i)
+        dft.pasang(s.ikat, indeks(y.simpul), y.simbol)
     selesai
     var batas = dft.baru<bulat>() # akhir tiap deklarasi di `urutan`
     untuk i dalam 0 .. panjang(akar) lakukan
@@ -134,10 +269,19 @@ ekspor fungsi generik_ekstrak(k: PohonInti, sumber: DaftarSumber, akar: []Id, x:
     dft.tambah(&s.teks_, "")
     var n = dft.panjang(s.urutan)
     untuk j dalam 0 .. n lakukan
-        var i = indeks(dft.ambil(s.urutan, j))
+        var id = dft.ambil(s.urutan, j)
+        var i = indeks(id)
         dft.tambah(&s.teks_, teks_rentang(sumber, simpul_[i].nama))
         dft.tambah(&s.teks_, teks_rentang(sumber, simpul_[i].nama2))
         dft.tambah(&s.teks_, tk.lihat(simpul_[i].nilai_teks))
+        var sim = simbol_ikat(&s, k, id)
+        jika tidak id_kosong_p(sim) maka
+            var y = bernama_simbol(bn, sim)
+            jika ikat_luar(y) maka
+                dft.tambah(&s.teks_, ikat_modul(g, y))
+                dft.tambah(&s.teks_, y.nama)
+            selesai
+        selesai
     selesai
     untuk i dalam 0 .. panjang(akar) lakukan
         jika id_kosong_p(akar[i]) maka
@@ -159,19 +303,38 @@ ekspor fungsi generik_ekstrak(k: PohonInti, sumber: DaftarSumber, akar: []Id, x:
         untuk d dalam 0 .. panjang(akar) lakukan
             var akhir = dft.ambil(batas, d)
             var simpul_mulai = dft.panjang(x.simpul)
+            var lepas_mulai = dft.panjang(x.lepas_)
             var j = akhir
             selama j > mulai lakukan
                 j = j - 1
                 var id = dft.ambil(s.urutan, j)
-                salin_simpul(&s, k, sumber, id, x)
+                var asal = inti_asal(k, id)
+                jika tidak id_kosong_p(asal) maka
+                    jika dft.ambil(s.asal_lokal, indeks(asal)) == 0 maka
+                        dft.pasang(s.asal_lokal, indeks(asal), akhir - j)
+                    selesai
+                selesai
+            selesai
+            j = akhir
+            selama j > mulai lakukan
+                j = j - 1
+                var id = dft.ambil(s.urutan, j)
+                salin_simpul(&s, k, sumber, g, bn, tipe, id, mulai, akhir, x)
+            selesai
+            salin_lepas(&s, bn, titik, mulai, akhir, x)
+            untuk m dalam mulai .. akhir lakukan
+                var asal = inti_asal(k, dft.ambil(s.urutan, m))
+                jika tidak id_kosong_p(asal) maka
+                    dft.pasang(s.asal_lokal, indeks(asal), 0)
+                selesai
             selesai
             var nama = teks_rentang(sumber, simpul_[indeks(akar[d])].nama)
             var it = GenItem(
                 nama: teks_cari(semua, nama),
                 simpul_mulai: simpul_mulai,
                 simpul_jumlah: akhir - mulai,
-                lepas_mulai: 0,
-                lepas_jumlah: 0,
+                lepas_mulai: lepas_mulai,
+                lepas_jumlah: dft.panjang(x.lepas_) - lepas_mulai,
             )
             dft.tambah(&x.item, it)
             mulai = akhir
@@ -181,6 +344,8 @@ ekspor fungsi generik_ekstrak(k: PohonInti, sumber: DaftarSumber, akar: []Id, x:
     dft.lepas(batas)
     dft.lepas(s.urutan)
     dft.lepas(s.lokal)
+    dft.lepas(s.asal_lokal)
+    dft.lepas(s.ikat)
     dft.lepas(s.teks_)
     kembalikan sah
 selesai
