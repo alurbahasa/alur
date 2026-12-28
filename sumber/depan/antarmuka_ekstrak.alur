@@ -239,6 +239,7 @@ fungsi isi_simpul(
         nama: 0,
         anggota_mulai: dft.panjang(x.anggota),
         anggota_jumlah: 0,
+        tparam: 0,
     )
     var luar_ = asing(e, bn, v)
     jika tidak id_kosong_p(v.simbol) maka

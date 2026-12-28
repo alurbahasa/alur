@@ -4,7 +4,7 @@ impor berkas ambil Berkas, ModeBuka, baca, buka, info, tutup
 impor daftar sebagai dft ambil Daftar
 impor teks ambil TeksMilik, lepas, lihat, salin_teks
 impor inti_alur.versi ambil VERSI
-impor depan_alur.antarmuka ambil Antarmuka, antarmuka_baca, antarmuka_baru, antarmuka_lepas
+impor depan_alur.antarmuka ambil Antarmuka, antarmuka_baca, antarmuka_baru, antarmuka_generik_p, antarmuka_lepas
 impor paket_alur.alp sebagai wd ambil StatusAlp, bagian_antarmuka, bagian_generik, bagian_ir, batas_berkas
 impor paket_alur.alp_isi ambil IsiAlp, isi_baca, isi_baru, isi_lepas
 impor tengah_alur.ir_serial ambil TENGAH_VERSI_IR
@@ -126,7 +126,8 @@ selesai
 fungsi baca_antarmuka(a: *AlpMuat): boolan
     cocokkan wd.cari(a.wadah, bagian_antarmuka)
         kasus Opsi.Ada(b) maka
-            kembalikan antarmuka_baca(b.data, &a.ant)
+            # Generik dan `terjangkau` ditolak sampai 4d.
+            kembalikan antarmuka_baca(b.data, &a.ant) dan tidak antarmuka_generik_p(&a.ant)
         kasus Opsi.Tidak maka
             kembalikan salah
     selesai

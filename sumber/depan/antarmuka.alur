@@ -6,7 +6,7 @@ impor teks.pembangun sebagai bgn
 impor inti_alur.posisi ambil Rentang, rentang_buat
 impor inti_alur.sumber ambil DaftarSumber, StatusSumber, daftar_sumber_tambah
 
-ekspor tetap versi_antarmuka = 1
+ekspor tetap versi_antarmuka = 2
 ekspor tetap batas_teks = 4096
 ekspor tetap batas_str = 16384
 ekspor tetap batas_simpul = 65536
@@ -26,6 +26,7 @@ ekspor rekaman AntarTipe
     nama: bulat
     anggota_mulai: bulat
     anggota_jumlah: bulat
+    tparam: bulat # butir parameter tipe, sesudah anggota
 selesai
 
 ekspor rekaman AntarAnggota
@@ -74,9 +75,9 @@ ekspor fungsi antarmuka_lepas(x: Antarmuka)
     dft.lepas(x.ekspor_)
 selesai
 
-# Kode `Rusak` (0), `Param` (10), dan di atas `Hasil` (22) ditolak.
+# Kode `Rusak` (0) dan di atas `Hasil` (22) ditolak.
 fungsi macam_tipe_sah(m: bulat): boolan
-    kembalikan m >= 1 dan m <= 22 dan m != 10
+    kembalikan m >= 1 dan m <= 22
 selesai
 
 # Fungsi, Rekaman, Jenis, Galat, Handle, Tetap, TipeBaru.
@@ -92,6 +93,38 @@ fungsi nominal(x: AntarTipe, t: []TeksMilik): boolan
     kembalikan panjang(tk.lihat(t[x.nama])) > 0
 selesai
 
+# `Param` = daun bernama; simpul generik (bendera 4) = satu-satunya pemilik parameter tipe.
+fungsi generik_sah(x: *Antarmuka, v: AntarTipe): boolan
+    jika v.macam == 10 maka
+        var daun = v.a == 0 dan v.b == 0 dan v.modul == 0
+        kembalikan daun dan v.nama > 0 dan v.anggota_jumlah == 0 dan v.tparam == 0 dan v.bendera == 0
+    selesai
+    var generik = v.bendera >= 4
+    jika v.bendera > 7 atau generik != (v.tparam > 0) maka
+        kembalikan salah
+    selesai
+    var sah = benar
+    untuk k dalam 0 .. v.tparam lakukan
+        var g = dft.ambil(x.anggota, v.anggota_mulai + v.anggota_jumlah + k)
+        sah = sah dan g.tipe < dft.panjang(x.tipe) dan dft.lihat(x.tipe)[g.tipe].macam == 10
+    selesai
+    kembalikan sah
+selesai
+
+# Ada isi yang belum dapat dimuat (Desain Antarmuka): generik atau `terjangkau`.
+ekspor fungsi antarmuka_generik_p(x: *Antarmuka): boolan
+    var temu = salah
+    var s = dft.lihat(x.tipe)
+    untuk i dalam 0 .. panjang(s) lakukan
+        temu = temu atau s[i].macam == 10 atau s[i].tparam > 0
+    selesai
+    var e = dft.lihat(x.ekspor_)
+    untuk i dalam 0 .. panjang(e) lakukan
+        temu = temu atau e[i].bendera != 0
+    selesai
+    kembalikan temu
+selesai
+
 # Rentang indeks tiap simpul dan anggota.
 fungsi isi_sah(x: *Antarmuka): boolan
     var ns = dft.panjang(x.teks)
@@ -104,6 +137,8 @@ fungsi isi_sah(x: *Antarmuka): boolan
             s[i].macam,
         ) atau s[i].a > nt atau s[i].b > nt atau s[i].modul >= nm atau s[i].nama >= ns maka
             sah = salah
+            lainnya jika tidak generik_sah(x, s[i]) maka
+                sah = salah
         selesai
     selesai
     var g = dft.lihat(x.anggota)
@@ -114,7 +149,7 @@ fungsi isi_sah(x: *Antarmuka): boolan
     selesai
     var e = dft.lihat(x.ekspor_)
     untuk i dalam 0 .. panjang(e) lakukan
-        jika e[i].nama >= ns atau e[i].tipe >= nt atau e[i].bendera > 3 atau tidak macam_ekspor_sah(
+        jika e[i].nama >= ns atau e[i].tipe >= nt atau (e[i].bendera != 0 dan e[i].bendera != 4) atau tidak macam_ekspor_sah(
             e[i].macam,
         ) maka
             sah = salah
@@ -250,6 +285,11 @@ ekspor fungsi antarmuka_tulis(x: *Antarmuka, w: *Penulis): boolan
             angka(w, g.tipe)
             angka(w, g.tag)
         selesai
+        angka(w, s[i].tparam)
+        untuk k dalam 0 .. s[i].tparam lakukan
+            var g = dft.ambil(x.anggota, s[i].anggota_mulai + s[i].anggota_jumlah + k)
+            angka(w, g.tipe)
+        selesai
     selesai
     var e = dft.lihat(x.ekspor_)
     angka(w, panjang(e))
@@ -300,6 +340,11 @@ fungsi baca_simpul(r: *Pembaca, x: *Antarmuka)
         var g_tag = ambil_angka(r)
         dft.tambah(&x.anggota, AntarAnggota(nama: g_nama, tipe: g_tipe, tag: g_tag))
     selesai
+    var tparam = ambil_jumlah(r, batas_anggota - dft.panjang(x.anggota))
+    untuk k dalam 0 .. tparam lakukan
+        var p_tipe = ambil_angka(r)
+        dft.tambah(&x.anggota, AntarAnggota(nama: 0, tipe: p_tipe, tag: 0))
+    selesai
     var t = AntarTipe(
         macam: macam,
         bit: bit,
@@ -311,6 +356,7 @@ fungsi baca_simpul(r: *Pembaca, x: *Antarmuka)
         nama: nama,
         anggota_mulai: mulai,
         anggota_jumlah: jumlah,
+        tparam: tparam,
     )
     dft.tambah(&x.tipe, t)
 selesai

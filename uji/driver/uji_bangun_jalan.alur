@@ -104,6 +104,7 @@ fungsi simpul(macam: bulat, a: bulat, jumlah: bulat): AntarTipe
         nama: 0,
         anggota_mulai: 0,
         anggota_jumlah: jumlah,
+        tparam: 0,
     )
 selesai
 

@@ -30,6 +30,7 @@ fungsi simpul(macam: bulat, a: bulat, nama: bulat, jumlah: bulat): AntarTipe
         nama: nama,
         anggota_mulai: 0,
         anggota_jumlah: jumlah,
+        tparam: 0,
     )
 selesai
 
@@ -92,6 +93,38 @@ uji "antarmuka: siklus tanpa nominal ditolak"
     var w = sr.penulis_baru()
     pastikan(tidak am.antarmuka_tulis(&x, &w), "siklus")
     sr.penulis_lepas(w)
+    am.antarmuka_lepas(x)
+selesai
+
+uji "antarmuka: parameter tipe dan terjangkau"
+    var x = am.antarmuka_baru()
+    contoh(&x)
+    var par = simpul(10, 0, 0, 0)
+    par.nama = 2
+    par.bendera = 0
+    dft.tambah(&x.tipe, par)
+    var rek = dft.ambil(x.tipe, 0)
+    rek.bendera = 4
+    rek.tparam = 1
+    dft.pasang(x.tipe, 0, rek)
+    dft.tambah(&x.anggota, AntarAnggota(nama: 0, tipe: 2, tag: 0))
+    var e = dft.ambil(x.ekspor_, 0)
+    e.bendera = 4
+    dft.pasang(x.ekspor_, 0, e)
+    var y = am.antarmuka_baru()
+    pastikan(am.antarmuka_generik_p(&x), "generik")
+    var w = sr.penulis_baru()
+    pastikan(am.antarmuka_tulis(&x, &w), "tulis")
+    pastikan(am.antarmuka_baca(sr.penulis_hasil(w), &y), "baca")
+    pastikan(am.antarmuka_generik_p(&y), "generik terbaca")
+    var buruk = dft.ambil(x.anggota, 1)
+    buruk.tipe = 1
+    dft.pasang(x.anggota, 1, buruk)
+    var w2 = sr.penulis_baru()
+    pastikan(tidak am.antarmuka_tulis(&x, &w2), "butir bukan Param")
+    sr.penulis_lepas(w2)
+    sr.penulis_lepas(w)
+    am.antarmuka_lepas(y)
     am.antarmuka_lepas(x)
 selesai
 
