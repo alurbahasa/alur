@@ -5,6 +5,7 @@ impor daftar sebagai dft ambil Daftar
 impor teks ambil TeksMilik, lepas, lihat, salin_teks
 impor inti_alur.versi ambil VERSI
 impor depan_alur.antarmuka ambil Antarmuka, antarmuka_baca, antarmuka_baru, antarmuka_generik_p, antarmuka_lepas
+impor depan_alur.bagian_generik ambil Generik, generik_baca, generik_baru, generik_lepas
 impor paket_alur.alp sebagai wd ambil StatusAlp, bagian_antarmuka, bagian_generik, bagian_ir, batas_berkas
 impor paket_alur.alp_isi ambil IsiAlp, isi_baca, isi_baru, isi_lepas
 impor tengah_alur.ir_serial ambil TENGAH_VERSI_IR
@@ -18,6 +19,7 @@ ekspor rekaman AlpMuat
     wadah: wd.Alp
     isi: IsiAlp
     ant: Antarmuka
+    gen: Generik # kosong bila tanpa bagian `GENERIK`
     id: TeksMilik
 selesai
 
@@ -27,6 +29,7 @@ ekspor fungsi alp_muat_baru(): AlpMuat
         wadah: wd.alp_baru(),
         isi: isi_baru(),
         ant: antarmuka_baru(),
+        gen: generik_baru(),
         id: salin_teks(""),
     )
 selesai
@@ -35,6 +38,7 @@ ekspor fungsi alp_muat_lepas(a: AlpMuat)
     wd.alp_lepas(a.wadah)
     isi_lepas(a.isi)
     antarmuka_lepas(a.ant)
+    generik_lepas(a.gen)
     dft.lepas(a.data)
     lepas(a.id)
 selesai
@@ -126,8 +130,7 @@ selesai
 fungsi baca_antarmuka(a: *AlpMuat): boolan
     cocokkan wd.cari(a.wadah, bagian_antarmuka)
         kasus Opsi.Ada(b) maka
-            # Generik dan `terjangkau` ditolak sampai 4d.
-            kembalikan antarmuka_baca(b.data, &a.ant) dan tidak antarmuka_generik_p(&a.ant)
+            kembalikan antarmuka_baca(b.data, &a.ant)
         kasus Opsi.Tidak maka
             kembalikan salah
     selesai
@@ -149,6 +152,17 @@ fungsi periksa_kepala(a: *AlpMuat, modul: teks, target: teks): teks
     kembalikan ""
 selesai
 
+# Benar = tanpa bagian `GENERIK`, atau bagian itu sah terhadap `ANTARMUKA`.
+fungsi baca_generik(a: *AlpMuat): boolan
+    cocokkan wd.cari(a.wadah, bagian_generik)
+        kasus Opsi.Ada(b) maka
+            var jumlah = dft.panjang(a.ant.tipe)
+            kembalikan generik_baca(b.data, jumlah, &a.gen)
+        kasus Opsi.Tidak maka
+            kembalikan benar
+    selesai
+selesai
+
 # Memuat `.alp` di `jalur` untuk modul `modul` dan target `target`. `a` wajib baru; "" = sah.
 ekspor fungsi alp_muat(jalur: teks, modul: teks, target: teks, a: *AlpMuat): teks
     jika tidak baca_berkas(jalur, a) maka
@@ -167,14 +181,21 @@ ekspor fungsi alp_muat(jalur: teks, modul: teks, target: teks, a: *AlpMuat): tek
     jika sebab != "" maka
         kembalikan sebab
     selesai
-    jika punya_bagian(a.wadah, bagian_generik) maka
-        kembalikan "bagian `GENERIK` belum didukung"
-    selesai
     jika tidak punya_bagian(a.wadah, bagian_ir) maka
         kembalikan "bagian `IR` hilang"
     selesai
     jika tidak baca_antarmuka(a) maka
         kembalikan "bagian `ANTARMUKA` hilang atau rusak"
+    selesai
+    jika tidak baca_generik(a) maka
+        kembalikan "bagian `GENERIK` rusak"
+    selesai
+    # Injeksi generik dan `terjangkau` belum ada (4d-2 sampai 4d-4).
+    jika punya_bagian(a.wadah, bagian_generik) maka
+        kembalikan "bagian `GENERIK` belum didukung"
+    selesai
+    jika antarmuka_generik_p(&a.ant) maka
+        kembalikan "bagian `ANTARMUKA` generik belum didukung"
     selesai
     lepas(a.id)
     a.id = wd.identitas(data)

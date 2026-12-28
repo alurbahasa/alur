@@ -4,7 +4,8 @@ impor daftar sebagai dft
 impor inti_alur.serial ambil penulis_baru, penulis_hasil, penulis_lepas
 impor inti_alur.versi ambil VERSI
 impor depan_alur.antarmuka ambil antarmuka_baru, antarmuka_lepas, antarmuka_tulis
-impor paket_alur.alp sebagai wd ambil bagian_antarmuka, bagian_ir
+impor depan_alur.bagian_generik ambil generik_baru, generik_lepas, generik_tulis
+impor paket_alur.alp sebagai wd ambil bagian_antarmuka, bagian_generik, bagian_ir
 impor paket_alur.alp_isi ambil Butir, Kepala, isi_tulis
 impor paket_alur.manifes ambil Stabilitas
 impor tengah_alur.ir_serial ambil TENGAH_VERSI_IR
@@ -27,6 +28,12 @@ fungsi tulis(modul: teks, butir: []Butir)
 selesai
 
 fungsi tulis_di(jalur: teks, target: teks, modul: teks, butir: []Butir)
+    var kosong_ = [byte(0)]
+    tulis_isi(jalur, target, modul, butir, kosong_[0:0])
+selesai
+
+# `gen` kosong = tanpa bagian `GENERIK`.
+fungsi tulis_isi(jalur: teks, target: teks, modul: teks, butir: []Butir, gen: []byte)
     var k = Kepala(
         versi_kompilator: VERSI,
         versi_ir: TENGAH_VERSI_IR,
@@ -47,6 +54,9 @@ fungsi tulis_di(jalur: teks, target: teks, modul: teks, butir: []Butir)
     pastikan(wd.tambah_bagian(&p, bagian_antarmuka, penulis_hasil(wa)), "bagian antarmuka")
     var ir = [byte(1)]
     pastikan(wd.tambah_bagian(&p, bagian_ir, ir[0:]), "bagian ir")
+    jika panjang(gen) > 0 maka
+        pastikan(wd.tambah_bagian(&p, bagian_generik, gen), "bagian generik")
+    selesai
     var w = penulis_baru()
     pastikan(wd.serial(p, &w), "serial")
     jika buka(jalur, ModeBuka.Tulis) galat e maka
@@ -118,6 +128,28 @@ uji "alp muat: graf a1 harus menunjuk identitas modul termuat"
     alp_muat_lepas(dasar)
     dft.lepas(semua)
     dft.lepas(butir)
+    dft.lepas(tanpa)
+    buang()
+selesai
+
+uji "alp muat: bagian `GENERIK` divalidasi"
+    var x = generik_baru()
+    dft.tambah(&x.teks, salin_teks(""))
+    var w = penulis_baru()
+    pastikan(generik_tulis(&x, 0, &w), "tulis generik")
+    var tanpa = dft.baru<Butir>()
+    tulis_isi(JALUR, "uji", "a", dft.lihat(tanpa), penulis_hasil(w))
+    var a = alp_muat_baru()
+    var belum = "bagian `GENERIK` belum didukung"
+    pastikan(alp_muat(JALUR, "a", "uji", &a) == belum, "sah")
+    var rusak = [byte(9)]
+    tulis_isi(JALUR, "uji", "a", dft.lihat(tanpa), rusak[0:])
+    var b = alp_muat_baru()
+    pastikan(alp_muat(JALUR, "a", "uji", &b) == "bagian `GENERIK` rusak", "rusak")
+    alp_muat_lepas(a)
+    alp_muat_lepas(b)
+    penulis_lepas(w)
+    generik_lepas(x)
     dft.lepas(tanpa)
     buang()
 selesai
