@@ -33,7 +33,7 @@ uji "memori: pemilihan slot, simpan, dan muat"
     mr.cetak_mir(&p, &m)
     var dapat = bgn.ke_teks(p)
     bgn.lepas(p)
-    var mau = "mir f\nb0:\n  v0 = alamat_slot q 0\n  v1 = konstan q 8\n  v2 = salin q v0\n  v2 = tambah q v1\n  v3 = konstan q 7\n  simpan q 8 v2 v3\n  v4 = muat q 8 v2\n"
+    var mau = "mir f\nb0:\n  v0 = alamat_slot q 0\n  v2 = salin q v0\n  v2 = tambah q 8\n  v3 = konstan q 7\n  simpan q 8 v2 v3\n  v4 = muat q 8 v2\n"
     pastikan(tk.mulai_dengan(tk.lihat(dapat), mau), "isi")
     tk.lepas(dapat)
     mr.mir_fungsi_lepas(m)

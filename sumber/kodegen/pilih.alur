@@ -22,6 +22,7 @@ rekaman Keadaan
     f: MirFungsi
     maya: dft.Daftar<bulat> # indeks instruksi IR -> register maya
     pakai: dft.Daftar<bulat> # pemakaian tiap nilai IR
+    langsung: dft.Daftar<bulat> # pemakaian konstan sebagai operan langsung
     lebar64: boolan # lebar instruksi IR yang sedang dipilih
     nomor_blok: dft.Daftar<bulat> # indeks blok IR -> blok MIR
     tepi_sasaran: dft.Daftar<Id> # blok tepi tertunda: sasaran IR
@@ -256,6 +257,31 @@ fungsi pilih_banding_pecahan(k: *Keadaan, p: *ir.Program, x: ir.Instr, v: bulat)
 selesai
 
 # Lebar dan perluasan operan mengikuti tipe operan, bukan hasil `I1`.
+# Operan kedua `x` disandikan di instruksi (Desain Kodegen bagian 2d).
+fungsi operan_langsung(p: *ir.Program, x: ir.Instr): boolan
+    var banding = bulat(x.op) == bulat(Op.Banding)
+    jika alu_dari(bulat(x.op)) == TANPA dan tidak banding maka
+        kembalikan salah
+    selesai
+    var tipe = x_tipe(p, x)
+    jika pecahan_p(tipe) maka
+        kembalikan salah
+    selesai
+    var b = dft.ambil<ir.Instr>(p.instr, indeks(arg_id(p, x, 1)))
+    jika bulat(b.op) != bulat(Op.Konstan) maka
+        kembalikan salah
+    selesai
+    jika lebar_byte(tipe) >= 4 maka
+        kembalikan b.imm >= -2147483648 dan b.imm <= 2147483647
+    selesai
+    kembalikan banding dan b.imm >= 0 dan b.imm <= 127
+selesai
+
+fungsi nilai_langsung(p: *ir.Program, x: ir.Instr): bulat
+    var b = dft.ambil<ir.Instr>(p.instr, indeks(arg_id(p, x, 1)))
+    kembalikan b.imm
+selesai
+
 # Menyiapkan operan banding bulat; `k.lebar64` mengikuti lebar operan.
 fungsi operan_banding(k: *Keadaan, p: *ir.Program, x: ir.Instr): Salinan
     var id = arg_id(p, x, 0)
@@ -264,7 +290,10 @@ fungsi operan_banding(k: *Keadaan, p: *ir.Program, x: ir.Instr): Salinan
     var tanda = kondisi >= bulat(Kondisi.Kurang) dan kondisi <= bulat(Kondisi.LebihSama)
     k.lebar64 = salah
     var a = luas(k, operan(k, p, id), byte_, tanda)
-    var b = luas(k, operan(k, p, arg_id(p, x, 1)), byte_, tanda)
+    var b = TANPA
+    jika tidak operan_langsung(p, x) maka
+        b = luas(k, operan(k, p, arg_id(p, x, 1)), byte_, tanda)
+    selesai
     k.lebar64 = byte_ == 8
     kembalikan Salinan(tujuan: a, sumber: b)
 selesai
@@ -276,7 +305,11 @@ fungsi pilih_banding(k: *Keadaan, p: *ir.Program, x: ir.Instr, v: bulat)
     selesai
     var o = operan_banding(k, p, x)
     salin(k, v, o.tujuan)
-    keluar(k, MirOp.Banding, syarat_dari(x.imm), salah, v, o.sumber, 0)
+    var imm = 0
+    jika o.sumber == TANPA maka
+        imm = nilai_langsung(p, x)
+    selesai
+    keluar(k, MirOp.Banding, syarat_dari(x.imm), salah, v, o.sumber, imm)
 selesai
 
 # `banding` bulat yang satu-satunya pemakainya `cabang` penutup `blok`.
@@ -302,7 +335,11 @@ selesai
 fungsi pilih_banding_cabang(k: *Keadaan, p: *ir.Program, c: ir.Instr)
     var x = dft.ambil<ir.Instr>(p.instr, indeks(arg_id(p, c, 0)))
     var o = operan_banding(k, p, x)
-    keluar(k, MirOp.Alu, bulat(Alu.Banding), salah, o.tujuan, o.sumber, 0)
+    var imm = 0
+    jika o.sumber == TANPA maka
+        imm = nilai_langsung(p, x)
+    selesai
+    keluar(k, MirOp.Alu, bulat(Alu.Banding), salah, o.tujuan, o.sumber, imm)
     var ya = tepi(k, c.s1, c.arg1)
     var tidak_ = tepi(k, c.s2, c.arg2)
     k.lebar64 = salah
@@ -505,8 +542,13 @@ fungsi pilih_biner(k: *Keadaan, p: *ir.Program, x: ir.Instr, v: bulat)
     var byte_ = lebar_byte(x.tipe)
     var tanda = x.imm == 1
     var a = operan(k, p, arg_id(p, x, 0))
-    var b = operan(k, p, arg_id(p, x, 1))
     var alu = alu_dari(op)
+    jika operan_langsung(p, x) maka
+        salin(k, v, a)
+        keluar(k, MirOp.Alu, alu, salah, v, TANPA, nilai_langsung(p, x))
+        kembalikan
+    selesai
+    var b = operan(k, p, arg_id(p, x, 1))
     jika alu != TANPA maka
         salin(k, v, a)
         keluar(k, MirOp.Alu, alu, salah, v, b, 0)
@@ -811,6 +853,10 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
         kembalikan
     selesai
     jika op == bulat(Op.Konstan) maka
+        var langsung = dft.ambil<bulat>(k.langsung, i)
+        jika langsung > 0 dan langsung == dft.ambil<bulat>(k.pakai, i) maka
+            kembalikan
+        selesai
         keluar(k, MirOp.Konstan, 0, salah, v, TANPA, x.imm)
         kembalikan
     selesai
@@ -895,6 +941,10 @@ fungsi hitung_pakai(k: *Keadaan, p: *ir.Program)
         hitung_rangkai(k, p, x.arg)
         hitung_rangkai(k, p, x.arg1)
         hitung_rangkai(k, p, x.arg2)
+        jika operan_langsung(p, x) maka
+            var n = indeks(arg_id(p, x, 1))
+            dft.pasang<bulat>(k.langsung, n, dft.ambil<bulat>(k.langsung, n) + 1)
+        selesai
     selesai
 selesai
 
@@ -905,6 +955,7 @@ ekspor fungsi pilih_fungsi(p: *ir.Program, fungsi_: Id, abi: Abi): MirFungsi
         f: mr.mir_fungsi_baru(g.nama),
         maya: dft.baru<bulat>(),
         pakai: dft.baru<bulat>(),
+        langsung: dft.baru<bulat>(),
         lebar64: salah,
         nomor_blok: dft.baru<bulat>(),
         tepi_sasaran: dft.baru<Id>(),
@@ -917,6 +968,7 @@ ekspor fungsi pilih_fungsi(p: *ir.Program, fungsi_: Id, abi: Abi): MirFungsi
     untuk i dalam 0 .. dft.panjang<ir.Instr>(p.instr) lakukan
         dft.tambah<bulat>(&k.maya, TANPA)
         dft.tambah<bulat>(&k.pakai, 0)
+        dft.tambah<bulat>(&k.langsung, 0)
         dft.tambah<bulat>(&k.sudah, 0)
     selesai
     hitung_pakai(&k, p)
@@ -936,6 +988,7 @@ ekspor fungsi pilih_fungsi(p: *ir.Program, fungsi_: Id, abi: Abi): MirFungsi
     selesai
     dft.lepas<bulat>(k.maya)
     dft.lepas<bulat>(k.pakai)
+    dft.lepas<bulat>(k.langsung)
     dft.lepas<bulat>(k.sudah)
     dft.lepas<bulat>(k.nomor_blok)
     dft.lepas<Id>(k.tepi_sasaran)

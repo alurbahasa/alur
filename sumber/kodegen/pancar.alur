@@ -327,6 +327,15 @@ fungsi ke_bulat(k: *Penulis, byte_: bulat, tanda: boolan, t: bulat, s: bulat)
     x86.tambal_rel32(k, akhir4, ujung)
 selesai
 
+# `s` = `TANPA` berarti operan langsung `x.imm`.
+fungsi alu_operan(k: *Penulis, op: Alu, x: MirInstr, t: bulat, s: bulat)
+    jika s == TANPA maka
+        x86.alu_imm(k, op, x.lebar64, t, x.imm)
+    lainnya
+        x86.alu(k, op, x.lebar64, t, s)
+    selesai
+selesai
+
 # `t` dan `s` sudah berupa register.
 fungsi hitung(k: *Penulis, x: MirInstr, t: bulat, s: bulat)
     var op = bulat(x.op)
@@ -393,7 +402,7 @@ fungsi hitung(k: *Penulis, x: MirInstr, t: bulat, s: bulat)
         kembalikan
     selesai
     jika op == bulat(MirOp.Banding) maka
-        x86.alu(k, Alu.Banding, x.lebar64, t, s)
+        alu_operan(k, Alu.Banding, x, t, s)
         x86.setel_jika(k, syarat_dari(x.varian), t)
         x86.perluas_byte(k, t, t)
         kembalikan
@@ -402,7 +411,7 @@ fungsi hitung(k: *Penulis, x: MirInstr, t: bulat, s: bulat)
         x86.kali(k, x.lebar64, t, s)
         kembalikan
     selesai
-    x86.alu(k, alu_dari(x.varian), x.lebar64, t, s)
+    alu_operan(k, alu_dari(x.varian), x, t, s)
 selesai
 
 # Salinan kecil lewat `rcx`; besar lewat `rep movsb` (`DF` = 0 menurut ABI).

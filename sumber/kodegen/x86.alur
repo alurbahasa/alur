@@ -209,6 +209,42 @@ ekspor fungsi alu(o: *Penulis, op: Alu, lebar64: boolan, tujuan: bulat, sumber: 
     modrm(o, 3, sumber, tujuan)
 selesai
 
+# Ekstensi `/n` grup `81` dan `83`.
+fungsi ekstensi_alu(op: Alu): bulat
+    var k = bulat(op)
+    jika k == bulat(Alu.Atau) maka
+        kembalikan 1
+    selesai
+    jika k == bulat(Alu.Dan) maka
+        kembalikan 4
+    selesai
+    jika k == bulat(Alu.Kurang) maka
+        kembalikan 5
+    selesai
+    jika k == bulat(Alu.Xor) maka
+        kembalikan 6
+    selesai
+    jika k == bulat(Alu.Banding) maka
+        kembalikan 7
+    selesai
+    kembalikan 0
+selesai
+
+# `op r, imm32`; bentuk `83` untuk imm 8 bit. `op` bukan `Salin`.
+ekspor fungsi alu_imm(o: *Penulis, op: Alu, lebar64: boolan, r: bulat, imm: bulat)
+    rex(o, lebar64, 0, 0, r, salah)
+    var pendek = imm >= -128 dan imm <= 127
+    jika pendek maka
+        b8(o, 131)
+        modrm(o, 3, ekstensi_alu(op), r)
+        b8(o, imm bit_dan 255)
+    lainnya
+        b8(o, 129)
+        modrm(o, 3, ekstensi_alu(op), r)
+        srl.tulis_u32(o, taktanda32(imm))
+    selesai
+selesai
+
 # `imul tujuan, sumber` (hasil dipotong selebar operan).
 ekspor fungsi kali(o: *Penulis, lebar64: boolan, tujuan: bulat, sumber: bulat)
     rex(o, lebar64, tujuan, 0, sumber, salah)

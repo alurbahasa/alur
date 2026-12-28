@@ -74,7 +74,7 @@ uji "pilih: cabang dengan argumen lewat blok tepi"
     bg.bangun_selesai(&b)
     var mau = irisan(alokasi<teks>(5), 5)
     mau[0] = "mir c\nb0:\n  v0 = konstan q 1\n  v1 = konstan q 2\n"
-    mau[1] = "  v0 = banding q v1\n  cabang_bendera 1 b1 b3\n"
+    mau[1] = "  v0 = banding q 2\n  cabang_bendera 1 b1 b3\n"
     mau[2] = "b1:\n  paralel v2 = v1\n  lompat b2\n"
     mau[3] = "b2:\n  rax = salin q v2\n  kembalikan q rax\n"
     mau[4] = "b3:\n  paralel v2 = v0\n  lompat b2\n"

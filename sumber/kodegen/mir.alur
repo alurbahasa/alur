@@ -585,7 +585,9 @@ fungsi tulis_instr(k: *bgn.Pembangun, x: MirInstr)
     var data_ = bulat(x.op) == bulat(MirOp.AlamatData) atau bulat(x.op) == bulat(MirOp.AlamatFungsi)
     var langsung_ = panggil_ dan bulat(x.op) != bulat(MirOp.PanggilTl)
     var imm_ = langsung_ atau arg_ atau par_ atau slot_ atau blok_ atau data_
-    jika imm_ atau panik atau bulat(x.op) == bulat(MirOp.Konstan) maka
+    var alu_ = bulat(x.op) == bulat(MirOp.Alu) atau pakai_varian
+    var operan_imm = alu_ dan x.sumber < 0
+    jika imm_ atau panik atau operan_imm atau bulat(x.op) == bulat(MirOp.Konstan) maka
         bgn.tambah(k, " ")
         bgn.tambah_bulat(k, x.imm)
     selesai

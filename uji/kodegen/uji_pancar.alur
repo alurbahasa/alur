@@ -103,13 +103,14 @@ uji "kodegen: banding menjadi cmp, setcc, movzx"
     bg.bangun_kembalikan(&b, h)
     var o = ob.objek_baru()
     kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64)
-    # ... cmp r64, r64 (48 39); sete r8 (0F 94)
+    # ... cmp r64, imm8 (48 83 /7); sete r8 (0F 94)
     var cmp = salah
     var sete = salah
-    untuk i dalam 0 .. dft.panjang<byte>(o.kode.isi) - 1 lakukan
+    untuk i dalam 0 .. dft.panjang<byte>(o.kode.isi) - 2 lakukan
         var a = dft.ambil<byte>(o.kode.isi, i)
         var c = dft.ambil<byte>(o.kode.isi, i + 1)
-        jika a == byte(72) dan c == byte(57) maka
+        var d = dft.ambil<byte>(o.kode.isi, i + 2)
+        jika (a == byte(72) atau a == byte(73)) dan c == byte(131) dan d >= byte(248) maka
             cmp = benar
         selesai
         jika a == byte(15) dan c == byte(148) maka
