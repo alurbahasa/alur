@@ -1,0 +1,62 @@
+# `kembalikan` meneruskan `T!G` utuh: keluar 0 bila tag dan muatan benar.
+jenis G
+    Rusak
+    Lain
+selesai
+
+fungsi f(x: bulat): bulat!G
+    jika x < 0 maka
+        kembalikan G.Lain
+    selesai
+    kembalikan x
+selesai
+
+fungsi lewat_panggilan(x: bulat): bulat!G
+    kembalikan f(x)
+selesai
+
+fungsi lewat_variabel(x: bulat): bulat!G
+    var r = f(x)
+    kembalikan r
+selesai
+
+fungsi h(x: bulat): !G
+    jika x < 0 maka
+        kembalikan G.Lain
+    selesai
+selesai
+
+fungsi lewat_tanpa(x: bulat): !G
+    kembalikan h(x)
+selesai
+
+fungsi nilai(r: bulat!G): bulat
+    jika r galat e maka
+        cocokkan e
+            kasus G.Rusak maka
+                kembalikan -2
+            kasus G.Lain maka
+                kembalikan -1
+        selesai
+    lainnya v
+        kembalikan v
+    selesai
+selesai
+
+fungsi utama(): bulat
+    jika nilai(lewat_panggilan(7)) != 7 atau nilai(lewat_panggilan(-5)) != -1 maka
+        kembalikan 1
+    selesai
+    jika nilai(lewat_variabel(9)) != 9 atau nilai(lewat_variabel(-5)) != -1 maka
+        kembalikan 2
+    selesai
+    jika lewat_tanpa(-1) galat _ maka
+        jika lewat_tanpa(1) galat _ maka
+            kembalikan 3
+        lainnya
+            kembalikan 0
+        selesai
+    lainnya
+        kembalikan 4
+    selesai
+selesai

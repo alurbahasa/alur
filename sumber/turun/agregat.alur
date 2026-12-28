@@ -29,6 +29,10 @@ ekspor fungsi kembalikan_hasil(
         kembalikan salah
     selesai
     var bernilai = tidak id_kosong_p(n.a)
+    # `T!G` diteruskan utuh: disalin pemanggil seperti agregat biasa.
+    jika bernilai dan indeks(tipe_kini(t, p, n.a)) == indeks(p.tipe_hasil) maka
+        kembalikan salah
+    selesai
     var gagal = salah
     jika bernilai maka
         gagal = indeks(tipe_kini(t, p, n.a)) == indeks(x.b)

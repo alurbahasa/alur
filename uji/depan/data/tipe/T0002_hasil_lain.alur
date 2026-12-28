@@ -1,0 +1,14 @@
+jenis G
+    Rusak
+selesai
+jenis H
+    Lain
+selesai
+
+fungsi f(): bulat!G
+    kembalikan 1
+selesai
+
+fungsi g(): bulat!H
+    kembalikan f()
+selesai

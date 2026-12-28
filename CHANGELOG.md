@@ -8,6 +8,7 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
 ## [Unreleased]
 ### Fixed
+- Kompilator: `kembalikan f()` bertipe `T!G` yang sama dengan hasil fungsi diterima.
 - Kompilator: `tambah_limpah`, `kurang_limpah`, dan `kali_limpah` dapat dibangun, sehingga `bilangan.aman` bisa dipakai.
 
 ### Changed

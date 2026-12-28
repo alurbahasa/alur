@@ -304,6 +304,9 @@ ekspor fungsi kembalikan_selesai(
     jika tidak tanpa dan bisa_ke(t, nilai, f.sukses) maka
         kembalikan
     selesai
+    jika not_ada(f.hasil_galat) dan hasil_sama(t, nilai, f) maka
+        kembalikan
+    selesai
     var harap = f.sukses
     var p = Pesan.KembalikanSalah
     jika not_ada(f.hasil_galat) maka
@@ -320,6 +323,15 @@ ekspor fungsi kembalikan_selesai(
     lapor_tipe(x, dg, inti, id, p, lihat(a), lihat(b))
     lepas(a)
     lepas(b)
+selesai
+
+# Benar = `nilai` bertipe `T!G` yang sama dengan hasil fungsi (diteruskan utuh).
+fungsi hasil_sama(t: *Bertipe, nilai: Id, f: TandaFungsi): boolan
+    jika macam_dari(t, nilai) != bulat(MacamTipe.Hasil) maka
+        kembalikan salah
+    selesai
+    var h = tipe_ambil(t, nilai)
+    kembalikan indeks(h.a) == indeks(f.sukses) dan indeks(h.b) == indeks(f.hasil_galat)
 selesai
 
 fungsi ambil_tanda(d: dft.Daftar<boolan>, id: Id): boolan
