@@ -4,9 +4,11 @@ impor daftar sebagai dft
 impor driver_alur.argumen ambil argumen_urai
 impor driver_alur.driver ambil driver_kunci
 impor driver_alur.keluar ambil kode_keluar_hasil
+impor driver_alur.perintah ambil perintah_jalankan
 impor driver_alur.tahap sebagai th
 impor paket_alur.kunci sebagai kc
-impor teks ambil lepas, lihat
+impor teks ambil lepas, lihat, memuat
+impor teks.pembangun sebagai bgn
 
 uji "kunci: tulis hash paket tervendor"
     var s = th.sesi_awal()
@@ -25,6 +27,64 @@ uji "kunci: tulis hash paket tervendor"
     lepas(h.sebab)
     lepas(r.sebab)
     kc.kunci_lepas(r.kunci)
+    jika bk.hapus("uji/driver/data/kunci/alur.kunci") galat _ maka
+        pastikan(salah, "hapus")
+    lainnya _
+    selesai
+selesai
+
+# Kode keluar `periksa` sesuai harapan; `kode` kosong = sukses tanpa stderr.
+fungsi periksa_kunci(beku: boolan, kode: teks): boolan
+    var biasa = ["periksa", "uji/driver/data/kunci/utama.alur", "--pustaka-standar", "pustaka"]
+    var ketat = [
+        "periksa",
+        "uji/driver/data/kunci/utama.alur",
+        "--pustaka-standar",
+        "pustaka",
+        "--beku",
+    ]
+    var keluaran = bgn.baru()
+    var kesalahan = bgn.baru()
+    var hasil = 0
+    jika beku maka
+        hasil = perintah_jalankan(ketat[0:], &keluaran, &kesalahan)
+    lainnya
+        hasil = perintah_jalankan(biasa[0:], &keluaran, &kesalahan)
+    selesai
+    var sah = hasil == 0
+    jika panjang(kode) > 0 maka
+        sah = hasil != 0 dan memuat(bgn.hasil(kesalahan), kode)
+    selesai
+    bgn.lepas(keluaran)
+    bgn.lepas(kesalahan)
+    kembalikan sah
+selesai
+
+# Menulis `alur.kunci` berisi `vendor/a` ber-hash folder `sumber_`, plus entri `lebih` bila diisi.
+fungsi tulis_kunci(sumber_: teks, lebih: teks): boolan
+    var k = kc.kunci_awal()
+    var h = kc.hash_pohon(sumber_)
+    var sah = kc.kunci_tambah(&k, "vendor/a", lihat(h.hash))
+    jika panjang(lebih) > 0 maka
+        sah = sah dan kc.kunci_tambah(&k, lebih, lihat(h.hash))
+    selesai
+    sah = sah dan kc.kunci_tulis("uji/driver/data/kunci/alur.kunci", k)
+    lepas(h.hash)
+    lepas(h.sebab)
+    kc.kunci_lepas(k)
+    kembalikan sah
+selesai
+
+uji "kunci: verifikasi saat periksa dan --beku"
+    pastikan(periksa_kunci(salah, "M0020"), "tanpa berkas")
+    pastikan(tulis_kunci("uji/driver/data/kunci/vendor/a", ""), "tulis")
+    pastikan(periksa_kunci(salah, ""), "cocok")
+    pastikan(periksa_kunci(benar, ""), "cocok beku")
+    pastikan(tulis_kunci("uji/driver/data/kunci/vendor/a", "vendor/hilang"), "tulis usang")
+    pastikan(periksa_kunci(salah, ""), "usang diabaikan")
+    pastikan(periksa_kunci(benar, "M0021"), "usang beku")
+    pastikan(tulis_kunci("uji/driver/data/kunci/lokal", ""), "tulis beda")
+    pastikan(periksa_kunci(salah, "M0019"), "beda")
     jika bk.hapus("uji/driver/data/kunci/alur.kunci") galat _ maka
         pastikan(salah, "hapus")
     lainnya _

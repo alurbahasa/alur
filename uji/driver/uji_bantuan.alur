@@ -49,7 +49,7 @@ uji "bantuan: satu perintah"
     pastikan(
         cocok(
             "periksa",
-            "alur periksa <sumber> [opsi]\n  Periksa sumber tanpa menulis biner.\n\nOpsi:\n  --pustaka-standar <folder>  Pustaka standar (bawaan: di sebelah alur).\n",
+            "alur periksa <sumber> [opsi]\n  Periksa sumber tanpa menulis biner.\n\nOpsi:\n  --pustaka-standar <folder>  Pustaka standar (bawaan: di sebelah alur).\n  --beku                      alur.kunci wajib persis hasil hitung.\n",
         ),
         "periksa",
     )

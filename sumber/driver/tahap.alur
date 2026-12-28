@@ -1,14 +1,14 @@
 # Satu daftar tahap untuk `periksa`, `cetak`, dan `bangun` (Desain Driver bagian 1).
 # Diagnostik galat sesudah suatu tahap menghentikan tahap berikutnya.
 impor daftar sebagai dft ambil Daftar
-impor jalur ambil nama_berkas
+impor jalur ambil induk, nama_berkas
 impor teks ambil TeksMilik, akhir_dengan, banding, lepas, lihat, salin_teks
 impor teks.pembangun sebagai bgn ambil Pembangun
 impor argumen ambil Argumen, Perintah
 impor pass_alur.rencana ambil Pass, Profil, daftar_profil, jalankan_pass
 impor pass_alur.mati ambil fungsi_hidup
 impor keluar ambil GalatD, lapor_d
-impor pencari ambil IsiPaket, InfoPaket, ModulPaket, hash_folder, isi_paket_awal, isi_paket_lepas, pencari_susun, pencari_susun_paket, pencari_periksa_impor, pencari_tolak_taut
+impor pencari ambil IsiPaket, InfoPaket, ModulPaket, hash_folder, isi_paket_awal, isi_paket_lepas, pencari_susun, pencari_susun_paket, pencari_periksa_impor, pencari_verifikasi, pencari_tolak_taut
 impor alp_susun ambil alp_susun
 impor paket_alur.alp sebagai wd
 impor paket_alur.alp_isi ambil Butir, Kepala
@@ -639,6 +639,9 @@ fungsi seluruh_program(
     var muat = dft.baru<AlpMuat>()
     var k = pencari_susun(&s.sumber, &s.diag, a.masukan, folder, a.pustaka, a.target, &muat)
     jika bersih(s) maka
+        pencari_verifikasi(&s.diag, k, induk(a.masukan), a.beku)
+    selesai
+    jika bersih(s) maka
         var g = graf_modul_bangun(&s.sumber, berkas.berkas, batang(a.masukan), k, &s.diag)
         sesudah_graf(s, &g, a, sasaran, k, muat)
         graf_modul_lepas(g)
@@ -690,6 +693,9 @@ ekspor fungsi tahap_paket(s: *Sesi, a: Argumen, standar: teks)
         &muat,
         &s.paket,
     )
+    jika bersih(s) maka
+        pencari_verifikasi(&s.diag, k, a.masukan, a.beku)
+    selesai
     jika bersih(s) maka
         var nama = dft.baru<teks>()
         untuk i dalam 0 .. dft.panjang<ModulPaket>(s.paket.modul) lakukan

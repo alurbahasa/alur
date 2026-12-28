@@ -29,6 +29,7 @@ ekspor rekaman Argumen
     pustaka: teks
     pustaka_standar: teks # kosong = dari pemanggil
     waktu: boolan
+    beku: boolan
 selesai
 
 # Tabel perintah dan opsi (Desain Bantuan CLI): satu sumber bagi pengurai dan teks bantuan.
@@ -51,7 +52,7 @@ ekspor rekaman BarisOpsi
 selesai
 
 ekspor tetap JUMLAH_PERINTAH = 8
-ekspor tetap JUMLAH_OPSI = 6
+ekspor tetap JUMLAH_OPSI = 7
 
 # `i` di bawah `JUMLAH_PERINTAH`.
 ekspor fungsi perintah_baris(i: bulat): BarisPerintah
@@ -62,7 +63,7 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
             argumen: "<sumber>",
             wajib: 1,
             batas: 1,
-            opsi: 63,
+            opsi: 127,
             jalan: benar,
             arti: "Bangun aplikasi mandiri.",
         )
@@ -74,7 +75,7 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
             argumen: "<folder>",
             wajib: 1,
             batas: 1,
-            opsi: 35,
+            opsi: 99,
             jalan: benar,
             arti: "Bangun pustaka.",
         )
@@ -86,7 +87,7 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
             argumen: "<sumber>",
             wajib: 1,
             batas: 1,
-            opsi: 32,
+            opsi: 96,
             jalan: benar,
             arti: "Periksa sumber tanpa menulis biner.",
         )
@@ -98,7 +99,7 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
             argumen: "<tahap> <sumber>",
             wajib: 2,
             batas: 2,
-            opsi: 36,
+            opsi: 100,
             jalan: benar,
             arti: "Cetak keluaran satu tahap.",
         )
@@ -191,6 +192,14 @@ ekspor fungsi opsi_baris(i: bulat): BarisOpsi
             bit: 32,
             nilai: "<folder>",
             arti: "Pustaka standar (bawaan: di sebelah alur).",
+        )
+    selesai
+    jika i == 5 maka
+        kembalikan BarisOpsi(
+            nama: "--beku",
+            bit: 64,
+            nilai: "",
+            arti: "alur.kunci wajib persis hasil hitung.",
         )
     selesai
     kembalikan BarisOpsi(nama: "--waktu", bit: 16, nilai: "", arti: "Tampilkan waktu per tahap.")
@@ -358,8 +367,12 @@ fungsi urai_sisa(a: *Argumen, isi: []teks, d: *DaftarDiagnostik): boolan
                 kembalikan salah
             selesai
             terpakai = terpakai + bit
-            jika bit == 16 maka
-                a.waktu = benar
+            jika bit == 16 atau bit == 64 maka
+                jika bit == 16 maka
+                    a.waktu = benar
+                lainnya
+                    a.beku = benar
+                selesai
             lainnya
                 jika i >= panjang(isi) maka
                     lapor_d(d, GalatD.OpsiTanpaNilai, x)
@@ -392,6 +405,7 @@ ekspor fungsi argumen_urai(isi: []teks, d: *DaftarDiagnostik): Argumen
         pustaka: "",
         pustaka_standar: "",
         waktu: salah,
+        beku: salah,
     )
     jika panjang(isi) == 0 maka
         lapor_d(d, GalatD.PerintahKosong, "")

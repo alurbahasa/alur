@@ -120,6 +120,9 @@ ekspor jenis Pesan
     DependensiTiada
     SiklusPaket
     PohonTerlarang
+    KunciBeda
+    KunciTakSah
+    KunciUsang
     BerkasAlp
     GrafAlp
 selesai
@@ -132,6 +135,12 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "M0017"
         kasus Pesan.SiklusPaket maka
             kembalikan "M0018"
+        kasus Pesan.KunciBeda maka
+            kembalikan "M0019"
+        kasus Pesan.KunciTakSah maka
+            kembalikan "M0020"
+        kasus Pesan.KunciUsang maka
+            kembalikan "M0021"
         kasus Pesan.PohonTerlarang maka
             kembalikan "M0022"
         kasus Pesan.BerkasAlp maka
@@ -375,6 +384,12 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "dependensi `{}` tidak dapat dimuat: folder atau `alur.paket` tidak sah"
         kasus Pesan.SiklusPaket maka
             kembalikan "siklus antarpaket melalui `{}`"
+        kasus Pesan.KunciBeda maka
+            kembalikan "hash paket `{}` berbeda dari `alur.kunci`"
+        kasus Pesan.KunciTakSah maka
+            kembalikan "`alur.kunci` tidak sah untuk `{}`: {}"
+        kasus Pesan.KunciUsang maka
+            kembalikan "entri `alur.kunci` usang: `{}`"
         kasus Pesan.PohonTerlarang maka
             kembalikan "pohon paket ditolak (tautan atau melewati batas): `{}`"
         kasus Pesan.BerkasAlp maka

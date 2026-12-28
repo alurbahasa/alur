@@ -7,6 +7,9 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
 Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
 ## [Unreleased]
+### Added
+- Kompilator: `alur.kunci` diverifikasi saat `periksa`, `cetak`, `bangun`, dan `paket` (`M0019` sampai `M0021`); opsi `--beku`.
+
 ### Fixed
 - Kompilator: `kembalikan f()` bertipe `T!G` yang sama dengan hasil fungsi diterima.
 - Kompilator: `tambah_limpah`, `kurang_limpah`, dan `kali_limpah` dapat dibangun, sehingga `bilangan.aman` bisa dipakai.
