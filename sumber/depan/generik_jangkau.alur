@@ -5,6 +5,8 @@ impor inti_pohon ambil PohonInti, inti_asal
 impor opsi ambil nilai_atau
 impor peta
 impor pohon ambil JenisSimpul
+impor teks sebagai tk
+impor urut ambil urut
 impor simbol ambil Bernama, BernamaModul, Ikatan, MacamSimbol, Simbol, bernama_simbol
 impor tipe ambil Bertipe, tipe_ambil
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
@@ -26,26 +28,11 @@ fungsi calon(x: Simbol, mi: bulat): boolan
     kembalikan indeks(x.modul) == mi dan bulat(x.macam) != bulat(MacamSimbol.Modul)
 selesai
 
-# `jangkau` wajib kosong; diisi transitif dari badan deklarasi generik yang diekspor.
-ekspor fungsi generik_jangkau(
-    k: PohonInti,
-    bn: *Bernama,
-    t: *Bertipe,
-    mi: bulat,
-    jangkau: *Daftar<Id>,
-)
-    var ikat = peta.baru<bulat, Id>(hash.hash_bulat, hash.sama_bulat, t.benih)
-    var deklarasi = peta.baru<bulat, Id>(hash.hash_bulat, hash.sama_bulat, t.benih)
-    var dilihat = peta.baru<bulat, bulat>(hash.hash_bulat, hash.sama_bulat, t.benih)
-    var antre = dft.baru<Id>() # simbol generik yang badannya belum ditelusuri
-    var tumpukan = dft.baru<Id>()
+# `Id` asal deklarasi ke simpul deklarasinya.
+fungsi peta_deklarasi(k: PohonInti, benih: taktanda64): peta.Peta<bulat, Id>
+    var deklarasi = peta.baru<bulat, Id>(hash.hash_bulat, hash.sama_bulat, benih)
     var simpul_ = dft.lihat(k.pohon.simpul)
     var anak = dft.lihat(k.pohon.daftar)
-    var bm = dft.ambil<BernamaModul>(bn.modul, mi)
-    untuk i dalam 0 .. bm.ikat_jumlah lakukan
-        var y = dft.ambil<Ikatan>(bn.ikatan, bm.ikat_mulai + i)
-        peta.taruh<bulat, Id>(&ikat, indeks(y.simpul), y.simbol)
-    selesai
     var akar = simpul_[indeks(k.pohon.akar)]
     untuk i dalam 0 .. bulat(akar.daftar_jumlah) lakukan
         var id = anak[bulat(akar.daftar_mulai) + i]
@@ -57,6 +44,79 @@ ekspor fungsi generik_jangkau(
         jika tidak id_kosong_p(asal) maka
             peta.taruh<bulat, Id>(&deklarasi, indeks(asal), id)
         selesai
+    selesai
+    kembalikan deklarasi
+selesai
+
+fungsi kurang_nama(a: teks, b: teks): boolan
+    kembalikan tk.banding(a, b) < 0
+selesai
+
+# Simpul deklarasi tiap fungsi generik diekspor atau `jangkau`, urut nama. `akar` wajib kosong.
+ekspor fungsi generik_akar(
+    k: PohonInti,
+    bn: *Bernama,
+    t: *Bertipe,
+    mi: bulat,
+    jangkau: []Id,
+    akar: *Daftar<Id>,
+)
+    var deklarasi = peta_deklarasi(k, t.benih)
+    var bm = dft.ambil<BernamaModul>(bn.modul, mi)
+    var calon_ = dft.baru<Id>()
+    untuk i dalam 0 .. bm.atas_jumlah lakukan
+        var sim = dft.ambil<Id>(bn.atas, bm.atas_mulai + i)
+        var x = bernama_simbol(bn, sim)
+        jika x.diekspor maka
+            dft.tambah(&calon_, sim)
+        selesai
+    selesai
+    untuk i dalam 0 .. panjang(jangkau) lakukan
+        dft.tambah(&calon_, jangkau[i])
+    selesai
+    var nama = dft.baru<teks>()
+    var per_nama = peta.baru<teks, Id>(hash.hash_teks, hash.sama_teks, t.benih)
+    untuk i dalam 0 .. dft.panjang(calon_) lakukan
+        var sim = dft.ambil(calon_, i)
+        var x = bernama_simbol(bn, sim)
+        var fungsi_ = bulat(x.macam) == bulat(MacamSimbol.Fungsi)
+        jika fungsi_ dan generik_p(t, sim) maka
+            var id = nilai_atau(peta.cari<bulat, Id>(deklarasi, indeks(x.simpul)), id_kosong())
+            dft.tambah(&nama, x.nama)
+            peta.taruh<teks, Id>(&per_nama, x.nama, id)
+        selesai
+    selesai
+    var h = dft.lihat(nama)
+    urut(h, kurang_nama)
+    untuk i dalam 0 .. panjang(h) lakukan
+        var id = nilai_atau(peta.cari<teks, Id>(per_nama, h[i]), id_kosong())
+        dft.tambah(akar, id)
+    selesai
+    peta.lepas<teks, Id>(per_nama)
+    peta.lepas<bulat, Id>(deklarasi)
+    dft.lepas(nama)
+    dft.lepas(calon_)
+selesai
+
+# `jangkau` wajib kosong; diisi transitif dari badan deklarasi generik yang diekspor.
+ekspor fungsi generik_jangkau(
+    k: PohonInti,
+    bn: *Bernama,
+    t: *Bertipe,
+    mi: bulat,
+    jangkau: *Daftar<Id>,
+)
+    var ikat = peta.baru<bulat, Id>(hash.hash_bulat, hash.sama_bulat, t.benih)
+    var deklarasi = peta_deklarasi(k, t.benih)
+    var dilihat = peta.baru<bulat, bulat>(hash.hash_bulat, hash.sama_bulat, t.benih)
+    var antre = dft.baru<Id>() # simbol generik yang badannya belum ditelusuri
+    var tumpukan = dft.baru<Id>()
+    var simpul_ = dft.lihat(k.pohon.simpul)
+    var anak = dft.lihat(k.pohon.daftar)
+    var bm = dft.ambil<BernamaModul>(bn.modul, mi)
+    untuk i dalam 0 .. bm.ikat_jumlah lakukan
+        var y = dft.ambil<Ikatan>(bn.ikatan, bm.ikat_mulai + i)
+        peta.taruh<bulat, Id>(&ikat, indeks(y.simpul), y.simbol)
     selesai
     untuk i dalam 0 .. bm.atas_jumlah lakukan
         var sim = dft.ambil<Id>(bn.atas, bm.atas_mulai + i)

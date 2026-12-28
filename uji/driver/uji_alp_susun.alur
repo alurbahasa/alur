@@ -28,7 +28,7 @@ impor driver_alur.alp_susun ambil alp_susun
 
 tetap JALUR = "uji/driver/data/susun.alp"
 
-fungsi muat_ulang(data: []byte)
+fungsi muat_ulang(data: []byte, harap: teks)
     jika buka(JALUR, ModeBuka.Tulis) galat e maka
         pastikan(salah, "buka")
     lainnya b
@@ -44,7 +44,7 @@ fungsi muat_ulang(data: []byte)
         selesai
     selesai
     var a = alp_muat_baru()
-    pastikan(alp_muat(JALUR, "m", "uji", &a) == "", "muat ulang")
+    pastikan(alp_muat(JALUR, "m", "uji", &a) == harap, "muat ulang")
     alp_muat_lepas(a)
     jika hapus(JALUR) galat e4 maka
         pastikan(salah, "hapus")
@@ -54,7 +54,7 @@ fungsi muat_ulang(data: []byte)
 selesai
 
 # Alasan `alp_susun` untuk modul paket `m` bersumber `jalur`; hasil sah dimuat ulang.
-fungsi susun(jalur: teks): teks
+fungsi susun(jalur: teks, muat: teks): teks
     var k = kt.katalog_awal()
     var f = kt.katalog_folder(&k, salah, benar)
     kt.katalog_modul(&k, f, "m", jalur, salah)
@@ -95,6 +95,14 @@ fungsi susun(jalur: teks): teks
         sumber: "",
     )
     var butir = dft.baru<Butir>()
+    var um = dft.ambil<ModulTurun>(unit, 0)
+    untuk j dalam 0 .. dft.panjang<ModulTurun>(unit) lakukan
+        var m = dft.ambil<ModulTurun>(unit, j)
+        jika m.mi == 1 maka
+            um = m
+        selesai
+    selesai
+    var titik_ = dft.lihat(um.titik)
     var w = penulis_baru()
     var sebab = alp_susun(
         &t,
@@ -102,6 +110,8 @@ fungsi susun(jalur: teks): teks
         &g,
         sumber,
         1,
+        um.inti,
+        titik_,
         &hasil.b.p,
         kepala,
         Stabilitas.Uji,
@@ -110,7 +120,7 @@ fungsi susun(jalur: teks): teks
         &w,
     )
     jika sebab == "" maka
-        muat_ulang(penulis_hasil(w))
+        muat_ulang(penulis_hasil(w), muat)
     lainnya
         pastikan(panjang(penulis_hasil(w)) == 0, "tolakan menulis byte")
     selesai
@@ -134,13 +144,22 @@ fungsi susun(jalur: teks): teks
 selesai
 
 uji "alp susun: modul sah dapat dimuat ulang"
-    pastikan(susun("uji/driver/data/susun/sah.alur") == "", "ditolak")
+    pastikan(susun("uji/driver/data/susun/sah.alur", "") == "", "ditolak")
 selesai
 
-uji "alp susun: sebaris, generik, dan luar ditolak"
-    var tak_ekspor = "modul mengekspor generik, `sebaris`, atau tipe yang tak dapat diekspor"
-    pastikan(susun("uji/driver/data/susun/sebaris.alur") == tak_ekspor, "sebaris lolos")
-    pastikan(susun("uji/driver/data/susun/generik.alur") == tak_ekspor, "generik lolos")
+uji "alp susun: modul generik ditulis beserta `GENERIK`"
+    var belum = "bagian `GENERIK` belum didukung"
+    pastikan(susun("uji/driver/data/susun/generik.alur", belum) == "", "generik ditolak")
+selesai
+
+uji "alp susun: badan generik pemanggil luar ditolak"
+    var sebab = "badan generik memanggil fungsi `luar`"
+    pastikan(susun("uji/driver/data/susun/generik_luar.alur", "") == sebab, "luar lolos")
+selesai
+
+uji "alp susun: sebaris dan luar ditolak"
+    var tak_ekspor = "modul mengekspor `sebaris` atau tipe yang tak dapat diekspor"
+    pastikan(susun("uji/driver/data/susun/sebaris.alur", "") == tak_ekspor, "sebaris lolos")
     var tanpa_hak = "`IR` memanggil fungsi `luar` tanpa hak"
-    pastikan(susun("uji/driver/data/susun/luar.alur") == tanpa_hak, "luar lolos")
+    pastikan(susun("uji/driver/data/susun/luar.alur", "") == tanpa_hak, "luar lolos")
 selesai

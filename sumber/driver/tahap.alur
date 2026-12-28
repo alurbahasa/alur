@@ -348,6 +348,17 @@ fungsi modul_paket(x: IsiPaket, nama: teks): ModulPaket
     kembalikan ms[hasil]
 selesai
 
+fungsi unit_modul(unit: Daftar<ModulTurun>, mi: bulat): ModulTurun
+    var semua = dft.lihat<ModulTurun>(unit)
+    var hasil = 0
+    untuk i dalam 0 .. panjang(semua) lakukan
+        jika semua[i].mi == mi maka
+            hasil = i
+        selesai
+    selesai
+    kembalikan semua[hasil]
+selesai
+
 # Menyusun `.alp` tiap modul paket urut dependensi; satu gagal = tanpa hasil.
 fungsi susun_paket(
     s: *Sesi,
@@ -358,6 +369,7 @@ fungsi susun_paket(
     k: kt.Katalog,
     muat: Daftar<AlpMuat>,
     target: Target,
+    unit: Daftar<ModulTurun>,
 )
     var cache = dft.baru<TeksMilik>()
     untuk i dalam 0 .. dft.panjang(k.folder) lakukan
@@ -384,12 +396,16 @@ fungsi susun_paket(
                 sumber: hash_folder(k, 0, &cache),
             )
             var w = srl.penulis_baru()
+            var um = unit_modul(unit, mi)
+            var titik = dft.lihat(um.titik)
             var sebab = alp_susun(
                 t,
                 b,
                 g,
                 sumber,
                 mi,
+                um.inti,
+                titik,
                 p,
                 kepala,
                 mp.stabilitas,
@@ -466,7 +482,7 @@ fungsi turunkan(
             jika sasaran == T_IR maka
                 cetak_ir(&s.keluaran, &hasil.b.p)
                 lainnya jika sasaran == T_PAKET maka
-                    susun_paket(s, g, t, b, &hasil.b.p, k, muat, target)
+                    susun_paket(s, g, t, b, &hasil.b.p, k, muat, target, unit)
                 lainnya
                     binerkan(s, g, &hasil, target)
             selesai

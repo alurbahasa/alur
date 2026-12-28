@@ -5,12 +5,13 @@ impor inti_pohon ambil PohonInti, inti_asal
 impor milik_keadaan ambil Lepas
 impor modul ambil GrafModul
 impor pohon ambil Simpul
+impor tipe ambil Bertipe, tipe_simpul
 impor simbol ambil Bernama, BernamaModul, Ikatan, MacamSimbol, Simbol, bernama_simbol
 impor tabel_teks ambil teks_cari, teks_rapikan
 impor teks sebagai tk
 impor inti_alur.posisi ambil Rentang, rentang_ada_berkas
 impor inti_alur.sumber ambil DaftarSumber, daftar_sumber_ambil, daftar_sumber_teks, sumber_posisi
-impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
+impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
 
 rekaman Salin
     urutan: Daftar<Id> # praurut, deklarasi demi deklarasi
@@ -227,6 +228,41 @@ fungsi salin_lepas(
         selesai
         dft.tambah(&x.lepas_, GenLepas(macam: bulat(l.macam), titik: no - 1, simbol: simbol_))
     selesai
+selesai
+
+# Tipe per simpul inti di dalam item `akar`; simpul lain kosong. `per` wajib kosong.
+ekspor fungsi generik_tipe_simpul(
+    k: PohonInti,
+    t: *Bertipe,
+    mi: bulat,
+    akar: []Id,
+    per: *Daftar<Id>,
+)
+    var s = Salin(
+        urutan: dft.baru<Id>(),
+        lokal: dft.baru<bulat>(),
+        asal_lokal: dft.baru<bulat>(),
+        ikat: dft.baru<Id>(),
+        teks_: dft.baru<teks>(),
+        sah: benar,
+    )
+    untuk i dalam 0 .. dft.panjang(k.pohon.simpul) lakukan
+        dft.tambah(&s.lokal, 0)
+        dft.tambah(per, id_kosong())
+    selesai
+    untuk i dalam 0 .. panjang(akar) lakukan
+        kumpulkan(&s, k, akar[i])
+    selesai
+    untuk i dalam 0 .. dft.panjang(s.urutan) lakukan
+        var n = indeks(dft.ambil(s.urutan, i))
+        var tid = tipe_simpul(t, mi, id_dari_indeks(n))
+        dft.pasang(per.*, n, tid)
+    selesai
+    dft.lepas(s.urutan)
+    dft.lepas(s.lokal)
+    dft.lepas(s.asal_lokal)
+    dft.lepas(s.ikat)
+    dft.lepas(s.teks_)
 selesai
 
 # `akar` = simpul deklarasi, urut byte nama. `tipe` = per simpul inti, indeks tipe `ANTARMUKA` + 1.
