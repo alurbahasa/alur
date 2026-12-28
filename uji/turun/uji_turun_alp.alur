@@ -15,7 +15,7 @@ impor depan_alur.tipe_deklarasi ambil tipe_deklarasi_modul
 impor depan_alur.tipe_periksa ambil tipe_periksa_modul
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.sumber sebagai sb
-impor inti_alur.tabel ambil indeks
+impor inti_alur.tabel ambil Id, indeks
 impor tengah_alur.bangun sebagai bg
 impor turun_alur.turun ambil FungsiModul, ModulTurun, turun_program
 
@@ -37,7 +37,12 @@ fungsi ekstrak(isi: teks, x: *Antarmuka)
     tipe_deklarasi_modul(&t, &b, inti, 0, &d2)
     tipe_periksa_modul(&t, &b, sumber, inti, 0, salah, &d2)
     pastikan(dg.daftar_diagnostik_jumlah(d2) == 0, "modul bergalat")
-    pastikan(antarmuka_ekstrak(&t, &b, &g, sumber, 0, x), "ekstrak")
+    var simpul_ = dft.baru<Id>()
+    var nomor = dft.baru<bulat>()
+    var sah = antarmuka_ekstrak(&t, &b, &g, sumber, 0, dft.lihat(simpul_), &nomor, x)
+    pastikan(sah, "ekstrak")
+    dft.lepas(simpul_)
+    dft.lepas(nomor)
     inti_lepas(inti)
     bertipe_lepas(t)
     sm.bernama_lepas(b)
