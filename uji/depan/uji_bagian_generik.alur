@@ -32,6 +32,7 @@ fungsi simpul(macam: bulat, a: bulat, b: bulat): bg.GenSimpul
         op: 0,
         isi: 0,
         tipe: 1,
+        tipe_simbol: 1,
         ikat: 0,
         ikat_a: 0,
         ikat_b: 0,

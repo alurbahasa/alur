@@ -79,7 +79,7 @@ fungsi tambah_antarmuka(
     var per = dft.baru<Id>()
     var pokok = dft.lihat(akar)
     jika panjang(pokok) > 0 maka
-        generik_tipe_simpul(k, t, mi, pokok, &per)
+        generik_tipe_simpul(k, t, b, mi, pokok, &per)
     selesai
     var nomor = dft.baru<bulat>()
     var tipe_ = dft.lihat(per)

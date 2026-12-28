@@ -158,8 +158,7 @@ uji "alp susun: modul sah dapat dimuat ulang"
 selesai
 
 uji "alp susun: modul generik ditulis beserta `GENERIK`"
-    var belum = "bagian `GENERIK` belum didukung"
-    pastikan(susun("uji/driver/data/susun/generik.alur", belum) == "", "generik ditolak")
+    pastikan(susun("uji/driver/data/susun/generik.alur", "") == "", "generik ditolak")
 selesai
 
 uji "alp susun: badan generik pemanggil luar ditolak"

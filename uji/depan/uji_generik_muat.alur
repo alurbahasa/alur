@@ -31,6 +31,7 @@ fungsi daun(nama: bulat, a: bulat): GenSimpul
         op: 2,
         isi: 0,
         tipe: 0,
+        tipe_simbol: 0,
         ikat: 0,
         ikat_a: 0,
         ikat_b: 0,
@@ -192,14 +193,17 @@ uji "generik_muat: tipe per simpul dipulihkan"
     pastikan(generik_muat_pohon(&x, &s, "m.alp", &inti, &akar, &rentang), "muat")
     var t = bertipe_awal(0, taktanda64(3))
     var tipe_ = dft.baru<Id>()
+    var b = sm.bernama_awal()
+    sm.bernama_siapkan(&b, 1, taktanda64(7))
     pastikan(
-        tidak generik_muat_tipe(&x, &t, 0, dft.lihat(tipe_), dft.lihat(akar), 2),
+        tidak generik_muat_tipe(&x, &t, &b, 0, dft.lihat(tipe_), dft.lihat(akar), 2),
         "di luar graf",
     )
     dft.tambah(&tipe_, id_dari_indeks(5))
-    pastikan(generik_muat_tipe(&x, &t, 0, dft.lihat(tipe_), dft.lihat(akar), 2), "tipe")
+    pastikan(generik_muat_tipe(&x, &t, &b, 0, dft.lihat(tipe_), dft.lihat(akar), 2), "tipe")
     pastikan(indeks(tipe_simpul(&t, 0, id_dari_indeks(0))) == 5, "bertipe")
     pastikan(id_kosong_p(tipe_simpul(&t, 0, id_dari_indeks(1))), "tanpa tipe")
+    sm.bernama_lepas(b)
     dft.lepas(tipe_)
     bertipe_lepas(t)
     dft.lepas(akar)

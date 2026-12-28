@@ -5,7 +5,7 @@ impor inti_pohon ambil PohonInti, inti_tambah
 impor token ambil jenis_token_ke
 impor pohon sebagai ph ambil JenisSimpul, jenis_simpul_ke
 impor milik_keadaan ambil Lepas, jenis_lepas_ke
-impor modul ambil GrafModul
+impor modul ambil GrafModul, nama_dilihat
 impor tipe ambil Bertipe, tipe_simpul_simpan
 impor simbol ambil Bernama, BernamaModul, Ikatan, MacamSimbol, Simbol, bernama_simbol, bernama_tambah_simbol
 impor teks sebagai tk
@@ -120,11 +120,10 @@ selesai
 # ---- Ikatan (Desain Generik bagian 8) ----
 
 # Modul bernama `nama`; -1 = tidak dimuat.
-fungsi modul_bernama(g: *GrafModul, nama: teks): bulat
-    var ms = dft.lihat(g.modul)
+fungsi modul_bernama(g: *GrafModul, mi: bulat, nama: teks): bulat
     var hasil = -1
-    untuk i dalam 0 .. panjang(ms) lakukan
-        jika tk.lihat(ms[i].nama) == nama maka
+    untuk i dalam 0 .. dft.panjang(g.modul) lakukan
+        jika nama_dilihat(g, mi, i) == nama maka
             hasil = i
         selesai
     selesai
@@ -291,7 +290,7 @@ fungsi ikat_item(
             lainnya jika panjang(tk.lihat(t[v.ikat_a])) == 0 maka
                 sim = cari_bawaan(b, tk.lihat(t[v.ikat_b]))
             lainnya
-                var m = modul_bernama(g, tk.lihat(t[v.ikat_a]))
+                var m = modul_bernama(g, mi, tk.lihat(t[v.ikat_a]))
                 var alias_p = dft.ambil(alias_, j) == v.ikat_a + 1
                 jika m >= 0 dan alias_p maka
                     var r = rentang[v.ikat_b]
@@ -391,11 +390,12 @@ ekspor fungsi generik_muat_ikatan(
     kembalikan sah
 selesai
 
-# Tipe per simpul; `tipe` = id per indeks `ANTARMUKA` (`Muatan.tipe`), `jumlah` = simpul `inti` modul.
+# Tipe per simpul dan simbol lokal (sesudah `generik_muat_ikatan`); `tipe` = id per indeks `ANTARMUKA` (`Muatan.tipe`), `jumlah` = simpul `inti` modul.
 # `salah` = indeks tipe di luar graf.
 ekspor fungsi generik_muat_tipe(
     x: *Generik,
     t: *Bertipe,
+    b: *Bernama,
     mi: bulat,
     tipe: []Id,
     akar: []Id,
@@ -404,6 +404,15 @@ ekspor fungsi generik_muat_tipe(
     var isi = dft.baru<Id>()
     untuk i dalam 0 .. jumlah lakukan
         dft.tambah(&isi, id_kosong())
+    selesai
+    var sim = dft.baru<Id>() # simbol ikatan per simpul
+    untuk i dalam 0 .. jumlah lakukan
+        dft.tambah(&sim, id_kosong())
+    selesai
+    var bm = dft.ambil<BernamaModul>(b.modul, mi)
+    untuk i dalam 0 .. bm.ikat_jumlah lakukan
+        var y = dft.ambil<Ikatan>(b.ikatan, bm.ikat_mulai + i)
+        dft.pasang(sim, indeks(y.simpul), y.simbol)
     selesai
     var sah = benar
     untuk i dalam 0 .. dft.panjang(x.item) lakukan
@@ -416,11 +425,18 @@ ekspor fungsi generik_muat_tipe(
                 lainnya jika v.tipe > 0 maka
                     dft.pasang(isi, dasar + j, tipe[v.tipe - 1])
             selesai
+            jika v.tipe_simbol > panjang(tipe) maka
+                sah = salah
+                lainnya jika v.ikat == 1 dan v.tipe_simbol > 0 maka
+                    var s = dft.ambil(sim, dasar + j)
+                    dft.pasang(t.simbol, indeks(s), tipe[v.tipe_simbol - 1])
+            selesai
         selesai
     selesai
     jika sah maka
         tipe_simpul_simpan(t, mi, isi)
     selesai
     dft.lepas(isi)
+    dft.lepas(sim)
     kembalikan sah
 selesai

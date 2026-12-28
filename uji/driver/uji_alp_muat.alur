@@ -140,8 +140,7 @@ uji "alp muat: bagian `GENERIK` divalidasi"
     var tanpa = dft.baru<Butir>()
     tulis_isi(JALUR, "uji", "a", dft.lihat(tanpa), penulis_hasil(w))
     var a = alp_muat_baru()
-    var belum = "bagian `GENERIK` belum didukung"
-    pastikan(alp_muat(JALUR, "a", "uji", &a) == belum, "sah")
+    pastikan(alp_muat(JALUR, "a", "uji", &a) == "", "sah")
     var rusak = [byte(9)]
     tulis_isi(JALUR, "uji", "a", dft.lihat(tanpa), rusak[0:])
     var b = alp_muat_baru()

@@ -1,0 +1,5 @@
+impor lib.g
+
+fungsi utama(): bulat
+    kembalikan g.pilih(7)
+selesai

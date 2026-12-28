@@ -4,7 +4,7 @@ impor berkas ambil Berkas, ModeBuka, baca, buka, info, tutup
 impor daftar sebagai dft ambil Daftar
 impor teks ambil TeksMilik, lepas, lihat, salin_teks
 impor inti_alur.versi ambil VERSI
-impor depan_alur.antarmuka ambil Antarmuka, antarmuka_baca, antarmuka_baru, antarmuka_generik_p, antarmuka_lepas
+impor depan_alur.antarmuka ambil Antarmuka, antarmuka_baca, antarmuka_baru, antarmuka_lepas
 impor depan_alur.bagian_generik ambil Generik, generik_baca, generik_baru, generik_lepas
 impor paket_alur.alp sebagai wd ambil StatusAlp, bagian_antarmuka, bagian_generik, bagian_ir, batas_berkas
 impor paket_alur.alp_isi ambil IsiAlp, isi_baca, isi_baru, isi_lepas
@@ -189,13 +189,6 @@ ekspor fungsi alp_muat(jalur: teks, modul: teks, target: teks, a: *AlpMuat): tek
     selesai
     jika tidak baca_generik(a) maka
         kembalikan "bagian `GENERIK` rusak"
-    selesai
-    # Injeksi generik dan `terjangkau` belum ada (4d-2 sampai 4d-4).
-    jika punya_bagian(a.wadah, bagian_generik) maka
-        kembalikan "bagian `GENERIK` belum didukung"
-    selesai
-    jika antarmuka_generik_p(&a.ant) maka
-        kembalikan "bagian `ANTARMUKA` generik belum didukung"
     selesai
     lepas(a.id)
     a.id = wd.identitas(data)

@@ -106,6 +106,25 @@ fungsi gabung_nama(awalan: teks, nama: teks): TeksMilik
     kembalikan hasil
 selesai
 
+# Nama modul ke-`m` sebagaimana ditulis `.alp` modul ke-`mi` (relatif paketnya); "" = tak terlihat.
+ekspor fungsi nama_dilihat(g: *GrafModul, mi: bulat, m: bulat): teks
+    var ms = dft.lihat(g.modul)
+    var n = lihat(ms[m].nama)
+    var a = lihat(ms[mi].awalan)
+    var p = panjang(a)
+    jika p == 0 maka
+        kembalikan n
+    selesai
+    jika panjang(n) > p + 1 maka
+        jika n[:p] == a dan bulat(n[p]) == 46 maka
+            kembalikan n[p + 1:]
+        selesai
+    selesai
+    jika ms[m].standar maka
+        kembalikan n
+    selesai
+    kembalikan ""
+selesai
 # Ruas `[A-Za-z0-9_]` tidak kosong dipisah satu titik (cegah lintasan jalur).
 fungsi jalur_sah(s: teks): boolan
     var ruas = 0

@@ -1,0 +1,7 @@
+fungsi dasar<T>(a: T): T
+    kembalikan a
+selesai
+
+ekspor fungsi pilih<T>(a: T): T
+    kembalikan dasar(a)
+selesai

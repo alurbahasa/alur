@@ -7,11 +7,13 @@ impor inti_alur.versi ambil VERSI
 impor paket_alur.alp sebagai wd ambil bagian_antarmuka, bagian_ir
 impor paket_alur.alp_isi ambil Butir, Kepala, isi_tulis
 impor paket_alur.manifes ambil Stabilitas
-impor target_alur.target ambil target_host
+impor target_alur.target ambil target_cari, target_host
+impor opsi ambil Opsi
+impor inti_alur.diagnostik sebagai dg
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil TipeIr
 impor tengah_alur.ir_serial ambil TENGAH_VERSI_IR, tulis_ir
-impor teks ambil salin_teks
+impor teks ambil lihat, salin_teks
 impor driver_alur.argumen ambil argumen_urai
 impor driver_alur.driver ambil driver_bangun
 impor driver_alur.keluar ambil kode_keluar_hasil
@@ -191,6 +193,54 @@ uji "bangun: panggilan ke modul `.alp` dependensi"
     pastikan(hasil == 7, "alp")
 selesai
 
+# `.alp` modul generik `g` disusun dari sumbernya.
+fungsi susun_generik()
+    var s = th.sesi_awal()
+    var isi = ["paket", "uji/driver/data/generik_alp/sumber"]
+    var a = argumen_urai(isi[0:], &s.diag)
+    cocokkan target_cari(target_host().nama)
+        kasus Opsi.Ada(x) maka
+            a.target = x
+        kasus Opsi.Tidak maka
+            pastikan(salah, "target")
+    selesai
+    th.tahap_paket(&s, a, "pustaka")
+    pastikan(dg.daftar_diagnostik_jumlah(s.diag) == 0, "paket bergalat")
+    pastikan(dft.panjang<th.HasilAlp>(s.alp) == 1, "satu modul")
+    var h = dft.ambil<th.HasilAlp>(s.alp, 0)
+    pastikan(lihat(h.nama) == "g", "nama")
+    jika buat_folder("uji/driver/data/generik_alp/lib/g") galat _ maka
+        pastikan(salah, "folder")
+    lainnya _
+    selesai
+    jika buka("uji/driver/data/generik_alp/lib/g/g.alp", ModeBuka.Tulis) galat _ maka
+        pastikan(salah, "buka")
+    lainnya b
+        jika tulis_semua(b, penulis_hasil(h.isi)) galat _ maka
+            pastikan(salah, "tulis")
+        lainnya _
+        selesai
+        jika tutup(b) galat _ maka
+            pastikan(salah, "tutup")
+        lainnya _
+        selesai
+    selesai
+    th.sesi_lepas(s)
+selesai
+
+uji "bangun: generik dari `.alp` dependensi"
+    susun_generik()
+    var hasil = bangun_jalan("uji/driver/data/generik_alp/utama/utama.alur")
+    jika bk.hapus("uji/driver/data/generik_alp/lib/g/g.alp") galat _ maka
+        pastikan(salah, "hapus")
+    lainnya _
+    selesai
+    jika bk.hapus("uji/driver/data/generik_alp/lib/g") galat _ maka
+        pastikan(salah, "hapus folder")
+    lainnya _
+    selesai
+    pastikan(hasil == 7, "generik")
+selesai
 uji "bangun: aritmetika membungkus"
     pastikan(bangun_jalan("uji/driver/data/biner/bungkus.alur") == 42, "bungkus")
 selesai

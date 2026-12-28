@@ -85,6 +85,14 @@ fungsi simbol_ikat(s: *Salin, k: PohonInti, id: Id): Id
     kembalikan dft.ambil(s.ikat, indeks(asal))
 selesai
 
+fungsi isi_ikat(s: *Salin, bn: *Bernama, mi: bulat)
+    var bm = dft.ambil<BernamaModul>(bn.modul, mi)
+    untuk i dalam 0 .. bm.ikat_jumlah lakukan
+        var y = dft.ambil<Ikatan>(bn.ikatan, bm.ikat_mulai + i)
+        dft.pasang(s.ikat, indeks(y.simpul), y.simbol)
+    selesai
+selesai
+
 fungsi ikat_luar(x: Simbol): boolan
     kembalikan id_kosong_p(x.modul) atau x.atas atau bulat(x.macam) == bulat(MacamSimbol.Modul)
 selesai
@@ -102,19 +110,11 @@ fungsi ikat_modul(g: *GrafModul, x: Simbol): teks
     kembalikan tk.lihat(ms[indeks(m)].nama)
 selesai
 
-# Indeks lokal + 1 dari deklarasi `asal` dalam item `urutan[mulai .. akhir]`; 0 = di luar item.
-fungsi cari_lokal(s: *Salin, asal: Id, mulai: bulat, akhir: bulat): bulat
+# Indeks lokal + 1 simpul deklarasi bersumber `asal` (id simpul sumber) dalam item; 0 = di luar item.
+fungsi cari_lokal(s: *Salin, asal: Id): bulat
     jika id_kosong_p(asal) maka
         kembalikan 0
     selesai
-    var n = akhir - mulai
-    var no = dft.ambil(s.lokal, indeks(asal))
-    jika no > 0 dan no <= n maka
-        jika indeks(dft.ambil(s.urutan, mulai + n - no)) == indeks(asal) maka
-            kembalikan no
-        selesai
-    selesai
-    # Simpul asal sudah diganti salinan (`tunda`).
     kembalikan dft.ambil(s.asal_lokal, indeks(asal))
 selesai
 
@@ -126,8 +126,6 @@ fungsi salin_simpul(
     bn: *Bernama,
     tipe: []bulat,
     id: Id,
-    mulai_item: bulat,
-    akhir: bulat,
     x: *Generik,
 )
     var simpul_ = dft.lihat(k.pohon.simpul)
@@ -152,6 +150,8 @@ fungsi salin_simpul(
     jika i < panjang(tipe) maka
         tipe_ = tipe[i]
     selesai
+    var tipe_simbol = 0
+    var di = dft.panjang(k.pohon.simpul) + i
     var ikat = 0
     var ikat_a = 0
     var ikat_b = 0
@@ -163,12 +163,15 @@ fungsi salin_simpul(
             ikat_a = teks_cari(daftar_teks, ikat_modul(g, y))
             ikat_b = teks_cari(daftar_teks, y.nama)
         lainnya
-            var no = cari_lokal(s, y.simpul, mulai_item, akhir)
+            var no = cari_lokal(s, y.simpul)
             jika no == 0 maka
                 s.sah = salah
             lainnya
                 ikat = 1
                 ikat_a = no - 1
+                jika di < panjang(tipe) maka
+                    tipe_simbol = tipe[di]
+                selesai
             selesai
         selesai
     selesai
@@ -187,6 +190,7 @@ fungsi salin_simpul(
         op: bulat(simpul_[i].nilai_op),
         isi: teks_cari(daftar_teks, tk.lihat(simpul_[i].nilai_teks)),
         tipe: tipe_,
+        tipe_simbol: tipe_simbol,
         ikat: ikat,
         ikat_a: ikat_a,
         ikat_b: ikat_b,
@@ -234,7 +238,7 @@ fungsi salin_lepas(
         var simbol_ = 0
         jika tidak id_kosong_p(l.simbol) maka
             var y = bernama_simbol(bn, l.simbol)
-            simbol_ = pengikat(x, cari_lokal(s, y.simpul, mulai, akhir), n, y.nama)
+            simbol_ = pengikat(x, cari_lokal(s, y.simpul), n, y.nama)
             jika simbol_ == 0 maka
                 s.sah = salah
             selesai
@@ -243,10 +247,12 @@ fungsi salin_lepas(
     selesai
 selesai
 
-# Tipe per simpul inti di dalam item `akar`; simpul lain kosong. `per` wajib kosong.
+# Tipe per simpul inti di dalam item `akar`, lalu tipe simbol ikatan lokalnya (sejajar); sisanya
+# kosong. `per` wajib kosong.
 ekspor fungsi generik_tipe_simpul(
     k: PohonInti,
     t: *Bertipe,
+    bn: *Bernama,
     mi: bulat,
     akar: []Id,
     per: *Daftar<Id>,
@@ -261,8 +267,14 @@ ekspor fungsi generik_tipe_simpul(
     )
     untuk i dalam 0 .. dft.panjang(k.pohon.simpul) lakukan
         dft.tambah(&s.lokal, 0)
+        dft.tambah(&s.ikat, id_kosong())
         dft.tambah(per, id_kosong())
     selesai
+    var jumlah = dft.panjang(k.pohon.simpul)
+    untuk i dalam 0 .. jumlah lakukan
+        dft.tambah(per, id_kosong())
+    selesai
+    isi_ikat(&s, bn, mi)
     untuk i dalam 0 .. panjang(akar) lakukan
         kumpulkan(&s, k, akar[i])
     selesai
@@ -270,6 +282,14 @@ ekspor fungsi generik_tipe_simpul(
         var n = indeks(dft.ambil(s.urutan, i))
         var tid = tipe_simpul(t, mi, id_dari_indeks(n))
         dft.pasang(per.*, n, tid)
+        var sim = simbol_ikat(&s, k, id_dari_indeks(n))
+        jika tidak id_kosong_p(sim) maka
+            var y = bernama_simbol(bn, sim)
+            jika tidak ikat_luar(y) maka
+                var w = dft.ambil<Id>(t.simbol, indeks(sim))
+                dft.pasang(per.*, jumlah + n, w)
+            selesai
+        selesai
     selesai
     dft.lepas(s.urutan)
     dft.lepas(s.lokal)
@@ -304,11 +324,7 @@ ekspor fungsi generik_ekstrak(
         dft.tambah(&s.asal_lokal, 0)
         dft.tambah(&s.ikat, id_kosong())
     selesai
-    var bm = dft.ambil<BernamaModul>(bn.modul, mi)
-    untuk i dalam 0 .. bm.ikat_jumlah lakukan
-        var y = dft.ambil<Ikatan>(bn.ikatan, bm.ikat_mulai + i)
-        dft.pasang(s.ikat, indeks(y.simpul), y.simbol)
-    selesai
+    isi_ikat(&s, bn, mi)
     var batas = dft.baru<bulat>() # akhir tiap deklarasi di `urutan`
     untuk i dalam 0 .. panjang(akar) lakukan
         kumpulkan(&s, k, akar[i])
@@ -359,7 +375,10 @@ ekspor fungsi generik_ekstrak(
                 var id = dft.ambil(s.urutan, j)
                 var asal = inti_asal(k, id)
                 jika tidak id_kosong_p(asal) maka
-                    jika dft.ambil(s.asal_lokal, indeks(asal)) == 0 maka
+                    var n1 = teks_rentang(sumber, simpul_[indeks(id)].nama)
+                    var n2 = teks_rentang(sumber, simpul_[indeks(id)].nama2)
+                    var bernama = panjang(n1) > 0 atau panjang(n2) > 0
+                    jika bernama dan dft.ambil(s.asal_lokal, indeks(asal)) == 0 maka
                         dft.pasang(s.asal_lokal, indeks(asal), akhir - j)
                     selesai
                 selesai
@@ -368,7 +387,7 @@ ekspor fungsi generik_ekstrak(
             selama j > mulai lakukan
                 j = j - 1
                 var id = dft.ambil(s.urutan, j)
-                salin_simpul(&s, k, sumber, g, bn, tipe, id, mulai, akhir, x)
+                salin_simpul(&s, k, sumber, g, bn, tipe, id, x)
             selesai
             salin_lepas(&s, bn, titik, mulai, akhir, x)
             untuk m dalam mulai .. akhir lakukan

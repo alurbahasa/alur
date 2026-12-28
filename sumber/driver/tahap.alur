@@ -30,7 +30,7 @@ impor depan_alur.cetak_token ambil leksikal_cetak
 impor depan_alur.pohon ambil pohon_awal, pohon_lepas
 impor depan_alur.sintaksis ambil sintaksis
 impor depan_alur.cetak_pohon ambil pohon_cetak
-impor depan_alur.modul ambil GrafModul, Modul, graf_modul_bangun, graf_modul_bangun_paket, graf_modul_lepas, lapor_alp
+impor depan_alur.modul ambil GrafModul, Modul, graf_modul_bangun, graf_modul_bangun_paket, graf_modul_lepas, lapor_alp, nama_dilihat
 impor depan_alur.antarmuka_muat ambil antarmuka_muat_tipe
 impor depan_alur.generik_muat ambil generik_muat_ikatan, generik_muat_pohon, generik_muat_tipe
 impor inti_alur.posisi ambil Rentang
@@ -506,8 +506,7 @@ fungsi tipe_alp(s: *Sesi, g: *GrafModul, t: *Bertipe, b: *sm.Bernama, mi: bulat)
     selesai
     var nama = dft.baru<teks>()
     untuk i dalam 0 .. dft.panjang(g.modul) lakukan
-        var m = dft.ambil(g.modul, i)
-        dft.tambah(&nama, lihat(m.nama))
+        dft.tambah(&nama, nama_dilihat(g, mi, i))
     selesai
     jika tidak antarmuka_muat_tipe(t, b, &ant, dft.lihat(nama), &u) maka
         lapor_alp(&s.diag, lihat(md.nama))
@@ -573,6 +572,7 @@ fungsi tipe_generik(
     s: *Sesi,
     g: *GrafModul,
     t: *Bertipe,
+    b: *sm.Bernama,
     m: ModulTurun,
     k: kt.Katalog,
     muat: Daftar<AlpMuat>,
@@ -589,7 +589,7 @@ fungsi tipe_generik(
     selesai
     var jumlah = dft.panjang(m.inti.pohon.simpul)
     var tipe = dft.lihat(u.tipe)
-    jika tidak generik_muat_tipe(&x, t, m.mi, tipe, dft.lihat(m.akar), jumlah) maka
+    jika tidak generik_muat_tipe(&x, t, b, m.mi, tipe, dft.lihat(m.akar), jumlah) maka
         lapor_alp(&s.diag, lihat(md.nama))
     selesai
 selesai
@@ -645,7 +645,7 @@ fungsi per_modul(
             var md = dft.ambil(g.modul, m.mi)
             jika md.alp >= 0 maka
                 tipe_alp(s, g, &t, b, m.mi)
-                tipe_generik(s, g, &t, m, k, muat)
+                tipe_generik(s, g, &t, b, m, k, muat)
             lainnya
                 tipe_deklarasi_modul(&t, b, m.inti, m.mi, &s.diag)
                 tipe_periksa_modul(&t, b, isi, m.inti, m.mi, md.standar, &s.diag)

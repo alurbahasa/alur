@@ -54,7 +54,9 @@ selesai
 
 fungsi nominal_sendiri(x: *Antarmuka, v: AntarTipe): boolan
     var t = dft.lihat(x.teks)
-    kembalikan v.modul == 0 dan panjang(tk.lihat(t[v.nama])) > 0
+    kembalikan v.modul == 0 dan v.macam != bulat(
+        MacamTipe.Fungsi,
+    ) dan panjang(tk.lihat(t[v.nama])) > 0
 selesai
 
 fungsi simbol_baru(
