@@ -95,6 +95,13 @@ uji "bangun: akar kuadrat, debug dan rilis"
     pastikan(bangun_jalan_profil(sumber, tanpa[0:0], "rilis") == 0, "rilis")
 selesai
 
+uji "bangun: penunjuk_ke, debug dan rilis"
+    var sumber = "uji/driver/data/biner/penunjuk_ke.alur"
+    var tanpa = irisan(alokasi<teks>(1), 1)
+    pastikan(bangun_jalan(sumber) == 0, "debug")
+    pastikan(bangun_jalan_profil(sumber, tanpa[0:0], "rilis") == 0, "rilis")
+selesai
+
 uji "bangun: panik keluar 101"
     pastikan(bangun_jalan("uji/driver/data/biner/luar_selang.alur") == 101, "101")
 selesai

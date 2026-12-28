@@ -1,0 +1,12 @@
+# `penunjuk_ke<T>` (hanya modul standar) lewat kepala blok `memori.arena`.
+impor memori.arena sebagai ar
+
+fungsi utama(): bulat
+    var a = ar.baru(64)
+    ar.ulang(&a)
+    jika a.ukuran_blok != 64 maka
+        kembalikan 1
+    selesai
+    ar.lepas(a)
+    kembalikan 0
+selesai

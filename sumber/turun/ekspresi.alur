@@ -831,28 +831,19 @@ fungsi bawaan_(
                             penunjuk_geser_(t, p, s, inti, f, n)
                             lainnya jika (nama == "penunjuk_dari_bulat" atau nama == "bulat_dari_penunjuk") dan satu maka
                                 penunjuk_bulat_(t, p, s, inti, f, n, nama == "penunjuk_dari_bulat")
-                                lainnya jika nama == "akar_kuadrat" dan satu maka
-                                    akar_(t, p, s, inti, f, n)
-                                    lainnya jika (nama == "bit_angka" atau nama == "angka_bit") dan satu maka
-                                        pola_bit_(t, p, s, inti, f, n, nama == "angka_bit")
-                                        lainnya jika nama == "tambah_bungkus" dan dua maka
-                                            bungkus_(t, p, s, inti, f, n, Op.Tambah)
-                                            lainnya jika nama == "kurang_bungkus" dan dua maka
-                                                bungkus_(t, p, s, inti, f, n, Op.Kurang)
-                                                lainnya jika nama == "kali_bungkus" dan dua maka
-                                                    bungkus_(t, p, s, inti, f, n, Op.Kali)
-                                                    lainnya jika nama == "tambah_limpah" maka
-                                                        limpah_(
-                                                            t,
-                                                            p,
-                                                            s,
-                                                            inti,
-                                                            f,
-                                                            n,
-                                                            Op.Tambah,
-                                                            Op.LimpahTambah,
-                                                        )
-                                                        lainnya jika nama == "kurang_limpah" maka
+                                lainnya jika nama == "penunjuk_ke" dan satu maka
+                                    penunjuk_ke_(p, s, inti, f, n)
+                                    lainnya jika nama == "akar_kuadrat" dan satu maka
+                                        akar_(t, p, s, inti, f, n)
+                                        lainnya jika (nama == "bit_angka" atau nama == "angka_bit") dan satu maka
+                                            pola_bit_(t, p, s, inti, f, n, nama == "angka_bit")
+                                            lainnya jika nama == "tambah_bungkus" dan dua maka
+                                                bungkus_(t, p, s, inti, f, n, Op.Tambah)
+                                                lainnya jika nama == "kurang_bungkus" dan dua maka
+                                                    bungkus_(t, p, s, inti, f, n, Op.Kurang)
+                                                    lainnya jika nama == "kali_bungkus" dan dua maka
+                                                        bungkus_(t, p, s, inti, f, n, Op.Kali)
+                                                        lainnya jika nama == "tambah_limpah" maka
                                                             limpah_(
                                                                 t,
                                                                 p,
@@ -860,10 +851,10 @@ fungsi bawaan_(
                                                                 inti,
                                                                 f,
                                                                 n,
-                                                                Op.Kurang,
-                                                                Op.LimpahKurang,
+                                                                Op.Tambah,
+                                                                Op.LimpahTambah,
                                                             )
-                                                            lainnya jika nama == "kali_limpah" maka
+                                                            lainnya jika nama == "kurang_limpah" maka
                                                                 limpah_(
                                                                     t,
                                                                     p,
@@ -871,11 +862,22 @@ fungsi bawaan_(
                                                                     inti,
                                                                     f,
                                                                     n,
-                                                                    Op.Kali,
-                                                                    Op.LimpahKali,
+                                                                    Op.Kurang,
+                                                                    Op.LimpahKurang,
                                                                 )
-                                                            lainnya
-                                                                kembalikan salah
+                                                                lainnya jika nama == "kali_limpah" maka
+                                                                    limpah_(
+                                                                        t,
+                                                                        p,
+                                                                        s,
+                                                                        inti,
+                                                                        f,
+                                                                        n,
+                                                                        Op.Kali,
+                                                                        Op.LimpahKali,
+                                                                    )
+                                                                lainnya
+                                                                    kembalikan salah
     selesai
     kembalikan benar
 selesai
@@ -1087,6 +1089,19 @@ fungsi penunjuk_bulat_(
     lainnya
         v = bg.bangun_dari_ptr(&p.b, v)
     selesai
+    hasil_skalar(p, s, f, v)
+selesai
+
+# `penunjuk_ke<T>(u)`: `ptr` tak bertipe, sehingga nilainya `u`.
+fungsi penunjuk_ke_(p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai, n: ph.Simpul)
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta(s, ph.pohon_anak(inti.pohon, n, 0))
+        kembalikan
+    selesai
+    var v = ambil_nilai(s)
     hasil_skalar(p, s, f, v)
 selesai
 
