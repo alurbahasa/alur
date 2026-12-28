@@ -30,7 +30,10 @@ fungsi tambah_antarmuka(
     # Tipe per simpul dipakai penulisan `GENERIK`.
     var simpul = dft.baru<Id>()
     var nomor = dft.baru<bulat>()
-    var sah = antarmuka_ekstrak(t, b, g, sumber, mi, dft.lihat(simpul), &nomor, &x)
+    var jangkau = dft.baru<Id>()
+    var per = dft.lihat(simpul)
+    var ikut = dft.lihat(jangkau)
+    var sah = antarmuka_ekstrak(t, b, g, sumber, mi, per, &nomor, ikut, &x)
     jika tidak sah maka
         sebab = "modul mengekspor generik, `sebaris`, atau tipe yang tak dapat diekspor"
             # Badan generik (`GENERIK`) belum ditulis.
@@ -43,6 +46,7 @@ fungsi tambah_antarmuka(
     selesai
     dft.lepas(simpul)
     dft.lepas(nomor)
+    dft.lepas(jangkau)
     penulis_lepas(p)
     antarmuka_lepas(x)
     kembalikan sebab

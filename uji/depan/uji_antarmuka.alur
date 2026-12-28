@@ -2,6 +2,7 @@
 impor daftar sebagai dft
 impor depan_alur.antarmuka sebagai am ambil AntarAnggota, AntarEkspor, AntarTipe, Antarmuka
 impor depan_alur.antarmuka_ekstrak ambil antarmuka_ekstrak
+impor depan_alur.generik_jangkau ambil generik_jangkau
 impor depan_alur.antarmuka_muat ambil antarmuka_muat_nama, antarmuka_muat_tipe, muatan_lepas
 impor depan_alur.inti_pohon ambil inti_awal, inti_lepas
 impor depan_alur.katalog sebagai kt
@@ -163,7 +164,11 @@ fungsi ekstrak(isi: teks, y: *Antarmuka): boolan
         dft.tambah(&per, id)
     selesai
     var nomor = dft.baru<bulat>()
-    var sah = antarmuka_ekstrak(&t, &b, &g, sumber, 0, dft.lihat(per), &nomor, &x)
+    var jangkau = dft.baru<Id>()
+    generik_jangkau(inti, &b, &t, 0, &jangkau)
+    var ikut = dft.lihat(jangkau)
+    var tipe_ = dft.lihat(per)
+    var sah = antarmuka_ekstrak(&t, &b, &g, sumber, 0, tipe_, &nomor, ikut, &x)
     jika sah maka
         pastikan(dft.panjang(nomor) == dft.panjang(per), "nomor sejajar")
         var bertipe_ = 0
@@ -185,6 +190,7 @@ fungsi ekstrak(isi: teks, y: *Antarmuka): boolan
     selesai
     dft.lepas(per)
     dft.lepas(nomor)
+    dft.lepas(jangkau)
     jika sah maka
         var w = sr.penulis_baru()
         sah = am.antarmuka_tulis(&x, &w) dan am.antarmuka_baca(sr.penulis_hasil(w), y)
@@ -242,6 +248,23 @@ uji "antarmuka: ekstrak deklarasi generik"
     am.antarmuka_lepas(y)
 selesai
 
+uji "antarmuka: simbol terjangkau dari badan generik"
+    var y = am.antarmuka_baru()
+    var j = bgn.baru()
+    bgn.tambah(&j, "tetap N = 3\n\nfungsi bantu<T>(x: T): bulat\n    kembalikan N\nselesai\n\n")
+    bgn.tambah(&j, "fungsi lain(): bulat\n    kembalikan 1\nselesai\n\n")
+    bgn.tambah(&j, "ekspor fungsi f<T>(x: T): bulat\n    kembalikan bantu<T>(x)\nselesai\n")
+    var isi = bgn.hasil(j)
+    pastikan(ekstrak(isi, &y), "ekstrak")
+    pastikan(dft.panjang(y.ekspor_) == 3, "transitif, tanpa `lain`")
+    var n = dft.ambil(y.ekspor_, 0)
+    pastikan(n.bendera == 4, "`N` terjangkau")
+    var f = dft.ambil(y.ekspor_, 2)
+    pastikan(f.bendera == 0, "`f` diekspor")
+    bgn.lepas(j)
+    am.antarmuka_lepas(y)
+selesai
+
 # Injeksi `x` ke modul tunggal baru lalu ekstrak kembali; benar = byte sama.
 fungsi pulang_pergi(x: *Antarmuka): boolan
     var k = kt.katalog_awal()
@@ -262,7 +285,8 @@ fungsi pulang_pergi(x: *Antarmuka): boolan
         var kosong_ = dft.baru<Id>()
         var nomor = dft.baru<bulat>()
         var sumber = sb.daftar_sumber_nilai(&s)
-        sah = antarmuka_ekstrak(&t, &b, &g, sumber, 0, dft.lihat(kosong_), &nomor, &z)
+        var per = dft.lihat(kosong_)
+        sah = antarmuka_ekstrak(&t, &b, &g, sumber, 0, per, &nomor, per, &z)
         dft.lepas(kosong_)
         dft.lepas(nomor)
     selesai

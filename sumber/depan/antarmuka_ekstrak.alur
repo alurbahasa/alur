@@ -259,8 +259,8 @@ fungsi isi_simpul(
     dft.tambah(&x.tipe, y)
 selesai
 
-# Nama ekspor modul `mi`, urut byte.
-fungsi nama_ekspor(bn: *Bernama, mi: bulat): Daftar<teks>
+# Nama ekspor dan `jangkau` modul `mi`, urut byte.
+fungsi nama_ekspor(bn: *Bernama, mi: bulat, jangkau: []Id): Daftar<teks>
     var hasil = dft.baru<teks>()
     var bm = dft.ambil<BernamaModul>(bn.modul, mi)
     untuk i dalam 0 .. bm.atas_jumlah lakukan
@@ -269,6 +269,10 @@ fungsi nama_ekspor(bn: *Bernama, mi: bulat): Daftar<teks>
         jika s.diekspor maka
             dft.tambah(&hasil, s.nama)
         selesai
+    selesai
+    untuk i dalam 0 .. panjang(jangkau) lakukan
+        var s = bernama_simbol(bn, jangkau[i])
+        dft.tambah(&hasil, s.nama)
     selesai
     var h = dft.lihat(hasil)
     urut(h, kurang_teks)
@@ -295,6 +299,7 @@ fungsi berbadan_sebaris(g: *GrafModul, mi: bulat, s: Simbol): boolan
 selesai
 
 # Modul wajib sudah diperiksa tanpa galat; `x` wajib baru. `salah` = tidak dapat diekspor.
+# `jangkau` = simbol non-ekspor yang ikut ditulis berbendera `terjangkau`.
 # `simpul` = tipe per simpul inti (boleh kosong); `nomor` menerima indeks tipe `x` + 1 sejajar.
 ekspor fungsi antarmuka_ekstrak(
     t: *Bertipe,
@@ -304,6 +309,7 @@ ekspor fungsi antarmuka_ekstrak(
     mi: bulat,
     simpul: []Id,
     nomor: *Daftar<bulat>,
+    jangkau: []Id,
     x: *Antarmuka,
 ): boolan
     var e = Ekstrak(
@@ -316,12 +322,22 @@ ekspor fungsi antarmuka_ekstrak(
         teks_: dft.baru<teks>(),
         sah: benar,
     )
-    var nama = nama_ekspor(bn, mi)
+    var nama = nama_ekspor(bn, mi, jangkau)
     var jumlah = dft.panjang(nama)
+    # `anggota` hanya memuat yang diekspor.
+    var dalam_ = peta.baru<teks, Id>(hash.hash_teks, hash.sama_teks, t.benih)
+    untuk i dalam 0 .. panjang(jangkau) lakukan
+        var s = bernama_simbol(bn, jangkau[i])
+        peta.taruh<teks, Id>(&dalam_, s.nama, jangkau[i])
+    selesai
     dft.tambah(&e.teks_, "")
     untuk i dalam 0 .. jumlah lakukan
         var teks_nama = dft.ambil(nama, i)
-        var sim = bernama_anggota(bn, mi, teks_nama)
+        var sim = nilai_atau(
+            peta.cari<teks,
+            Id>(dalam_, teks_nama),
+            bernama_anggota(bn, mi, teks_nama),
+        )
         var s = bernama_simbol(bn, sim)
         var tid = dft.ambil<Id>(t.simbol, indeks(sim))
         var ditolak = tidak boleh_ekspor(bulat(s.macam)) atau berbadan_sebaris(g, mi, s)
@@ -366,7 +382,11 @@ ekspor fungsi antarmuka_ekstrak(
         selesai
         untuk i dalam 0 .. jumlah lakukan
             var teks_nama = dft.ambil(nama, i)
-            var sim = bernama_anggota(bn, mi, teks_nama)
+            var sim = nilai_atau(
+                peta.cari<teks,
+                Id>(dalam_, teks_nama),
+                bernama_anggota(bn, mi, teks_nama),
+            )
             var s = bernama_simbol(bn, sim)
             var tid = dft.ambil<Id>(t.simbol, indeks(sim))
             var nilai = 0
@@ -380,10 +400,14 @@ ekspor fungsi antarmuka_ekstrak(
             selesai
             var no_nama = teks_cari(dft.lihat(e.teks_), teks_nama)
             var no_tipe = nomor_tipe(&e, tid) - 1
+            var bendera = 0
+            jika tidak s.diekspor maka
+                bendera = 4 # terjangkau
+            selesai
             var butir = AntarEkspor(
                 nama: no_nama,
                 macam: bulat(s.macam),
-                bendera: 0,
+                bendera: bendera,
                 tipe: no_tipe,
                 nilai: nilai,
             )
@@ -392,6 +416,7 @@ ekspor fungsi antarmuka_ekstrak(
     selesai
     var sah = e.sah
     dft.lepas(nama)
+    peta.lepas<teks, Id>(dalam_)
     dft.lepas(e.urutan)
     dft.lepas(e.teks_)
     peta.lepas<bulat, bulat>(e.nomor)

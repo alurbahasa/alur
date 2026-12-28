@@ -1,0 +1,112 @@
+# Simbol non-ekspor yang dirujuk badan generik (Desain Generik bagian 1 dan 3).
+impor daftar sebagai dft ambil Daftar
+impor hash
+impor inti_pohon ambil PohonInti, inti_asal
+impor opsi ambil nilai_atau
+impor peta
+impor pohon ambil JenisSimpul
+impor simbol ambil Bernama, BernamaModul, Ikatan, MacamSimbol, Simbol, bernama_simbol
+impor tipe ambil Bertipe, tipe_ambil
+impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
+
+fungsi generik_p(t: *Bertipe, sim: Id): boolan
+    var tid = dft.ambil<Id>(t.simbol, indeks(sim))
+    jika id_kosong_p(tid) maka
+        kembalikan salah
+    selesai
+    var v = tipe_ambil(t, tid)
+    kembalikan v.generik
+selesai
+
+# Deklarasi milik modul `mi` yang tidak diekspor.
+fungsi calon(x: Simbol, mi: bulat): boolan
+    jika id_kosong_p(x.modul) atau x.diekspor atau tidak x.atas maka
+        kembalikan salah
+    selesai
+    kembalikan indeks(x.modul) == mi dan bulat(x.macam) != bulat(MacamSimbol.Modul)
+selesai
+
+# `jangkau` wajib kosong; diisi transitif dari badan deklarasi generik yang diekspor.
+ekspor fungsi generik_jangkau(
+    k: PohonInti,
+    bn: *Bernama,
+    t: *Bertipe,
+    mi: bulat,
+    jangkau: *Daftar<Id>,
+)
+    var ikat = peta.baru<bulat, Id>(hash.hash_bulat, hash.sama_bulat, t.benih)
+    var deklarasi = peta.baru<bulat, Id>(hash.hash_bulat, hash.sama_bulat, t.benih)
+    var dilihat = peta.baru<bulat, bulat>(hash.hash_bulat, hash.sama_bulat, t.benih)
+    var antre = dft.baru<Id>() # simbol generik yang badannya belum ditelusuri
+    var tumpukan = dft.baru<Id>()
+    var simpul_ = dft.lihat(k.pohon.simpul)
+    var anak = dft.lihat(k.pohon.daftar)
+    var bm = dft.ambil<BernamaModul>(bn.modul, mi)
+    untuk i dalam 0 .. bm.ikat_jumlah lakukan
+        var y = dft.ambil<Ikatan>(bn.ikatan, bm.ikat_mulai + i)
+        peta.taruh<bulat, Id>(&ikat, indeks(y.simpul), y.simbol)
+    selesai
+    var akar = simpul_[indeks(k.pohon.akar)]
+    untuk i dalam 0 .. bulat(akar.daftar_jumlah) lakukan
+        var id = anak[bulat(akar.daftar_mulai) + i]
+        # Simbol menunjuk deklarasi di dalam pembungkus `ekspor`.
+        jika bulat(simpul_[indeks(id)].macam) == bulat(JenisSimpul.Ekspor) maka
+            id = simpul_[indeks(id)].a
+        selesai
+        var asal = inti_asal(k, id)
+        jika tidak id_kosong_p(asal) maka
+            peta.taruh<bulat, Id>(&deklarasi, indeks(asal), id)
+        selesai
+    selesai
+    untuk i dalam 0 .. bm.atas_jumlah lakukan
+        var sim = dft.ambil<Id>(bn.atas, bm.atas_mulai + i)
+        var x = bernama_simbol(bn, sim)
+        jika x.diekspor dan generik_p(t, sim) maka
+            dft.tambah(&antre, sim)
+        selesai
+    selesai
+    selama dft.panjang(antre) > 0 lakukan
+        var ujung = dft.panjang(antre) - 1
+        var kini = dft.ambil(antre, ujung)
+        dft.hapus_di(&antre, ujung)
+        var x = bernama_simbol(bn, kini)
+        var akar_ = nilai_atau(peta.cari<bulat, Id>(deklarasi, indeks(x.simpul)), id_kosong())
+        dft.tambah(&tumpukan, akar_)
+        selama dft.panjang(tumpukan) > 0 lakukan
+            var atas = dft.panjang(tumpukan) - 1
+            var id = dft.ambil(tumpukan, atas)
+            dft.hapus_di(&tumpukan, atas)
+            jika id_kosong_p(id) maka
+                lanjut
+            selesai
+            var i = indeks(id)
+            dft.tambah(&tumpukan, simpul_[i].a)
+            dft.tambah(&tumpukan, simpul_[i].b)
+            dft.tambah(&tumpukan, simpul_[i].c)
+            untuk j dalam 0 .. bulat(simpul_[i].daftar_jumlah) lakukan
+                dft.tambah(&tumpukan, anak[bulat(simpul_[i].daftar_mulai) + j])
+            selesai
+            var asal = inti_asal(k, id)
+            jika id_kosong_p(asal) maka
+                lanjut
+            selesai
+            var sim = nilai_atau(peta.cari<bulat, Id>(ikat, indeks(asal)), id_kosong())
+            jika id_kosong_p(sim) maka
+                lanjut
+            selesai
+            var y = bernama_simbol(bn, sim)
+            jika calon(y, mi) dan tidak peta.memuat<bulat, bulat>(dilihat, indeks(sim)) maka
+                peta.taruh<bulat, bulat>(&dilihat, indeks(sim), 1)
+                dft.tambah(jangkau, sim)
+                jika generik_p(t, sim) maka
+                    dft.tambah(&antre, sim)
+                selesai
+            selesai
+        selesai
+    selesai
+    dft.lepas(tumpukan)
+    dft.lepas(antre)
+    peta.lepas<bulat, bulat>(dilihat)
+    peta.lepas<bulat, Id>(deklarasi)
+    peta.lepas<bulat, Id>(ikat)
+selesai
