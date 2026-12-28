@@ -6,7 +6,9 @@ impor depan_alur.simbol sebagai sm ambil Ikatan, MacamSimbol, Simbol
 impor depan_alur.inti_pohon ambil inti_awal, inti_lepas
 impor depan_alur.tipe ambil bertipe_awal, bertipe_lepas, tipe_simpul
 impor depan_alur.token ambil jenis_token_ke
-impor depan_alur.pohon ambil JenisSimpul, jenis_simpul_ke
+impor depan_alur.pohon ambil JenisSimpul, jenis_simpul_ke, pohon_awal
+impor depan_alur.leksikal ambil leksikal
+impor inti_alur.diagnostik sebagai dg
 impor daftar sebagai dft
 impor teks ambil salin_teks
 impor inti_alur.sumber sebagai sb
@@ -203,6 +205,135 @@ uji "generik_muat: tipe per simpul dipulihkan"
     dft.lepas(akar)
     dft.lepas(rentang)
     inti_lepas(inti)
+    sb.daftar_sumber_lepas(s)
+    bg.generik_lepas(x)
+selesai
+
+fungsi modul_uji(s: *sb.DaftarSumber, d: *dg.DaftarDiagnostik, jalur: teks, nama: teks): Modul
+    var h = sb.daftar_sumber_tambah(s, jalur, "")
+    var sumber = sb.daftar_sumber_nilai(s)
+    kembalikan Modul(
+        berkas: h.berkas,
+        nama: salin_teks(nama),
+        lek: leksikal(sumber, h.berkas, d),
+        pohon: pohon_awal(),
+        impor_mulai: 0,
+        impor_jumlah: 0,
+        folder: 0,
+        kunci: salin_teks(""),
+        awalan: salin_teks(""),
+        standar: salah,
+        warna: 0,
+        alp: -1,
+    )
+selesai
+
+fungsi ikat_uji(macam: JenisSimpul, nama: bulat, ikat: bulat, a: bulat, b: bulat): GenSimpul
+    var v = daun(nama, 0)
+    v.macam = bulat(macam)
+    v.ikat = ikat
+    v.ikat_a = a
+    v.ikat_b = b
+    kembalikan v
+selesai
+
+uji "generik_muat: ikatan luar modul, alias, dan lepas nama2"
+    var x = bg.generik_baru()
+    var t0 = salin_teks("")
+    var t1 = salin_teks("x")
+    var t2 = salin_teks("y")
+    var t3 = salin_teks("m")
+    var t4 = salin_teks("a")
+    var t5 = salin_teks("f")
+    dft.tambah(&x.teks, t0)
+    dft.tambah(&x.teks, t1)
+    dft.tambah(&x.teks, t2)
+    dft.tambah(&x.teks, t3)
+    dft.tambah(&x.teks, t4)
+    dft.tambah(&x.teks, t5)
+    var jk = ikat_uji(JenisSimpul.Jika, 1, 1, 0, 0)
+    jk.nama2 = 2
+    var pakai = ikat_uji(JenisSimpul.Nama, 2, 1, 0, 0)
+    var alias_ = ikat_uji(JenisSimpul.Nama, 4, 2, 3, 4)
+    var medan_ = ikat_uji(JenisSimpul.Medan, 5, 2, 3, 5)
+    medan_.a = 3
+    var badan = ikat_uji(JenisSimpul.Blok, 0, 1, 0, 0)
+    dft.tambah(&x.simpul, jk)
+    dft.tambah(&x.simpul, pakai)
+    dft.tambah(&x.simpul, alias_)
+    dft.tambah(&x.simpul, medan_)
+    dft.tambah(&x.simpul, badan)
+    dft.tambah(&x.lepas_, GenLepas(macam: 1, titik: 4, simbol: 5))
+    var it = GenItem(nama: 1, simpul_mulai: 0, simpul_jumlah: 5, lepas_mulai: 0, lepas_jumlah: 1)
+    dft.tambah(&x.item, it)
+    var s = sb.daftar_sumber_awal()
+    var d = dg.daftar_diagnostik_awal()
+    var inti = inti_awal()
+    var akar = dft.baru<Id>()
+    var rentang = dft.baru<Rentang>()
+    pastikan(generik_muat_pohon(&x, &s, "m.alp", &inti, &akar, &rentang), "muat")
+    var g = GrafModul(
+        modul: dft.baru<Modul>(),
+        sisi: dft.baru<Impor>(),
+        urutan: dft.baru<Id>(),
+        alp: dft.baru<ModulAlp>(),
+    )
+    var utama = modul_uji(&s, &d, "u.alur", "utama")
+    dft.tambah(&g.modul, utama)
+    var lain_ = modul_uji(&s, &d, "m.alur", "m")
+    dft.tambah(&g.modul, lain_)
+    var b = sm.bernama_awal()
+    sm.bernama_siapkan(&b, 2, taktanda64(7))
+    var f = sm.bernama_tambah_simbol(&b, Simbol(
+            macam: MacamSimbol.Fungsi,
+            nama: "f",
+            rentang: rentang_tanpa(),
+            modul: id_dari_indeks(1),
+            simpul: id_kosong(),
+            target: id_kosong(),
+            diekspor: salah,
+            atas: benar,
+            tidak_ditugasi: salah,
+            tparam: 0,
+        ))
+    dft.tambah(&b.atas, f)
+    var bm = dft.ambil(b.modul, 1)
+    bm.atas_jumlah = 1
+    dft.pasang(b.modul, 1, bm)
+    var sumber = sb.daftar_sumber_nilai(&s)
+    var titik = dft.baru<Lepas>()
+    var sah = generik_muat_ikatan(
+        &x,
+        &b,
+        sumber,
+        &g,
+        0,
+        dft.lihat(rentang),
+        dft.lihat(akar),
+        &titik,
+    )
+    pastikan(sah, "sah")
+    pastikan(dft.panjang(b.ikatan) == 5, "jumlah")
+    var a0 = dft.ambil(b.ikatan, 0)
+    var a1 = dft.ambil(b.ikatan, 1)
+    var a2 = dft.ambil(b.ikatan, 2)
+    var a3 = dft.ambil(b.ikatan, 3)
+    var a4 = dft.ambil(b.ikatan, 4)
+    pastikan(indeks(a0.simbol) != indeks(a1.simbol), "dua nama")
+    pastikan(indeks(a4.simbol) == indeks(a1.simbol), "badan ke nama2")
+    var al = dft.ambil(b.simbol, indeks(a2.simbol))
+    pastikan(bulat(al.macam) == bulat(MacamSimbol.Modul), "alias")
+    pastikan(indeks(al.target) == 1, "sasaran alias")
+    pastikan(indeks(a3.simbol) == indeks(f), "luar modul")
+    var l = dft.ambil(titik, 0)
+    pastikan(indeks(l.simbol) == indeks(a1.simbol), "lepas nama2")
+    dft.lepas(titik)
+    graf_modul_lepas(g)
+    sm.bernama_lepas(b)
+    dft.lepas(akar)
+    dft.lepas(rentang)
+    inti_lepas(inti)
+    dg.daftar_diagnostik_lepas(d)
     sb.daftar_sumber_lepas(s)
     bg.generik_lepas(x)
 selesai
