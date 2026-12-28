@@ -62,6 +62,7 @@ ekspor rekaman ModulTurun
     inti: PohonInti
     titik: dft.Daftar<Lepas>
     akar: dft.Daftar<Id> # akar item generik modul `.alp`
+    simbol: dft.Daftar<Id> # simbol ekspor tiap item, sejajar `akar`
     alp: boolan # isi dari `.alp`
 selesai
 
@@ -215,12 +216,21 @@ fungsi deklarasi_ekspor(t: *Bertipe, p: *Penurun, sim: Id, nama: teks)
     dft.lepas<TipeIr>(tipe)
 selesai
 
-fungsi deklarasi_alp(t: *Bertipe, bn: *Bernama, p: *Penurun)
+fungsi deklarasi_alp(t: *Bertipe, bn: *Bernama, p: *Penurun, md: ModulTurun)
+    # Item generik: badan dari inti yang dipulihkan, diinstansiasi saat dipanggil.
+    untuk i dalam 0 .. dft.panjang<Id>(md.simbol) lakukan
+        var sim = dft.ambil<Id>(md.simbol, i)
+        var akar = dft.ambil<Id>(md.akar, i)
+        jika tidak id_kosong_p(sim) maka
+            peta.taruh<bulat, Id>(&p.fungsi_simpul, indeks(sim), akar)
+        selesai
+    selesai
     var m = dft.ambil<BernamaModul>(bn.modul, p.mi)
     untuk i dalam 0 .. m.atas_jumlah lakukan
         var sim = dft.ambil<Id>(bn.atas, m.atas_mulai + i)
         var s = sm.bernama_simbol(bn, sim)
-        jika bulat(s.macam) == bulat(MacamSimbol.Fungsi) dan s.diekspor maka
+        # Termasuk `terjangkau`: badan generik boleh memanggilnya.
+        jika bulat(s.macam) == bulat(MacamSimbol.Fungsi) dan s.tparam == 0 maka
             deklarasi_ekspor(t, p, sim, s.nama)
         selesai
     selesai
@@ -470,7 +480,7 @@ ekspor fungsi turun_program(
             masuk_modul(t, bn, &p, m)
             tandai_beralamat(&p, m.inti)
             jika m.alp maka
-                deklarasi_alp(t, bn, &p)
+                deklarasi_alp(t, bn, &p, m)
             lainnya
                 deklarasi_modul(t, bn, &p, m.inti, &daftar_, j)
             selesai

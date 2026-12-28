@@ -46,7 +46,14 @@ fungsi jalankan(isi: teks): teks
     var modul_ = dft.baru<ModulTurun>()
     dft.tambah<ModulTurun>(
         &modul_,
-        ModulTurun(mi: 0, inti: inti, titik: titik, akar: dft.baru<Id>(), alp: salah),
+        ModulTurun(
+            mi: 0,
+            inti: inti,
+            titik: titik,
+            akar: dft.baru<Id>(),
+            simbol: dft.baru<Id>(),
+            alp: salah,
+        ),
     )
     var hasil = turun_program(&t, &b, sb.daftar_sumber_nilai(&s), modul_, &d, taktanda32(8))
     pastikan(hasil.sah, "turun")

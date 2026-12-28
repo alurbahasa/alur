@@ -23,7 +23,7 @@ impor inti_alur.fatal ambil galat_internal
 impor inti_alur.sumber sebagai sb
 impor inti_alur.serial sebagai srl ambil Penulis
 impor inti_alur.target ambil Target
-impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong_p, indeks
+impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
 impor depan_alur.katalog sebagai kt
 impor depan_alur.leksikal ambil hasil_leksikal_lepas, leksikal
 impor depan_alur.cetak_token ambil leksikal_cetak
@@ -527,6 +527,7 @@ fungsi pulih_alp(
     muat: Daftar<AlpMuat>,
     inti: *PohonInti,
     akar: *Daftar<Id>,
+    simbol: *Daftar<Id>,
     titik: *Daftar<Lepas>,
 )
     var md = dft.ambil(g.modul, mi)
@@ -546,7 +547,22 @@ fungsi pulih_alp(
         var ak = dft.lihat(akar.*)
         sah = generik_muat_ikatan(&x, b, isi, g, mi, r, ak, titik)
     selesai
-    jika tidak sah maka
+    jika sah maka
+        var bm = dft.ambil(b.modul, mi)
+        untuk i dalam 0 .. dft.panjang(x.item) lakukan
+            var it = dft.ambil(x.item, i)
+            var nama = dft.ambil(x.teks, it.nama)
+            var ketemu = id_kosong()
+            untuk j dalam 0 .. bm.atas_jumlah lakukan
+                var id = dft.ambil(b.atas, bm.atas_mulai + j)
+                var y = sm.bernama_simbol(b, id)
+                jika y.nama == lihat(nama) maka
+                    ketemu = id
+                selesai
+            selesai
+            dft.tambah(simbol, ketemu)
+        selesai
+    lainnya
         lapor_alp(&s.diag, lihat(md.nama))
     selesai
     dft.lepas(rentang)
@@ -597,8 +613,9 @@ fungsi per_modul(
         sederhanakan(md.pohon, &inti)
         var titik = dft.baru<Lepas>()
         var akar = dft.baru<Id>()
+        var simbol = dft.baru<Id>()
         jika md.alp >= 0 maka
-            pulih_alp(s, g, b, mi, k, muat, &inti, &akar, &titik)
+            pulih_alp(s, g, b, mi, k, muat, &inti, &akar, &simbol, &titik)
         selesai
         jika mi == 0 maka
             utama = j
@@ -610,6 +627,7 @@ fungsi per_modul(
                 inti: inti,
                 titik: titik,
                 akar: akar,
+                simbol: simbol,
                 alp: md.alp >= 0,
             ),
         )
@@ -667,6 +685,7 @@ fungsi per_modul(
         var m = dft.ambil<ModulTurun>(unit, j)
         dft.lepas<Lepas>(m.titik)
         dft.lepas(m.akar)
+        dft.lepas(m.simbol)
         inti_lepas(m.inti)
     selesai
     dft.lepas<ModulTurun>(unit)

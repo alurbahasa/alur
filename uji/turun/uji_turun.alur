@@ -54,7 +54,14 @@ fungsi jalankan(isi: teks, standar: boolan, asal: boolan): TeksMilik
         var titik = milik_periksa_modul(&t, &b, inti, mi, &d)
         dft.tambah<ModulTurun>(
             &modul_,
-            ModulTurun(mi: mi, inti: inti, titik: titik, akar: dft.baru<Id>(), alp: salah),
+            ModulTurun(
+                mi: mi,
+                inti: inti,
+                titik: titik,
+                akar: dft.baru<Id>(),
+                simbol: dft.baru<Id>(),
+                alp: salah,
+            ),
         )
     selesai
     jika dg.daftar_diagnostik_jumlah(d) == 0 maka
