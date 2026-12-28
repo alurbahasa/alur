@@ -480,22 +480,37 @@ ekspor fungsi pencari_standar_bawaan(): TeksMilik
 selesai
 
 # Graf paket dari akar `utama`; lepas dengan `graf_paket_lepas`.
+# Periksa versi folder standar `f` dan daftarkan modul wajibnya.
+fungsi tetapkan_standar(p: *Pencari, f: bulat, folder: teks)
+    # Tanpa manifes: versi kosong, ikut ditolak.
+    var y = dft.ambil<Paket>(p.paket, f)
+    jika y.m.versi != VERSI maka
+        lapor_d(p.dg, GalatD.PustakaVersi, folder)
+    selesai
+    # Rutin waktu jalan yang dirujuk kodegen.
+    kt.katalog_wajib(&p.k, "panik")
+    kt.katalog_wajib(&p.k, "memori_jalan")
+selesai
+
 fungsi graf_paket(p: *Pencari, utama: teks, standar: teks, pustaka: teks, t: Target)
     var akar = baku(induk(utama))
-    var x = folder_baru(p, lihat(akar), salah, benar, t)
-    lepas(akar)
+    # Paket akar yang sekaligus folder standar didaftar sekali (Desain Paket 7b).
+    var satu = salah
     jika panjang(standar) > 0 maka
         var s = baku(standar)
-        x = folder_baru(p, lihat(s), benar, benar, t)
-        # Tanpa manifes: versi kosong, ikut ditolak.
-        var y = dft.ambil<Paket>(p.paket, x)
-        jika y.m.versi != VERSI maka
-            lapor_d(p.dg, GalatD.PustakaVersi, lihat(s))
-        selesai
+        satu = banding(lihat(s), lihat(akar)) == 0
         lepas(s)
-        # Rutin waktu jalan yang dirujuk kodegen.
-        kt.katalog_wajib(&p.k, "panik")
-        kt.katalog_wajib(&p.k, "memori_jalan")
+    selesai
+    var x = folder_baru(p, lihat(akar), satu, benar, t)
+    jika satu maka
+        tetapkan_standar(p, x, lihat(akar))
+    selesai
+    lepas(akar)
+    jika panjang(standar) > 0 dan tidak satu maka
+        var s = baku(standar)
+        x = folder_baru(p, lihat(s), benar, benar, t)
+        tetapkan_standar(p, x, lihat(s))
+        lepas(s)
     selesai
     jika panjang(pustaka) > 0 maka
         var s = baku(pustaka)

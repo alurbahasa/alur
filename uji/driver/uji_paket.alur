@@ -98,3 +98,17 @@ uji "paket: satu modul ditolak, tanpa berkas"
     pastikan(tidak berkas_ada(KELUARAN), "tertulis")
     th.sesi_lepas(s)
 selesai
+
+uji "periksa: paket akar sekaligus folder standar"
+    var p = th.sesi_awal()
+    var isi = ["periksa", "pustaka/daftar.alur"]
+    var a = argumen_urai(isi[0:], &p.diag)
+    windows(&a)
+    th.tahap_jalankan(&p, a, "pustaka")
+    # `ekspor` di modul utama tetap `N0005`; yang diuji hanya muat ganda.
+    untuk i dalam 0 .. dg.daftar_diagnostik_jumlah(p.diag) lakukan
+        var d = dg.diagnostik_ambil(p.diag, id_dari_indeks(i))
+        pastikan(lihat(d.kode) == "N0005", "muat ganda")
+    selesai
+    th.sesi_lepas(p)
+selesai
