@@ -81,6 +81,13 @@ uji "bangun: tetap larik, debug dan rilis"
     pastikan(bangun_jalan_profil(sumber, tanpa[0:0], "rilis") == 0, "rilis")
 selesai
 
+uji "bangun: pola bit, debug dan rilis"
+    var sumber = "uji/driver/data/biner/pola_bit.alur"
+    var tanpa = irisan(alokasi<teks>(1), 1)
+    pastikan(bangun_jalan(sumber) == 0, "debug")
+    pastikan(bangun_jalan_profil(sumber, tanpa[0:0], "rilis") == 0, "rilis")
+selesai
+
 uji "bangun: panik keluar 101"
     pastikan(bangun_jalan("uji/driver/data/biner/luar_selang.alur") == 101, "101")
 selesai

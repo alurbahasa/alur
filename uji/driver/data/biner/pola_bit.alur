@@ -1,0 +1,119 @@
+# `bit_angka`, `angka_bit` atas variabel: keluar 0 bila pola bit utuh, juga saat register penuh.
+fungsi bit(x: angka): taktanda64
+    kembalikan bit_angka(x)
+selesai
+
+fungsi pecah(u: taktanda64): angka
+    kembalikan angka_bit(u)
+selesai
+
+fungsi utama(): bulat
+    var satu = 1.0
+    jika bit(satu) != taktanda64(4607182418800017408) maka
+        kembalikan 1
+    selesai
+    jika pecah(bit(2.5)) != 2.5 maka
+        kembalikan 2
+    selesai
+    var a0 = pecah(bit(0.5))
+    var a1 = pecah(bit(1.5))
+    var a2 = pecah(bit(2.5))
+    var a3 = pecah(bit(3.5))
+    var a4 = pecah(bit(4.5))
+    var a5 = pecah(bit(5.5))
+    var a6 = pecah(bit(6.5))
+    var a7 = pecah(bit(7.5))
+    var a8 = pecah(bit(8.5))
+    var a9 = pecah(bit(9.5))
+    var a10 = pecah(bit(10.5))
+    var a11 = pecah(bit(11.5))
+    var a12 = pecah(bit(12.5))
+    var a13 = pecah(bit(13.5))
+    var a14 = pecah(bit(14.5))
+    var a15 = pecah(bit(15.5))
+    var a16 = pecah(bit(16.5))
+    var a17 = pecah(bit(17.5))
+    var a18 = pecah(bit(18.5))
+    var a19 = pecah(bit(19.5))
+    var b0 = bit(a0)
+    var b1 = bit(a1)
+    var b2 = bit(a2)
+    var b3 = bit(a3)
+    var b4 = bit(a4)
+    var b5 = bit(a5)
+    var b6 = bit(a6)
+    var b7 = bit(a7)
+    var b8 = bit(a8)
+    var b9 = bit(a9)
+    var b10 = bit(a10)
+    var b11 = bit(a11)
+    var b12 = bit(a12)
+    var b13 = bit(a13)
+    var b14 = bit(a14)
+    var b15 = bit(a15)
+    var b16 = bit(a16)
+    var b17 = bit(a17)
+    var b18 = bit(a18)
+    var b19 = bit(a19)
+    jika angka_bit(b0) != a0 atau a0 != 0.5 maka
+        kembalikan 3
+    selesai
+    jika angka_bit(b1) != a1 atau a1 != 1.5 maka
+        kembalikan 3
+    selesai
+    jika angka_bit(b2) != a2 atau a2 != 2.5 maka
+        kembalikan 3
+    selesai
+    jika angka_bit(b3) != a3 atau a3 != 3.5 maka
+        kembalikan 3
+    selesai
+    jika angka_bit(b4) != a4 atau a4 != 4.5 maka
+        kembalikan 3
+    selesai
+    jika angka_bit(b5) != a5 atau a5 != 5.5 maka
+        kembalikan 3
+    selesai
+    jika angka_bit(b6) != a6 atau a6 != 6.5 maka
+        kembalikan 3
+    selesai
+    jika angka_bit(b7) != a7 atau a7 != 7.5 maka
+        kembalikan 3
+    selesai
+    jika angka_bit(b8) != a8 atau a8 != 8.5 maka
+        kembalikan 3
+    selesai
+    jika angka_bit(b9) != a9 atau a9 != 9.5 maka
+        kembalikan 3
+    selesai
+    jika angka_bit(b10) != a10 atau a10 != 10.5 maka
+        kembalikan 3
+    selesai
+    jika angka_bit(b11) != a11 atau a11 != 11.5 maka
+        kembalikan 3
+    selesai
+    jika angka_bit(b12) != a12 atau a12 != 12.5 maka
+        kembalikan 3
+    selesai
+    jika angka_bit(b13) != a13 atau a13 != 13.5 maka
+        kembalikan 3
+    selesai
+    jika angka_bit(b14) != a14 atau a14 != 14.5 maka
+        kembalikan 3
+    selesai
+    jika angka_bit(b15) != a15 atau a15 != 15.5 maka
+        kembalikan 3
+    selesai
+    jika angka_bit(b16) != a16 atau a16 != 16.5 maka
+        kembalikan 3
+    selesai
+    jika angka_bit(b17) != a17 atau a17 != 17.5 maka
+        kembalikan 3
+    selesai
+    jika angka_bit(b18) != a18 atau a18 != 18.5 maka
+        kembalikan 3
+    selesai
+    jika angka_bit(b19) != a19 atau a19 != 19.5 maka
+        kembalikan 3
+    selesai
+    kembalikan 0
+selesai

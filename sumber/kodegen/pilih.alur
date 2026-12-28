@@ -815,6 +815,12 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
         pilih_simpan(k, p, x)
         kembalikan
     selesai
+    jika op == bulat(Op.PolaBit) maka
+        # `pancar` menyalin antarkelas register dengan `movq`.
+        var asal = operan(k, p, arg_id(p, x, 0))
+        keluar(k, MirOp.Salin, 0, salah, reg_dari(k, p, i), asal, 0)
+        kembalikan
+    selesai
     jika op == bulat(Op.KeAngka) atau op == bulat(Op.KeBulat) maka
         pilih_konversi(k, p, x, i)
         kembalikan
