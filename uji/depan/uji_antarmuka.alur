@@ -487,3 +487,15 @@ uji "antarmuka: ekspor generik dan terjangkau di tahap Nama"
     bgn.lepas(j)
     am.antarmuka_lepas(y)
 selesai
+
+uji "antarmuka: injeksi deklarasi generik lalu ekstrak"
+    var j = bgn.baru()
+    bgn.tambah(&j, "ekspor rekaman P<K, V>\n    k: K\n    v: V\nselesai\n\n")
+    bgn.tambah(&j, "ekspor jenis O<T>\n    Ada(T)\n    Kosong\nselesai\n\n")
+    bgn.tambah(&j, "ekspor fungsi f<T>(x: T, y: *T): T\n    kembalikan x\nselesai\n")
+    var y = am.antarmuka_baru()
+    pastikan(ekstrak(bgn.hasil(j), &y), "ekstrak")
+    pastikan(pulang_pergi(&y), "sama")
+    bgn.lepas(j)
+    am.antarmuka_lepas(y)
+selesai

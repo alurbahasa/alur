@@ -82,6 +82,25 @@ fungsi simbol_baru(
     kembalikan id
 selesai
 
+fungsi param_p(v: AntarTipe): boolan
+    kembalikan v.macam == bulat(MacamTipe.Param)
+selesai
+
+fungsi param_simbol(b: *Bernama, sumber: DaftarSumber, mi: bulat, r: Rentang): Id
+    kembalikan bernama_tambah_simbol(b, Simbol(
+            macam: MacamSimbol.ParamTipe,
+            nama: daftar_sumber_teks(sumber, r),
+            rentang: r,
+            modul: id_dari_indeks(mi),
+            simpul: id_kosong(),
+            target: id_kosong(),
+            diekspor: salah,
+            atas: salah,
+            tidak_ditugasi: salah,
+            tparam: 0,
+        ))
+selesai
+
 # Ekspor tipe wajib menunjuk simpul nominal sendiri bernama sama, sekali saja.
 fungsi muat_ekspor(
     b: *Bernama,
@@ -99,6 +118,10 @@ fungsi muat_ekspor(
         # `terjangkau` (bendera 4) tak terlihat pengguna.
         var id = simbol_baru(b, sumber, mi, macam, r, e.bendera == 0, v.tparam)
         dft.tambah(&u.ekspor_, id)
+        # Simpul fungsi generik bernama sendiri = tipe simbol ekspornya.
+        jika e.macam == bulat(MacamSimbol.Fungsi) dan v.tparam > 0 maka
+            dft.pasang(u.simbol, e.tipe, id)
+        selesai
         var nilai_ = e.macam == bulat(MacamSimbol.Fungsi) atau e.macam == bulat(MacamSimbol.Tetap)
         jika tidak nilai_ maka
             var sudah = dft.ambil(u.simbol, e.tipe)
@@ -141,11 +164,19 @@ ekspor fungsi antarmuka_muat_nama(
         untuk i dalam 0 .. nt lakukan
             var v = dft.ambil(x.tipe, i)
             var sudah = dft.ambil(u.simbol, i)
+            jika v.tparam > 0 dan id_kosong_p(sudah) dan v.macam == bulat(MacamTipe.Fungsi) maka
+                u.sah = salah
+            selesai
             jika nominal_sendiri(x, v) dan id_kosong_p(sudah) maka
                 var r = dft.ambil(u.rentang, v.nama)
-                var macam = macam_simbol_nominal(v.macam)
-                var id = simbol_baru(b, s, mi, macam, r, salah, v.tparam)
-                dft.pasang(u.simbol, i, id)
+                jika param_p(v) maka
+                    var id = param_simbol(b, s, mi, r)
+                    dft.pasang(u.simbol, i, id)
+                lainnya
+                    var macam = macam_simbol_nominal(v.macam)
+                    var id = simbol_baru(b, s, mi, macam, r, salah, v.tparam)
+                    dft.pasang(u.simbol, i, id)
+                selesai
             selesai
         selesai
         var m = dft.ambil<BernamaModul>(b.modul, mi)
@@ -204,13 +235,45 @@ fungsi muat_nominal(t: *Bertipe, x: *Antarmuka, u: *Muatan)
         var v = dft.ambil(x.tipe, i)
         var y = tipe_kosongan(macam_tipe_ke(v.macam))
         y.bit = v.bit
-        y.bertanda = v.bendera == 1 atau v.bendera == 3
-        y.selang = v.bendera >= 2
+        var bendera = v.bendera bit_dan 3
+        y.bertanda = bendera == 1 atau bendera == 3
+        y.selang = bendera >= 2
         y.n = v.n
+        jika param_p(v) maka
+            y.n = taktanda64(0) # posisi hanya milik `ANTARMUKA`
+        selesai
         y.simbol = sim
         var id = tipe_tambah(t, y)
         dft.pasang<Id>(t.simbol, indeks(sim), id)
         dft.pasang(u.tipe, i, id)
+    selesai
+selesai
+
+# `param` deklarasi generik = simpul `Param` butirnya (`generik_sah`), sudah dibuat `muat_nominal`.
+fungsi muat_param(t: *Bertipe, x: *Antarmuka, u: *Muatan)
+    var n = dft.panjang(x.tipe)
+    untuk i dalam 0 .. n lakukan
+        var v = dft.ambil(x.tipe, i)
+        var id = dft.ambil(u.tipe, i)
+        jika v.tparam == 0 atau id_kosong_p(id) maka
+            lanjut
+        selesai
+        var fungsi_ = v.macam == bulat(MacamTipe.Fungsi)
+        var rekaman_ = v.macam == bulat(MacamTipe.Rekaman) atau v.macam == bulat(MacamTipe.Jenis)
+        jika tidak (fungsi_ atau rekaman_) atau (fungsi_ dan v.a == 0) maka
+            u.sah = salah
+            lanjut
+        selesai
+        var y = dft.ambil<Tipe>(t.tipe, indeks(id))
+        y.generik = benar
+        y.param_mulai = dft.panjang<Id>(t.param)
+        y.param_jumlah = v.tparam
+        untuk k dalam 0 .. v.tparam lakukan
+            var g = dft.ambil(x.anggota, v.anggota_mulai + v.anggota_jumlah + k)
+            var p = dft.ambil(u.tipe, g.tipe)
+            dft.tambah<Id>(&t.param, p)
+        selesai
+        dft.pasang<Tipe>(t.tipe, indeks(id), y)
     selesai
 selesai
 
@@ -282,6 +345,10 @@ fungsi muat_medan(
     selesai
     var id = dft.ambil(u.tipe, i)
     var y = dft.ambil<Tipe>(t.tipe, indeks(id))
+    # Dasar fungsi generik: `a` = tanda tangan.
+    jika v.tparam > 0 dan v.macam == bulat(MacamTipe.Fungsi) dan v.a > 0 maka
+        y.a = bangun(t, b, x, nama_modul, u, v.a - 1)
+    selesai
     y.medan_mulai = mulai
     y.medan_jumlah = v.anggota_jumlah
     dft.pasang<Tipe>(t.tipe, indeks(id), y)
@@ -300,6 +367,7 @@ ekspor fungsi antarmuka_muat_tipe(
         kembalikan salah
     selesai
     muat_nominal(t, x, u)
+    muat_param(t, x, u)
     var nt = dft.panjang(x.tipe)
     untuk i dalam 0 .. nt lakukan
         var id = bangun(t, b, x, nama_modul, u, i)
