@@ -8,6 +8,7 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
 ## [Unreleased]
 ### Added
+- Kompilator: `tetap` berisi larik skalar (data baca-saja; belum dapat diekspor).
 - Kompilator: program dapat memakai fungsi generik dari modul `.alp` dependensi.
 - Kompilator: `alur paket` menerima fungsi `sebaris`.
 - Kompilator: perintah `alur vendor <folder> <berkas>` (`M0023`).

@@ -253,7 +253,25 @@ fungsi langkah_irisan(
         lainnya
             cek_indeks(t, bn, x, dg, inti, n.c, anak)
     selesai
+    # `tetap` larik ada di data baca-saja: irisannya bisa ditulis.
+    jika macam_dari(t, b.pertama) == bulat(MacamTipe.Larik) dan tetap_p(bn, x, inti, n.a) maka
+        lapor_tipe(x, dg, inti, b.simpul, Pesan.AlamatBukanTempat, "", "")
+        kembalikan jadi(tipe_rusak())
+    selesai
     kembalikan jadi(hasil_irisan(t, bn, x, dg, inti, b.simpul, b.pertama))
+selesai
+
+fungsi tetap_p(bn: *Bernama, x: *Konteks, inti: PohonInti, id: Id): boolan
+    var n = ph.pohon_simpul(inti.pohon, id)
+    jika bulat(n.macam) != bulat(JenisSimpul.Nama) maka
+        kembalikan salah
+    selesai
+    var sim = terikat(&x.kerja, inti, id)
+    jika id_kosong_p(sim) maka
+        kembalikan salah
+    selesai
+    var s = dft.ambil<Simbol>(bn.simbol, indeks(sim))
+    kembalikan bulat(s.macam) == bulat(MacamSimbol.Tetap)
 selesai
 
 # `id` dapat ditugasi atau diambil alamatnya. Perulangan, bukan rekursi (CWE-674).

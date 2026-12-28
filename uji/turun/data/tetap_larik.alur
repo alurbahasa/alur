@@ -1,0 +1,5 @@
+tetap t = [1, 2]
+
+fungsi ambil(i: bulat): bulat
+    kembalikan t[i]
+selesai

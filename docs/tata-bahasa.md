@@ -47,7 +47,7 @@ ekspor     = "ekspor" ( deklFungsi | deklRekaman | deklJenis | deklGalat | deklH
 deklHandle = pengenal pengenal [ "=" pengenal { pengenal } ] .
 
 deklVar    = "var" pengenal [ ":" tipe ] "=" ekspresi .             (* hanya di dalam fungsi; tingkat atas = S0008 *)
-deklTetap  = "tetap" pengenal "=" ekspresi .      (* global baca-saja; hanya tingkat atas (S0007); ekspresi konstan skalar (T0016) *)
+deklTetap  = "tetap" pengenal "=" ekspresi .      (* global baca-saja; hanya tingkat atas (S0007); ekspresi konstan skalar, atau larik berelemen skalar yang tidak diekspor (T0016) *)
 deklUji    = "uji" teks { pernyataan } "selesai" . (* hanya tingkat atas (S0007); `alur uji` menjadikannya fungsi; tahap lain membuangnya sebelum Nama (isi hanya diperiksa sintaksis) *)
 penugasan  = pengenal "=" ekspresi .
 penugasanSasaran = sasaran "=" ekspresi .

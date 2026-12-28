@@ -136,11 +136,17 @@ ekspor fungsi sasaran_periksa(
 selesai
 
 fungsi sasaran_tetap(bn: *Bernama, x: *Konteks, inti: PohonInti, id: Id): boolan
-    var n = ph.pohon_simpul(inti.pohon, id)
+    # Elemen `tetap` larik ikut tak dapat ditugasi.
+    var c = id
+    var n = ph.pohon_simpul(inti.pohon, c)
+    selama bulat(n.macam) == bulat(JenisSimpul.Indeks) dan tidak id_kosong_p(n.a) lakukan
+        c = n.a
+        n = ph.pohon_simpul(inti.pohon, c)
+    selesai
     jika bulat(n.macam) != bulat(JenisSimpul.Nama) maka
         kembalikan salah
     selesai
-    var sim = terikat(&x.kerja, inti, id)
+    var sim = terikat(&x.kerja, inti, c)
     jika id_kosong_p(sim) maka
         kembalikan salah
     selesai

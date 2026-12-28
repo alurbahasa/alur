@@ -1,0 +1,30 @@
+# `tetap` larik: keluar 0 bila indeks, salinan, dan perulangan benar.
+tetap kecil = [taktanda8(1), taktanda8(200), taktanda8(3)]
+tetap besar = [10, 0 - 20, 30]
+tetap pecah = [1.5, angka_bit(4607182418800017408)]
+
+fungsi utama(): bulat
+    var i = 1
+    jika besar[i] != 0 - 20 atau besar[2] != 30 maka
+        kembalikan 1
+    selesai
+    jika kecil[i] != taktanda8(200) atau kecil[2] != taktanda8(3) maka
+        kembalikan 2
+    selesai
+    jika pecah[0] + pecah[i] != 2.5 maka
+        kembalikan 3
+    selesai
+    var salin = besar
+    salin[0] = 99
+    jika salin[0] != 99 atau besar[0] != 10 maka
+        kembalikan 4
+    selesai
+    var jumlah = 0
+    untuk j dalam 0 .. 3 lakukan
+        jumlah = jumlah + besar[j]
+    selesai
+    jika jumlah != 20 maka
+        kembalikan 5
+    selesai
+    kembalikan 0
+selesai

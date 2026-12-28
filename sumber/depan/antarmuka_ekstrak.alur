@@ -361,6 +361,10 @@ ekspor fungsi antarmuka_ekstrak(
                 var daftar_teks = dft.lihat(t.teks_tetap)
                 dft.tambah(&e.teks_, tk.lihat(daftar_teks[k]))
             selesai
+            # `tetap` larik belum punya bentuk di `ANTARMUKA`.
+            jika tetap_ dan bulat(v.macam) == bulat(MacamTipe.Larik) maka
+                e.sah = salah
+            selesai
         selesai
     selesai
     untuk i dalam 0 .. panjang(simpul) lakukan

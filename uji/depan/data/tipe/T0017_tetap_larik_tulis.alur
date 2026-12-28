@@ -1,0 +1,6 @@
+tetap t = [1, 2]
+fungsi f()
+    t[0] = 3
+selesai
+fungsi utama()
+selesai

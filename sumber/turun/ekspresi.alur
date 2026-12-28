@@ -485,7 +485,7 @@ ekspor fungsi tipe_tempat(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Id
         tipe = akar.tipe
         jika id_kosong_p(tipe) maka
             var sim = terikat(&p.kerja, inti, kini)
-            jika teks_tetap_p(t, p, sim) maka
+            jika data_tetap_p(t, p, sim) maka
                 tipe = tipe_sim(t, p, sim)
             selesai
             jika tidak id_kosong_p(sim) maka
@@ -1165,23 +1165,29 @@ fungsi tetap_p(t: *Bertipe, sim: Id): boolan
     kembalikan a == b
 selesai
 
-fungsi teks_tetap_p(t: *Bertipe, p: *Penurun, sim: Id): boolan
+fungsi data_tetap_p(t: *Bertipe, p: *Penurun, sim: Id): boolan
     jika tidak tetap_p(t, sim) maka
         kembalikan salah
     selesai
     var x = tipe_ambil(t, tipe_sim(t, p, sim))
-    kembalikan bulat(x.macam) == bulat(MacamTipe.Teks)
+    var m = bulat(x.macam)
+    kembalikan m == bulat(MacamTipe.Teks) atau m == bulat(MacamTipe.Larik)
 selesai
 
-# Pemakaian `tetap` `teks` = slot baru berisi teksnya.
+# `tetap` `teks` = slot baru berisi teksnya; `tetap` larik = data baca-saja.
 fungsi tempat_tetap(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Tempat
     var sim = terikat(&p.kerja, inti, id)
-    jika tidak teks_tetap_p(t, p, sim) maka
+    jika tidak data_tetap_p(t, p, sim) maka
         kembalikan Tempat(alamat: id_kosong(), tipe: id_kosong())
     selesai
     var a = nilai_atau(peta.cari<bulat, bulat>(t.nilai_tetap, indeks(sim)), 0)
     var x = dft.ambil<TeksMilik>(t.teks_tetap, a)
     var tipe = tipe_sim(t, p, sim)
+    var w = tipe_ambil(t, tipe)
+    jika bulat(w.macam) == bulat(MacamTipe.Larik) maka
+        var alamat = bg.bangun_alamat_data(&p.b, lihat(x))
+        kembalikan Tempat(alamat: alamat, tipe: tipe)
+    selesai
     var sl = slot_baru(t, p, tipe)
     tulis_teks(p, sl, lihat(x))
     kembalikan Tempat(alamat: sl, tipe: tipe)

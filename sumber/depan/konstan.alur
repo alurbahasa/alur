@@ -3,6 +3,7 @@ impor daftar sebagai dft
 impor opsi ambil nilai_atau
 impor peta
 impor teks ambil TeksMilik, lihat, salin_teks
+impor teks.pembangun sebagai bgn
 impor inti_pohon ambil PohonInti
 impor pohon sebagai ph ambil JenisSimpul
 impor simbol ambil Bernama, MacamSimbol, bernama_simbol, simbol_konversi, simbol_pola_bit
@@ -554,6 +555,54 @@ fungsi lapor_(dg: *DaftarDiagnostik, inti: PohonInti, id: Id, kode: bulat)
     selesai
 selesai
 
+fungsi lebar_byte_(w: Tipe): bulat
+    jika angka_p(w) maka
+        kembalikan 8
+    selesai
+    jika bulat(w.macam) == bulat(MacamTipe.Boolan) maka
+        kembalikan 1
+    selesai
+    kembalikan bulat(w.bit) / 8
+selesai
+
+# `tetap` larik: byte elemen little-endian selebar tipe; nilai = indeks `Bertipe.teks_tetap`.
+fungsi larik_(
+    t: *Bertipe,
+    bn: *Bernama,
+    k: *Kerja,
+    inti: PohonInti,
+    mi: bulat,
+    n: ph.Simpul,
+    di: *Butir,
+): Hasil
+    var isi = bgn.baru()
+    var h = sah_(0)
+    untuk i dalam 0 .. bulat(n.daftar_jumlah) lakukan
+        var anak = ph.pohon_anak(inti.pohon, n, i)
+        var w = tipe_di(t, mi, anak)
+        h = hitung_(t, bn, k, inti, mi, anak, di)
+        jika h.kode == kode_sah dan tidak skalar_p(w) maka
+            di.simpul = anak
+            h = gagal_(kode_bukan)
+        selesai
+        jika h.kode != kode_sah maka
+            hentikan
+        selesai
+        var u = taktanda64(h.nilai)
+        untuk j dalam 0 .. lebar_byte_(w) lakukan
+            bgn.tambah_byte(&isi, byte(u bit_dan taktanda64(255)))
+            u = u geser_kanan taktanda64(8)
+        selesai
+    selesai
+    jika h.kode == kode_sah maka
+        h = sah_(dft.panjang<TeksMilik>(t.teks_tetap))
+        var salinan = bgn.ke_teks(isi)
+        dft.tambah<TeksMilik>(&t.teks_tetap, salinan)
+    selesai
+    bgn.lepas(isi)
+    kembalikan h
+selesai
+
 # Urut deklarasi; berhenti di galat pertama agar tanpa galat beruntun.
 ekspor fungsi konstan_modul(
     t: *Bertipe,
@@ -567,7 +616,8 @@ ekspor fungsi konstan_modul(
     untuk i dalam 0 .. bulat(akar.daftar_jumlah) lakukan
         var id = ph.pohon_anak(inti.pohon, akar, i)
         var n = ph.pohon_simpul(inti.pohon, id)
-        jika bulat(n.macam) == bulat(JenisSimpul.Ekspor) maka
+        var diekspor = bulat(n.macam) == bulat(JenisSimpul.Ekspor)
+        jika diekspor maka
             id = n.a
             n = ph.pohon_simpul(inti.pohon, id)
         selesai
@@ -575,7 +625,13 @@ ekspor fungsi konstan_modul(
             lanjut
         selesai
         var di = Butir(simpul: n.a, tahap: 0)
-        var h = hitung_(t, bn, k, inti, mi, n.a, &di)
+        var isi = ph.pohon_simpul(inti.pohon, n.a)
+        var h = gagal_(kode_bukan)
+        jika bulat(isi.macam) != bulat(JenisSimpul.Larik) maka
+            h = hitung_(t, bn, k, inti, mi, n.a, &di)
+            lainnya jika tidak diekspor maka
+                h = larik_(t, bn, k, inti, mi, isi, &di)
+        selesai
         jika h.kode != kode_sah maka
             lapor_(dg, inti, di.simpul, h.kode)
             kembalikan

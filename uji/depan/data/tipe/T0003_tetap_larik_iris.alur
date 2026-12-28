@@ -1,0 +1,6 @@
+tetap t = [1, 2]
+fungsi f()
+    var s = t[0:1]
+selesai
+fungsi utama()
+selesai
