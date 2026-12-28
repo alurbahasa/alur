@@ -200,6 +200,9 @@ fungsi sse_dari(v: bulat): Sse
     jika v == bulat(Sse.Kali) maka
         kembalikan Sse.Kali
     selesai
+    jika v == bulat(Sse.Akar) maka
+        kembalikan Sse.Akar
+    selesai
     kembalikan Sse.Bagi
 selesai
 

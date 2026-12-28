@@ -493,6 +493,7 @@ ekspor jenis Sse
     Kali
     Kurang
     Bagi
+    Akar
 selesai
 
 fungsi opcode_sse(op: Sse): bulat
@@ -505,6 +506,9 @@ fungsi opcode_sse(op: Sse): bulat
     selesai
     jika k == bulat(Sse.Kurang) maka
         kembalikan 92
+    selesai
+    jika k == bulat(Sse.Akar) maka
+        kembalikan 81
     selesai
     kembalikan 94
 selesai

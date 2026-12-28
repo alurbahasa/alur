@@ -325,7 +325,7 @@ fungsi baca_instr(
     nblok: bulat,
 )
     var k = bulat(baca_u8(r))
-    jika k > bulat(Op.PolaBit) maka
+    jika k > bulat(Op.Akar) maka
         r.gagal = benar
         kembalikan
     selesai

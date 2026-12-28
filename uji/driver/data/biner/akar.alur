@@ -1,0 +1,16 @@
+# `akar_kuadrat`: keluar 0 bila hasil benar (IEEE 754).
+fungsi akar(x: angka): angka
+    kembalikan akar_kuadrat(x)
+selesai
+
+fungsi utama(): bulat
+    var x = 16.0
+    jika akar(x) != 4.0 atau akar_kuadrat(x) + x != 20.0 maka
+        kembalikan 1
+    selesai
+    var n = akar(0.0 - 1.0)
+    jika n == n maka
+        kembalikan 2
+    selesai
+    kembalikan 0
+selesai

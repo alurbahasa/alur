@@ -199,8 +199,14 @@ fungsi pilih_pecahan(k: *Keadaan, p: *ir.Program, x: ir.Instr, i: bulat)
         keluar(k, MirOp.Konstan, 0, salah, v, TANPA, x.imm)
         kembalikan
     selesai
-    var varian = sse_dari(bulat(x.op))
     var a = operan(k, p, arg_id(p, x, 0))
+    jika bulat(x.op) == bulat(Op.Akar) maka
+        # `sqrtsd` mempertahankan bit atas tujuan, sehingga tujuan diisi dulu.
+        salin(k, v, a)
+        keluar(k, MirOp.HitungPecahan, bulat(Sse.Akar), salah, v, a, 0)
+        kembalikan
+    selesai
+    var varian = sse_dari(bulat(x.op))
     var b = operan(k, p, arg_id(p, x, 1))
     salin(k, v, a)
     keluar(k, MirOp.HitungPecahan, varian, salah, v, b, 0)

@@ -405,6 +405,9 @@ fungsi nama_sse(v: bulat): teks
     jika v == bulat(Sse.Kali) maka
         kembalikan "kali_p"
     selesai
+    jika v == bulat(Sse.Akar) maka
+        kembalikan "akar_p"
+    selesai
     kembalikan "bagi_p"
 selesai
 

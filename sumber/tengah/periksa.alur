@@ -378,6 +378,12 @@ fungsi periksa_operan(
         selesai
         kembalikan Langgar.Sah
     selesai
+    jika a == bulat(AturanTipe.Akar) maka
+        jika tidak sama_tipe(pertama, TipeIr.F64) atau tidak sama_tipe(x.tipe, TipeIr.F64) maka
+            kembalikan Langgar.TipeOperan
+        selesai
+        kembalikan Langgar.Sah
+    selesai
     jika a == bulat(AturanTipe.PolaBit) maka
         # `f64` ke `i64` atau sebaliknya.
         var naik = sama_tipe(pertama, TipeIr.I64) dan sama_tipe(x.tipe, TipeIr.F64)
