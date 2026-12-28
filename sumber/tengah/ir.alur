@@ -59,6 +59,11 @@ ekspor jenis Op
     PolaBit
     Akar
     AlamatSistem
+    MuatAtomik
+    SimpanAtomik
+    TukarAtomik
+    BandingTukarAtomik
+    TambahAtomik
 selesai
 
 # Kondisi `Banding` (Alur C); akhiran `T` = tak bertanda. Urutan dipakai pemeriksa.
@@ -105,6 +110,7 @@ ekspor jenis AturanTipe
     PanggilTl
     PolaBit
     Akar
+    Atomik
 selesai
 
 # Satu baris per instruksi: sumber pencetak dan pemeriksa.
@@ -313,6 +319,21 @@ ekspor fungsi op_info(op: Op): InfoOp
     selesai
     jika k == bulat(Op.AlamatSistem) maka
         kembalikan info("alamat_sistem", 0, 0, benar, salah, AturanTipe.AlamatFungsi)
+    selesai
+    jika k == bulat(Op.MuatAtomik) maka
+        kembalikan info("muat_atomik", 1, 0, benar, salah, AturanTipe.Atomik)
+    selesai
+    jika k == bulat(Op.SimpanAtomik) maka
+        kembalikan info("simpan_atomik", 2, 0, salah, salah, AturanTipe.Atomik)
+    selesai
+    jika k == bulat(Op.TukarAtomik) maka
+        kembalikan info("tukar_atomik", 2, 0, benar, salah, AturanTipe.Atomik)
+    selesai
+    jika k == bulat(Op.BandingTukarAtomik) maka
+        kembalikan info("banding_tukar_atomik", 3, 0, benar, salah, AturanTipe.Atomik)
+    selesai
+    jika k == bulat(Op.TambahAtomik) maka
+        kembalikan info("tambah_atomik", 2, 0, benar, salah, AturanTipe.Atomik)
     selesai
     jika k == bulat(Op.PolaBit) maka
         kembalikan info("pola_bit", 1, 0, benar, salah, AturanTipe.PolaBit)
@@ -563,7 +584,22 @@ ekspor fungsi op_dari(k: bulat): Op
     jika k == 40 maka
         kembalikan Op.Akar
     selesai
-    kembalikan Op.AlamatSistem
+    jika k == 41 maka
+        kembalikan Op.AlamatSistem
+    selesai
+    jika k == 42 maka
+        kembalikan Op.MuatAtomik
+    selesai
+    jika k == 43 maka
+        kembalikan Op.SimpanAtomik
+    selesai
+    jika k == 44 maka
+        kembalikan Op.TukarAtomik
+    selesai
+    jika k == 45 maka
+        kembalikan Op.BandingTukarAtomik
+    selesai
+    kembalikan Op.TambahAtomik
 selesai
 
 # `imm` instruksi berisi nomor fungsi.

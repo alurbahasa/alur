@@ -1,0 +1,36 @@
+fungsi utama -> nihil
+b0:
+  v0 = konstan i64 1
+  v1 = konstan i64 0
+  v2 = banding kurang_sama i1 v0, v1
+  cabang v2, b1, b2
+b1:
+  panik 7
+b2:
+  v3 = konstan i64 2305843009213693951
+  v4 = banding lebih i1 v0, v3
+  cabang v4, b3, b4
+b3:
+  panik 7
+b4:
+  v5 = konstan i64 4
+  v6 = kali i64 v0, v5
+  v7 = alokasi ptr 4 v6
+  v8 = konstan i32 0
+  simpan_atomik v7, v8
+  v9 = muat_atomik i32 v7
+  v10 = konstan i32 2
+  v11 = tukar_atomik i32 v7, v10
+  v12 = konstan i32 0
+  v13 = konstan i32 1
+  v14 = banding_tukar_atomik i32 v7, v12, v13
+  v15 = konstan i32 1
+  v16 = konstan i32 0
+  v17 = limpah_kurang_b i1 v16, v15
+  cabang v17, b5, b6
+b5:
+  panik 6
+b6:
+  v18 = kurang i32 v16, v15
+  v19 = tambah_atomik i32 v7, v18
+  kembalikan

@@ -155,6 +155,15 @@ fungsi memori_sah(a: bulat, x: Instr, pertama: TipeIr, kedua: TipeIr): boolan
     jika tidak sama_tipe(pertama, TipeIr.Ptr) maka
         kembalikan salah
     selesai
+    jika a == bulat(AturanTipe.Atomik) maka
+        # Nilai = hasil; simpan_atomik tanpa hasil, nilainya operan kedua.
+        var nilai = x.tipe
+        jika sama_tipe(x.tipe, TipeIr.Nihil) maka
+            nilai = kedua
+        selesai
+        var lebar_sah = sama_tipe(nilai, TipeIr.I32) atau sama_tipe(nilai, TipeIr.I64)
+        kembalikan lebar_sah dan (sama_tipe(kedua, TipeIr.Nihil) atau sama_tipe(kedua, nilai))
+    selesai
     jika a == bulat(AturanTipe.TambahPtr) maka
         kembalikan sama_tipe(x.tipe, TipeIr.Ptr) dan sama_tipe(kedua, TipeIr.I64)
     selesai
@@ -294,6 +303,8 @@ fungsi periksa_operan(
     var campur = bulat(inf.aturan) == bulat(AturanTipe.TambahPtr) atau bulat(
         inf.aturan,
     ) == bulat(AturanTipe.Simpan) atau bulat(inf.aturan) == bulat(AturanTipe.LepasUkur)
+    var atomik = bulat(inf.aturan) == bulat(AturanTipe.Atomik)
+    campur = campur atau atomik
     var q = x.arg.kepala
     selama tidak id_kosong_p(q) lakukan
         var o = dft.ambil(p.operan, indeks(q))
@@ -305,6 +316,10 @@ fungsi periksa_operan(
         jika jumlah == 0 maka
             pertama = y.tipe
         lainnya
+            # Operan ketiga atomik setipe dengan yang kedua.
+            jika atomik dan jumlah == 2 dan tidak sama_tipe(kedua, y.tipe) maka
+                kembalikan Langgar.TipeOperan
+            selesai
             kedua = y.tipe
             jika tidak campur dan tidak sama_tipe(pertama, y.tipe) maka
                 kembalikan Langgar.TipeOperan

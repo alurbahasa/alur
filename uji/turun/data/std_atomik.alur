@@ -1,0 +1,8 @@
+fungsi utama()
+    var k = alokasi<bulat32>(1)
+    atomik_simpan(k, 0)
+    var a = atomik_muat(k)
+    var b = atomik_tukar(k, 2)
+    var c = atomik_banding_tukar(k, 0, 1)
+    atomik_tambah(k, -1)
+selesai

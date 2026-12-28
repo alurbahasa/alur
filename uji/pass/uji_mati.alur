@@ -14,6 +14,24 @@ fungsi jumlah_instr(b: *bg.PembangunIr): bulat
     kembalikan n
 selesai
 
+uji "mati: instruksi atomik tak terpakai tetap"
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.Nihil)
+    var delapan = bg.bangun_konstan(&b, TipeIr.I64, 8)
+    var p = bg.bangun_alokasi(&b, delapan, taktanda32(8))
+    var satu = bg.bangun_konstan(&b, TipeIr.I64, 1)
+    var muat_ = bg.bangun_atomik(&b, Op.MuatAtomik, TipeIr.I64, p, id_kosong(), id_kosong())
+    var tambah = bg.bangun_atomik(&b, Op.TambahAtomik, TipeIr.I64, p, satu, id_kosong())
+    var tukar = bg.bangun_atomik(&b, Op.BandingTukarAtomik, TipeIr.I64, p, satu, satu)
+    bg.bangun_kembalikan(&b, id_kosong())
+    bg.bangun_selesai(&b)
+    var awal = jumlah_instr(&b)
+    buang_mati(&b.p)
+    pastikan(jumlah_instr(&b) == awal, "atomik terbuang")
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    bg.bangun_lepas(b)
+selesai
+
 uji "mati: rantai tak terpakai dilepas, yang dipakai tetap"
     var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
     var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)

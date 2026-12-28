@@ -323,7 +323,7 @@ fungsi baca_instr(
     nblok: bulat,
 )
     var k = bulat(baca_u8(r))
-    jika k > bulat(Op.AlamatSistem) maka
+    jika k > bulat(Op.TambahAtomik) maka
         r.gagal = benar
         kembalikan
     selesai
