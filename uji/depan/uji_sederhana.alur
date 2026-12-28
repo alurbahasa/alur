@@ -8,7 +8,7 @@ impor depan_alur.sederhanakan ambil sederhanakan
 impor depan_alur.sintaksis ambil sintaksis
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.sumber sebagai sb
-impor inti_alur.tabel ambil Id, id_kosong_p
+impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong_p, indeks
 impor teks ambil memuat
 impor teks.pembangun sebagai bgn
 
@@ -181,4 +181,50 @@ uji "sederhana: lanjut dalam untuk menjalankan tunda badan saja"
         "fungsi f()\n    tunda a()\n    untuk i dalam b .. c lakukan\n        tunda d()\n        lanjut\n    selesai\nselesai\n",
         "BADAN(BLOK(RENTANG_DEKL(b,c),SELAMA(BINER(#0,#1),BLOK(VAR(#0),SEMENTARA_NAIK(),BADAN(BLOK(d(),LANJUT()))))),BLOK(a()))",
     )
+selesai
+
+# Syarat `GENERIK` (Desain Generik): inti berbentuk pohon, tiap simpul paling banyak satu induk.
+fungsi catat_induk(induk: *dft.Daftar<bulat>, id: Id): boolan
+    jika id_kosong_p(id) maka
+        kembalikan benar
+    selesai
+    var n = dft.ambil(induk.*, indeks(id))
+    dft.pasang(induk.*, indeks(id), n + 1)
+    kembalikan n == 0
+selesai
+
+uji "sederhana: inti berbentuk pohon pada tunda, perulangan, dan coba"
+    var isi = "fungsi f(a: bulat): bulat\n    tunda g(a)\n    untuk i dalam 0 .. a lakukan\n        tunda g(i)\n        jika i == 1 maka\n            lanjut\n        selesai\n        jika i == 2 maka\n            hentikan\n        selesai\n        jika i == 3 maka\n            kembalikan g(i)\n        selesai\n    selesai\n    untuk x dalam h(a) lakukan\n        var y = coba g(x)\n    selesai\n    kembalikan a\nselesai\n"
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&s, "a.alur", isi)
+    var d = dg.daftar_diagnostik_awal()
+    var lek = leksikal(s, h.berkas, &d)
+    var p = ph.pohon_awal()
+    sintaksis(s, h.berkas, lek, &d, &p)
+    var k = inti_awal()
+    sederhanakan(p, &k)
+    pastikan(dft.panjang(k.pohon.simpul) > dft.panjang(p.simpul), "tunda tersalin")
+    var induk = dft.baru<bulat>()
+    var n = dft.panjang(k.pohon.simpul)
+    untuk i dalam 0 .. n lakukan
+        dft.tambah(&induk, 0)
+    selesai
+    var pohon_ = benar
+    untuk i dalam 0 .. n lakukan
+        var v = ph.pohon_simpul(k.pohon, id_dari_indeks(i))
+        pohon_ = catat_induk(&induk, v.a) dan pohon_
+        pohon_ = catat_induk(&induk, v.b) dan pohon_
+        pohon_ = catat_induk(&induk, v.c) dan pohon_
+        untuk j dalam 0 .. bulat(v.daftar_jumlah) lakukan
+            var anak = ph.pohon_anak(k.pohon, v, j)
+            pohon_ = catat_induk(&induk, anak) dan pohon_
+        selesai
+    selesai
+    pastikan(pohon_, "satu induk")
+    dft.lepas(induk)
+    inti_lepas(k)
+    ph.pohon_lepas(p)
+    hasil_leksikal_lepas(lek)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
 selesai
