@@ -1,0 +1,38 @@
+# Tabel teks urut byte tanpa ganda untuk bagian `.alp`. Teks = pinjaman.
+impor daftar sebagai dft ambil Daftar
+impor teks sebagai tk
+impor urut ambil urut
+
+fungsi kurang_teks(a: teks, b: teks): boolan
+    kembalikan tk.banding(a, b) < 0
+selesai
+
+# Daftar baru; 	 tetap milik pemanggil.
+ekspor fungsi teks_rapikan(t: Daftar<teks>): Daftar<teks>
+    var s = dft.lihat(t)
+    urut(s, kurang_teks)
+    var rapi = dft.baru<teks>()
+    untuk i dalam 0 .. panjang(s) lakukan
+        jika i == 0 maka
+            dft.tambah(&rapi, s[i])
+            lainnya jika tk.banding(s[i - 1], s[i]) != 0 maka
+                dft.tambah(&rapi, s[i])
+        selesai
+    selesai
+    kembalikan rapi
+selesai
+
+# `s` wajib ada di `t` yang sudah dirapikan.
+ekspor fungsi teks_cari(t: []teks, s: teks): bulat
+    var kiri = 0
+    var kanan = panjang(t)
+    selama kiri < kanan lakukan
+        var tengah = (kiri + kanan) / 2
+        jika tk.banding(t[tengah], s) < 0 maka
+            kiri = tengah + 1
+        lainnya
+            kanan = tengah
+        selesai
+    selesai
+    kembalikan kiri
+selesai

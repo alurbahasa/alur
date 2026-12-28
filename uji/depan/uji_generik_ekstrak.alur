@@ -1,0 +1,61 @@
+impor daftar sebagai dft
+impor depan_alur.bagian_generik sebagai bg
+impor depan_alur.generik_ekstrak ambil generik_ekstrak
+impor depan_alur.inti_pohon ambil inti_awal, inti_lepas
+impor depan_alur.leksikal ambil hasil_leksikal_lepas, leksikal
+impor depan_alur.pohon sebagai ph
+impor depan_alur.sederhanakan ambil sederhanakan
+impor depan_alur.sintaksis ambil sintaksis
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.serial sebagai sr
+impor inti_alur.sumber sebagai sb
+impor inti_alur.tabel ambil Id
+
+uji "generik ekstrak: item pascaurut lolos tulis dan baca"
+    var isi = "fungsi a(x: bulat): bulat\n    tunda g(x)\n    kembalikan x + 2\nselesai\nfungsi b(): teks\n    kembalikan \"hai\"\nselesai\n"
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&s, "a.alur", isi)
+    var d = dg.daftar_diagnostik_awal()
+    var lek = leksikal(s, h.berkas, &d)
+    var p = ph.pohon_awal()
+    sintaksis(s, h.berkas, lek, &d, &p)
+    var k = inti_awal()
+    sederhanakan(p, &k)
+
+    var akar_ = dft.baru<Id>()
+    var program = ph.pohon_simpul(k.pohon, k.pohon.akar)
+    untuk i dalam 0 .. bulat(program.daftar_jumlah) lakukan
+        dft.tambah(&akar_, ph.pohon_anak(k.pohon, program, i))
+    selesai
+    pastikan(dft.panjang(akar_) == 2, "dua deklarasi")
+
+    var x = bg.generik_baru()
+    pastikan(generik_ekstrak(k, s, dft.lihat(akar_), &x), "ekstrak")
+    pastikan(dft.panjang(x.item) == 2, "dua item")
+    var w = sr.penulis_baru()
+    pastikan(bg.generik_tulis(&x, 0, &w), "tulis")
+    var y = bg.generik_baru()
+    pastikan(bg.generik_baca(sr.penulis_hasil(w), 0, &y), "baca")
+    pastikan(dft.panjang(y.simpul) == dft.panjang(x.simpul), "jumlah simpul")
+
+    # Deklarasi yang sama dua kali bukan pohon.
+    var ganda = dft.baru<Id>()
+    var satu = ph.pohon_anak(k.pohon, program, 0)
+    dft.tambah(&ganda, satu)
+    dft.tambah(&ganda, satu)
+    var z = bg.generik_baru()
+    pastikan(tidak generik_ekstrak(k, s, dft.lihat(ganda), &z), "ganda ditolak")
+    pastikan(dft.panjang(z.item) == 0, "tak terisi")
+
+    bg.generik_lepas(z)
+    bg.generik_lepas(y)
+    bg.generik_lepas(x)
+    sr.penulis_lepas(w)
+    dft.lepas(ganda)
+    dft.lepas(akar_)
+    inti_lepas(k)
+    ph.pohon_lepas(p)
+    hasil_leksikal_lepas(lek)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+selesai
