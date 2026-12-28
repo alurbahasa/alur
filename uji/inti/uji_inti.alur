@@ -1,7 +1,7 @@
 # Uji paket `inti`.
 impor inti_alur.diagnostik sebagai dg ambil Tingkat
 impor inti_alur.fatal ambil galat_internal_teks
-impor inti_alur.posisi ambil rentang_buat, rentang_tanpa
+impor inti_alur.posisi ambil Posisi, rentang_buat, rentang_tanpa
 impor inti_alur.sumber sebagai sb
 impor inti_alur.tabel ambil id_dari_indeks, indeks
 impor inti_alur.target sebagai tg ambil Abi, FormatBiner, Isa, Os, Target
@@ -133,4 +133,20 @@ uji "inti: teks galat internal"
         "posisi",
     )
     lepas(t)
+selesai
+
+uji "sumber: titik posisi tanpa teks"
+    var d = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&d, "m.alp", "ab")
+    var p = Posisi(baris: taktanda32(7), kolom: taktanda32(3))
+    var a = sb.daftar_sumber_titik(&d, h.berkas, p)
+    var q = Posisi(baris: taktanda32(9), kolom: taktanda32(5))
+    var b = sb.daftar_sumber_titik(&d, h.berkas, q)
+    pastikan(a == taktanda32(2) dan b == taktanda32(3), "ofset sesudah isi")
+    var s = sb.daftar_sumber_ambil(sb.daftar_sumber_nilai(&d), h.berkas)
+    var x = sb.sumber_posisi(s, b)
+    pastikan(x.baris == taktanda32(9) dan x.kolom == taktanda32(5), "posisi titik")
+    var y = sb.sumber_posisi(s, a)
+    pastikan(y.baris == taktanda32(7), "titik pertama")
+    sb.daftar_sumber_lepas(d)
 selesai

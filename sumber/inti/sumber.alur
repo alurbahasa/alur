@@ -21,6 +21,7 @@ ekspor rekaman Sumber
     isi: TeksMilik
     hash: taktanda64
     awal_baris: Daftar<taktanda32>
+    titik: Daftar<Posisi> # posisi tanpa teks; ofset = panjang isi + indeks
 selesai
 
 # Semua sumber satu bangun. Pemilik tunggal = pemanggil; lepas dengan `daftar_sumber_lepas`.
@@ -123,6 +124,7 @@ ekspor fungsi daftar_sumber_tambah(d: *DaftarSumber, jalur: teks, isi: teks): Ha
             isi: salin_teks(s),
             hash: hitung_hash(s),
             awal_baris: awal,
+            titik: dft.baru<Posisi>(),
         ),
     )
     kembalikan HasilSumber(
@@ -185,6 +187,18 @@ ekspor fungsi daftar_sumber_muat(d: *DaftarSumber, jalur: teks): HasilSumber
     kembalikan hasil
 selesai
 
+# Mendaftar posisi tanpa teks pada sumber `id`; hasil = ofset untuk `Rentang` (`mulai` = `akhir`).
+ekspor fungsi daftar_sumber_titik(d: *DaftarSumber, id: Id, pos: Posisi): taktanda32
+    var s = dft.ambil(d.berkas, indeks(id))
+    var ofset = panjang(lihat(s.isi)) + dft.panjang(s.titik)
+    jika ofset >= batas_byte() maka
+        galat_internal("inti", "posisi: titik melebihi batas sumber")
+    selesai
+    dft.tambah(&s.titik, pos)
+    dft.pasang(d.berkas, indeks(id), s)
+    kembalikan taktanda32(ofset)
+selesai
+
 # Id tidak sah = galat fatal (batas `Daftar`).
 ekspor fungsi daftar_sumber_ambil(d: DaftarSumber, id: Id): Sumber
     kembalikan dft.ambil(d.berkas, indeks(id))
@@ -226,10 +240,15 @@ ekspor fungsi sumber_jumlah_baris(s: Sumber): taktanda32
     kembalikan taktanda32(dft.panjang(s.awal_baris))
 selesai
 
-# Baris dan kolom (mulai dari 1; kolom = hitungan titik kode) untuk `ofset` (<= panjang; selain itu galat fatal).
+# Baris dan kolom (mulai dari 1; kolom = hitungan titik kode) untuk `ofset` (<= panjang) atau ofset titik;
+# selain itu galat fatal.
 ekspor fungsi sumber_posisi(s: Sumber, ofset: taktanda32): Posisi
     var isi = lihat(s.isi)
     var o = bulat(ofset)
+    var titik = o - panjang(isi)
+    jika titik >= 0 dan titik < dft.panjang(s.titik) maka
+        kembalikan dft.ambil(s.titik, titik)
+    selesai
     jika o > panjang(isi) maka
         galat_internal("inti", "posisi: ofset melebihi panjang sumber")
     selesai
@@ -260,6 +279,7 @@ ekspor fungsi daftar_sumber_lepas(d: DaftarSumber)
         lepas(s.jalur)
         lepas(s.isi)
         dft.lepas(s.awal_baris)
+        dft.lepas(s.titik)
     selesai
     dft.lepas(d.berkas)
 selesai
