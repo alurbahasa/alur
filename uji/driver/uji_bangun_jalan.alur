@@ -240,7 +240,7 @@ uji "bangun: generik dari sumber dan `.alp` sama"
         pastikan(salah, "hapus folder")
     lainnya _
     selesai
-    pastikan(dari_sumber == 31, "sumber")
+    pastikan(dari_sumber == 52, "sumber")
     pastikan(hasil == dari_sumber, "alp")
 selesai
 uji "bangun: aritmetika membungkus"

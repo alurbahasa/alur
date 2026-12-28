@@ -37,7 +37,8 @@ fungsi nama_modul(g: *GrafModul, mi: bulat): teks
 selesai
 
 fungsi asing(e: *Ekstrak, bn: *Bernama, v: Tipe): boolan
-    jika id_kosong_p(v.simbol) maka
+    # Tipe fungsi struktural: instansi impor wajib membawa argumen tipenya.
+    jika id_kosong_p(v.simbol) atau bulat(v.macam) == bulat(MacamTipe.Fungsi) maka
         kembalikan salah
     selesai
     var s = bernama_simbol(bn, v.simbol)
@@ -48,8 +49,25 @@ fungsi asing(e: *Ekstrak, bn: *Bernama, v: Tipe): boolan
     kembalikan indeks(s.modul) != e.mi
 selesai
 
+# Instansi tipe generik (`K<T>`): rekaman atau jenis berargumen.
+fungsi instansi_p(v: Tipe): boolan
+    var m = bulat(v.macam)
+    var nominal_ = m == bulat(MacamTipe.Rekaman) atau m == bulat(MacamTipe.Jenis)
+    kembalikan nominal_ dan v.param_jumlah > 0 dan tidak v.generik
+selesai
+
 # Tipe anak berurutan `a`, `b`, parameter, lalu medan. Generik: parameter = parameter tipe.
+# Instansi: dasar, lalu argumen; medannya dibentuk ulang pemuat.
 fungsi anak(t: *Bertipe, v: Tipe, keluar: *Daftar<Id>)
+    jika instansi_p(v) maka
+        var dasar = dft.ambil<Id>(t.simbol, indeks(v.simbol))
+        dft.tambah(keluar, dasar)
+        untuk i dalam 0 .. v.param_jumlah lakukan
+            var p = dft.ambil<Id>(t.param, v.param_mulai + i)
+            dft.tambah(keluar, p)
+        selesai
+        kembalikan
+    selesai
     jika tidak id_kosong_p(v.a) maka
         dft.tambah(keluar, v.a)
     selesai
@@ -86,11 +104,7 @@ fungsi nomori(e: *Ekstrak, t: *Bertipe, bn: *Bernama, akar: Id)
         peta.taruh<bulat, bulat>(&e.nomor, indeks(id), no)
         var v = tipe_ambil(t, id)
         var m = bulat(v.macam)
-        var nominal_ = m == bulat(MacamTipe.Rekaman) atau m == bulat(MacamTipe.Jenis)
-        # Instansi generik belum dapat diekspor.
-        jika m == bulat(
-            MacamTipe.Rusak,
-        ) atau (nominal_ dan v.param_jumlah > 0 dan tidak v.generik) maka
+        jika m == bulat(MacamTipe.Rusak) maka
             e.sah = salah
         selesai
         jika v.generik dan tidak asing(e, bn, v) maka
@@ -99,7 +113,7 @@ fungsi nomori(e: *Ekstrak, t: *Bertipe, bn: *Bernama, akar: Id)
                 peta.taruh<bulat, bulat>(&e.posisi, indeks(p), i)
             selesai
         selesai
-        jika e.sah dan tidak asing(e, bn, v) maka
+        jika e.sah dan (instansi_p(v) atau tidak asing(e, bn, v)) maka
             anak(t, v, &cabang)
             selama dft.panjang(cabang) > 0 lakukan
                 var k = dft.panjang(cabang) - 1
@@ -131,11 +145,11 @@ fungsi kumpul_teks(
         dft.tambah(&e.teks_, s.nama)
         jika asing(e, bn, v) maka
             dft.tambah(&e.teks_, nama_modul(g, indeks(s.modul)))
-        lainnya
-            untuk k dalam 0 .. v.medan_jumlah lakukan
-                var md = dft.ambil<Medan>(t.medan, v.medan_mulai + k)
-                dft.tambah(&e.teks_, daftar_sumber_teks(sumber, md.nama))
-            selesai
+            lainnya jika tidak instansi_p(v) maka
+                untuk k dalam 0 .. v.medan_jumlah lakukan
+                    var md = dft.ambil<Medan>(t.medan, v.medan_mulai + k)
+                    dft.tambah(&e.teks_, daftar_sumber_teks(sumber, md.nama))
+                selesai
         selesai
     selesai
 selesai
@@ -232,7 +246,13 @@ fungsi isi_simpul(
         y.bendera = bendera + 4
         y.tparam = v.param_jumlah
     selesai
-    jika tidak luar_ maka
+    var instansi_ = instansi_p(v)
+    jika instansi_ maka
+        y.bendera = 8
+        y.a = nomor_tipe(e, dft.ambil<Id>(t.simbol, indeks(v.simbol)))
+        y.tparam = v.param_jumlah
+    selesai
+    jika tidak luar_ dan tidak instansi_ maka
         y.n = v.n
         jika bulat(v.macam) == bulat(MacamTipe.Param) maka
             y.n = taktanda64(nilai_atau(peta.cari<bulat, bulat>(e.posisi, indeks(id)), 0))

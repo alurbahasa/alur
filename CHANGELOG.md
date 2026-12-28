@@ -19,7 +19,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 ### Changed
 - Kompilator: operan konstan disandikan langsung di instruksi.
 - Profil rilis: perkalian dengan 1 dihapus.
-- Kompilator: `ANTARMUKA` `.alp` versi 2 (parameter tipe dan `terjangkau`); berkas versi 1 wajib dibuat ulang.
+- Kompilator: `ANTARMUKA` `.alp` versi 3 (parameter tipe, `terjangkau`, instansi generik); berkas versi lama wajib dibuat ulang.
 - Pustaka: `teks.pembangun.tambah` menyalin sekali jalan; `daftar.perpanjang` baru.
 
 ### Added

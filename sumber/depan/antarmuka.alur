@@ -6,7 +6,7 @@ impor teks.pembangun sebagai bgn
 impor inti_alur.posisi ambil Rentang, rentang_buat
 impor inti_alur.sumber ambil DaftarSumber, StatusSumber, daftar_sumber_tambah
 
-ekspor tetap versi_antarmuka = 2
+ekspor tetap versi_antarmuka = 3
 ekspor tetap batas_teks = 4096
 ekspor tetap batas_str = 16384
 ekspor tetap batas_simpul = 65536
@@ -93,11 +93,31 @@ fungsi nominal(x: AntarTipe, t: []TeksMilik): boolan
     kembalikan panjang(tk.lihat(t[x.nama])) > 0
 selesai
 
+# Instansi (bendera 8): `a` = dasar generik atau nominal asing; parameter tipe = argumen.
+fungsi instansi_sah(x: *Antarmuka, v: AntarTipe): boolan
+    var macam = v.macam == 6 atau v.macam == 9
+    var bentuk = v.bendera == 8 dan v.a > 0 dan v.b == 0 dan v.anggota_jumlah == 0 dan v.tparam > 0
+    jika tidak (macam dan bentuk) atau v.a > dft.panjang(x.tipe) maka
+        kembalikan salah
+    selesai
+    var d = dft.lihat(x.tipe)[v.a - 1]
+    var sah = d.macam == v.macam dan d.nama == v.nama dan d.modul == v.modul
+    sah = sah dan d.bendera < 8 dan (d.modul > 0 atau d.tparam == v.tparam)
+    untuk k dalam 0 .. v.tparam lakukan
+        var g = dft.ambil(x.anggota, v.anggota_mulai + k)
+        sah = sah dan g.tipe < dft.panjang(x.tipe)
+    selesai
+    kembalikan sah
+selesai
+
 # `Param` = daun bernama; simpul generik (bendera 4) = satu-satunya pemilik parameter tipe.
 fungsi generik_sah(x: *Antarmuka, v: AntarTipe): boolan
     jika v.macam == 10 maka
         var daun = v.a == 0 dan v.b == 0 dan v.modul == 0
         kembalikan daun dan v.nama > 0 dan v.anggota_jumlah == 0 dan v.tparam == 0 dan v.bendera == 0
+    selesai
+    jika v.bendera >= 8 maka
+        kembalikan instansi_sah(x, v)
     selesai
     var generik = v.bendera >= 4
     jika v.bendera > 7 atau generik != (v.tparam > 0) maka
@@ -180,7 +200,8 @@ selesai
 # Penelusuran berwarna: 1 = sedang ditelusuri, 2 = selesai. Simpul nominal memutus jalur.
 fungsi telusur(x: *Antarmuka, warna: *Daftar<bulat>, i: bulat, dalam_: bulat): boolan
     var v = dft.lihat(x.tipe)[i]
-    jika nominal(v, dft.lihat(x.teks)) maka
+    var instansi_ = v.bendera >= 8
+    jika nominal(v, dft.lihat(x.teks)) dan tidak instansi_ maka
         kembalikan benar
     selesai
     var w = dft.ambil(warna.*, i)
@@ -205,6 +226,14 @@ fungsi telusur(x: *Antarmuka, warna: *Daftar<bulat>, i: bulat, dalam_: bulat): b
         var g = dft.ambil(x.anggota, v.anggota_mulai + k)
         jika tidak telusur(x, warna, g.tipe, dalam_ + 1) maka
             kembalikan salah
+        selesai
+    selesai
+    jika instansi_ maka
+        untuk k dalam 0 .. v.tparam lakukan
+            var g = dft.ambil(x.anggota, v.anggota_mulai + k)
+            jika tidak telusur(x, warna, g.tipe, dalam_ + 1) maka
+                kembalikan salah
+            selesai
         selesai
     selesai
     dft.pasang(warna.*, i, 2)

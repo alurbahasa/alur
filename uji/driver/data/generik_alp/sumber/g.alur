@@ -1,3 +1,4 @@
+impor opsi ambil Opsi, nilai_atau
 fungsi dasar<T>(a: T): T
     kembalikan a
 selesai
@@ -19,6 +20,34 @@ ekspor fungsi ulang<T>(a: T, n: bulat): T
         kembalikan a
     selesai
     kembalikan ulang(a, n - 1)
+selesai
+
+rekaman K<T>
+    x: T
+selesai
+
+ekspor jenis O<T>
+    Ada(T)
+    Kosong
+selesai
+
+ekspor fungsi isi<T>(a: T): T
+    var k = K(x: a)
+    kembalikan k.x
+selesai
+
+ekspor fungsi buka<T>(a: T): T
+    var o = O.Ada(a)
+    cocokkan o
+        kasus O.Ada(v) maka
+            kembalikan v
+        kasus O.Kosong maka
+            kembalikan a
+    selesai
+selesai
+
+ekspor fungsi atau_dirinya<T>(a: T): T
+    kembalikan nilai_atau(Opsi.Ada(a), a)
 selesai
 
 ekspor fungsi hitung<T>(a: T, n: bulat): bulat

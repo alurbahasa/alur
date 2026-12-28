@@ -4,7 +4,8 @@ impor daftar sebagai dft ambil Daftar
 impor peta
 impor simbol ambil Bernama, BernamaModul, MacamSimbol, Simbol, bernama_anggota, bernama_indeks_anggota, bernama_tambah_simbol, macam_simbol_ke
 impor teks sebagai tk
-impor tipe ambil Bertipe, MacamTipe, Medan, Tipe, macam_tipe_ke, tipe_intern, tipe_kosongan, tipe_tambah, tipe_tanpa
+impor tipe ambil Bertipe, MacamTipe, Medan, Tipe, macam_tipe_ke, tipe_intern, tipe_kosongan, tipe_rusak, tipe_tambah, tipe_tanpa
+impor tipe_generik ambil instansi, instansi_isi
 impor inti_alur.posisi ambil Rentang
 impor inti_alur.sumber ambil DaftarSumber, daftar_sumber_teks
 impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
@@ -54,7 +55,7 @@ selesai
 
 fungsi nominal_sendiri(x: *Antarmuka, v: AntarTipe): boolan
     var t = dft.lihat(x.teks)
-    kembalikan v.modul == 0 dan v.macam != bulat(
+    kembalikan v.modul == 0 dan v.bendera < 8 dan v.macam != bulat(
         MacamTipe.Fungsi,
     ) dan panjang(tk.lihat(t[v.nama])) > 0
 selesai
@@ -279,6 +280,36 @@ fungsi muat_param(t: *Bertipe, x: *Antarmuka, u: *Muatan)
     selesai
 selesai
 
+# Instansi tipe generik; medan diisi `instansi_isi` di akhir fase 2.
+fungsi bangun_instansi(
+    t: *Bertipe,
+    b: *Bernama,
+    x: *Antarmuka,
+    nama_modul: []teks,
+    u: *Muatan,
+    v: AntarTipe,
+): Id
+    var dasar = bangun(t, b, x, nama_modul, u, v.a - 1)
+    var arg = dft.baru<Id>()
+    untuk k dalam 0 .. v.tparam lakukan
+        var g = dft.ambil(x.anggota, v.anggota_mulai + k)
+        var p = bangun(t, b, x, nama_modul, u, g.tipe)
+        dft.tambah(&arg, p)
+    selesai
+    var d = dft.ambil<Tipe>(t.tipe, indeks(dasar))
+    var hasil = tipe_tanpa()
+    jika id_kosong_p(d.simbol) maka
+        u.sah = salah
+    lainnya
+        hasil = instansi(t, d.simbol, arg)
+        jika indeks(hasil) == indeks(tipe_rusak()) maka
+            u.sah = salah
+        selesai
+    selesai
+    dft.lepas(arg)
+    kembalikan hasil
+selesai
+
 # Rekursi hanya lewat tipe struktural: tanpa siklus dan berbatas (`antarmuka_baca`).
 fungsi bangun(
     t: *Bertipe,
@@ -295,30 +326,32 @@ fungsi bangun(
     var v = dft.ambil(x.tipe, i)
     var tabel = dft.lihat(x.teks)
     var hasil = tipe_tanpa()
-    jika v.modul > 0 maka
-        hasil = tipe_asing(t, b, x, nama_modul, v, u)
-        lainnya jika v.macam != bulat(MacamTipe.Tanpa) maka
-            var y = tipe_kosongan(macam_tipe_ke(v.macam))
-            y.bit = v.bit
-            y.bertanda = v.bendera == 1 atau v.bendera == 3
-            y.selang = v.bendera >= 2
-            y.n = v.n
-            jika v.a > 0 maka
-                y.a = bangun(t, b, x, nama_modul, u, v.a - 1)
-            selesai
-            jika v.b > 0 maka
-                y.b = bangun(t, b, x, nama_modul, u, v.b - 1)
-            selesai
-            var arg = dft.baru<Id>()
-            jika v.macam == bulat(MacamTipe.Fungsi) maka
-                untuk k dalam 0 .. v.anggota_jumlah lakukan
-                    var g = dft.ambil(x.anggota, v.anggota_mulai + k)
-                    var p = bangun(t, b, x, nama_modul, u, g.tipe)
-                    dft.tambah(&arg, p)
+    jika v.bendera >= 8 maka
+        hasil = bangun_instansi(t, b, x, nama_modul, u, v)
+        lainnya jika v.modul > 0 maka
+            hasil = tipe_asing(t, b, x, nama_modul, v, u)
+            lainnya jika v.macam != bulat(MacamTipe.Tanpa) maka
+                var y = tipe_kosongan(macam_tipe_ke(v.macam))
+                y.bit = v.bit
+                y.bertanda = v.bendera == 1 atau v.bendera == 3
+                y.selang = v.bendera >= 2
+                y.n = v.n
+                jika v.a > 0 maka
+                    y.a = bangun(t, b, x, nama_modul, u, v.a - 1)
                 selesai
-            selesai
-            hasil = tipe_intern(t, y, arg)
-            dft.lepas(arg)
+                jika v.b > 0 maka
+                    y.b = bangun(t, b, x, nama_modul, u, v.b - 1)
+                selesai
+                var arg = dft.baru<Id>()
+                jika v.macam == bulat(MacamTipe.Fungsi) maka
+                    untuk k dalam 0 .. v.anggota_jumlah lakukan
+                        var g = dft.ambil(x.anggota, v.anggota_mulai + k)
+                        var p = bangun(t, b, x, nama_modul, u, g.tipe)
+                        dft.tambah(&arg, p)
+                    selesai
+                selesai
+                hasil = tipe_intern(t, y, arg)
+                dft.lepas(arg)
     selesai
     dft.pasang(u.tipe, i, hasil)
     kembalikan hasil
@@ -381,6 +414,7 @@ ekspor fungsi antarmuka_muat_tipe(
             muat_medan(t, b, x, nama_modul, u, i)
         selesai
     selesai
+    instansi_isi(t)
     var n = dft.panjang(x.ekspor_)
     untuk i dalam 0 .. n lakukan
         var e = dft.ambil(x.ekspor_, i)
