@@ -1,0 +1,9 @@
+fungsi utama -> nihil
+b0:
+  v0 = panggil i64 @lebar.1()
+  v1 = konstan i64 8
+  kembalikan
+fungsi lebar.1 -> i64
+b0:
+  v0 = konstan i64 16
+  kembalikan v0

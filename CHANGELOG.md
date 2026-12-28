@@ -8,6 +8,7 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
 ## [Unreleased]
 ### Added
+- Kompilator: `ukuran<T>()` dan `selaras<T>()` dapat dibangun.
 - Kompilator: `alamat_sistem(f)` diturunkan; di Windows lewat pembungkus Win64.
 - Kompilator: `tetap` berisi larik skalar (data baca-saja; belum dapat diekspor).
 - Kompilator: program dapat memakai fungsi generik dari modul `.alp` dependensi.

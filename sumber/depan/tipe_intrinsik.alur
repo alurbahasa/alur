@@ -480,9 +480,13 @@ fungsi hasil_bawaan(
         kembalikan tipe_bawaan_ke(t, bawaan_bulat)
     selesai
     jika nama == "ukuran" atau nama == "selaras" maka
-        jika rusak_p(argumen_tipe_bawaan(t, bn, x, inti, id)) maka
-            kembalikan tipe_rusak()
+        var e = argumen_tipe_bawaan(t, bn, x, inti, id)
+        jika rusak_p(e) maka
+            kembalikan e
         selesai
+        # `turun` membaca `T` dari simpul `Instansi`.
+        var panggilan = ph.pohon_simpul(inti.pohon, id)
+        dft.pasang<Id>(x.simpul, indeks(panggilan.a), e)
         kembalikan tipe_bawaan_ke(t, bawaan_bulat)
     selesai
     jika nama == "alokasi" atau nama == "penunjuk_ke" atau nama == "penunjuk_geser" maka

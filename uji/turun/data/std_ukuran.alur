@@ -1,0 +1,13 @@
+rekaman R
+    a: byte
+    b: bulat
+selesai
+
+fungsi lebar<T>(): bulat
+    kembalikan ukuran<T>()
+selesai
+
+fungsi utama()
+    var a = lebar<R>()
+    var b = selaras<R>()
+selesai
