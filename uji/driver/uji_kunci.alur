@@ -6,6 +6,8 @@ impor driver_alur.driver ambil driver_kunci
 impor driver_alur.keluar ambil kode_keluar_hasil
 impor driver_alur.perintah ambil perintah_jalankan
 impor driver_alur.tahap sebagai th
+impor opsi ambil Opsi
+impor proses sebagai pr
 impor paket_alur.kunci sebagai kc
 impor teks ambil lepas, lihat, memuat
 impor teks.pembangun sebagai bgn
@@ -89,4 +91,50 @@ uji "kunci: verifikasi saat periksa dan --beku"
         pastikan(salah, "hapus")
     lainnya _
     selesai
+selesai
+
+uji "vendor: salin paket, tolak tujuan ada dan bukan paket"
+    var dasar = "/tmp"
+    cocokkan pr.lingkungan("TEMP")
+        kasus Opsi.Ada(x) maka
+            dasar = x
+        kasus Opsi.Tidak maka
+            dasar = "/tmp"
+    selesai
+    var j = bgn.baru()
+    bgn.tambah(&j, dasar)
+    bgn.tambah(&j, "/alur_uji_vendor")
+    var proyek = bgn.hasil(j)
+    kc.hapus_pohon(proyek)
+    var h = kc.salin_pohon("uji/driver/data/kunci", proyek)
+    lepas(h.hash)
+    lepas(h.sebab)
+    var u = bgn.baru()
+    bgn.tambah(&u, proyek)
+    bgn.tambah(&u, "/utama.alur")
+    var keluaran = bgn.baru()
+    var kesalahan = bgn.baru()
+    var baru = ["vendor", "uji/driver/data/kunci/lokal/", bgn.hasil(u)]
+    pastikan(perintah_jalankan(baru[0:], &keluaran, &kesalahan) == 0, "salin")
+    pastikan(perintah_jalankan(baru[0:], &keluaran, &kesalahan) != 0, "tujuan ada")
+    pastikan(memuat(bgn.hasil(kesalahan), "tujuan sudah ada"), "M0023 ada")
+    var bukan_ = ["vendor", "uji/driver/data", bgn.hasil(u)]
+    pastikan(perintah_jalankan(bukan_[0:], &keluaran, &kesalahan) != 0, "bukan paket")
+    pastikan(memuat(bgn.hasil(kesalahan), "tanpa alur.paket"), "M0023 bukan")
+    var asli = kc.hash_pohon("uji/driver/data/kunci/lokal")
+    var t = bgn.baru()
+    bgn.tambah(&t, proyek)
+    bgn.tambah(&t, "/vendor/lokal")
+    var salinan = kc.hash_pohon(bgn.hasil(t))
+    pastikan(lihat(asli.hash) == lihat(salinan.hash), "isi sama")
+    lepas(asli.hash)
+    lepas(asli.sebab)
+    lepas(salinan.hash)
+    lepas(salinan.sebab)
+    kc.hapus_pohon(proyek)
+    bgn.lepas(t)
+    bgn.lepas(u)
+    bgn.lepas(keluaran)
+    bgn.lepas(kesalahan)
+    bgn.lepas(j)
 selesai

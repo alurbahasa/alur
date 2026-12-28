@@ -35,7 +35,7 @@ uji "bantuan: ringkasan"
     pastikan(
         cocok(
             "",
-            "Alur 0.0.0 (EKA)\n\nPemakaian: alur <perintah> [argumen]\n\nPerintah:\n  bangun <sumber>          Bangun aplikasi mandiri.\n  paket <folder>           Bangun pustaka.\n  periksa <sumber>         Periksa sumber tanpa menulis biner.\n  cetak <tahap> <sumber>   Cetak keluaran satu tahap.\n  kunci <berkas>           Tulis alur.kunci untuk paket di vendor/.\n  jelaskan <kode>          Uraikan satu kode galat.\n\nOpsi:\n  --versi                  Tampilkan versi.\n  --bantuan [perintah]     Tampilkan bantuan.\n",
+            "Alur 0.0.0 (EKA)\n\nPemakaian: alur <perintah> [argumen]\n\nPerintah:\n  bangun <sumber>          Bangun aplikasi mandiri.\n  paket <folder>           Bangun pustaka.\n  periksa <sumber>         Periksa sumber tanpa menulis biner.\n  cetak <tahap> <sumber>   Cetak keluaran satu tahap.\n  kunci <berkas>           Tulis alur.kunci untuk paket di vendor/.\n  vendor <folder> <berkas> Salin paket ke vendor/, lalu tulis alur.kunci.\n  jelaskan <kode>          Uraikan satu kode galat.\n\nOpsi:\n  --versi                  Tampilkan versi.\n  --bantuan [perintah]     Tampilkan bantuan.\n",
         ),
         "ringkasan",
     )

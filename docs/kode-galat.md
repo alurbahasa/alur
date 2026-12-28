@@ -55,6 +55,7 @@ Kode tidak dipakai ulang. Pesan lengkap milik berkas di kolom Pemilik (dalam `su
 | M0020 | `alur.kunci` tidak sah | `depan/pesan` |
 | M0021 | entri `alur.kunci` usang | `depan/pesan` |
 | M0022 | pohon paket ditolak | `depan/pesan` |
+| M0023 | vendor ditolak | `depan/pesan` |
 | M0029 | berkas `.alp` ditolak | `depan/pesan` |
 | M0030 | graf modul `.alp` ditolak | `depan/pesan` |
 

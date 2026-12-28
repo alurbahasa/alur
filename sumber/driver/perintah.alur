@@ -5,7 +5,7 @@ impor argumen ambil Argumen, Perintah, argumen_urai
 impor bantuan ambil bantuan_susun, versi_susun
 impor keluar ambil kode_keluar_hasil
 impor pencari ambil pencari_standar_bawaan
-impor driver ambil driver_bangun, driver_jelaskan, driver_kunci, driver_paket
+impor driver ambil driver_bangun, driver_jelaskan, driver_kunci, driver_paket, driver_vendor
 impor tahap sebagai th
 
 fungsi jalankan_sesi(s: *th.Sesi, a: Argumen)
@@ -21,6 +21,8 @@ fungsi jalankan_sesi(s: *th.Sesi, a: Argumen)
             th.tahap_jalankan(s, a, lihat(standar))
         kasus Perintah.Kunci maka
             driver_kunci(s, a)
+        kasus Perintah.Vendor maka
+            driver_vendor(s, a)
         kasus Perintah.Jelaskan maka
             driver_jelaskan(s, a)
         kasus Perintah.Versi maka

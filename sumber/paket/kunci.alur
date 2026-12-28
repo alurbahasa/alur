@@ -4,7 +4,7 @@
 # `berkas.info` tidak membedakan berkas biasa dari perangkat; semua entri bukan folder dan bukan tautan dianggap
 # berkas biasa. Hasil milik pemanggil; lepas `TeksMilik` dengan `lepas`.
 impor inti_alur.serial ambil salin_byte
-impor berkas ambil ModeBuka, baca, baca_folder, buka, info, tulis_semua, tutup
+impor berkas ambil ModeBuka, baca, baca_folder, buat_folder, buka, hapus, info, tulis_semua, tutup
 impor daftar sebagai dft ambil Daftar
 impor galat_os ambil GalatOS
 impor opsi ambil Opsi, nilai_atau, punya
@@ -317,7 +317,117 @@ ekspor fungsi hash_pohon(folder: teks): HasilHash
     kembalikan hasil
 selesai
 
+fungsi salin_berkas(asal: teks, tujuan: teks, buf: *byte): boolan
+    var ok = benar
+    jika buka(asal, ModeBuka.Baca) galat _ maka
+        ok = salah
+    lainnya m
+        jika buka(tujuan, ModeBuka.TulisBaru) galat _ maka
+            ok = salah
+        lainnya k
+            var habis = salah
+            selama habis == salah lakukan
+                jika baca(m, irisan(buf, blok)) galat _ maka
+                    ok = salah
+                    habis = benar
+                lainnya n
+                    jika n == 0 maka
+                        habis = benar
+                    lainnya
+                        jika tulis_semua(k, irisan(buf, n)) galat _ maka
+                            ok = salah
+                            habis = benar
+                        lainnya _
+                        selesai
+                    selesai
+                selesai
+            selesai
+            jika tutup(k) galat _ maka
+                ok = salah
+            lainnya _
+            selesai
+        selesai
+        tutup(m)
+    selesai
+    kembalikan ok
+selesai
+
+# Folder induk `rel` di bawah `akar`; kegagalan tampak saat berkas dibuka.
+fungsi buat_induk_rel(akar: teks, rel: teks)
+    untuk i dalam 0 .. panjang(rel) lakukan
+        jika bulat(rel[i]) == 47 maka
+            var j = gabung_jalur(akar, rel[0:i])
+            jika buat_folder(lihat(j)) galat _ maka
+            lainnya _
+            selesai
+            lepas(j)
+        selesai
+    selesai
+selesai
+
+# Menghapus `jalur` beserta isinya, tanpa mengikuti tautan; sisa yang gagal dihapus dibiarkan.
+ekspor fungsi hapus_pohon(jalur: teks)
+    var folder = salah
+    jika info(jalur) galat _ maka
+        kembalikan
+    lainnya i
+        folder = i.adalah_folder dan tidak i.adalah_tautan
+    selesai
+    jika folder maka
+        jika baca_folder(jalur) galat _ maka
+        lainnya nama
+            untuk k dalam 0 .. dft.panjang(nama) lakukan
+                var n = dft.ambil(nama, k)
+                var j = gabung_jalur(jalur, lihat(n))
+                hapus_pohon(lihat(j))
+                lepas(j)
+            selesai
+            nama_lepas(nama)
+        selesai
+    selesai
+    jika hapus(jalur) galat _ maka
+    lainnya _
+    selesai
+selesai
+
+# Menyalin berkas yang di-hash (K1) dari `sumber_` ke folder baru `tujuan`; gagal = `tujuan` dihapus. `hash` kosong.
+ekspor fungsi salin_pohon(sumber_: teks, tujuan: teks): HasilHash
+    var d = dft.baru<TeksMilik>()
+    var hasil = kumpul(sumber_, "", 0, &d)
+    jika hash_ok(hasil.status) == salah maka
+        nama_lepas(d)
+        kembalikan hasil
+    selesai
+    jika buat_folder(tujuan) galat _ maka
+        nama_lepas(d)
+        kembalikan ganti_hasil(hasil, StatusHash.Gagal, "")
+    lainnya _
+    selesai
+    var buf = alokasi<byte>(blok)
+    var i = 0
+    selama i < dft.panjang(d) dan hash_ok(hasil.status) lakukan
+        var tr = dft.ambil(d, i)
+        var rel = lihat(tr)
+        buat_induk_rel(tujuan, rel)
+        var asal = gabung_jalur(sumber_, rel)
+        var ke = gabung_jalur(tujuan, rel)
+        jika salin_berkas(lihat(asal), lihat(ke), buf) == salah maka
+            hasil = ganti_hasil(hasil, StatusHash.Gagal, rel)
+        selesai
+        lepas(asal)
+        lepas(ke)
+        i = i + 1
+    selesai
+    nama_lepas(d)
+    bebaskan(buf, blok)
+    jika hash_ok(hasil.status) == salah maka
+        hapus_pohon(tujuan)
+    selesai
+    kembalikan hasil
+selesai
+
 ekspor rekaman EntriKunci
+
     jalur: TeksMilik
     hash: TeksMilik
 selesai

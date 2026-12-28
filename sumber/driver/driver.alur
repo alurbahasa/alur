@@ -14,7 +14,7 @@ impor depan_alur.pesan ambil Pesan, pesan_isi, pesan_kode
 impor inti_alur.posisi ambil rentang_tanpa
 impor paket_alur.kunci sebagai kc
 impor argumen ambil Argumen
-impor pencari ambil jalur_alp, pencari_tolak_taut, pencari_vendor
+impor pencari ambil jalur_alp, lapor_alasan, pencari_tolak_taut, pencari_vendor
 impor keluar ambil GalatD, lapor_d
 impor uraian ambil uraian_susun
 impor tahap sebagai th
@@ -163,15 +163,7 @@ fungsi kunci_isi(s: *th.Sesi, k: *kc.Kunci, akar: teks, rel: teks): boolan
         kasus kc.StatusHash.Ok maka
             sah = kc.kunci_tambah(k, rel, lihat(h.hash))
         kasus kc.StatusHash.Terlarang maka
-            var isi = pesan_isi(Pesan.PohonTerlarang, bgn.hasil(folder), "")
-            var x = dg.diagnostik_tambah(
-                &s.diag,
-                dg.Tingkat.Galat,
-                pesan_kode(Pesan.PohonTerlarang),
-                rentang_tanpa(),
-                lihat(isi),
-            )
-            lepas(isi)
+            lapor_alasan(&s.diag, Pesan.PohonTerlarang, bgn.hasil(folder), "")
         kasus kc.StatusHash.Gagal maka
             lapor_d(&s.diag, GalatD.FolderTakTerbaca, bgn.hasil(folder))
     selesai
@@ -204,6 +196,107 @@ ekspor fungsi driver_kunci(s: *th.Sesi, a: Argumen)
     selesai
     kc.kunci_lepas(k)
     dft.lepas(vendor)
+selesai
+
+fungsi ada_berkas(jalur_: teks): boolan
+    jika bk.info(jalur_) galat _ maka
+        kembalikan salah
+    lainnya i
+        kembalikan tidak i.adalah_folder dan tidak i.adalah_tautan
+    selesai
+selesai
+
+fungsi tautan(jalur_: teks): boolan
+    jika bk.info(jalur_) galat _ maka
+        kembalikan salah
+    lainnya i
+        kembalikan i.adalah_tautan
+    selesai
+selesai
+
+fungsi ada_jalur(jalur_: teks): boolan
+    jika bk.info(jalur_) galat _ maka
+        kembalikan salah
+    lainnya _
+        kembalikan benar
+    selesai
+selesai
+
+# Menyalin ke folder sementara di sebelah `tujuan`, lalu ganti nama; salah = sudah dilaporkan.
+fungsi vendor_salin(s: *th.Sesi, asal: teks, tujuan: teks): boolan
+    var sementara = bgn.baru()
+    var sah = nama_sementara(tujuan, &sementara)
+    jika sah maka
+        var h = kc.salin_pohon(asal, bgn.hasil(sementara))
+        cocokkan h.status
+            kasus kc.StatusHash.Ok maka
+                jika bk.ganti_nama(bgn.hasil(sementara), tujuan) galat _ maka
+                    kc.hapus_pohon(bgn.hasil(sementara))
+                    sah = salah
+                lainnya _
+                selesai
+            kasus kc.StatusHash.Terlarang maka
+                lapor_alasan(&s.diag, Pesan.PohonTerlarang, asal, "")
+                sah = salah
+            kasus kc.StatusHash.Gagal maka
+                sah = salah
+        selesai
+        lepas(h.hash)
+        lepas(h.sebab)
+    selesai
+    jika tidak sah dan tidak dg.daftar_diagnostik_ada_galat(s.diag) maka
+        lapor_d(&s.diag, GalatD.KeluaranGagal, tujuan)
+    selesai
+    bgn.lepas(sementara)
+    kembalikan sah
+selesai
+
+# Perintah `vendor` (Desain Paket bagian 8).
+ekspor fungsi driver_vendor(s: *th.Sesi, a: Argumen)
+    var n = panjang(a.folder)
+    selama n > 1 dan (bulat(a.folder[n - 1]) == 47 atau bulat(a.folder[n - 1]) == 92) lakukan
+        n = n - 1
+    selesai
+    var asal = a.folder[0:n]
+    var nama = nama_berkas(asal)
+    var manifes = bgn.baru()
+    gabung_akar(asal, "alur.paket", &manifes)
+    var vendor = bgn.baru()
+    gabung_akar(induk(a.masukan), "vendor", &vendor)
+    var tujuan = bgn.baru()
+    gabung_akar(bgn.hasil(vendor), nama, &tujuan)
+    jika tidak ada_berkas(a.masukan) maka
+        lapor_d(&s.diag, GalatD.FolderTakTerbaca, a.masukan)
+        lainnya jika kc.nama_terlarang(nama) maka
+            lapor_alasan(&s.diag, Pesan.PohonTerlarang, a.folder, "")
+            lainnya jika tautan(asal) maka
+                lapor_alasan(&s.diag, Pesan.PohonTerlarang, a.folder, "")
+                lainnya jika tidak ada_berkas(bgn.hasil(manifes)) maka
+                    lapor_alasan(
+                        &s.diag,
+                        Pesan.VendorDitolak,
+                        a.folder,
+                        "bukan paket (tanpa alur.paket)",
+                    )
+                    lainnya jika ada_jalur(bgn.hasil(tujuan)) maka
+                        lapor_alasan(
+                            &s.diag,
+                            Pesan.VendorDitolak,
+                            bgn.hasil(tujuan),
+                            "tujuan sudah ada",
+                        )
+                    lainnya
+                        # Sudah ada = bukan galat; kegagalan lain tampak saat menyalin.
+                        jika bk.buat_folder(bgn.hasil(vendor)) galat _ maka
+                        lainnya _
+                        selesai
+                        jika vendor_salin(s, asal, bgn.hasil(tujuan)) maka
+                            driver_kunci(s, a)
+                        selesai
+    selesai
+    bgn.lepas(manifes)
+    bgn.lepas(vendor)
+    bgn.lepas(tujuan)
 selesai
 
 # Perintah `jelaskan` (Desain Bantuan CLI bagian 3).

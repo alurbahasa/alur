@@ -15,6 +15,7 @@ ekspor jenis Perintah
     Cetak
     Jelaskan
     Kunci
+    Vendor
     Versi
     Bantuan
 selesai
@@ -22,6 +23,7 @@ selesai
 ekspor rekaman Argumen
     perintah: Perintah
     tahap: teks # `cetak`
+    folder: teks # `vendor`
     masukan: teks # sumber, modul, kode, atau topik bantuan
     keluaran: teks
     target: Target
@@ -51,7 +53,7 @@ ekspor rekaman BarisOpsi
     arti: teks
 selesai
 
-ekspor tetap JUMLAH_PERINTAH = 8
+ekspor tetap JUMLAH_PERINTAH = 9
 ekspor tetap JUMLAH_OPSI = 7
 
 # `i` di bawah `JUMLAH_PERINTAH`.
@@ -118,6 +120,18 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
     selesai
     jika i == 5 maka
         kembalikan BarisPerintah(
+            perintah: Perintah.Vendor,
+            nama: "vendor",
+            argumen: "<folder> <berkas>",
+            wajib: 2,
+            batas: 2,
+            opsi: 0,
+            jalan: benar,
+            arti: "Salin paket ke vendor/, lalu tulis alur.kunci.",
+        )
+    selesai
+    jika i == 6 maka
+        kembalikan BarisPerintah(
             perintah: Perintah.Jelaskan,
             nama: "jelaskan",
             argumen: "<kode>",
@@ -128,7 +142,7 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
             arti: "Uraikan satu kode galat.",
         )
     selesai
-    jika i == 6 maka
+    jika i == 7 maka
         kembalikan BarisPerintah(
             perintah: Perintah.Versi,
             nama: "--versi",
@@ -319,6 +333,10 @@ fungsi posisi_isi(a: *Argumen, ke: bulat, nilai: teks, d: *DaftarDiagnostik): bo
         a.tahap = nilai
         kembalikan benar
     selesai
+    jika bulat(a.perintah) == bulat(Perintah.Vendor) dan ke == 0 maka
+        a.folder = nilai
+        kembalikan benar
+    selesai
     jika bulat(a.perintah) == bulat(Perintah.Jelaskan) dan tidak kode_sah(nilai) maka
         lapor_d(d, GalatD.NilaiTakSah, nilai)
         kembalikan salah
@@ -398,6 +416,7 @@ ekspor fungsi argumen_urai(isi: []teks, d: *DaftarDiagnostik): Argumen
     var a = Argumen(
         perintah: Perintah.TakSah,
         tahap: "",
+        folder: "",
         masukan: "",
         keluaran: "",
         target: target_host(),

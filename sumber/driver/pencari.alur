@@ -67,7 +67,7 @@ fungsi lapor_m(p: *Pencari, pesan: Pesan, a: teks)
     lepas(isi)
 selesai
 
-fungsi lapor_alasan(dg: *DaftarDiagnostik, pesan: Pesan, a: teks, c: teks)
+ekspor fungsi lapor_alasan(dg: *DaftarDiagnostik, pesan: Pesan, a: teks, c: teks)
     var isi = pesan_isi(pesan, a, c)
     var x = diagnostik_tambah(dg, Tingkat.Galat, pesan_kode(pesan), rentang_tanpa(), lihat(isi))
     lepas(isi)
