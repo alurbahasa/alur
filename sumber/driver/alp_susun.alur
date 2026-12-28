@@ -3,7 +3,7 @@
 impor daftar sebagai dft
 impor inti_alur.serial ambil Penulis, penulis_baru, penulis_hasil, penulis_lepas
 impor inti_alur.sumber ambil DaftarSumber
-impor depan_alur.antarmuka ambil antarmuka_baru, antarmuka_lepas, antarmuka_tulis
+impor depan_alur.antarmuka ambil antarmuka_baru, antarmuka_generik_p, antarmuka_lepas, antarmuka_tulis
 impor depan_alur.antarmuka_ekstrak ambil antarmuka_ekstrak
 impor depan_alur.modul ambil GrafModul
 impor depan_alur.simbol ambil Bernama
@@ -28,10 +28,13 @@ fungsi tambah_antarmuka(
     var sebab = ""
     jika tidak antarmuka_ekstrak(t, b, g, sumber, mi, &x) maka
         sebab = "modul mengekspor generik, `sebaris`, atau tipe yang tak dapat diekspor"
-        lainnya jika tidak antarmuka_tulis(&x, &p) maka
-            sebab = "`ANTARMUKA` melanggar batas"
-            lainnya jika tidak wd.tambah_bagian(w, bagian_antarmuka, penulis_hasil(p)) maka
+            # Badan generik (`GENERIK`) belum ditulis.
+        lainnya jika antarmuka_generik_p(&x) maka
+            sebab = "modul mengekspor generik, `sebaris`, atau tipe yang tak dapat diekspor"
+            lainnya jika tidak antarmuka_tulis(&x, &p) maka
                 sebab = "`ANTARMUKA` melanggar batas"
+                lainnya jika tidak wd.tambah_bagian(w, bagian_antarmuka, penulis_hasil(p)) maka
+                    sebab = "`ANTARMUKA` melanggar batas"
     selesai
     penulis_lepas(p)
     antarmuka_lepas(x)

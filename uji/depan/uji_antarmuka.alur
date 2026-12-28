@@ -200,10 +200,17 @@ uji "antarmuka: ekstrak dari sumber"
     am.antarmuka_lepas(y)
 selesai
 
-uji "antarmuka: ekstrak menolak generik"
+uji "antarmuka: ekstrak deklarasi generik"
     var y = am.antarmuka_baru()
-    var isi = "ekspor fungsi f<T>(x: T): T\n    kembalikan x\nselesai\n"
-    pastikan(tidak ekstrak(isi, &y), "generik")
+    var isi = "ekspor rekaman K<A, B>\n    a: A\n    b: B\nselesai\n\nekspor fungsi f<T>(x: T): T\n    kembalikan x\nselesai\n"
+    pastikan(ekstrak(isi, &y), "generik")
+    pastikan(am.antarmuka_generik_p(&y), "ditandai")
+    var k = dft.ambil(y.tipe, dft.ambil(y.ekspor_, 0).tipe)
+    pastikan(k.tparam == 2 dan k.anggota_jumlah == 2, "parameter tipe dan medan")
+    var kedua = dft.ambil(y.anggota, k.anggota_mulai + k.anggota_jumlah + 1)
+    pastikan(dft.ambil(y.tipe, kedua.tipe).n == taktanda64(1), "posisi")
+    var f = dft.ambil(y.tipe, dft.ambil(y.ekspor_, 1).tipe)
+    pastikan(f.tparam == 1 dan f.anggota_jumlah == 0, "fungsi generik")
     am.antarmuka_lepas(y)
 selesai
 

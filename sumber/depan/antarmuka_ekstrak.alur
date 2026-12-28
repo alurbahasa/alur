@@ -18,6 +18,7 @@ rekaman Ekstrak
     mi: bulat
     urutan: Daftar<Id> # tipe menurut penomoran simpul
     nomor: peta.Peta<bulat, bulat> # `Id` tipe ke nomor simpul + 1
+    posisi: peta.Peta<bulat, bulat> # `Id` tipe `Param` ke posisinya
     teks_: Daftar<teks> # pinjaman; urut tanpa ganda sesudah `susun_teks`
     sah: boolan
 selesai
@@ -47,7 +48,7 @@ fungsi asing(e: *Ekstrak, bn: *Bernama, v: Tipe): boolan
     kembalikan indeks(s.modul) != e.mi
 selesai
 
-# Tipe anak berurutan `a`, `b`, lalu anggota.
+# Tipe anak berurutan `a`, `b`, parameter, lalu medan. Generik: parameter = parameter tipe.
 fungsi anak(t: *Bertipe, v: Tipe, keluar: *Daftar<Id>)
     jika tidak id_kosong_p(v.a) maka
         dft.tambah(keluar, v.a)
@@ -56,7 +57,7 @@ fungsi anak(t: *Bertipe, v: Tipe, keluar: *Daftar<Id>)
         dft.tambah(keluar, v.b)
     selesai
     var m = bulat(v.macam)
-    jika m == bulat(MacamTipe.Fungsi) maka
+    jika m == bulat(MacamTipe.Fungsi) atau v.generik maka
         untuk i dalam 0 .. v.param_jumlah lakukan
             var p = dft.ambil<Id>(t.param, v.param_mulai + i)
             dft.tambah(keluar, p)
@@ -86,11 +87,17 @@ fungsi nomori(e: *Ekstrak, t: *Bertipe, bn: *Bernama, akar: Id)
         var v = tipe_ambil(t, id)
         var m = bulat(v.macam)
         var nominal_ = m == bulat(MacamTipe.Rekaman) atau m == bulat(MacamTipe.Jenis)
-        jika v.generik atau (nominal_ dan v.param_jumlah > 0) maka
+        # Instansi generik belum dapat diekspor.
+        jika m == bulat(
+            MacamTipe.Rusak,
+        ) atau (nominal_ dan v.param_jumlah > 0 dan tidak v.generik) maka
             e.sah = salah
         selesai
-        jika m == bulat(MacamTipe.Rusak) atau m == bulat(MacamTipe.Param) maka
-            e.sah = salah
+        jika v.generik dan tidak asing(e, bn, v) maka
+            untuk i dalam 0 .. v.param_jumlah lakukan
+                var p = dft.ambil<Id>(t.param, v.param_mulai + i)
+                peta.taruh<bulat, bulat>(&e.posisi, indeks(p), i)
+            selesai
         selesai
         jika e.sah dan tidak asing(e, bn, v) maka
             anak(t, v, &cabang)
@@ -220,11 +227,19 @@ fungsi isi_simpul(
             y.modul = posisi_modul(x, no)
         selesai
     selesai
+    var generik_ = v.generik dan tidak luar_
+    jika generik_ maka
+        y.bendera = bendera + 4
+        y.tparam = v.param_jumlah
+    selesai
     jika tidak luar_ maka
         y.n = v.n
+        jika bulat(v.macam) == bulat(MacamTipe.Param) maka
+            y.n = taktanda64(nilai_atau(peta.cari<bulat, bulat>(e.posisi, indeks(id)), 0))
+        selesai
         y.a = nomor_tipe(e, v.a)
         y.b = nomor_tipe(e, v.b)
-        jika bulat(v.macam) == bulat(MacamTipe.Fungsi) maka
+        jika bulat(v.macam) == bulat(MacamTipe.Fungsi) dan tidak generik_ maka
             untuk i dalam 0 .. v.param_jumlah lakukan
                 var p = dft.ambil<Id>(t.param, v.param_mulai + i)
                 tambah_anggota(x, 0, nomor_tipe(e, p) - 1, 0)
@@ -237,6 +252,10 @@ fungsi isi_simpul(
         selesai
     selesai
     y.anggota_jumlah = dft.panjang(x.anggota) - y.anggota_mulai
+    untuk i dalam 0 .. y.tparam lakukan
+        var p = dft.ambil<Id>(t.param, v.param_mulai + i)
+        tambah_anggota(x, 0, nomor_tipe(e, p) - 1, 0)
+    selesai
     dft.tambah(&x.tipe, y)
 selesai
 
@@ -288,6 +307,8 @@ ekspor fungsi antarmuka_ekstrak(
         mi: mi,
         urutan: dft.baru<Id>(),
         nomor: peta.baru<bulat,
+        bulat>(hash.hash_bulat, hash.sama_bulat, t.benih),
+        posisi: peta.baru<bulat,
         bulat>(hash.hash_bulat, hash.sama_bulat, t.benih),
         teks_: dft.baru<teks>(),
         sah: benar,
@@ -362,5 +383,6 @@ ekspor fungsi antarmuka_ekstrak(
     dft.lepas(e.urutan)
     dft.lepas(e.teks_)
     peta.lepas<bulat, bulat>(e.nomor)
+    peta.lepas<bulat, bulat>(e.posisi)
     kembalikan sah
 selesai
