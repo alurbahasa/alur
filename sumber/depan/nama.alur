@@ -110,6 +110,7 @@ fungsi nyatakan(a: *Analisis, r: Rentang, macam: MacamSimbol, di: Id): Id
             diekspor: salah,
             atas: salah,
             tidak_ditugasi: salah,
+            tparam: 0,
         ))
 selesai
 
@@ -163,7 +164,7 @@ fungsi param_tipe_jumlah(a: *Analisis, sim: Id): bulat
         selesai
     selesai
     jika id_kosong_p(s.simpul) atau id_kosong_p(s.modul) maka
-        kembalikan 0
+        kembalikan s.tparam
     selesai
     var g = a.g
     var md = dft.ambil(g.modul, indeks(s.modul))

@@ -64,6 +64,7 @@ fungsi tambah_bawaan(l: *Lingkup, b: *Bernama, nama: teks, macam: MacamSimbol)
             diekspor: salah,
             atas: benar,
             tidak_ditugasi: salah,
+            tparam: 0,
         ))
     peta.taruh<teks, Id>(&l.bawaan, nama, id)
 selesai

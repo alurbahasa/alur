@@ -64,6 +64,7 @@ fungsi simbol_baru(
     macam: MacamSimbol,
     r: Rentang,
     diekspor: boolan,
+    tparam: bulat,
 ): Id
     var id = bernama_tambah_simbol(b, Simbol(
             macam: macam,
@@ -75,6 +76,7 @@ fungsi simbol_baru(
             diekspor: diekspor,
             atas: benar,
             tidak_ditugasi: salah,
+            tparam: tparam,
         ))
     dft.tambah(&b.atas, id)
     kembalikan id
@@ -93,11 +95,12 @@ fungsi muat_ekspor(
         var e = dft.ambil(x.ekspor_, i)
         var macam = macam_simbol_ke(e.macam)
         var r = dft.ambil(u.rentang, e.nama)
-        var id = simbol_baru(b, sumber, mi, macam, r, benar)
+        var v = dft.ambil(x.tipe, e.tipe)
+        # `terjangkau` (bendera 4) tak terlihat pengguna.
+        var id = simbol_baru(b, sumber, mi, macam, r, e.bendera == 0, v.tparam)
         dft.tambah(&u.ekspor_, id)
         var nilai_ = e.macam == bulat(MacamSimbol.Fungsi) atau e.macam == bulat(MacamSimbol.Tetap)
         jika tidak nilai_ maka
-            var v = dft.ambil(x.tipe, e.tipe)
             var sudah = dft.ambil(u.simbol, e.tipe)
             jika nominal_sendiri(x, v) dan v.nama == e.nama dan id_kosong_p(sudah) maka
                 dft.pasang(u.simbol, e.tipe, id)
@@ -141,7 +144,7 @@ ekspor fungsi antarmuka_muat_nama(
             jika nominal_sendiri(x, v) dan id_kosong_p(sudah) maka
                 var r = dft.ambil(u.rentang, v.nama)
                 var macam = macam_simbol_nominal(v.macam)
-                var id = simbol_baru(b, s, mi, macam, r, salah)
+                var id = simbol_baru(b, s, mi, macam, r, salah, v.tparam)
                 dft.pasang(u.simbol, i, id)
             selesai
         selesai

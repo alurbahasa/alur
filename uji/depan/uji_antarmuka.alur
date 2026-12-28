@@ -447,3 +447,43 @@ uji "antarmuka: modul alp di tahap Nama dan Tipe"
     kt.katalog_lepas(k)
     am.antarmuka_lepas(y)
 selesai
+
+# Jumlah diagnostik tahap Nama untuk `panggil` terhadap modul `.alp` `m` berisi `y`.
+fungsi nama_bergalat(y: Antarmuka, panggil: teks): bulat
+    var k = kt.katalog_awal()
+    var f = kt.katalog_folder(&k, salah, benar)
+    var tanpa_impor = dft.baru<teks>()
+    kt.katalog_alp(&k, f, "m", "m.alp", dft.lihat(tanpa_impor), y)
+    var j = bgn.baru()
+    bgn.tambah(&j, "impor m\n\nfungsi utama()\n    var x: bulat = ")
+    bgn.tambah(&j, panggil)
+    bgn.tambah(&j, "\nselesai\n")
+    var s = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&s, "u.alur", bgn.hasil(j))
+    var d = dg.daftar_diagnostik_awal()
+    var g = graf_modul_bangun(&s, h.berkas, "u", k, &d)
+    var sumber = sb.daftar_sumber_nilai(&s)
+    var b = bernama_bangun(sumber, &g, &d, salah, taktanda64(7), taktanda64(11))
+    var jumlah = dg.daftar_diagnostik_jumlah(d)
+    sm.bernama_lepas(b)
+    graf_modul_lepas(g)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+    kt.katalog_lepas(k)
+    bgn.lepas(j)
+    dft.lepas(tanpa_impor)
+    kembalikan jumlah
+selesai
+
+uji "antarmuka: ekspor generik dan terjangkau di tahap Nama"
+    var y = am.antarmuka_baru()
+    var j = bgn.baru()
+    bgn.tambah(&j, "fungsi bantu<T>(x: T): bulat\n    kembalikan 1\nselesai\n\n")
+    bgn.tambah(&j, "ekspor fungsi f<T>(x: T): bulat\n    kembalikan bantu<T>(x)\nselesai\n")
+    pastikan(ekstrak(bgn.hasil(j), &y), "ekstrak")
+    pastikan(nama_bergalat(y, "m.f<bulat>(1)") == 0, "generik diekspor")
+    pastikan(nama_bergalat(y, "m.f<bulat, bulat>(1)") == 1, "jumlah parameter tipe")
+    pastikan(nama_bergalat(y, "m.bantu<bulat>(1)") > 0, "`terjangkau` tersembunyi")
+    bgn.lepas(j)
+    am.antarmuka_lepas(y)
+selesai

@@ -16,6 +16,7 @@ fungsi contoh(macam: MacamSimbol, nama: teks): sm.Simbol
         diekspor: salah,
         atas: salah,
         tidak_ditugasi: salah,
+        tparam: 0,
     )
 selesai
 

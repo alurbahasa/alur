@@ -42,6 +42,7 @@ fungsi deklarasi(
             diekspor: diekspor,
             atas: benar,
             tidak_ditugasi: salah,
+            tparam: 0,
         ))
 selesai
 

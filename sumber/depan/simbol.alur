@@ -96,6 +96,7 @@ ekspor rekaman Simbol
     diekspor: boolan
     atas: boolan
     tidak_ditugasi: boolan
+    tparam: bulat # parameter tipe simbol injeksi `.alp` (tanpa simpul pohon)
 selesai
 
 ekspor rekaman Ikatan
