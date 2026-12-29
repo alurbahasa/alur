@@ -21,6 +21,8 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 ### Fixed
 
 - `jenis` dari modul lain dapat dipakai lewat `modul.Jenis.Varian`, termasuk di `cocokkan`.
+- Literal `taktanda64` di atas batas `bulat` dapat dibangun.
+- `panjang` dan indeks dapat dipakai langsung atas hasil panggilan bertipe irisan atau `teks`.
 
 ## [0.0.0] - 2026-10-07
 
