@@ -25,7 +25,7 @@ EXE := .exe
 endif
 bangun:
 	mkdir -p bangun && rm -rf bangun/pustaka && cp -R pustaka bangun/
-	$(ALURC) bangun sumber/driver/utama.alur --pustaka-standar pustaka -o bangun/alur$(EXE)
+	$(ALURC) bangun sumber/driver/utama.alur --rilis --pustaka-standar pustaka -o bangun/alur$(EXE)
 	bangun/alur$(EXE) --versi
 	# Desain Skrip CI: versi pustaka standar wajib sama dengan kompilator.
 	grep -q "^versi = \"$$(bangun/alur$(EXE) --versi | cut -d' ' -f2)\"" pustaka/alur.paket
