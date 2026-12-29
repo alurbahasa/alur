@@ -1,9 +1,9 @@
 # Memilih penulis berkas menurut `Target`; satu-satunya cabang atas format (Desain Format).
-impor inti_alur.diagnostik sebagai dg ambil DaftarDiagnostik, Tingkat
-impor inti_alur.posisi ambil rentang_tanpa
-impor inti_alur.serial sebagai srl ambil Penulis
+impor inti_alur.diagnostik ambil DaftarDiagnostik
+impor inti_alur.serial ambil Penulis
 impor kodegen_alur.objek ambil ModelObjek
 impor inti_alur.target ambil FormatBiner, Target
+impor elf
 impor pe
 
 ekspor fungsi format_tulis(
@@ -15,12 +15,5 @@ ekspor fungsi format_tulis(
     jika bulat(sasaran.format_biner) == bulat(FormatBiner.Pe32Plus) maka
         kembalikan pe.pe_tulis(o, masuk, d)
     selesai
-    var x = dg.diagnostik_tambah(
-        d,
-        Tingkat.Galat,
-        "F0004",
-        rentang_tanpa(),
-        "format target belum didukung",
-    )
-    kembalikan srl.penulis_baru()
+    kembalikan elf.elf_tulis(o, masuk, d)
 selesai

@@ -10,7 +10,7 @@ ekspor rekaman BarisUraian
     teruji: boolan # salah = `pemicu` berupa keterangan
 selesai
 
-ekspor tetap JUMLAH_URAIAN = 102
+ekspor tetap JUMLAH_URAIAN = 101
 
 # `i` di bawah `JUMLAH_URAIAN`.
 ekspor fungsi uraian_baris(i: bulat): BarisUraian
@@ -936,16 +936,6 @@ ekspor fungsi uraian_baris(i: bulat): BarisUraian
     selesai
     jika i == 92 maka
         kembalikan BarisUraian(
-            kode: "F0004",
-            arti: "format target belum didukung",
-            pemicu: "`--target` dengan format yang belum ada",
-            sebab: "Penulis format target belum tersedia.",
-            perbaikan: "Pakai target yang didukung.",
-            teruji: salah,
-        )
-    selesai
-    jika i == 93 maka
-        kembalikan BarisUraian(
             kode: "F0005",
             arti: "prolog terlalu panjang",
             pemicu: "fungsi dengan prolog terlalu panjang",
@@ -954,7 +944,7 @@ ekspor fungsi uraian_baris(i: bulat): BarisUraian
             teruji: salah,
         )
     selesai
-    jika i == 94 maka
+    jika i == 93 maka
         kembalikan BarisUraian(
             kode: "D0001",
             arti: "perintah atau argumen tidak sah",
@@ -964,7 +954,7 @@ ekspor fungsi uraian_baris(i: bulat): BarisUraian
             teruji: salah,
         )
     selesai
-    jika i == 95 maka
+    jika i == 94 maka
         kembalikan BarisUraian(
             kode: "D0002",
             arti: "berkas sumber tidak terbaca",
@@ -974,7 +964,7 @@ ekspor fungsi uraian_baris(i: bulat): BarisUraian
             teruji: salah,
         )
     selesai
-    jika i == 96 maka
+    jika i == 95 maka
         kembalikan BarisUraian(
             kode: "D0003",
             arti: "keluaran gagal ditulis",
@@ -984,7 +974,7 @@ ekspor fungsi uraian_baris(i: bulat): BarisUraian
             teruji: salah,
         )
     selesai
-    jika i == 97 maka
+    jika i == 96 maka
         kembalikan BarisUraian(
             kode: "D0004",
             arti: "keluaran sama dengan sumber",
@@ -994,7 +984,7 @@ ekspor fungsi uraian_baris(i: bulat): BarisUraian
             teruji: salah,
         )
     selesai
-    jika i == 98 maka
+    jika i == 97 maka
         kembalikan BarisUraian(
             kode: "D0005",
             arti: "target tidak dikenal",
@@ -1004,7 +994,7 @@ ekspor fungsi uraian_baris(i: bulat): BarisUraian
             teruji: salah,
         )
     selesai
-    jika i == 99 maka
+    jika i == 98 maka
         kembalikan BarisUraian(
             kode: "D0006",
             arti: "versi pustaka standar berbeda dari kompilator",
@@ -1014,7 +1004,7 @@ ekspor fungsi uraian_baris(i: bulat): BarisUraian
             teruji: salah,
         )
     selesai
-    jika i == 100 maka
+    jika i == 99 maka
         kembalikan BarisUraian(
             kode: "D0009",
             arti: "modul utama tanpa `utama`",

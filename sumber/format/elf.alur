@@ -1,0 +1,103 @@
+# Header ELF64 statik (`ET_EXEC`) dan rakit berkas (Desain Format bagian 6).
+impor daftar sebagai dft
+impor inti_alur.diagnostik ambil DaftarDiagnostik
+impor inti_alur.serial sebagai srl ambil Penulis
+impor kodegen_alur.objek ambil ModelObjek
+impor relok sebagai rl
+impor tata sebagai tt ambil BarisSeksi, Tata
+impor tulis ambil u16, u32, u64
+
+# Header, `PT_GNU_STACK`, dan satu `PT_LOAD` per seksi berisi.
+fungsi jumlah_segmen(o: *ModelObjek): bulat
+    var n = 2
+    jika dft.panjang<byte>(o.kode.isi) > 0 maka
+        n = n + 1
+    selesai
+    jika dft.panjang<byte>(o.data_baca.isi) > 0 maka
+        n = n + 1
+    selesai
+    jika dft.panjang<byte>(o.data.isi) > 0 maka
+        n = n + 1
+    selesai
+    kembalikan n
+selesai
+
+fungsi tulis_kepala(p: *Penulis, alamat_masuk: bulat, segmen: bulat)
+    u32(p, 1179403647) # "\x7FELF"
+    u32(p, 65794) # 64 bit, little endian, versi 1, System V
+    u64(p, 0)
+    u16(p, 2) # ET_EXEC
+    u16(p, 62) # EM_X86_64
+    u32(p, 1)
+    u64(p, alamat_masuk)
+    u64(p, 64) # tabel program
+    u64(p, 0) # tanpa tabel seksi
+    u32(p, 0)
+    u16(p, 64)
+    u16(p, 56)
+    u16(p, segmen)
+    u16(p, 0)
+    u16(p, 0)
+    u16(p, 0)
+selesai
+
+fungsi tulis_segmen(
+    p: *Penulis,
+    jenis_segmen: bulat,
+    sifat: bulat,
+    ofs: bulat,
+    alamat: bulat,
+    ukuran: bulat,
+    rata: bulat,
+)
+    u32(p, jenis_segmen)
+    u32(p, sifat)
+    u64(p, ofs)
+    u64(p, alamat) # virtual
+    u64(p, alamat) # fisik
+    u64(p, ukuran) # di berkas
+    u64(p, ukuran) # di memori
+    u64(p, rata)
+selesai
+
+fungsi muat_seksi(p: *Penulis, t: *Tata, i: bulat, sifat: bulat)
+    var b = dft.ambil<BarisSeksi>(t.seksi, i)
+    jika b.ukuran > 0 maka
+        tulis_segmen(p, 1, sifat, b.ofs, t.basis + b.rva, b.ukuran, 4096)
+    selesai
+selesai
+
+fungsi tulis_isi(p: *Penulis, t: *Tata, i: bulat, isi: []byte)
+    var b = dft.ambil<BarisSeksi>(t.seksi, i)
+    jika b.ukuran > 0 maka
+        srl.isi_nol(p, b.ofs)
+        srl.tulis_byte(p, isi)
+    selesai
+selesai
+
+# Berkas ELF dari `o` (ditambal di tempat); kosong bila ada galat. Pemanggil melepas hasil.
+ekspor fungsi elf_tulis(o: *ModelObjek, masuk: teks, d: *DaftarDiagnostik): Penulis
+    var p = srl.penulis_baru()
+    var galat_awal = d.jumlah_galat
+    var sim = tt.cari_masuk(o, masuk, d)
+    jika sim < 0 maka
+        kembalikan p
+    selesai
+    var segmen = jumlah_segmen(o)
+    var kepala = 64 + 56 * segmen
+    var t = tt.tata_elf(o, kepala, d)
+    rl.terapkan(o, &t, d)
+    jika d.jumlah_galat == galat_awal maka
+        tulis_kepala(&p, t.basis + dft.ambil<bulat>(t.alamat, sim), segmen)
+        tulis_segmen(&p, 1, 4, 0, t.basis, kepala, 4096) # header: baca
+        muat_seksi(&p, &t, 0, 5) # kode: baca, eksekusi
+        muat_seksi(&p, &t, 1, 4) # data baca
+        muat_seksi(&p, &t, 2, 6) # data: baca, tulis
+        tulis_segmen(&p, 1685382481, 6, 0, 0, 0, 16) # PT_GNU_STACK tanpa eksekusi
+        tulis_isi(&p, &t, 0, srl.penulis_hasil(o.kode))
+        tulis_isi(&p, &t, 1, srl.penulis_hasil(o.data_baca))
+        tulis_isi(&p, &t, 2, srl.penulis_hasil(o.data))
+    selesai
+    tt.tata_lepas(t)
+    kembalikan p
+selesai

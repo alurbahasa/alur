@@ -1,13 +1,13 @@
 # Header PE32+ dan rakit berkas (Desain Format).
 impor daftar sebagai dft
-impor inti_alur.diagnostik sebagai dg ambil DaftarDiagnostik, Tingkat
-impor inti_alur.posisi ambil rentang_tanpa
+impor inti_alur.diagnostik sebagai dg ambil DaftarDiagnostik
 impor inti_alur.serial sebagai srl ambil Penulis
-impor kodegen_alur.objek sebagai ob ambil JenisSimbol, ModelObjek
+impor kodegen_alur.objek sebagai ob ambil ModelObjek
 impor pe_impor sebagai pim ambil TabelImpor
 impor pe_lepas sebagai plp
 impor relok sebagai rl
 impor tata sebagai tt ambil BarisSeksi, Tata
+impor tulis ambil u16, u32, u64
 
 # DOS 64, tanda PE 4, COFF 20, header opsional 240; tiap seksi menambah 40.
 fungsi ukuran_kepala(o: *ModelObjek): bulat
@@ -28,30 +28,6 @@ fungsi ukuran_kepala(o: *ModelObjek): bulat
         n = n + 2
     selesai
     kembalikan 328 + 40 * n
-selesai
-
-# Indeks simbol fungsi `masuk`; -1 = tidak ada.
-fungsi cari_masuk(o: *ModelObjek, masuk: teks): bulat
-    untuk i dalam 0 .. dft.panjang<ob.Simbol>(o.simbol) lakukan
-        var s = dft.ambil<ob.Simbol>(o.simbol, i)
-        var fungsi_ = bulat(s.jenis_simbol) == bulat(JenisSimbol.Fungsi)
-        jika fungsi_ dan s.nama == masuk maka
-            kembalikan i
-        selesai
-    selesai
-    kembalikan -1
-selesai
-
-fungsi u16(p: *Penulis, v: bulat)
-    srl.tulis_u16(p, taktanda16(v))
-selesai
-
-fungsi u32(p: *Penulis, v: bulat)
-    srl.tulis_u32(p, taktanda32(v))
-selesai
-
-fungsi u64(p: *Penulis, v: bulat)
-    srl.tulis_u64(p, taktanda64(v))
 selesai
 
 fungsi tulis_kepala(
@@ -84,7 +60,7 @@ fungsi tulis_kepala(
     u32(p, 0)
     u32(p, rva_masuk)
     u32(p, kode.rva)
-    u64(p, tt.basis_gambar())
+    u64(p, t.basis)
     u32(p, 4096)
     u32(p, 512)
     u32(p, 6) # versi OS 6.0
@@ -143,15 +119,8 @@ selesai
 ekspor fungsi pe_tulis(o: *ModelObjek, masuk: teks, d: *DaftarDiagnostik): Penulis
     var p = srl.penulis_baru()
     var galat_awal = d.jumlah_galat
-    var sim = cari_masuk(o, masuk)
+    var sim = tt.cari_masuk(o, masuk, d)
     jika sim < 0 maka
-        var x = dg.diagnostik_tambah(
-            d,
-            Tingkat.Galat,
-            "F0002",
-            rentang_tanpa(),
-            "simbol masuk tidak ada",
-        )
         kembalikan p
     selesai
     var ukuran = ukuran_kepala(o)

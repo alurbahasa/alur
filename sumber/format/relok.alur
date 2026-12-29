@@ -28,7 +28,7 @@ ekspor fungsi terapkan(o: *ModelObjek, t: *Tata, d: *DaftarDiagnostik)
             var v = 0
             var muat = benar
             jika bulat(r.jenis_relok) == bulat(JenisRelok.Dir64) maka
-                v = tt.basis_gambar() + s + r.tambah
+                v = t.basis + s + r.tambah
             lainnya
                 v = s + r.tambah - (b.rva + r.ofs)
                 muat = v >= -2147483648 dan v <= 2147483647

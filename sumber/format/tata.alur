@@ -1,4 +1,4 @@
-# Tata seksi PE: RVA, ofset berkas, dan alamat (RVA) simbol (Desain Format).
+# Tata seksi PE dan ELF: ofset berkas, basis gambar, alamat simbol relatif basis (Desain Format).
 impor daftar sebagai dft
 impor inti_alur.diagnostik sebagai dg ambil DaftarDiagnostik, Tingkat
 impor inti_alur.posisi ambil rentang_tanpa
@@ -26,13 +26,18 @@ selesai
 ekspor rekaman Tata
     seksi: dft.Daftar<BarisSeksi> # indeks `SeksiPe`
     alamat: dft.Daftar<bulat> # indeks simbol; -1 = tak terdefinisi, -2 = impor menunggu IAT
+    basis: bulat # alamat muat gambar
     ukuran_kepala: bulat
     ukuran_berkas: bulat
     ukuran_gambar: bulat
 selesai
 
-ekspor fungsi basis_gambar(): bulat
+fungsi basis_pe(): bulat
     kembalikan 5368709120 # 0x140000000
+selesai
+
+fungsi basis_elf(): bulat
+    kembalikan 4194304 # 0x400000
 selesai
 
 fungsi ratakan(v: bulat, a: bulat): bulat
@@ -50,6 +55,49 @@ fungsi lapor_tanpa_definisi(d: *DaftarDiagnostik, nama: teks)
     bgn.tambah(&p, nama)
     var x = dg.diagnostik_tambah(d, Tingkat.Galat, "F0001", rentang_tanpa(), bgn.hasil(p))
     bgn.lepas(p)
+selesai
+
+# Indeks simbol fungsi `masuk`; -1 dan `F0002` bila tidak ada.
+ekspor fungsi cari_masuk(o: *ModelObjek, masuk: teks, d: *DaftarDiagnostik): bulat
+    untuk i dalam 0 .. dft.panjang<ob.Simbol>(o.simbol) lakukan
+        var s = dft.ambil<ob.Simbol>(o.simbol, i)
+        var fungsi_ = bulat(s.jenis_simbol) == bulat(JenisSimbol.Fungsi)
+        jika fungsi_ dan s.nama == masuk maka
+            kembalikan i
+        selesai
+    selesai
+    var x = dg.diagnostik_tambah(
+        d,
+        Tingkat.Galat,
+        "F0002",
+        rentang_tanpa(),
+        "simbol masuk tidak ada",
+    )
+    kembalikan -1
+selesai
+
+# -1 = simbol `Luar`.
+fungsi alamat_simbol(o: *ModelObjek, seksi: dft.Daftar<BarisSeksi>): dft.Daftar<bulat>
+    var alamat = dft.baru<bulat>()
+    untuk i dalam 0 .. dft.panjang<ob.Simbol>(o.simbol) lakukan
+        var s = dft.ambil<ob.Simbol>(o.simbol, i)
+        jika bulat(s.jenis_simbol) == bulat(JenisSimbol.Luar) maka
+            dft.tambah<bulat>(&alamat, -1)
+        lainnya
+            var b = dft.ambil<BarisSeksi>(seksi, bulat(s.seksi))
+            dft.tambah<bulat>(&alamat, b.rva + s.ofs)
+        selesai
+    selesai
+    kembalikan alamat
+selesai
+
+fungsi periksa_definisi(o: *ModelObjek, alamat: dft.Daftar<bulat>, d: *DaftarDiagnostik)
+    untuk i dalam 0 .. dft.panjang<bulat>(alamat) lakukan
+        jika dft.ambil<bulat>(alamat, i) == -1 maka
+            var s = dft.ambil<ob.Simbol>(o.simbol, i)
+            lapor_tanpa_definisi(d, s.nama)
+        selesai
+    selesai
 selesai
 
 # `ukuran_kepala` = byte header sebelum diratakan (pemilik: `format/pe`). Pemanggil melepas hasil.
@@ -93,33 +141,56 @@ ekspor fungsi tata_bangun(
         selesai
     selesai
 
-    var alamat = dft.baru<bulat>()
-    var jumlah = dft.panjang<ob.Simbol>(o.simbol)
-    untuk i dalam 0 .. jumlah lakukan
-        var s = dft.ambil<ob.Simbol>(o.simbol, i)
-        jika bulat(s.jenis_simbol) == bulat(JenisSimbol.Luar) maka
-            dft.tambah<bulat>(&alamat, -1)
-        lainnya
-            var b = dft.ambil<BarisSeksi>(seksi, bulat(s.seksi))
-            dft.tambah<bulat>(&alamat, b.rva + s.ofs)
-        selesai
-    selesai
+    var alamat = alamat_simbol(o, seksi)
     untuk i dalam 0 .. dft.panjang<ob.Impor>(o.daftar_impor) lakukan
         var m = dft.ambil<ob.Impor>(o.daftar_impor, i)
         dft.pasang<bulat>(alamat, m.simbol, -2)
     selesai
-    untuk i dalam 0 .. jumlah lakukan
-        jika dft.ambil<bulat>(alamat, i) == -1 maka
-            var s = dft.ambil<ob.Simbol>(o.simbol, i)
-            lapor_tanpa_definisi(d, s.nama)
-        selesai
-    selesai
+    periksa_definisi(o, alamat, d)
 
     kembalikan Tata(
         seksi: seksi,
         alamat: alamat,
+        basis: basis_pe(),
         ukuran_kepala: kepala,
         ukuran_berkas: ofs,
         ukuran_gambar: rva,
+    )
+selesai
+
+# ELF statik: header ikut termuat di awal gambar; ofset berkas = alamat relatif basis, rata halaman.
+# Seksi = kode, data baca, data. Impor tidak didukung (`F0001`). Pemanggil melepas hasil.
+ekspor fungsi tata_elf(o: *ModelObjek, ukuran_kepala: bulat, d: *DaftarDiagnostik): Tata
+    var seksi = dft.baru<BarisSeksi>()
+    var akhir = ukuran_kepala
+    untuk i dalam 0 .. 3 lakukan
+        var n = 0
+        jika i == 0 maka
+            n = dft.panjang<byte>(o.kode.isi)
+            lainnya jika i == 1 maka
+                n = dft.panjang<byte>(o.data_baca.isi)
+            lainnya
+                n = dft.panjang<byte>(o.data.isi)
+        selesai
+        jika n == 0 maka
+            dft.tambah<BarisSeksi>(&seksi, BarisSeksi(rva: 0, ofs: 0, ukuran: 0, ukuran_berkas: 0))
+        lainnya
+            var awal = ratakan(akhir, 4096)
+            dft.tambah<BarisSeksi>(
+                &seksi,
+                BarisSeksi(rva: awal, ofs: awal, ukuran: n, ukuran_berkas: n),
+            )
+            akhir = awal + n
+        selesai
+    selesai
+    var alamat = alamat_simbol(o, seksi)
+    periksa_definisi(o, alamat, d)
+    kembalikan Tata(
+        seksi: seksi,
+        alamat: alamat,
+        basis: basis_elf(),
+        ukuran_kepala: ukuran_kepala,
+        ukuran_berkas: akhir,
+        ukuran_gambar: ratakan(akhir, 4096),
     )
 selesai

@@ -1,0 +1,14 @@
+# Penulisan medan header dari nilai `bulat` (Desain Format).
+impor inti_alur.serial sebagai srl ambil Penulis
+
+ekspor fungsi u16(p: *Penulis, v: bulat)
+    srl.tulis_u16(p, taktanda16(v))
+selesai
+
+ekspor fungsi u32(p: *Penulis, v: bulat)
+    srl.tulis_u32(p, taktanda32(v))
+selesai
+
+ekspor fungsi u64(p: *Penulis, v: bulat)
+    srl.tulis_u64(p, taktanda64(v))
+selesai

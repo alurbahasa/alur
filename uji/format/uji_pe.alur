@@ -1,4 +1,4 @@
-# Uji `format/pe` dan `format/format`: header, `F0002`, `F0004`, keluaran sama byte.
+# Uji `format/pe` dan `format/format`: header, `F0002`, keluaran sama byte.
 impor daftar sebagai dft
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.serial sebagai srl
@@ -64,14 +64,11 @@ uji "pe: header dan seksi"
     ob.objek_lepas(o)
 selesai
 
-uji "pe: F0002 dan F0004"
+uji "pe: F0002"
     var o = program()
     var d = dg.daftar_diagnostik_awal()
     var p = fm.format_tulis(&o, sasaran("windows-x86_64"), "tidak_ada", &d)
     pastikan(d.jumlah_galat == 1 dan dft.panjang<byte>(p.isi) == 0, "F0002")
-    var q = fm.format_tulis(&o, sasaran("linux-x86_64"), "mulai", &d)
-    pastikan(d.jumlah_galat == 2 dan dft.panjang<byte>(q.isi) == 0, "F0004")
-    srl.penulis_lepas(q)
     srl.penulis_lepas(p)
     dg.daftar_diagnostik_lepas(d)
     ob.objek_lepas(o)

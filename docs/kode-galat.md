@@ -130,7 +130,6 @@ Kode tidak dipakai ulang. Pesan lengkap milik berkas di kolom Pemilik (dalam `su
 | F0001 | simbol tanpa definisi | `format/tata` |
 | F0002 | simbol masuk tidak ada | `format/pe` |
 | F0003 | perpindahan relokasi di luar jangkauan | `format/relok` |
-| F0004 | format target belum didukung | `format/format` |
 | F0005 | prolog terlalu panjang | `format/pe_lepas` |
 | D0001 | perintah atau argumen tidak sah | `driver/keluar` |
 | D0002 | berkas sumber tidak terbaca | `driver/keluar` |

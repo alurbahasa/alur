@@ -1,0 +1,94 @@
+# Uji `format/elf`: header, segmen, keluaran sama byte, impor ditolak.
+impor daftar sebagai dft
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.serial sebagai srl
+impor inti_alur.target ambil Target
+impor kodegen_alur.objek sebagai ob ambil JenisSimbol, Seksi, Simbol
+impor opsi ambil Opsi
+impor target_alur.target ambil target_cari, target_host
+impor format_alur.format sebagai fm
+
+fungsi sasaran(nama: teks): Target
+    cocokkan target_cari(nama)
+        kasus Opsi.Ada(t) maka
+            kembalikan t
+        kasus Opsi.Tidak maka
+            pastikan(salah, "target tidak dikenal")
+    selesai
+    kembalikan target_host()
+selesai
+
+fungsi program(): ob.ModelObjek
+    var o = ob.objek_baru()
+    srl.tulis_u8(&o.kode, byte(195)) # ret
+    var x = ob.tambah_simbol(
+        &o,
+        Simbol(
+            nama: "mulai",
+            jenis_simbol: JenisSimbol.Fungsi,
+            seksi: Seksi.Kode,
+            ofs: 0,
+            ukuran: 1,
+        ),
+    )
+    kembalikan o
+selesai
+
+fungsi u32_di(data: []byte, ofs: bulat): bulat
+    var r = srl.pembaca_awal(data[ofs:ofs + 4])
+    kembalikan bulat(srl.baca_u32(&r))
+selesai
+
+fungsi medan(data: []byte, ofs: bulat, harap: bulat)
+    pastikan(u32_di(data, ofs) == harap, "medan")
+selesai
+
+uji "elf: header dan segmen"
+    var o = program()
+    var d = dg.daftar_diagnostik_awal()
+    var p = fm.format_tulis(&o, sasaran("linux-x86_64"), "mulai", &d)
+    var b = srl.penulis_hasil(p)
+    pastikan(d.jumlah_galat == 0 dan panjang(b) == 4097, "ukuran")
+    medan(b, 0, 1179403647)
+    medan(b, 4, 65794)
+    medan(b, 16, 4063234) # ET_EXEC, EM_X86_64
+    medan(b, 24, 4198400) # masuk 0x401000
+    medan(b, 32, 64)
+    medan(b, 54, 196664) # ukuran dan jumlah segmen: 56, 3
+    medan(b, 64, 1) # header
+    medan(b, 68, 4)
+    medan(b, 80, 4194304)
+    medan(b, 96, 232)
+    medan(b, 120, 1) # kode
+    medan(b, 124, 5)
+    medan(b, 128, 4096)
+    medan(b, 136, 4198400)
+    medan(b, 152, 1)
+    medan(b, 176, 1685382481) # PT_GNU_STACK
+    medan(b, 180, 6)
+    pastikan(bulat(b[4096]) == 195, "isi")
+    var q = fm.format_tulis(&o, sasaran("linux-x86_64"), "mulai", &d)
+    var c = srl.penulis_hasil(q)
+    pastikan(panjang(c) == panjang(b), "panjang sama")
+    untuk i dalam 0 .. panjang(b) lakukan
+        pastikan(bulat(b[i]) == bulat(c[i]), "byte sama")
+    selesai
+    srl.penulis_lepas(q)
+    srl.penulis_lepas(p)
+    dg.daftar_diagnostik_lepas(d)
+    ob.objek_lepas(o)
+selesai
+
+uji "elf: F0002 dan impor F0001"
+    var o = program()
+    var d = dg.daftar_diagnostik_awal()
+    var p = fm.format_tulis(&o, sasaran("linux-x86_64"), "tidak_ada", &d)
+    pastikan(d.jumlah_galat == 1 dan dft.panjang<byte>(p.isi) == 0, "F0002")
+    ob.definisi_luar(&o, 1, "puts", "libc.so.6")
+    var q = fm.format_tulis(&o, sasaran("linux-x86_64"), "mulai", &d)
+    pastikan(d.jumlah_galat == 2 dan dft.panjang<byte>(q.isi) == 0, "F0001")
+    srl.penulis_lepas(q)
+    srl.penulis_lepas(p)
+    dg.daftar_diagnostik_lepas(d)
+    ob.objek_lepas(o)
+selesai
