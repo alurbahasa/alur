@@ -17,7 +17,7 @@ impor depan_alur.tipe ambil Bertipe
 impor paket_alur.alp sebagai wd ambil PenulisAlp, bagian_antarmuka, bagian_generik, bagian_ir
 impor paket_alur.alp_isi ambil Butir, Kepala, isi_tulis
 impor paket_alur.manifes ambil Stabilitas
-impor tengah_alur.ir ambil Program, program_lepas
+impor tengah_alur.ir ambil Program, modul_stabil, program_lepas
 impor tengah_alur.ir_serial ambil baca_ir, tulis_ir
 impor alp_taut ambil periksa_isi
 
@@ -107,13 +107,13 @@ fungsi tambah_antarmuka(
 selesai
 
 # Potongan `IR` diperiksa dengan pemeriksa yang sama dengan penaut.
-fungsi tambah_ir(w: *PenulisAlp, program: *Program, mi: bulat, modul: teks): teks
+fungsi tambah_ir(w: *PenulisAlp, program: *Program, mi: bulat): teks
     var p = penulis_baru()
     tulis_ir(&p, program, mi)
     var h = baca_ir(penulis_hasil(p))
     var sebab = "`IR` tak terbaca kembali"
     jika h.sah maka
-        sebab = periksa_isi(&h.p, modul)
+        sebab = periksa_isi(&h.p, modul_stabil(program, mi))
     selesai
     jika sebab == "" maka
         jika tidak wd.tambah_bagian(w, bagian_ir, penulis_hasil(p)) maka
@@ -151,7 +151,7 @@ ekspor fungsi alp_susun(
         sebab = tambah_antarmuka(&w, t, b, g, sumber, mi, inti, titik, &generik)
     selesai
     jika sebab == "" maka
-        sebab = tambah_ir(&w, program, mi, kepala.modul)
+        sebab = tambah_ir(&w, program, mi)
     selesai
     var badan = penulis_hasil(generik)
     jika sebab == "" dan panjang(badan) > 0 maka

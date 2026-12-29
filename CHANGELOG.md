@@ -18,6 +18,8 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 - Kompilator: `alur.kunci` diverifikasi saat `periksa`, `cetak`, `bangun`, dan `paket` (`M0019` sampai `M0021`); opsi `--beku`.
 
 ### Fixed
+
+- Kompilator: `alur paket` tidak lagi menolak fungsi milik modul pustaka standar (`M0030`).
 - Kompilator: memeriksa atau memaketkan folder pustaka standar tidak lagi memberi `M0002`.
 - Kompilator: `kembalikan f()` bertipe `T!G` yang sama dengan hasil fungsi diterima.
 - Kompilator: `tambah_limpah`, `kurang_limpah`, dan `kali_limpah` dapat dibangun, sehingga `bilangan.aman` bisa dipakai.
@@ -55,6 +57,8 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 - Kompilator: opsi `--pustaka-standar`; versi pustaka standar diperiksa terhadap kompilator (`D0006`).
 
 ### Fixed
+
+- Kompilator: `alur paket` tidak lagi menolak fungsi milik modul pustaka standar (`M0030`).
 
 - `cetak` menerima `--profil`, sehingga IR profil rilis dapat diperiksa.
 - Kompilator: nama modul pengguna tidak lagi bentrok dengan modul dalam pustaka standar (`M0002`).
