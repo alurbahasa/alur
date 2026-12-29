@@ -133,3 +133,33 @@ uji "pembantu: syscall dan tumpukan_awal berbagi simbol dengan _start"
     ob.objek_lepas(o)
     bg.bangun_lepas(b)
 selesai
+
+uji "pembantu: utas_clone memuat dua syscall"
+    var b = bg.bangun_awal(1, 8)
+    var f = bg.bangun_fungsi(&b, "titik_masuk", TipeIr.I64)
+    var p = bg.bangun_tumpukan_awal(&b)
+    var nol = bg.bangun_konstan(&b, TipeIr.I64, 0)
+    var arg = dft.baru<Id>()
+    dft.tambah<Id>(&arg, p)
+    dft.tambah<Id>(&arg, p)
+    dft.tambah<Id>(&arg, nol)
+    dft.tambah<Id>(&arg, nol)
+    dft.tambah<Id>(&arg, nol)
+    var h = bg.bangun_utas_clone(&b, arg)
+    bg.bangun_kembalikan(&b, h)
+    bg.bangun_selesai(&b)
+    var o = ob.objek_baru()
+    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64)
+    var x = dft.ambil<Simbol>(o.simbol, s)
+    var jumlah = 0
+    untuk i dalam 1 .. x.ukuran lakukan
+        var satu = bulat(dft.ambil<byte>(o.kode.isi, x.ofs + i - 1))
+        jika satu == 15 dan bulat(dft.ambil<byte>(o.kode.isi, x.ofs + i)) == 5 maka
+            jumlah = jumlah + 1
+        selesai
+    selesai
+    pastikan(jumlah == 2, "clone dan exit")
+    dft.lepas<Id>(arg)
+    ob.objek_lepas(o)
+    bg.bangun_lepas(b)
+selesai

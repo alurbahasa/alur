@@ -599,7 +599,16 @@ selesai
 
 # `terbalik` = argumen dari yang terakhir ke yang pertama.
 ekspor fungsi bangun_panggilan_sistem(b: *PembangunIr, terbalik: dft.Daftar<Id>): Id
-    var id = sisip(b, Op.PanggilanSistem, TipeIr.I64)
+    kembalikan sisip_terbalik(b, Op.PanggilanSistem, terbalik)
+selesai
+
+# `terbalik`: bendera, puncak, `tid`, fungsi, argumen; dari yang terakhir.
+ekspor fungsi bangun_utas_clone(b: *PembangunIr, terbalik: dft.Daftar<Id>): Id
+    kembalikan sisip_terbalik(b, Op.UtasClone, terbalik)
+selesai
+
+fungsi sisip_terbalik(b: *PembangunIr, op: Op, terbalik: dft.Daftar<Id>): Id
+    var id = sisip(b, op, TipeIr.I64)
     var x = instr_ambil(b, id)
     var i = dft.panjang<Id>(terbalik)
     selama i > 0 lakukan

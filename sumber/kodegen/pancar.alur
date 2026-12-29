@@ -580,6 +580,10 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata, pos: bulat
         x86.syscall(k)
         kembalikan
     selesai
+    jika op == bulat(MirOp.UtasClone) maka
+        x86.utas_clone(k)
+        kembalikan
+    selesai
     jika op == bulat(MirOp.BandingTukarMem) maka
         x86.banding_tukar_memori(k, x.varian, alamat_reg(s, 0), RDX)
         kembalikan

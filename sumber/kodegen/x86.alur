@@ -499,6 +499,25 @@ ekspor fungsi syscall(o: *Penulis)
     b8(o, 5)
 selesai
 
+# `clone` (Desain Kodegen 2f): masukan `rdi`, `rsi`, `rdx`, `r8` (fungsi), `r9` (argumen).
+ekspor fungsi utas_clone(o: *Penulis)
+    # and rsi,-16; sub rsi,16; mov [rsi],r8; mov [rsi+8],r9
+    var siap = [72, 131, 230, 240, 72, 131, 238, 16, 76, 137, 6, 76, 137, 78, 8]
+    untuk i dalam 0 .. 15 lakukan
+        b8(o, siap[i])
+    selesai
+    # mov r10,rdx; xor r8d,r8d; mov eax,56; syscall; test rax,rax; jnz +17
+    var induk = [73, 137, 210, 69, 49, 192, 184, 56, 0, 0, 0, 15, 5, 72, 133, 192, 117, 17]
+    untuk i dalam 0 .. 18 lakukan
+        b8(o, induk[i])
+    selesai
+    # anak: xor ebp,ebp; pop rax; pop rdi; call rax; xor edi,edi; mov eax,60; syscall; ud2
+    var anak = [49, 237, 88, 95, 255, 208, 49, 255, 184, 60, 0, 0, 0, 15, 5, 15, 11]
+    untuk i dalam 0 .. 17 lakukan
+        b8(o, anak[i])
+    selesai
+selesai
+
 # `ud2`.
 ekspor fungsi ud2(o: *Penulis)
     b8(o, 15)

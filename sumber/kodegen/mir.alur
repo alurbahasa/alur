@@ -49,6 +49,7 @@ ekspor jenis MirOp
     BandingTukarMem # `lock cmpxchg`; alamat di `sumber`, harapan `rax`, nilai baru `rdx`
     PanggilSistem # `syscall`; register yang dipakai di `varian`
     TumpukanAwal # memuat `rsp` awal proses
+    UtasClone # `clone` dan jalur anak; register tetap
 selesai
 
 # Rutin runtime yang dipanggil kode mesin lewat nama simbol.
@@ -174,6 +175,10 @@ ekspor fungsi mir_info(op: MirOp): InfoMir
     jika k == bulat(MirOp.PanggilSistem) maka
         # Rusak `rax`, `rcx`, `r11`.
         kembalikan info(salah, salah, salah, 0, 2051)
+    selesai
+    jika k == bulat(MirOp.UtasClone) maka
+        # Pakai `rdx`, `rsi`, `rdi`, `r8`, `r9`; rusak `rax`, `rcx`, `rsi`, `r8`, `r10`, `r11`.
+        kembalikan info(salah, salah, salah, 964, 3395)
     selesai
     jika k == bulat(MirOp.TumpukanAwal) maka
         kembalikan info(salah, benar, salah, 0, 0)
@@ -497,6 +502,9 @@ fungsi nama_op(x: MirInstr): teks
     selesai
     jika k == bulat(MirOp.PanggilSistem) maka
         kembalikan "panggil_sistem"
+    selesai
+    jika k == bulat(MirOp.UtasClone) maka
+        kembalikan "utas_clone"
     selesai
     jika k == bulat(MirOp.TumpukanAwal) maka
         kembalikan "tumpukan_awal"

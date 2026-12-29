@@ -718,6 +718,22 @@ fungsi pilih_sistem(k: *Keadaan, p: *ir.Program, x: ir.Instr, i: bulat)
     salin(k, reg_dari(k, p, i), RAX)
 selesai
 
+# `utas_clone`: bendera, puncak, `tid`, fungsi, argumen ke `rdi`, `rsi`, `rdx`, `r8`, `r9`.
+fungsi pilih_utas(k: *Keadaan, p: *ir.Program, x: ir.Instr, i: bulat)
+    k.lebar64 = benar
+    var reg = [7, 6, 2, 8, 9]
+    var a = x.arg.kepala
+    var n = 0
+    selama tidak id_kosong_p(a) lakukan
+        var o = dft.ambil<ir.Operan>(p.operan, indeks(a))
+        salin(k, reg[n], operan(k, p, o.nilai))
+        n = n + 1
+        a = o.berikut
+    selesai
+    keluar(k, MirOp.UtasClone, 0, salah, TANPA, TANPA, 0)
+    salin(k, reg_dari(k, p, i), RAX)
+selesai
+
 # Parameter fungsi: dari register argumen, sisanya dari tumpukan pemanggil.
 fungsi pilih_param(k: *Keadaan, p: *ir.Program, masuk: ir.Blok)
     var id = masuk.param.kepala
@@ -858,6 +874,10 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
     selesai
     jika op == bulat(Op.PanggilanSistem) maka
         pilih_sistem(k, p, x, i)
+        kembalikan
+    selesai
+    jika op == bulat(Op.UtasClone) maka
+        pilih_utas(k, p, x, i)
         kembalikan
     selesai
     jika op == bulat(Op.Alokasi) maka

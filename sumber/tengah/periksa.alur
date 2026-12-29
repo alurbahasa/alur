@@ -213,6 +213,14 @@ fungsi periksa_sistem(p: *Program, k: *Periksa, d: *Dominasi, x: Instr): Langgar
         selesai
         var y = instr_di(p, indeks(o.nilai))
         var muat = sama_tipe(y.tipe, TipeIr.I64) atau sama_tipe(y.tipe, TipeIr.Ptr)
+        # `utas_clone`: tiga bilangan, lalu fungsi dan argumen berupa penunjuk.
+        jika bulat(x.op) == bulat(Op.UtasClone) maka
+            var minta_ = TipeIr.I64
+            jika jumlah >= 3 maka
+                minta_ = TipeIr.Ptr
+            selesai
+            muat = sama_tipe(y.tipe, minta_)
+        selesai
         jika tidak muat maka
             kembalikan Langgar.TipeOperan
         selesai
@@ -222,6 +230,9 @@ fungsi periksa_sistem(p: *Program, k: *Periksa, d: *Dominasi, x: Instr): Langgar
     var awal = bulat(x.op) == bulat(Op.TumpukanAwal)
     var sah = jumlah >= 1 dan jumlah <= 7
     var harap = TipeIr.I64
+    jika bulat(x.op) == bulat(Op.UtasClone) maka
+        sah = jumlah == 5
+    selesai
     jika awal maka
         sah = jumlah == 0
         harap = TipeIr.Ptr

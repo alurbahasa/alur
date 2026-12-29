@@ -1,0 +1,4 @@
+fungsi utama()
+    var t = tumpukan_awal()
+    var r = utas_clone(17, 0, 0, t, t)
+selesai

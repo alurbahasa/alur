@@ -1,0 +1,8 @@
+fungsi utama -> nihil
+b0:
+  v0 = tumpukan_awal ptr
+  v1 = konstan i64 17
+  v2 = konstan i64 0
+  v3 = konstan i64 0
+  v4 = utas_clone i64 v1, v2, v3, v0, v0
+  kembalikan
