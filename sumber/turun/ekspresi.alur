@@ -333,7 +333,9 @@ fungsi nomor_bentuk(t: *Bertipe, p: *Penurun, inti: PohonInti, mid: Id, tipe: Id
         kembalikan -1
     selesai
     var a = ph.pohon_simpul(inti.pohon, n.a)
-    jika bulat(a.macam) != bulat(JenisSimpul.Nama) maka
+    var k = bulat(a.macam)
+    # `Jenis` atau `modul.Jenis`.
+    jika k != bulat(JenisSimpul.Nama) dan k != bulat(JenisSimpul.Medan) maka
         kembalikan -1
     selesai
     var sim = terikat(&p.kerja, inti, n.a)

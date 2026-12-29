@@ -505,6 +505,30 @@ fungsi hasil_medan(
     kembalikan md.tipe
 selesai
 
+# Tipe jenis yang disebut simpul `aid`: `Jenis` atau `modul.Jenis`; kosong = bukan.
+ekspor fungsi jenis_disebut(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    inti: PohonInti,
+    aid: Id,
+): Id
+    var a = ph.pohon_simpul(inti.pohon, aid)
+    var k = bulat(a.macam)
+    jika k != bulat(JenisSimpul.Nama) dan k != bulat(JenisSimpul.Medan) maka
+        kembalikan id_kosong()
+    selesai
+    var sim = terikat(&x.kerja, inti, aid)
+    jika id_kosong_p(sim) maka
+        kembalikan id_kosong()
+    selesai
+    var s = dft.ambil<Simbol>(bn.simbol, indeks(sim))
+    jika bulat(s.macam) != bulat(MacamSimbol.Jenis) maka
+        kembalikan id_kosong()
+    selesai
+    kembalikan dft.ambil<Id>(t.simbol, indeks(sim))
+selesai
+
 # `a.nama`: anggota modul, anggota galat, varian jenis, atau medan rekaman.
 fungsi langkah_medan(
     t: *Bertipe,
@@ -521,6 +545,10 @@ fungsi langkah_medan(
     selesai
     jika b.tahap != 0 maka
         kembalikan jadi(hasil_medan(t, bn, x, dg, inti, b.simpul, anak))
+    selesai
+    var jt = jenis_disebut(t, bn, x, inti, n.a)
+    jika tidak id_kosong_p(jt) maka
+        kembalikan jadi(hasil_varian(t, bn, x, dg, inti, b.simpul, jt, b.ctx))
     selesai
     var a = ph.pohon_simpul(inti.pohon, n.a)
     jika bulat(a.macam) == bulat(JenisSimpul.Nama) maka
@@ -539,10 +567,6 @@ fungsi langkah_medan(
             selesai
             jika k == bulat(MacamSimbol.Galat) maka
                 kembalikan jadi(tipe_simbol_ada(t, sim))
-            selesai
-            jika k == bulat(MacamSimbol.Jenis) maka
-                var jt = tipe_simbol_ada(t, sim)
-                kembalikan jadi(hasil_varian(t, bn, x, dg, inti, b.simpul, jt, b.ctx))
             selesai
         selesai
     selesai

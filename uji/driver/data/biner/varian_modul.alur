@@ -1,0 +1,26 @@
+# `modul.Jenis.Varian`: keluar 0 bila pembuatan, bandingan, dan `cocokkan` benar.
+impor warna_modul sebagai wm
+
+fungsi nilai(w: wm.Warna): bulat
+    cocokkan w
+        kasus wm.Warna.Merah maka
+            kembalikan 1
+        kasus wm.Warna.Campur(n) maka
+            kembalikan n
+        kasus _ maka
+            kembalikan 2
+    selesai
+selesai
+
+fungsi utama(): bulat
+    jika nilai(wm.Warna.Merah) != 1 atau nilai(wm.Warna.Hijau) != 2 maka
+        kembalikan 1
+    selesai
+    jika nilai(wm.Warna.Campur(7)) != 7 maka
+        kembalikan 2
+    selesai
+    jika bulat(wm.Status.Gagal) != 1 maka
+        kembalikan 3
+    selesai
+    kembalikan 0
+selesai

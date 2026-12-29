@@ -8,7 +8,7 @@ impor simbol ambil Bernama, MacamSimbol, Simbol
 impor teks ambil lepas, lihat
 impor teks.pembangun sebagai bgn
 impor tipe ambil Bertipe, MacamTipe, Medan, Tipe, tipe_ambil, tipe_rusak
-impor tipe_akses ambil cari_medan, instansi_simpulan, literal_bulat_p
+impor tipe_akses ambil cari_medan, instansi_simpulan, jenis_disebut, literal_bulat_p
 impor tipe_generik ambil belum_terikat, ikatan_awal, ikatan_ganti, ikatan_konteks, ikatan_lepas, satukan
 impor tipe_nama ambil tipe_nama
 impor tipe_deklarasi ambil terikat
@@ -37,19 +37,7 @@ ekspor fungsi varian_jenis(
     jika bulat(n.macam) != bulat(JenisSimpul.Medan) atau id_kosong_p(n.a) maka
         kembalikan id_kosong()
     selesai
-    var a = ph.pohon_simpul(inti.pohon, n.a)
-    jika bulat(a.macam) != bulat(JenisSimpul.Nama) maka
-        kembalikan id_kosong()
-    selesai
-    var sim = terikat(&x.kerja, inti, n.a)
-    jika id_kosong_p(sim) maka
-        kembalikan id_kosong()
-    selesai
-    var s = dft.ambil<Simbol>(bn.simbol, indeks(sim))
-    jika bulat(s.macam) != bulat(MacamSimbol.Jenis) maka
-        kembalikan id_kosong()
-    selesai
-    kembalikan dft.ambil<Id>(t.simbol, indeks(sim))
+    kembalikan jenis_disebut(t, bn, x, inti, n.a)
 selesai
 
 # Nomor varian (di `t.medan`) yang disebut simpul `mid`; -1 = tiada.

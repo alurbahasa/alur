@@ -18,6 +18,10 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 - Dokumen `docs/tata-bahasa.md` dan `docs/kode-galat.md`.
 - `make tolok` dan arsip rilis `windows-x86_64` serta `linux-x86_64` beserta `.sha256`.
 
+### Fixed
+
+- `jenis` dari modul lain dapat dipakai lewat `modul.Jenis.Varian`, termasuk di `cocokkan`.
+
 ## [0.0.0] - 2026-10-07
 
 - Bismillah.
