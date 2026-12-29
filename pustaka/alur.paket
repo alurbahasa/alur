@@ -2,7 +2,7 @@ edisi_manifes = 1
 
 [paket]
 nama = "standar"
-versi = "0.0.0"
+versi = "0.1.0-rc.1"
 stabilitas = "uji"
 dalam = ["os_linux", "os_windows"]
 
