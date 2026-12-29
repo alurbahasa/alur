@@ -4,7 +4,7 @@ impor inti_alur.posisi ambil Rentang, rentang_tanpa
 impor inti_alur.tabel ambil Id, id_kosong
 impor pohon ambil JenisSimpul
 impor token ambil JenisToken
-impor urai ambil Anak, Urai, adalah, ambil_maju, anak_baru, anak_tambah, baru, dari, harap, kata_sama, keluar_sarang, lanjut_daftar, lapor_harap, macam_di, maju, masuk, pasang_a, pasang_ab, pasang_nama, pasang_nama2, perlu, rentang_tok, sim, simpul_galat, tetapkan, tok, ubah
+impor urai ambil Anak, Urai, adalah, ambil_maju, anak_baru, anak_tambah, baru, catat_kurung, dari, harap, kata_sama, keluar_sarang, lanjut_daftar, lapor_harap, macam_di, maju, masuk, pasang_a, pasang_ab, pasang_nama, pasang_nama2, perlu, rentang_tok, sim, simpul_galat, tetapkan, tok, ubah
 
 # Mengonsumsi `<` atau `>` tipe dan mencatat ofsetnya di `Pohon.sudut`.
 fungsi perlu_sudut(u: *Urai, j: JenisToken)
@@ -87,6 +87,7 @@ selesai
 # "fungsi" "(" [ tipe { "," tipe } ")" ] ")" [ ":" tipe ]; `bol_kosong` = didahului "?".
 fungsi urai_tipe_fungsi(u: *Urai, awal: Rentang, bol_kosong: boolan): Id
     maju(u)
+    catat_kurung(u)
     perlu(u, JenisToken.KurungBuka)
     var a = anak_baru(u)
     jika tidak u.panik dan tidak adalah(u, JenisToken.KurungTutup) maka

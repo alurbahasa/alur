@@ -79,6 +79,25 @@ uji "pemformat: kurung sebaris satu tingkat"
     pastikan(cocok(asal, rapi), "kurung")
 selesai
 
+uji "pemformat: koma akhir memecah daftar"
+    var asal = "fungsi f()\ng(a, h(b, c,), d,)\nselesai\n"
+    var rapi = "fungsi f()\n    g(\n        a,\n        h(\n            b,\n            c,\n        ),\n        d,\n    )\nselesai\n"
+    pastikan(cocok(asal, rapi), "koma")
+selesai
+
+uji "pemformat: baris panjang dipecah"
+    var asal = "fungsi f()\nvar x = gabung(aaaaaaaaaaaaaaaaaaaaaaaaa, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb, cccccccccccccccccccccccccccccccccc)\nselesai\n"
+    var rapi = "fungsi f()\n    var x = gabung(\n        aaaaaaaaaaaaaaaaaaaaaaaaa,\n        bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb,\n        cccccccccccccccccccccccccccccccccc,\n    )\nselesai\n"
+    pastikan(cocok(asal, rapi), "panjang")
+selesai
+
+uji "pemformat: komentar di dalam daftar"
+    var asal = "tetap n = [\n1, # satu\n2 # dua\n]\n"
+    pastikan(cocok(asal, "tetap n = [\n    1, # satu\n    2 # dua\n]\n"), "tanpa koma akhir")
+    var berkoma = "tetap n = [1, 2, # dua\n]\n"
+    pastikan(cocok(berkoma, "tetap n = [\n    1,\n    2, # dua\n]\n"), "koma akhir")
+selesai
+
 uji "pemformat: galat sintaksis tidak diformat"
     pastikan(cocok("fungsi (\n", ""), "galat")
 selesai

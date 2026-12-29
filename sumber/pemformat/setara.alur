@@ -1,4 +1,4 @@
-# Verifikasi pemformat (Desain Pemformat): token selain `Nl` dan komentar wajib sama.
+# Verifikasi pemformat (Desain Pemformat): komentar dan token selain `Nl` serta koma akhir wajib sama.
 impor daftar sebagai dft
 impor depan_alur.leksikal ambil HasilLeksikal, hasil_leksikal_lepas, leksikal
 impor depan_alur.token ambil JenisToken, Token
@@ -16,7 +16,7 @@ ekspor fungsi rapat_kanan(isi: teks, mulai: bulat, akhir: bulat): bulat
 selesai
 
 # Indeks token bukan `Nl` mulai `i`.
-fungsi berikut(h: *HasilLeksikal, i: bulat): bulat
+fungsi bukan_nl(h: *HasilLeksikal, i: bulat): bulat
     var j = i
     selama j < dft.panjang(h.token) lakukan
         var t = dft.ambil(h.token, j)
@@ -24,6 +24,28 @@ fungsi berikut(h: *HasilLeksikal, i: bulat): bulat
             hentikan
         selesai
         j = j + 1
+    selesai
+    kembalikan j
+selesai
+
+# Seperti `bukan_nl`, juga melewati koma akhir sebelum `)` atau `]`.
+fungsi berikut(h: *HasilLeksikal, i: bulat): bulat
+    var j = bukan_nl(h, i)
+    jika j >= dft.panjang(h.token) maka
+        kembalikan j
+    selesai
+    var t = dft.ambil(h.token, j)
+    jika bulat(t.macam) != bulat(JenisToken.Koma) maka
+        kembalikan j
+    selesai
+    var k = bukan_nl(h, j + 1)
+    jika k >= dft.panjang(h.token) maka
+        kembalikan j
+    selesai
+    var u = dft.ambil(h.token, k)
+    var m = bulat(u.macam)
+    jika m == bulat(JenisToken.KurungTutup) atau m == bulat(JenisToken.SikuTutup) maka
+        kembalikan k
     selesai
     kembalikan j
 selesai

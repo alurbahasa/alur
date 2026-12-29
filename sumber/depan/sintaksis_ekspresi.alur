@@ -4,7 +4,7 @@ impor inti_alur.tabel ambil Id, id_kosong
 impor pohon ambil JenisSimpul
 impor sintaksis_tipe ambil urai_arg_tipe
 impor token ambil JenisToken
-impor urai ambil Anak, Urai, adalah, adalah_di, ambil_maju, anak_baru, anak_tambah, baru, dari, harap, isi_teks, keluar_sarang, lanjut_daftar, lapor_harap, lewati_arg_tipe, macam, maju, masuk, nama_generik, pasang_a, pasang_abc, pasang_nama, pasang_nama2, pasang_nama_a, perlu, rentang_tok, sim, simpul_galat, tetapkan, tok, ubah
+impor urai ambil Anak, Urai, adalah, adalah_di, ambil_maju, anak_baru, anak_tambah, baru, catat_kurung, dari, harap, isi_teks, keluar_sarang, lanjut_daftar, lapor_harap, lewati_arg_tipe, macam, maju, masuk, nama_generik, pasang_a, pasang_abc, pasang_nama, pasang_nama2, pasang_nama_a, perlu, rentang_tok, sim, simpul_galat, tetapkan, tok, ubah
 
 # Hasil `awal_instansi`.
 rekaman AwalInstansi
@@ -125,6 +125,7 @@ ekspor fungsi urai_dasar(u: *Urai): Id
             jika tidak masuk(u) maka
                 kembalikan simpul_galat(u, r)
             selesai
+            catat_kurung(u)
             maju(u)
             var a = anak_baru(u)
             selama benar lakukan
@@ -176,6 +177,7 @@ fungsi urai_argumen(u: *Urai, a: *Anak)
 selesai
 
 fungsi urai_panggil(u: *Urai, yang_dipanggil: Id, awal: Rentang): Id
+    catat_kurung(u)
     maju(u)
     var a = anak_baru(u)
     urai_argumen(u, &a)
@@ -220,6 +222,7 @@ fungsi urai_pembuatan(
         pasang_nama2(u, instansi, nama, nama2)
         tetapkan(u, instansi, ta)
     selesai
+    catat_kurung(u)
     perlu(u, JenisToken.KurungBuka)
     jika u.panik maka
         kembalikan simpul_galat(u, awal)

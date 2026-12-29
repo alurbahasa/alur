@@ -1,4 +1,5 @@
-# Pencetak (Desain Pemformat tahap 1): baris asal dipertahankan; indentasi dan spasi ditulis ulang.
+# Pencetak dan pemecah baris (Desain Pemformat): baris asal tidak digabung; indentasi dan spasi
+# ditulis ulang.
 impor daftar sebagai dft
 impor teks.pembangun sebagai bgn ambil Pembangun
 impor depan_alur.leksikal ambil HasilLeksikal, hasil_leksikal_lepas, leksikal
@@ -12,6 +13,7 @@ impor inti_alur.sumber sebagai sb
 impor setara ambil rapat_kanan, setara
 
 tetap INDENTASI = 4
+tetap LEBAR = 100
 # Macam butir komentar; butir token memakai `bulat(JenisToken)`.
 tetap KOMENTAR = -1
 
@@ -22,6 +24,10 @@ rekaman Butir
     akhir: bulat
     baris_baru: bulat # jumlah akhir baris sebelum butir
     sudut: boolan # `<` atau `>` argumen tipe
+    daftar: boolan # kurung buka daftar berkoma
+    koma: boolan # koma akhir ditambahkan sesudah butir
+    baris: bulat # baris keluaran
+    kolom: bulat # kolom sesudah butir
 selesai
 
 # Kurung terbuka: tingkat baris pembukanya.
@@ -50,6 +56,10 @@ fungsi butir_token(t: Token): Butir
         akhir: bulat(t.rentang.akhir),
         baris_baru: 0,
         sudut: salah,
+        daftar: salah,
+        koma: salah,
+        baris: 0,
+        kolom: 0,
     )
 selesai
 
@@ -61,6 +71,10 @@ fungsi butir_komentar(r: Rentang, isi: teks): Butir
         akhir: rapat_kanan(isi, mulai, bulat(r.akhir)),
         baris_baru: 0,
         sudut: salah,
+        daftar: salah,
+        koma: salah,
+        baris: 0,
+        kolom: 0,
     )
 selesai
 
@@ -329,6 +343,8 @@ fungsi tulis_butir(
 )
     var tumpuk = dft.baru<Kurung>()
     var tinggi = 0
+    var baris = 0
+    var kolom = 0
     var tingkat = 0
     var lalu = Spasi(macam: KOMENTAR, awalan: salah, nilai: salah, sudut: salah)
     untuk i dalam 0 .. dft.panjang<Butir>(d.butir) lakukan
@@ -343,6 +359,7 @@ fungsi tulis_butir(
         jika awal_baris maka
             jika i > 0 maka
                 bgn.tambah(hasil, akhiran)
+                baris = baris + 1
                 jika b.baris_baru > 1 maka
                     bgn.tambah(hasil, akhiran)
                 selesai
@@ -362,12 +379,22 @@ fungsi tulis_butir(
             untuk k dalam 0 .. tingkat * INDENTASI lakukan
                 bgn.tambah(hasil, " ")
             selesai
+            kolom = tingkat * INDENTASI
         lainnya
             jika berspasi(lalu, b, tinggi > 0 dan atas.siku) maka
                 bgn.tambah(hasil, " ")
+                kolom = kolom + 1
             selesai
         selesai
         bgn.tambah(hasil, isi[b.mulai:b.akhir])
+        kolom = kolom + titik_kode(isi, b.mulai, b.akhir)
+        b.baris = baris
+        b.kolom = kolom
+        dft.pasang<Butir>(d.butir, i, b)
+        jika b.koma maka
+            bgn.tambah(hasil, ",")
+            kolom = kolom + 1
+        selesai
         jika m == KOMENTAR maka
             lanjut
         selesai
@@ -388,6 +415,10 @@ fungsi tulis_butir(
             tinggi = tinggi + 1
         selesai
         lalu = spasi_sesudah(lalu, b, awal_baris, awalan_siku)
+        jika b.koma maka
+            lalu.macam = sebagai_(JenisToken.Koma)
+            lalu.nilai = salah
+        selesai
     selesai
     jika dft.panjang<Butir>(d.butir) > 0 maka
         bgn.tambah(hasil, akhiran)
@@ -407,6 +438,185 @@ fungsi akhiran_baris(isi: teks): teks
         selesai
     selesai
     kembalikan "\n"
+selesai
+
+fungsi titik_kode(isi: teks, mulai: bulat, akhir: bulat): bulat
+    var n = 0
+    untuk i dalam mulai .. akhir lakukan
+        # Byte lanjutan UTF-8 (128 .. 191) tidak menambah kolom.
+        jika isi[i] < 128 atau isi[i] >= 192 maka
+            n = n + 1
+        selesai
+    selesai
+    kembalikan n
+selesai
+
+fungsi tandai_daftar(d: *DaftarButir, p: Pohon, n: bulat)
+    var buka = dft.baru<boolan>()
+    untuk i dalam 0 .. n + 1 lakukan
+        dft.tambah<boolan>(&buka, salah)
+    selesai
+    untuk i dalam 0 .. dft.panjang(p.kurung_daftar) lakukan
+        var o = bulat(dft.ambil(p.kurung_daftar, i))
+        dft.pasang<boolan>(buka, o, benar)
+    selesai
+    untuk i dalam 0 .. dft.panjang<Butir>(d.butir) lakukan
+        var b = dft.ambil<Butir>(d.butir, i)
+        jika b.macam != KOMENTAR dan dft.ambil<boolan>(buka, b.mulai) maka
+            b.daftar = benar
+            dft.pasang<Butir>(d.butir, i, b)
+        selesai
+    selesai
+    dft.lepas<boolan>(buka)
+selesai
+
+# Indeks kurung tutup pasangan kurung buka di `i`.
+fungsi pasangan(d: *DaftarButir, i: bulat): bulat
+    var dalam_ = 0
+    var n = dft.panjang<Butir>(d.butir)
+    var j = i
+    selama j < n lakukan
+        var b = dft.ambil<Butir>(d.butir, j)
+        var m = b.macam
+        jika m == sebagai_(JenisToken.KurungBuka) atau m == sebagai_(JenisToken.SikuBuka) maka
+            dalam_ = dalam_ + 1
+        selesai
+        jika m == sebagai_(JenisToken.KurungTutup) atau m == sebagai_(JenisToken.SikuTutup) maka
+            dalam_ = dalam_ - 1
+            jika dalam_ == 0 maka
+                hentikan
+            selesai
+        selesai
+        j = j + 1
+    selesai
+    kembalikan j
+selesai
+
+# Indeks butir bukan komentar terakhir sebelum `j`.
+fungsi sebelum(d: *DaftarButir, j: bulat): bulat
+    var k = j - 1
+    selama k > 0 lakukan
+        var b = dft.ambil<Butir>(d.butir, k)
+        jika b.macam != KOMENTAR maka
+            hentikan
+        selesai
+        k = k - 1
+    selesai
+    kembalikan k
+selesai
+
+# Memberi baris baru pada butir `i` bila `ubah_`; benar = butir itu belum di awal baris.
+fungsi awali_baris(d: *DaftarButir, i: bulat, ubah_: boolan): boolan
+    var b = dft.ambil<Butir>(d.butir, i)
+    jika b.baris_baru > 0 maka
+        kembalikan salah
+    selesai
+    jika ubah_ maka
+        b.baris_baru = 1
+        dft.pasang<Butir>(d.butir, i, b)
+    selesai
+    kembalikan benar
+selesai
+
+# Satu elemen per baris dengan koma akhir untuk daftar `i` .. `j`. Benar = ada yang berubah
+# (bila `ubah_` salah: akan berubah).
+fungsi pecah_daftar(d: *DaftarButir, i: bulat, j: bulat, ubah_: boolan): boolan
+    jika j == i + 1 maka
+        kembalikan salah
+    selesai
+    var berubah = awali_baris(d, i + 1, ubah_)
+    var dalam_ = 0
+    untuk k dalam i + 1 .. j lakukan
+        var b = dft.ambil<Butir>(d.butir, k)
+        var m = b.macam
+        var buka = m == sebagai_(JenisToken.KurungBuka) atau m == sebagai_(JenisToken.SikuBuka)
+        var tutup = m == sebagai_(JenisToken.KurungTutup) atau m == sebagai_(JenisToken.SikuTutup)
+        jika buka atau (b.sudut dan m == sebagai_(JenisToken.Kecil)) maka
+            dalam_ = dalam_ + 1
+        selesai
+        jika tutup atau (b.sudut dan m == sebagai_(JenisToken.Besar)) maka
+            dalam_ = dalam_ - 1
+        selesai
+        jika dalam_ == 0 dan m == sebagai_(JenisToken.Koma) maka
+            var lanjutan = dft.ambil<Butir>(d.butir, k + 1)
+            # Komentar sebaris tetap di baris komanya.
+            jika lanjutan.macam != KOMENTAR maka
+                jika awali_baris(d, k + 1, ubah_) maka
+                    berubah = benar
+                selesai
+            selesai
+        selesai
+    selesai
+    var akhir_ = sebelum(d, j)
+    var e = dft.ambil<Butir>(d.butir, akhir_)
+    jika e.macam != sebagai_(JenisToken.Koma) dan tidak e.koma maka
+        berubah = benar
+        jika ubah_ maka
+            e.koma = benar
+            dft.pasang<Butir>(d.butir, akhir_, e)
+        selesai
+    selesai
+    jika awali_baris(d, j, ubah_) maka
+        berubah = benar
+    selesai
+    kembalikan berubah
+selesai
+
+# Daftar yang ditulis dengan koma akhir selalu satu elemen per baris.
+fungsi pecah_berkoma(d: *DaftarButir)
+    untuk i dalam 0 .. dft.panjang<Butir>(d.butir) lakukan
+        var b = dft.ambil<Butir>(d.butir, i)
+        jika b.daftar maka
+            var j = pasangan(d, i)
+            var e = dft.ambil<Butir>(d.butir, sebelum(d, j))
+            jika e.macam == sebagai_(JenisToken.Koma) maka
+                var x = pecah_daftar(d, i, j, benar)
+            selesai
+        selesai
+    selesai
+selesai
+
+# Memecah satu daftar terluar untuk tiap baris yang melebihi `LEBAR`; benar = ada yang dipecah.
+fungsi pecah_panjang(d: *DaftarButir): boolan
+    var berubah = salah
+    var selesai_ = -1 # baris terakhir yang sudah ditangani
+    var n = dft.panjang<Butir>(d.butir)
+    untuk i dalam 0 .. n lakukan
+        var b = dft.ambil<Butir>(d.butir, i)
+        jika b.macam != KOMENTAR dan b.kolom > LEBAR dan b.baris > selesai_ maka
+            selesai_ = b.baris
+            untuk a dalam 0 .. i + 1 lakukan
+                var x = dft.ambil<Butir>(d.butir, a)
+                jika x.daftar dan x.baris <= b.baris maka
+                    var j = pasangan(d, a)
+                    var y = dft.ambil<Butir>(d.butir, j)
+                    var lewat = y.baris > b.baris atau (y.baris == b.baris dan y.kolom > LEBAR)
+                    jika lewat dan pecah_daftar(d, a, j, salah) maka
+                        var z = pecah_daftar(d, a, j, benar)
+                        berubah = benar
+                        hentikan
+                    selesai
+                selesai
+            selesai
+        selesai
+    selesai
+    kembalikan berubah
+selesai
+
+# Menulis ulang sampai tidak ada daftar tersisa untuk dipecah; tiap putaran menambah pecahan.
+fungsi cetak_butir(hasil: *Pembangun, isi: teks, d: *DaftarButir, dalamnya: dft.Daftar<bulat>)
+    var akhiran = akhiran_baris(isi)
+    pecah_berkoma(d)
+    var lagi = benar
+    selama lagi lakukan
+        var w = bgn.baru()
+        tulis_butir(&w, isi, d, dalamnya, akhiran)
+        lagi = pecah_panjang(d)
+        jika tidak lagi maka
+            bgn.tambah(hasil, bgn.hasil(w))
+        selesai
+        bgn.lepas(w)
+    selesai
 selesai
 
 # Menulis bentuk rapi `isi` ke `hasil` (kosong). Salah = galat leksikal atau sintaksis di `diag`;
@@ -429,8 +639,9 @@ ekspor fungsi pemformat_format(
     jika sah maka
         var d = DaftarButir(butir: butir_susun(&lek, isi))
         tandai_sudut(&d, p)
+        tandai_daftar(&d, p, panjang(isi))
         var dalamnya = kedalaman_susun(p, &d, panjang(isi))
-        tulis_butir(hasil, isi, &d, dalamnya, akhiran_baris(isi))
+        cetak_butir(hasil, isi, &d, dalamnya)
         dft.lepas<bulat>(dalamnya)
         dft.lepas<Butir>(d.butir)
         jika tidak setara(isi, bgn.hasil(hasil.*)) maka

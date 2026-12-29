@@ -5,7 +5,7 @@ impor pohon ambil JenisSimpul
 impor sintaksis_ekspresi ambil urai_dasar, urai_nama
 impor sintaksis_tipe ambil urai_param_tipe, urai_tipe
 impor token ambil JenisToken
-impor urai ambil Anak, Urai, adalah, adalah_di, anak_baru, anak_tambah, baru, dari, harap, isi_teks, kata_sama, lanjut_daftar, lapor_harap, lewati_nl, maju, pasang_nama, pasang_nama_a, pasang_nama_ab, pasang_nama_c, perlu, rentang_tok, sim, simpul_galat, tetapkan, tok, tok_di, tutup_blok, ubah
+impor urai ambil Anak, Urai, adalah, adalah_di, anak_baru, anak_tambah, baru, catat_kurung, dari, harap, isi_teks, kata_sama, lanjut_daftar, lapor_harap, lewati_nl, maju, pasang_nama, pasang_nama_a, pasang_nama_ab, pasang_nama_c, perlu, rentang_tok, sim, simpul_galat, tetapkan, tok, tok_di, tutup_blok, ubah
 
 # Hasil `urai_kepala_fungsi`.
 ekspor rekaman Kepala
@@ -51,6 +51,7 @@ ekspor fungsi urai_kepala_fungsi(
     jika izinkan_tparam dan tidak u.panik dan adalah(u, JenisToken.Kecil) maka
         tparam = urai_param_tipe(u)
     selesai
+    catat_kurung(u)
     perlu(u, JenisToken.KurungBuka)
     jika tidak u.panik dan tidak adalah(u, JenisToken.KurungTutup) maka
         selama benar lakukan

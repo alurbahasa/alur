@@ -83,6 +83,12 @@ ekspor fungsi maju(u: *Urai)
     u.terakhir = t.rentang.akhir
 selesai
 
+# Mencatat token sekarang sebagai kurung buka daftar berkoma.
+ekspor fungsi catat_kurung(u: *Urai)
+    var mulai = rentang_tok(u).mulai
+    dft.tambah<taktanda32>(&u.pohon.kurung_daftar, mulai)
+selesai
+
 # Mengonsumsi token sekarang dan mengembalikannya.
 ekspor fungsi ambil_maju(u: *Urai): Token
     var t = tok(u)

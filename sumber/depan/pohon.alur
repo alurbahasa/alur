@@ -209,6 +209,7 @@ ekspor rekaman Pohon
     daftar: dft.Daftar<Id>
     akar: Id
     sudut: dft.Daftar<taktanda32> # ofset `<` dan `>` argumen dan parameter tipe, urut
+    kurung_daftar: dft.Daftar<taktanda32> # ofset kurung buka daftar berkoma
 selesai
 
 ekspor fungsi pohon_awal(): Pohon
@@ -217,6 +218,7 @@ ekspor fungsi pohon_awal(): Pohon
         daftar: dft.baru<Id>(),
         akar: id_kosong(),
         sudut: dft.baru<taktanda32>(),
+        kurung_daftar: dft.baru<taktanda32>(),
     )
 selesai
 
@@ -229,6 +231,7 @@ ekspor fungsi pohon_lepas(p: Pohon)
     dft.lepas(p.simpul)
     dft.lepas(p.daftar)
     dft.lepas(p.sudut)
+    dft.lepas(p.kurung_daftar)
 selesai
 
 # Simpul kosong berjenis `macam` pada `rentang`: semua anak, nama, dan nilai kosong.
