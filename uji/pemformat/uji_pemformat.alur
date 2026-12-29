@@ -1,0 +1,130 @@
+impor berkas ambil baca_folder
+impor daftar sebagai dft
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.sumber sebagai sb
+impor pemformat_alur.pemformat ambil pemformat_format
+impor teks ambil TeksMilik, lepas, lihat, memuat, salin_teks
+impor teks.pembangun sebagai bgn
+
+# Bentuk rapi `isi`; teks kosong = galat leksikal atau sintaksis.
+fungsi rapikan(isi: teks): TeksMilik
+    var s = sb.daftar_sumber_awal()
+    var d = dg.daftar_diagnostik_awal()
+    var b = bgn.baru()
+    var sah = pemformat_format(&s, "uji.alur", isi, &b, &d)
+    var hasil = salin_teks("")
+    jika sah maka
+        lepas(hasil)
+        hasil = salin_teks(bgn.hasil(b))
+    selesai
+    bgn.lepas(b)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+    kembalikan hasil
+selesai
+
+fungsi cocok(isi: teks, harapan: teks): boolan
+    var h = rapikan(isi)
+    var sama = lihat(h) == harapan
+    lepas(h)
+    kembalikan sama
+selesai
+
+# `~` menjadi CR LF; `alurc` salah menerjemahkan escape CR.
+fungsi crlf(isi: teks): TeksMilik
+    var b = bgn.baru()
+    untuk i dalam 0 .. panjang(isi) lakukan
+        jika isi[i] == '~' maka
+            bgn.tambah_byte(&b, byte(13))
+            bgn.tambah_byte(&b, byte(10))
+        lainnya
+            bgn.tambah_byte(&b, isi[i])
+        selesai
+    selesai
+    var hasil = salin_teks(bgn.hasil(b))
+    bgn.lepas(b)
+    kembalikan hasil
+selesai
+
+uji "pemformat: indentasi dan spasi"
+    var asal = "fungsi f( a:bulat ):bulat\n  var x=a+-1\n\n\n\n        kembalikan x\nselesai\n"
+    var rapi = "fungsi f(a: bulat): bulat\n    var x = a + -1\n\n    kembalikan x\nselesai\n"
+    pastikan(cocok(asal, rapi), "fungsi")
+selesai
+
+uji "pemformat: rantai lainnya jika setingkat"
+    var asal = "fungsi f(a: bulat)\njika a == 1 maka\ng()\nlainnya jika a == 2 maka\nh()\nlainnya\ni()\nselesai\nselesai\n"
+    var rapi = "fungsi f(a: bulat)\n    jika a == 1 maka\n        g()\n    lainnya jika a == 2 maka\n        h()\n    lainnya\n        i()\n    selesai\nselesai\n"
+    pastikan(cocok(asal, rapi), "rantai")
+selesai
+
+uji "pemformat: komentar dan akhiran baris"
+    var asal = crlf("# a  ~tetap n=1 # b~")
+    var rapi = crlf("# a~tetap n = 1 # b~")
+    pastikan(cocok(lihat(asal), lihat(rapi)), "CRLF")
+    lepas(asal)
+    lepas(rapi)
+    pastikan(cocok("tetap n = 1", "tetap n = 1\n"), "baris akhir")
+selesai
+
+uji "pemformat: argumen tipe terbagi baris"
+    var asal = "fungsi f()\nvar p = g(\npeta.baru<bulat,\nbulat>(1),\n)\nvar q = a<b\nselesai\n"
+    var rapi = "fungsi f()\n    var p = g(\n        peta.baru<bulat,\n        bulat>(1),\n    )\n    var q = a < b\nselesai\n"
+    pastikan(cocok(asal, rapi), "sudut")
+selesai
+
+uji "pemformat: kurung sebaris satu tingkat"
+    var asal = "fungsi f()\ng(h(\n1))\nselesai\n"
+    var rapi = "fungsi f()\n    g(h(\n        1))\nselesai\n"
+    pastikan(cocok(asal, rapi), "kurung")
+selesai
+
+uji "pemformat: galat sintaksis tidak diformat"
+    pastikan(cocok("fungsi (\n", ""), "galat")
+selesai
+
+# Memformat semua `.alur` di `folder` dua kali; mengembalikan jumlah berkas.
+fungsi idempoten_folder(folder: teks): bulat
+    var jumlah = 0
+    jika baca_folder(folder) galat e maka
+        pastikan(salah, "folder tidak terbaca")
+    lainnya isi
+        untuk i dalam 0 .. dft.panjang(isi) lakukan
+            var nama = dft.ambil(isi, i)
+            jika memuat(lihat(nama), ".alur") dan memuat(lihat(nama), ".") maka
+                var b = bgn.baru()
+                bgn.tambah(&b, folder)
+                bgn.tambah(&b, "/")
+                bgn.tambah(&b, lihat(nama))
+                jika lihat(nama) != ".alur" maka
+                    var s = sb.daftar_sumber_awal()
+                    var h = sb.daftar_sumber_muat(&s, bgn.hasil(b))
+                    var berkas = sb.daftar_sumber_ambil(sb.daftar_sumber_nilai(&s), h.berkas)
+                    var satu = rapikan(sb.sumber_isi(berkas))
+                    var dua = rapikan(lihat(satu))
+                    pastikan(lihat(satu) == lihat(dua), "idempoten")
+                    lepas(satu)
+                    lepas(dua)
+                    sb.daftar_sumber_lepas(s)
+                    jumlah = jumlah + 1
+                selesai
+                bgn.lepas(b)
+            selesai
+            lepas(nama)
+        selesai
+        dft.lepas(isi)
+    selesai
+    kembalikan jumlah
+selesai
+
+uji "pemformat: idempoten atas sumber dan pustaka"
+    pastikan(idempoten_folder("sumber/depan") > 0, "depan")
+    pastikan(idempoten_folder("sumber/driver") > 0, "driver")
+    pastikan(idempoten_folder("sumber/inti") > 0, "inti")
+    pastikan(idempoten_folder("sumber/kodegen") > 0, "kodegen")
+    pastikan(idempoten_folder("sumber/turun") > 0, "turun")
+    pastikan(idempoten_folder("sumber/tengah") > 0, "tengah")
+    pastikan(idempoten_folder("sumber/pass") > 0, "pass")
+    pastikan(idempoten_folder("sumber/pemformat") > 0, "pemformat")
+    pastikan(idempoten_folder("pustaka") > 0, "pustaka")
+selesai

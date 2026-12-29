@@ -1,0 +1,10 @@
+edisi_manifes = 1
+
+[paket]
+nama = "pemformat_alur"
+versi = "0.0.0"
+stabilitas = "uji"
+
+[dependensi]
+inti_alur = { jalur = "../inti" }
+depan_alur = { jalur = "../depan" }

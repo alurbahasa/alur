@@ -1,13 +1,23 @@
 # Produksi tipe `docs/tata-bahasa.md`: satu fungsi per produksi.
+impor daftar sebagai dft
 impor inti_alur.posisi ambil Rentang, rentang_tanpa
 impor inti_alur.tabel ambil Id, id_kosong
 impor pohon ambil JenisSimpul
 impor token ambil JenisToken
 impor urai ambil Anak, Urai, adalah, ambil_maju, anak_baru, anak_tambah, baru, dari, harap, kata_sama, keluar_sarang, lanjut_daftar, lapor_harap, macam_di, maju, masuk, pasang_a, pasang_ab, pasang_nama, pasang_nama2, perlu, rentang_tok, sim, simpul_galat, tetapkan, tok, ubah
 
+# Mengonsumsi `<` atau `>` tipe dan mencatat ofsetnya di `Pohon.sudut`.
+fungsi perlu_sudut(u: *Urai, j: JenisToken)
+    jika adalah(u, j) maka
+        var mulai = rentang_tok(u).mulai
+        dft.tambah<taktanda32>(&u.pohon.sudut, mulai)
+    selesai
+    perlu(u, j)
+selesai
+
 # "<" tipe { "," tipe } ">"; token sekarang `<`.
 ekspor fungsi urai_arg_tipe(u: *Urai, a: *Anak)
-    maju(u)
+    perlu_sudut(u, JenisToken.Kecil)
     jika tidak masuk(u) maka
         kembalikan
     selesai
@@ -18,14 +28,14 @@ ekspor fungsi urai_arg_tipe(u: *Urai, a: *Anak)
         selesai
         maju(u)
     selesai
-    perlu(u, JenisToken.Besar)
+    perlu_sudut(u, JenisToken.Besar)
     keluar_sarang(u)
 selesai
 
 # "<" pengenal { "," pengenal } ">" sesudah nama deklarasi; token sekarang `<`.
 ekspor fungsi urai_param_tipe(u: *Urai): Id
     var awal = rentang_tok(u)
-    maju(u)
+    perlu_sudut(u, JenisToken.Kecil)
     var a = anak_baru(u)
     selama benar lakukan
         var t = harap(u, JenisToken.Pengenal)
@@ -40,7 +50,7 @@ ekspor fungsi urai_param_tipe(u: *Urai): Id
         selesai
         maju(u)
     selesai
-    perlu(u, JenisToken.Besar)
+    perlu_sudut(u, JenisToken.Besar)
     jika u.panik maka
         kembalikan simpul_galat(u, awal)
     selesai

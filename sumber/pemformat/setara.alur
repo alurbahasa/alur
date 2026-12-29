@@ -1,0 +1,91 @@
+# Verifikasi pemformat (Desain Pemformat): token selain `Nl` dan komentar wajib sama.
+impor daftar sebagai dft
+impor depan_alur.leksikal ambil HasilLeksikal, hasil_leksikal_lepas, leksikal
+impor depan_alur.token ambil JenisToken, Token
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.posisi ambil Rentang
+impor inti_alur.sumber sebagai sb
+
+# Akhir komentar tanpa spasi, tab, dan CR.
+ekspor fungsi rapat_kanan(isi: teks, mulai: bulat, akhir: bulat): bulat
+    var a = akhir
+    selama a > mulai dan (isi[a - 1] == ' ' atau isi[a - 1] == 9 atau isi[a - 1] == 13) lakukan
+        a = a - 1
+    selesai
+    kembalikan a
+selesai
+
+# Indeks token bukan `Nl` mulai `i`.
+fungsi berikut(h: *HasilLeksikal, i: bulat): bulat
+    var j = i
+    selama j < dft.panjang(h.token) lakukan
+        var t = dft.ambil(h.token, j)
+        jika bulat(t.macam) != bulat(JenisToken.Nl) maka
+            hentikan
+        selesai
+        j = j + 1
+    selesai
+    kembalikan j
+selesai
+
+fungsi token_sama(a: *HasilLeksikal, x: teks, b: *HasilLeksikal, y: teks): boolan
+    var i = berikut(a, 0)
+    var j = berikut(b, 0)
+    selama i < dft.panjang(a.token) dan j < dft.panjang(b.token) lakukan
+        var s = dft.ambil(a.token, i)
+        var t = dft.ambil(b.token, j)
+        jika bulat(s.macam) != bulat(t.macam) maka
+            kembalikan salah
+        selesai
+        jika x[bulat(
+                s.rentang.mulai,
+            ):bulat(s.rentang.akhir)] != y[bulat(t.rentang.mulai):bulat(t.rentang.akhir)] maka
+            kembalikan salah
+        selesai
+        i = berikut(a, i + 1)
+        j = berikut(b, j + 1)
+    selesai
+    kembalikan i >= dft.panjang(a.token) dan j >= dft.panjang(b.token)
+selesai
+
+fungsi komentar_sama(a: *HasilLeksikal, x: teks, b: *HasilLeksikal, y: teks): boolan
+    var n = dft.panjang(a.komentar)
+    jika n != dft.panjang(b.komentar) maka
+        kembalikan salah
+    selesai
+    untuk i dalam 0 .. n lakukan
+        var s = dft.ambil(a.komentar, i)
+        var t = dft.ambil(b.komentar, i)
+        var p = bulat(s.mulai)
+        var q = bulat(t.mulai)
+        var akhir_p = rapat_kanan(x, p, bulat(s.akhir))
+        var akhir_q = rapat_kanan(y, q, bulat(t.akhir))
+        jika x[p:akhir_p] != y[q:akhir_q] maka
+            kembalikan salah
+        selesai
+    selesai
+    kembalikan benar
+selesai
+
+# Benar = `x` dan `y` setara.
+ekspor fungsi setara(x: teks, y: teks): boolan
+    var s = sb.daftar_sumber_awal()
+    var hx = sb.daftar_sumber_tambah(&s, "asal.alur", x)
+    var hy = sb.daftar_sumber_tambah(&s, "hasil.alur", y)
+    var d = dg.daftar_diagnostik_awal()
+    var isi = sb.daftar_sumber_nilai(&s)
+    var a = leksikal(isi, hx.berkas, &d)
+    var b = leksikal(isi, hy.berkas, &d)
+    var sah = tidak dg.daftar_diagnostik_ada_galat(d)
+    jika sah maka
+        sah = token_sama(&a, x, &b, y)
+    selesai
+    jika sah maka
+        sah = komentar_sama(&a, x, &b, y)
+    selesai
+    hasil_leksikal_lepas(a)
+    hasil_leksikal_lepas(b)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+    kembalikan sah
+selesai

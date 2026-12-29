@@ -1,0 +1,11 @@
+edisi_manifes = 1
+
+[paket]
+nama = "uji_pemformat"
+versi = "0.0.0"
+stabilitas = "uji"
+
+[dependensi]
+inti_alur = { jalur = "../../sumber/inti" }
+depan_alur = { jalur = "../../sumber/depan" }
+pemformat_alur = { jalur = "../../sumber/pemformat" }

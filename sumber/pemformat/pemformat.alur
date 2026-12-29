@@ -1,0 +1,443 @@
+# Pencetak (Desain Pemformat tahap 1): baris asal dipertahankan; indentasi dan spasi ditulis ulang.
+impor daftar sebagai dft
+impor teks.pembangun sebagai bgn ambil Pembangun
+impor depan_alur.leksikal ambil HasilLeksikal, hasil_leksikal_lepas, leksikal
+impor depan_alur.pohon sebagai ph ambil JenisSimpul, Pohon, pohon_awal, pohon_lepas
+impor depan_alur.sintaksis ambil sintaksis
+impor depan_alur.token ambil JenisToken, Token
+impor inti_alur.diagnostik sebagai dg ambil DaftarDiagnostik
+impor inti_alur.fatal ambil galat_internal
+impor inti_alur.posisi ambil Rentang
+impor inti_alur.sumber sebagai sb
+impor setara ambil rapat_kanan, setara
+
+tetap INDENTASI = 4
+# Macam butir komentar; butir token memakai `bulat(JenisToken)`.
+tetap KOMENTAR = -1
+
+# Token (selain `Nl` dan `Eof`) atau komentar.
+rekaman Butir
+    macam: bulat
+    mulai: bulat
+    akhir: bulat
+    baris_baru: bulat # jumlah akhir baris sebelum butir
+    sudut: boolan # `<` atau `>` argumen tipe
+selesai
+
+# Kurung terbuka: tingkat baris pembukanya.
+rekaman Kurung
+    tingkat: bulat
+    siku: boolan
+    awalan: boolan # `[` bagian tipe atau literal, bukan indeks
+selesai
+
+# Keadaan spasi butir sebelumnya.
+rekaman Spasi
+    macam: bulat
+    awalan: boolan # operator uner atau `]` awalan: menempel ke kanan
+    nilai: boolan # akhir nilai atau tipe
+    sudut: boolan
+selesai
+
+fungsi sebagai_(j: JenisToken): bulat
+    kembalikan bulat(j)
+selesai
+
+fungsi butir_token(t: Token): Butir
+    kembalikan Butir(
+        macam: bulat(t.macam),
+        mulai: bulat(t.rentang.mulai),
+        akhir: bulat(t.rentang.akhir),
+        baris_baru: 0,
+        sudut: salah,
+    )
+selesai
+
+fungsi butir_komentar(r: Rentang, isi: teks): Butir
+    var mulai = bulat(r.mulai)
+    kembalikan Butir(
+        macam: KOMENTAR,
+        mulai: mulai,
+        akhir: rapat_kanan(isi, mulai, bulat(r.akhir)),
+        baris_baru: 0,
+        sudut: salah,
+    )
+selesai
+
+# Token dan komentar digabung urut ofset, beserta jumlah akhir baris sebelumnya.
+fungsi butir_susun(h: *HasilLeksikal, isi: teks): dft.Daftar<Butir>
+    var hasil = dft.baru<Butir>()
+    var k = 0
+    var nk = dft.panjang(h.komentar)
+    var lalu = 0
+    untuk i dalam 0 .. dft.panjang(h.token) lakukan
+        var t = dft.ambil(h.token, i)
+        var m = bulat(t.macam)
+        jika m == sebagai_(JenisToken.Nl) maka
+            lanjut
+        selesai
+        selama k < nk lakukan
+            var r = dft.ambil(h.komentar, k)
+            jika m != sebagai_(JenisToken.Eof) dan bulat(r.mulai) > bulat(t.rentang.mulai) maka
+                hentikan
+            selesai
+            var x = butir_komentar(r, isi)
+            x.baris_baru = hitung_baris(isi, lalu, x.mulai)
+            lalu = x.akhir
+            dft.tambah<Butir>(&hasil, x)
+            k = k + 1
+        selesai
+        jika m != sebagai_(JenisToken.Eof) maka
+            var b = butir_token(t)
+            b.baris_baru = hitung_baris(isi, lalu, b.mulai)
+            lalu = b.akhir
+            dft.tambah<Butir>(&hasil, b)
+        selesai
+    selesai
+    kembalikan hasil
+selesai
+
+fungsi hitung_baris(isi: teks, mulai: bulat, akhir: bulat): bulat
+    var n = 0
+    untuk i dalam mulai .. akhir lakukan
+        jika isi[i] == 10 maka
+            n = n + 1
+        selesai
+    selesai
+    kembalikan n
+selesai
+
+rekaman DaftarButir
+    butir: dft.Daftar<Butir>
+selesai
+
+# Menandai butir `<` dan `>` menurut `Pohon.sudut` (urut ofset).
+fungsi tandai_sudut(d: *DaftarButir, p: Pohon)
+    var k = 0
+    var n = dft.panjang(p.sudut)
+    untuk i dalam 0 .. dft.panjang<Butir>(d.butir) lakukan
+        var b = dft.ambil<Butir>(d.butir, i)
+        jika k < n dan b.macam != KOMENTAR dan b.mulai == bulat(dft.ambil(p.sudut, k)) maka
+            b.sudut = benar
+            dft.pasang<Butir>(d.butir, i, b)
+            k = k + 1
+        selesai
+    selesai
+selesai
+
+fungsi simpul_blok(m: JenisSimpul): boolan
+    cocokkan m
+        kasus JenisSimpul.Jika maka
+            kembalikan benar
+        kasus JenisSimpul.JikaGalat maka
+            kembalikan benar
+        kasus JenisSimpul.JikaAda maka
+            kembalikan benar
+        kasus JenisSimpul.Selama maka
+            kembalikan benar
+        kasus JenisSimpul.Untuk maka
+            kembalikan benar
+        kasus JenisSimpul.TidakAman maka
+            kembalikan benar
+        kasus JenisSimpul.Uji maka
+            kembalikan benar
+        kasus JenisSimpul.Cocokkan maka
+            kembalikan benar
+        kasus JenisSimpul.Kasus maka
+            kembalikan benar
+        kasus JenisSimpul.Fungsi maka
+            kembalikan benar
+        kasus JenisSimpul.Rekaman maka
+            kembalikan benar
+        kasus JenisSimpul.Jenis maka
+            kembalikan benar
+        kasus JenisSimpul.GalatDekl maka
+            kembalikan benar
+        kasus JenisSimpul.Luar maka
+            kembalikan benar
+        kasus _ maka
+            kembalikan salah
+    selesai
+    kembalikan salah
+selesai
+
+# Kedalaman blok tiap ofset: simpul blok menambah satu di dalam rentangnya. `jika` sesudah
+# `lainnya` sebaris bagian dari rantai dan tidak dihitung.
+fungsi kedalaman_susun(p: Pohon, d: *DaftarButir, n: bulat): dft.Daftar<bulat>
+    var rantai = dft.baru<boolan>()
+    var hasil = dft.baru<bulat>()
+    untuk i dalam 0 .. n + 2 lakukan
+        dft.tambah<boolan>(&rantai, salah)
+        dft.tambah<bulat>(&hasil, 0)
+    selesai
+    untuk i dalam 1 .. dft.panjang<Butir>(d.butir) lakukan
+        var b = dft.ambil<Butir>(d.butir, i)
+        var lalu = dft.ambil<Butir>(d.butir, i - 1)
+        var sebaris_ = b.baris_baru == 0
+        jika sebaris_ dan lalu.macam == sebagai_(JenisToken.KataLainnya) maka
+            jika b.macam == sebagai_(JenisToken.KataJika) maka
+                dft.pasang<boolan>(rantai, b.mulai, benar)
+            selesai
+        selesai
+    selesai
+    untuk i dalam 0 .. dft.panjang(p.simpul) lakukan
+        var s = dft.ambil(p.simpul, i)
+        var mulai = bulat(s.rentang.mulai)
+        var akhir = bulat(s.rentang.akhir)
+        jika simpul_blok(s.macam) dan akhir > mulai dan tidak dft.ambil<boolan>(rantai, mulai) maka
+            var a = dft.ambil<bulat>(hasil, mulai + 1)
+            dft.pasang<bulat>(hasil, mulai + 1, a + 1)
+            var z = dft.ambil<bulat>(hasil, akhir)
+            dft.pasang<bulat>(hasil, akhir, z - 1)
+        selesai
+    selesai
+    var jumlah = 0
+    untuk i dalam 0 .. n + 2 lakukan
+        jumlah = jumlah + dft.ambil<bulat>(hasil, i)
+        dft.pasang<bulat>(hasil, i, jumlah)
+    selesai
+    dft.lepas<boolan>(rantai)
+    kembalikan hasil
+selesai
+
+fungsi akhir_nilai(m: bulat): boolan
+    jika m == sebagai_(JenisToken.Pengenal) atau m == sebagai_(JenisToken.Bulat) maka
+        kembalikan benar
+    selesai
+    jika m == sebagai_(JenisToken.Angka) atau m == sebagai_(JenisToken.Teks) maka
+        kembalikan benar
+    selesai
+    jika m == sebagai_(JenisToken.Karakter) atau m == sebagai_(JenisToken.KataBenar) maka
+        kembalikan benar
+    selesai
+    jika m == sebagai_(JenisToken.KataSalah) atau m == sebagai_(JenisToken.KataKosong) maka
+        kembalikan benar
+    selesai
+    kembalikan m == sebagai_(JenisToken.KurungTutup) atau m == sebagai_(JenisToken.SikuTutup)
+selesai
+
+fungsi bisa_uner(m: bulat): boolan
+    jika m == sebagai_(JenisToken.Min) atau m == sebagai_(JenisToken.Alamat) maka
+        kembalikan benar
+    selesai
+    jika m == sebagai_(JenisToken.Bintang) atau m == sebagai_(JenisToken.Topi) maka
+        kembalikan benar
+    selesai
+    kembalikan m == sebagai_(JenisToken.Tanya) atau m == sebagai_(JenisToken.Seru)
+selesai
+
+# Butir yang menempel ke `]` penutup awalan (`[]teks`, `[4]*T`).
+fungsi awal_tipe(m: bulat): boolan
+    jika m == sebagai_(JenisToken.Pengenal) atau m == sebagai_(JenisToken.Bintang) maka
+        kembalikan benar
+    selesai
+    jika m == sebagai_(JenisToken.SikuBuka) atau m == sebagai_(JenisToken.Alamat) maka
+        kembalikan benar
+    selesai
+    jika m == sebagai_(JenisToken.Tanya) atau m == sebagai_(JenisToken.Topi) maka
+        kembalikan benar
+    selesai
+    kembalikan m == sebagai_(JenisToken.KataFungsi) atau m == sebagai_(JenisToken.KataKosong)
+selesai
+
+# Benar = satu spasi di antara `lalu` dan `b`; `dalam_siku` = kurung terdalam `[`.
+fungsi berspasi(lalu: Spasi, b: Butir, dalam_siku: boolan): boolan
+    var p = lalu.macam
+    var m = b.macam
+    jika m == KOMENTAR maka
+        kembalikan benar
+    selesai
+    jika p == sebagai_(JenisToken.KurungBuka) atau p == sebagai_(JenisToken.SikuBuka) maka
+        kembalikan salah
+    selesai
+    jika m == sebagai_(JenisToken.KurungTutup) atau m == sebagai_(JenisToken.SikuTutup) maka
+        kembalikan salah
+    selesai
+    jika m == sebagai_(JenisToken.Koma) atau m == sebagai_(JenisToken.TitikDua) maka
+        kembalikan salah
+    selesai
+    jika m == sebagai_(JenisToken.Titik) atau p == sebagai_(JenisToken.Titik) maka
+        kembalikan salah
+    selesai
+    jika b.sudut atau (lalu.sudut dan p == sebagai_(JenisToken.Kecil)) maka
+        kembalikan salah
+    selesai
+    jika p == sebagai_(JenisToken.SikuTutup) dan lalu.awalan dan awal_tipe(m) maka
+        kembalikan salah
+    selesai
+    jika lalu.awalan dan p != sebagai_(JenisToken.SikuTutup) maka
+        kembalikan salah
+    selesai
+    jika p == sebagai_(JenisToken.TitikDua) maka
+        kembalikan tidak dalam_siku
+    selesai
+    # `T!G` dan `T?`: akhiran menempel.
+    var akhiran = m == sebagai_(JenisToken.Seru) atau m == sebagai_(JenisToken.Tanya)
+    jika akhiran dan lalu.nilai maka
+        kembalikan salah
+    selesai
+    jika p == sebagai_(JenisToken.Seru) maka
+        kembalikan salah
+    selesai
+    jika m == sebagai_(JenisToken.KurungBuka) maka
+        var kata = p == sebagai_(JenisToken.KataFungsi) atau p == sebagai_(JenisToken.KataPastikan)
+        kembalikan tidak (lalu.nilai atau kata atau p == sebagai_(JenisToken.KataTegas))
+    selesai
+    jika m == sebagai_(JenisToken.SikuBuka) maka
+        kembalikan tidak lalu.nilai
+    selesai
+    kembalikan benar
+selesai
+
+# Keadaan sesudah `b`; `awalan_siku` = awalan kurung yang baru ditutup.
+fungsi spasi_sesudah(lalu: Spasi, b: Butir, awal_baris: boolan, awalan_siku: boolan): Spasi
+    var m = b.macam
+    var h = Spasi(macam: m, awalan: salah, nilai: akhir_nilai(m), sudut: b.sudut)
+    var titik = lalu.macam == sebagai_(JenisToken.Titik)
+    # `p.*`: deref mengakhiri nilai.
+    jika m == sebagai_(JenisToken.Bintang) dan titik maka
+        h.nilai = benar
+        kembalikan h
+    selesai
+    # Nama sesudah `.` boleh kata kunci.
+    jika titik maka
+        h.nilai = benar
+        kembalikan h
+    selesai
+    jika bisa_uner(m) maka
+        jika awal_baris atau tidak lalu.nilai maka
+            h.awalan = benar
+        lainnya
+            h.nilai = m == sebagai_(JenisToken.Seru) atau m == sebagai_(JenisToken.Tanya)
+        selesai
+    selesai
+    jika b.sudut dan m == sebagai_(JenisToken.Besar) maka
+        h.nilai = benar
+    selesai
+    jika m == sebagai_(JenisToken.SikuTutup) maka
+        h.awalan = awalan_siku
+    selesai
+    kembalikan h
+selesai
+
+fungsi tulis_butir(
+    hasil: *Pembangun,
+    isi: teks,
+    d: *DaftarButir,
+    dalamnya: dft.Daftar<bulat>,
+    akhiran: teks,
+)
+    var tumpuk = dft.baru<Kurung>()
+    var tinggi = 0
+    var tingkat = 0
+    var lalu = Spasi(macam: KOMENTAR, awalan: salah, nilai: salah, sudut: salah)
+    untuk i dalam 0 .. dft.panjang<Butir>(d.butir) lakukan
+        var b = dft.ambil<Butir>(d.butir, i)
+        var m = b.macam
+        var tutup = m == sebagai_(JenisToken.KurungTutup) atau m == sebagai_(JenisToken.SikuTutup)
+        var awal_baris = i == 0 atau b.baris_baru > 0
+        var atas = Kurung(tingkat: 0, siku: salah, awalan: salah)
+        jika tinggi > 0 maka
+            atas = dft.ambil<Kurung>(tumpuk, tinggi - 1)
+        selesai
+        jika awal_baris maka
+            jika i > 0 maka
+                bgn.tambah(hasil, akhiran)
+                jika b.baris_baru > 1 maka
+                    bgn.tambah(hasil, akhiran)
+                selesai
+            selesai
+            jika tinggi > 0 maka
+                tingkat = atas.tingkat
+                jika tidak tutup maka
+                    tingkat = tingkat + 1
+                selesai
+            lainnya
+                tingkat = dft.ambil<bulat>(dalamnya, b.mulai)
+                var penutup = m == sebagai_(JenisToken.KataSelesai)
+                jika penutup atau m == sebagai_(JenisToken.KataLainnya) maka
+                    tingkat = tingkat - 1
+                selesai
+            selesai
+            untuk k dalam 0 .. tingkat * INDENTASI lakukan
+                bgn.tambah(hasil, " ")
+            selesai
+        lainnya
+            jika berspasi(lalu, b, tinggi > 0 dan atas.siku) maka
+                bgn.tambah(hasil, " ")
+            selesai
+        selesai
+        bgn.tambah(hasil, isi[b.mulai:b.akhir])
+        jika m == KOMENTAR maka
+            lanjut
+        selesai
+        var awalan_siku = salah
+        jika tutup dan tinggi > 0 maka
+            awalan_siku = atas.awalan
+            tinggi = tinggi - 1
+            dft.hapus_di<Kurung>(&tumpuk, tinggi)
+        selesai
+        var siku = m == sebagai_(JenisToken.SikuBuka)
+        jika siku atau m == sebagai_(JenisToken.KurungBuka) maka
+            var baru_ = Kurung(
+                tingkat: tingkat,
+                siku: siku,
+                awalan: awal_baris atau tidak lalu.nilai,
+            )
+            dft.tambah<Kurung>(&tumpuk, baru_)
+            tinggi = tinggi + 1
+        selesai
+        lalu = spasi_sesudah(lalu, b, awal_baris, awalan_siku)
+    selesai
+    jika dft.panjang<Butir>(d.butir) > 0 maka
+        bgn.tambah(hasil, akhiran)
+    selesai
+    dft.lepas<Kurung>(tumpuk)
+selesai
+
+# Akhiran baris pertama berkas.
+fungsi akhiran_baris(isi: teks): teks
+    untuk i dalam 0 .. panjang(isi) lakukan
+        jika isi[i] == 10 maka
+            jika i > 0 dan isi[i - 1] == 13 maka
+                # Diiris dari sumber: `alurc` salah menerjemahkan escape CR.
+                kembalikan isi[i - 1:i + 1]
+            selesai
+            kembalikan "\n"
+        selesai
+    selesai
+    kembalikan "\n"
+selesai
+
+# Menulis bentuk rapi `isi` ke `hasil` (kosong). Salah = galat leksikal atau sintaksis di `diag`;
+# posisinya merujuk `sumber`.
+ekspor fungsi pemformat_format(
+    sumber: *sb.DaftarSumber,
+    jalur_: teks,
+    isi: teks,
+    hasil: *Pembangun,
+    diag: *DaftarDiagnostik,
+): boolan
+    var h = sb.daftar_sumber_tambah(sumber, jalur_, isi)
+    var semua = sb.daftar_sumber_nilai(sumber)
+    var lek = leksikal(semua, h.berkas, diag)
+    var p = pohon_awal()
+    jika tidak dg.daftar_diagnostik_ada_galat(diag.*) maka
+        sintaksis(semua, h.berkas, lek, diag, &p)
+    selesai
+    var sah = tidak dg.daftar_diagnostik_ada_galat(diag.*)
+    jika sah maka
+        var d = DaftarButir(butir: butir_susun(&lek, isi))
+        tandai_sudut(&d, p)
+        var dalamnya = kedalaman_susun(p, &d, panjang(isi))
+        tulis_butir(hasil, isi, &d, dalamnya, akhiran_baris(isi))
+        dft.lepas<bulat>(dalamnya)
+        dft.lepas<Butir>(d.butir)
+        jika tidak setara(isi, bgn.hasil(hasil.*)) maka
+            galat_internal("pemformat", "keluaran tidak setara dengan sumber")
+        selesai
+    selesai
+    pohon_lepas(p)
+    hasil_leksikal_lepas(lek)
+    kembalikan sah
+selesai

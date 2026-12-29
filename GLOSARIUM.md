@@ -14,6 +14,8 @@ Istilah baku untuk nama berkas, folder, tipe, fungsi, dan variabel. Tambahkan is
 | `modul` | Unit bahasa: satu berkas `.alur`, yang diimpor | module |
 | `uji` | Pengujian | test |
 | `sumber` | Kode program | source |
+| `pemformat`, `setara` | Penulis ulang gaya sumber; verifikasi token dan komentar tetap sama | formatter |
+| `sudut` | Tanda `<` dan `>` argumen atau parameter tipe | angle bracket |
 
 ## Modul
 

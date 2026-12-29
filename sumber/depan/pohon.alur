@@ -208,10 +208,16 @@ ekspor rekaman Pohon
     simpul: dft.Daftar<Simpul>
     daftar: dft.Daftar<Id>
     akar: Id
+    sudut: dft.Daftar<taktanda32> # ofset `<` dan `>` argumen dan parameter tipe, urut
 selesai
 
 ekspor fungsi pohon_awal(): Pohon
-    kembalikan Pohon(simpul: dft.baru<Simpul>(), daftar: dft.baru<Id>(), akar: id_kosong())
+    kembalikan Pohon(
+        simpul: dft.baru<Simpul>(),
+        daftar: dft.baru<Id>(),
+        akar: id_kosong(),
+        sudut: dft.baru<taktanda32>(),
+    )
 selesai
 
 # Melepas semua isi, termasuk `nilai_teks` tiap simpul.
@@ -222,6 +228,7 @@ ekspor fungsi pohon_lepas(p: Pohon)
     selesai
     dft.lepas(p.simpul)
     dft.lepas(p.daftar)
+    dft.lepas(p.sudut)
 selesai
 
 # Simpul kosong berjenis `macam` pada `rentang`: semua anak, nama, dan nilai kosong.
