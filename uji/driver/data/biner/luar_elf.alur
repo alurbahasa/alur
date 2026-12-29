@@ -1,0 +1,8 @@
+luar "c"
+    fungsi abs(x: bulat32): bulat32
+selesai
+
+fungsi utama(): bulat
+    var y = abs(bulat32(1))
+    kembalikan 0
+selesai

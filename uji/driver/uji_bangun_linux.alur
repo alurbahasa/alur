@@ -1,0 +1,59 @@
+# Uji Linux (Desain Format bagian 6): biner ELF hasil `bangun` dijalankan.
+impor berkas sebagai bk
+impor driver_alur.argumen ambil argumen_urai
+impor driver_alur.driver ambil driver_bangun
+impor driver_alur.keluar ambil kode_keluar_hasil
+impor driver_alur.tahap sebagai th
+impor proses sebagai pr
+
+# Kode keluar `bangun` untuk `linux-x86_64`.
+fungsi bangun_elf(sumber: teks, tujuan: teks, profil: teks): bulat
+    var s = th.sesi_awal()
+    var isi = ["bangun", sumber, "-o", tujuan, "--target", "linux-x86_64", "--profil", profil]
+    var a = argumen_urai(isi[0:], &s.diag)
+    driver_bangun(&s, a, "pustaka")
+    var hasil = kode_keluar_hasil(s.diag)
+    th.sesi_lepas(s)
+    kembalikan hasil
+selesai
+
+# Membangun `sumber`, menjalankan binernya, lalu menghapusnya; -1 = gagal.
+fungsi bangun_jalan(sumber: teks, argumen: []teks, profil: teks): bulat
+    var tujuan = "uji/driver/.alur/uji_jalan_elf"
+    jika bangun_elf(sumber, tujuan, profil) != 0 maka
+        kembalikan -1
+    selesai
+    var hasil = -1
+    jika pr.jalankan(tujuan, argumen) galat _ maka
+        hasil = -1
+    lainnya k
+        hasil = k
+    selesai
+    jika bk.hapus(tujuan) galat _ maka
+        hasil = -1
+    lainnya _
+    selesai
+    kembalikan hasil
+selesai
+
+uji "bangun elf: biner keluar 0, 1, 255"
+    var tanpa = irisan(alokasi<teks>(1), 1)
+    pastikan(bangun_jalan("uji/driver/data/biner/nol.alur", tanpa[0:0], "debug") == 0, "0")
+    pastikan(bangun_jalan("uji/driver/data/biner/satu.alur", tanpa[0:0], "debug") == 1, "1")
+    pastikan(bangun_jalan("uji/driver/data/biner/penuh.alur", tanpa[0:0], "rilis") == 255, "255")
+selesai
+
+uji "bangun elf: panik dan argumen program"
+    var tanpa = irisan(alokasi<teks>(1), 1)
+    pastikan(
+        bangun_jalan("uji/driver/data/biner/luar_selang.alur", tanpa[0:0], "debug") == 101,
+        "101",
+    )
+    var a = ["satu", "dua tiga"]
+    pastikan(bangun_jalan("uji/driver/data/biner/argumen.alur", a[0:], "debug") == 38, "argumen")
+selesai
+
+uji "bangun elf: `luar` ditolak"
+    var tujuan = "uji/driver/.alur/uji_luar_elf"
+    pastikan(bangun_elf("uji/driver/data/biner/luar_elf.alur", tujuan, "debug") == 1, "D0011")
+selesai

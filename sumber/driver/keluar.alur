@@ -24,6 +24,7 @@ ekspor jenis GalatD
     KeluaranGagal
     KeluaranSumber
     PustakaVersi
+    LuarTarget
 selesai
 
 fungsi pesan_d(g: GalatD): teks
@@ -58,6 +59,8 @@ fungsi pesan_d(g: GalatD): teks
             kembalikan "keluaran sama dengan sumber"
         kasus GalatD.PustakaVersi maka
             kembalikan "versi pustaka standar berbeda dari kompilator, atau manifesnya tidak ada"
+        kasus GalatD.LuarTarget maka
+            kembalikan "`luar` tidak didukung pada target ini"
     selesai
     kembalikan ""
 selesai
@@ -93,20 +96,24 @@ ekspor fungsi lapor_d(d: *DaftarDiagnostik, g: GalatD, nilai: teks)
     jika bulat(g) == bulat(GalatD.UtamaSalah) maka
         kode = "D0010"
     selesai
+    jika bulat(g) == bulat(GalatD.LuarTarget) maka
+        kode = "D0011"
+    selesai
     var t = bgn.ke_teks(b)
     var x = diagnostik_galat(d, kode, lihat(t))
     lepas(t)
     bgn.lepas(b)
 selesai
 
-# Kode keluar dari diagnostik (Desain Driver bagian 2): `D` selain `D0009`/`D0010` = lingkungan.
+# Kode keluar dari diagnostik (Desain Driver bagian 2): `D` selain `D0009`..`D0011` = lingkungan.
 ekspor fungsi kode_keluar_hasil(d: DaftarDiagnostik): bulat
     var hasil = KELUAR_SUKSES
     untuk i dalam 0 .. dft.panjang(d.isi) lakukan
         var x = dft.ambil(d.isi, i)
         jika bulat(x.tingkat) == bulat(Tingkat.Galat) maka
             var k = lihat(x.kode)
-            jika k[0] == byte(68) dan k != "D0009" dan k != "D0010" maka
+            var sumber_ = k == "D0009" atau k == "D0010" atau k == "D0011"
+            jika k[0] == byte(68) dan tidak sumber_ maka
                 kembalikan KELUAR_LINGKUNGAN
             selesai
             hasil = KELUAR_SUMBER

@@ -139,5 +139,6 @@ Kode tidak dipakai ulang. Pesan lengkap milik berkas di kolom Pemilik (dalam `su
 | D0006 | versi pustaka standar berbeda dari kompilator | `driver/keluar` |
 | D0009 | modul utama tanpa `utama` | `driver/keluar` |
 | D0010 | tanda tangan `utama` salah | `driver/keluar` |
+| D0011 | `luar` tidak didukung pada target ini | `driver/keluar` |
 
 Kode galat waktu jalan: `pustaka/galat_jalan.alur`.

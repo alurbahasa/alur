@@ -22,7 +22,7 @@ impor inti_alur.diagnostik sebagai dg
 impor inti_alur.fatal ambil galat_internal
 impor inti_alur.sumber sebagai sb
 impor inti_alur.serial sebagai srl ambil Penulis
-impor inti_alur.target ambil Target
+impor inti_alur.target ambil Target, FormatBiner
 impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
 impor depan_alur.katalog sebagai kt
 impor depan_alur.leksikal ambil hasil_leksikal_lepas, leksikal
@@ -217,10 +217,27 @@ fungsi ikat_rutin(o: *ModelObjek, g: *GrafModul, turunan: *HasilTurun): Daftar<b
     kembalikan hasil
 selesai
 
+fungsi ada_luar(hasil: *HasilTurun): boolan
+    var ada_ = salah
+    untuk i dalam 0 .. dft.panjang<ir.Fungsi>(hasil.b.p.daftar_fungsi) lakukan
+        var f = dft.ambil<ir.Fungsi>(hasil.b.p.daftar_fungsi, i)
+        jika f.pustaka > 0 maka
+            ada_ = benar
+        selesai
+    selesai
+    kembalikan ada_
+selesai
+
 # Tahap `kodegen` dan `format` atas IR yang sah; hasil di `s.biner`.
 fungsi binerkan(s: *Sesi, g: *GrafModul, hasil: *HasilTurun, sasaran: Target)
     var utama = hasil.utama
     jika tidak masuk_periksa(&s.diag, utama) maka
+        kembalikan
+    selesai
+    var elf_ = bulat(sasaran.format_biner) == bulat(FormatBiner.Elf)
+    # Biner ELF statik: fungsi `luar` (impor) tidak dapat ditaut.
+    jika elf_ dan ada_luar(hasil) maka
+        lapor_d(&s.diag, GalatD.LuarTarget, "")
         kembalikan
     selesai
     var keluar = wajib_cari(g, hasil, "panik", "keluar_program")
@@ -245,9 +262,15 @@ fungsi binerkan(s: *Sesi, g: *GrafModul, hasil: *HasilTurun, sasaran: Target)
         selesai
     selesai
     dft.lepas<boolan>(hidup)
+    var mulai = "titik_masuk"
+    jika elf_ maka
+        # `_start` hanya dipancarkan bila dirujuk (Desain Format bagian 6).
+        var rujukan = ob.simbol_luar(&o, "_start")
+        mulai = "_start"
+    selesai
     pancar_pembantu(&o)
     srl.penulis_lepas(s.biner)
-    s.biner = format_tulis(&o, sasaran, "titik_masuk", &s.diag)
+    s.biner = format_tulis(&o, sasaran, mulai, &s.diag)
     ob.objek_lepas(o)
 selesai
 

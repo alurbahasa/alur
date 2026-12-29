@@ -10,7 +10,7 @@ ekspor rekaman BarisUraian
     teruji: boolan # salah = `pemicu` berupa keterangan
 selesai
 
-ekspor tetap JUMLAH_URAIAN = 101
+ekspor tetap JUMLAH_URAIAN = 102
 
 # `i` di bawah `JUMLAH_URAIAN`.
 ekspor fungsi uraian_baris(i: bulat): BarisUraian
@@ -1014,12 +1014,22 @@ ekspor fungsi uraian_baris(i: bulat): BarisUraian
             teruji: salah,
         )
     selesai
+    jika i == 100 maka
+        kembalikan BarisUraian(
+            kode: "D0010",
+            arti: "tanda tangan `utama` salah",
+            pemicu: "`fungsi utama(a: bulat)`",
+            sebab: "Bentuk `utama` tidak didukung.",
+            perbaikan: "Pakai `utama()` atau bentuk yang didokumentasikan.",
+            teruji: salah,
+        )
+    selesai
     kembalikan BarisUraian(
-        kode: "D0010",
-        arti: "tanda tangan `utama` salah",
-        pemicu: "`fungsi utama(a: bulat)`",
-        sebab: "Bentuk `utama` tidak didukung.",
-        perbaikan: "Pakai `utama()` atau bentuk yang didokumentasikan.",
+        kode: "D0011",
+        arti: "`luar` tidak didukung pada target ini",
+        pemicu: "`luar` dengan `--target linux-x86_64`",
+        sebab: "Biner ELF statik tanpa pustaka dinamis.",
+        perbaikan: "Hapus `luar` atau bangun untuk `windows-x86_64`.",
         teruji: salah,
     )
 selesai
