@@ -351,6 +351,29 @@ ekspor fungsi simpan(o: *Penulis, lebar: bulat, a: Alamat, sumber: bulat)
     operan_memori(o, sumber, a)
 selesai
 
+# Atomik 32 dan 64 bit; `xchg` bermemori terkunci tanpa awalan `lock`.
+ekspor fungsi tukar_memori(o: *Penulis, lebar: bulat, a: Alamat, r: bulat)
+    rex_memori(o, lebar == 8, r, a, salah)
+    b8(o, 135)
+    operan_memori(o, r, a)
+selesai
+
+ekspor fungsi tambah_memori(o: *Penulis, lebar: bulat, a: Alamat, r: bulat)
+    b8(o, 240) # awalan `lock` mendahului REX
+    rex_memori(o, lebar == 8, r, a, salah)
+    b8(o, 15)
+    b8(o, 193)
+    operan_memori(o, r, a)
+selesai
+
+ekspor fungsi banding_tukar_memori(o: *Penulis, lebar: bulat, a: Alamat, r: bulat)
+    b8(o, 240)
+    rex_memori(o, lebar == 8, r, a, salah)
+    b8(o, 15)
+    b8(o, 177)
+    operan_memori(o, r, a)
+selesai
+
 ekspor fungsi lea(o: *Penulis, tujuan: bulat, a: Alamat)
     rex_memori(o, benar, tujuan, a, salah)
     b8(o, 141)

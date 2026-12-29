@@ -293,3 +293,10 @@ uji "bangun: rilis memangkas fungsi mati, fungsi terpakai tetap"
     var e = bangun_jalan_profil("uji/driver/data/biner/argumen.alur", argumen[0:], "rilis")
     pastikan(e == 38, "argumen")
 selesai
+
+uji "bangun: atomik, debug dan rilis"
+    var sumber = "uji/driver/data/biner/atomik.alur"
+    var tanpa = irisan(alokasi<teks>(1), 1)
+    pastikan(bangun_jalan(sumber) == 0, "debug")
+    pastikan(bangun_jalan_profil(sumber, tanpa[0:0], "rilis") == 0, "rilis")
+selesai

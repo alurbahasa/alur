@@ -44,6 +44,9 @@ ekspor jenis MirOp
     Jebak # titik tak terjangkau; penutup blok
     AlamatFungsi # `imm` = nomor fungsi IR
     PanggilTl # lewat penunjuk di `sumber`
+    TukarMem # `xchg`; alamat di `sumber`, nilai baru masuk dan lama keluar di `tujuan`
+    TambahMem # `lock xadd`; operan seperti `TukarMem`
+    BandingTukarMem # `lock cmpxchg`; alamat di `sumber`, harapan `rax`, nilai baru `rdx`
 selesai
 
 # Rutin runtime yang dipanggil kode mesin lewat nama simbol.
@@ -162,6 +165,12 @@ ekspor fungsi mir_info(op: MirOp): InfoMir
     selesai
     jika mir_panggilan(op) maka
         kembalikan info(salah, salah, salah, 0, 4294905799)
+    selesai
+    jika k == bulat(MirOp.TukarMem) atau k == bulat(MirOp.TambahMem) maka
+        kembalikan info(benar, benar, benar, 0, 0)
+    selesai
+    jika k == bulat(MirOp.BandingTukarMem) maka
+        kembalikan info(salah, salah, benar, 5, 1)
     selesai
     jika k == bulat(MirOp.Muat) maka
         kembalikan info(salah, benar, benar, 0, 0)
@@ -476,6 +485,15 @@ fungsi nama_op(x: MirInstr): teks
     jika k == bulat(MirOp.Simpan) maka
         kembalikan "simpan"
     selesai
+    jika k == bulat(MirOp.TukarMem) maka
+        kembalikan "tukar_mem"
+    selesai
+    jika k == bulat(MirOp.TambahMem) maka
+        kembalikan "tambah_mem"
+    selesai
+    jika k == bulat(MirOp.BandingTukarMem) maka
+        kembalikan "banding_tukar_mem"
+    selesai
     jika k == bulat(MirOp.AlamatSlot) maka
         kembalikan "alamat_slot"
     selesai
@@ -574,7 +592,8 @@ fungsi tulis_instr(k: *bgn.Pembangun, x: MirInstr)
     var luas_ = bulat(x.op) == bulat(MirOp.Perluas)
     var muat_ = bulat(x.op) == bulat(MirOp.Muat)
     var simpan_ = bulat(x.op) == bulat(MirOp.Simpan)
-    var lebar_ = muat_ atau simpan_
+    var atomik_ = bulat(x.op) >= bulat(MirOp.TukarMem)
+    var lebar_ = muat_ atau simpan_ atau atomik_
     var setel_p = bulat(x.op) == bulat(MirOp.SetelPecahan)
     var banding_p = bulat(x.op) == bulat(MirOp.BandingPecahan)
     jika pakai_varian atau setel atau luas_ atau panggil_ atau lebar_ atau setel_p atau konversi_p(

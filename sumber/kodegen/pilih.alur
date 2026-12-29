@@ -742,6 +742,35 @@ fungsi pilih_simpan(k: *Keadaan, p: *ir.Program, x: ir.Instr)
     keluar(k, MirOp.Simpan, byte_, salah, tuju, operan(k, p, id), 0)
 selesai
 
+# `simpan` dan `tukar` = `xchg`, `tambah` = `lock xadd`, `banding_tukar` = `lock cmpxchg`.
+fungsi pilih_atomik(k: *Keadaan, p: *ir.Program, x: ir.Instr, i: bulat)
+    var op = bulat(x.op)
+    var id = arg_id(p, x, 1)
+    var asal = dft.ambil<ir.Instr>(p.instr, indeks(id))
+    var byte_ = lebar_byte(asal.tipe)
+    k.lebar64 = byte_ == 8
+    var alamat = operan(k, p, arg_id(p, x, 0))
+    var nilai = operan(k, p, id)
+    jika op == bulat(Op.BandingTukarAtomik) maka
+        var baru = operan(k, p, arg_id(p, x, 2))
+        salin(k, RDX, baru)
+        salin(k, RAX, nilai)
+        keluar(k, MirOp.BandingTukarMem, byte_, salah, TANPA, alamat, 0)
+        salin(k, reg_dari(k, p, i), RAX)
+        kembalikan
+    selesai
+    var v = mr.maya_baru(&k.f)
+    var mesin = MirOp.TukarMem
+    jika op == bulat(Op.TambahAtomik) maka
+        mesin = MirOp.TambahMem
+    selesai
+    salin(k, v, nilai)
+    keluar(k, mesin, byte_, salah, v, alamat, 0)
+    jika op != bulat(Op.SimpanAtomik) maka
+        salin(k, reg_dari(k, p, i), v)
+    selesai
+selesai
+
 fungsi pilih_salin(k: *Keadaan, p: *ir.Program, x: ir.Instr)
     var tuju = operan(k, p, arg_id(p, x, 0))
     var dari = operan(k, p, arg_id(p, x, 1))
@@ -831,7 +860,13 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
         pilih_konversi(k, p, x, i)
         kembalikan
     selesai
-    jika op == bulat(Op.Muat) maka
+    jika op >= bulat(Op.SimpanAtomik) dan op <= bulat(Op.TambahAtomik) maka
+        pilih_atomik(k, p, x, i)
+        kembalikan
+    selesai
+    # `mov` sudah `seq_cst` karena simpan atomik memakai `xchg`.
+    var muat_atomik = op == bulat(Op.MuatAtomik)
+    jika op == bulat(Op.Muat) atau muat_atomik maka
         k.lebar64 = lebar_byte(x.tipe) == 8
         var dari = operan(k, p, arg_id(p, x, 0))
         keluar(k, MirOp.Muat, lebar_byte(x.tipe), salah, reg_dari(k, p, i), dari, 0)

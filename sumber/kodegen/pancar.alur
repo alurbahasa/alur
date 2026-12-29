@@ -414,6 +414,14 @@ fungsi hitung(k: *Penulis, x: MirInstr, t: bulat, s: bulat)
         x86.kali(k, x.lebar64, t, s)
         kembalikan
     selesai
+    jika op == bulat(MirOp.TukarMem) maka
+        x86.tukar_memori(k, x.varian, alamat_reg(s, 0), t)
+        kembalikan
+    selesai
+    jika op == bulat(MirOp.TambahMem) maka
+        x86.tambah_memori(k, x.varian, alamat_reg(s, 0), t)
+        kembalikan
+    selesai
     alu_operan(k, alu_dari(x.varian), x, t, s)
 selesai
 
@@ -560,6 +568,10 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata, pos: bulat
     selesai
     jika op == bulat(MirOp.Bagi) maka
         bagi(k, x, s)
+        kembalikan
+    selesai
+    jika op == bulat(MirOp.BandingTukarMem) maka
+        x86.banding_tukar_memori(k, x.varian, alamat_reg(s, 0), RDX)
         kembalikan
     selesai
     jika op == bulat(MirOp.KaliPenuh) maka
