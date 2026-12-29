@@ -1,4 +1,5 @@
 # Uji Desain Tipe: golden, kedalaman, dan kode galat (kasus di `data/tipe`).
+impor bantu_uji.catat sebagai bt
 impor berkas ambil baca_folder
 impor daftar sebagai dft
 impor depan_alur.cetak_tipe ambil tipe_cetak_modul
@@ -86,7 +87,7 @@ fungsi kasus_cocok(nama: teks): boolan
     selesai
     var cocok = sama(sb.sumber_isi(sb.daftar_sumber_ambil(s, h.berkas)), salah, harapan)
     jika tidak cocok maka
-        tulis(nama)
+        bt.catat(nama)
     selesai
     sb.daftar_sumber_lepas(s)
     bgn.lepas(j)

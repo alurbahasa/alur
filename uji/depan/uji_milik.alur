@@ -1,4 +1,5 @@
 # Uji Desain Milik: sifat milik tipe dan kode galat (kasus di `data/milik`).
+impor bantu_uji.catat sebagai bt
 impor berkas ambil baca_folder
 impor depan_alur.inti_pohon ambil inti_awal, inti_lepas
 impor depan_alur.katalog sebagai kt
@@ -123,7 +124,7 @@ fungsi kasus_cocok(nama: teks): boolan
     selesai
     var cocok = sama(sb.sumber_isi(sb.daftar_sumber_ambil(s, h.berkas)), harapan)
     jika tidak cocok maka
-        tulis(nama)
+        bt.catat(nama)
     selesai
     sb.daftar_sumber_lepas(s)
     bgn.lepas(j)
@@ -145,8 +146,8 @@ fungsi lepas_cocok(nama: teks): boolan
     var keluar = jalankan(sb.sumber_isi(sb.daftar_sumber_ambil(s, h.berkas)), benar)
     var cocok = banding(lihat(keluar), sb.sumber_isi(sb.daftar_sumber_ambil(s, g.berkas))) == 0
     jika tidak cocok maka
-        tulis(nama)
-        tulis(lihat(keluar))
+        bt.catat(nama)
+        bt.catat(lihat(keluar))
     selesai
     lepas(keluar)
     sb.daftar_sumber_lepas(s)

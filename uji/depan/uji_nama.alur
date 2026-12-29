@@ -1,4 +1,5 @@
 # Uji Desain Nama tahap 3: satu uji per kode, golden ikatan, rantai operator panjang, sumber sendiri.
+impor bantu_uji.catat sebagai bt
 impor berkas ambil baca_folder
 impor daftar sebagai dft
 impor depan_alur.katalog sebagai kt
@@ -221,7 +222,7 @@ fungsi paket_bersih(paket: teks): boolan
     jika tidak bersih maka
         var p = bgn.baru()
         dg.daftar_diagnostik_cetak(d, sb.daftar_sumber_nilai(&s), &p)
-        tulis(bgn.hasil(p))
+        bt.catat(bgn.hasil(p))
         bgn.lepas(p)
     selesai
     sm.bernama_lepas(b)

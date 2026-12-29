@@ -1,4 +1,5 @@
 # Uji Desain Turun 8.1: IR tulis tangan lewat pembangun, lalu pencetak.
+impor bantu_uji.catat sebagai bt
 impor teks.pembangun sebagai bgn
 impor inti_alur.tabel ambil Id, id_kosong
 impor daftar sebagai dft
@@ -14,7 +15,7 @@ fungsi periksa(b: *bg.PembangunIr, harap: teks)
     cetak_ir(&k, &b.p)
     var h = bgn.hasil(k)
     jika tidak sama(h, harap) maka
-        tulis(h)
+        bt.catat(h)
     selesai
     pastikan(sama(h, harap), "keluaran IR")
     bgn.lepas(k)

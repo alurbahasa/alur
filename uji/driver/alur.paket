@@ -16,3 +16,4 @@ tengah_alur = { jalur = "../../sumber/tengah" }
 driver_alur = { jalur = "../../sumber/driver" }
 kodegen_alur = { jalur = "../../sumber/kodegen" }
 format_alur = { jalur = "../../sumber/format" }
+bantu_uji = { jalur = "../bantu" }

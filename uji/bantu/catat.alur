@@ -1,0 +1,8 @@
+# Keluaran diagnostik uji yang gagal (Desain Uji bagian 2).
+impor konsol sebagai ks
+
+ekspor fungsi catat(s: teks)
+    jika ks.tulis_baris(ks.keluar(), s) galat _ maka
+    lainnya
+    selesai
+selesai

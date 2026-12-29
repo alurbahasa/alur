@@ -1,4 +1,5 @@
 # Uji Desain Turun 8.3b: golden `data/<nama>.alur` ke `.keluaran`, `I0001`, dan kedalaman.
+impor bantu_uji.catat sebagai bt
 impor berkas ambil baca_folder
 impor daftar sebagai dft
 impor depan_alur.inti_pohon ambil inti_awal, inti_lepas
@@ -130,8 +131,8 @@ fungsi golden_cocok(nama: teks): boolan
     var keluar = jalankan(sb.sumber_isi(sb.daftar_sumber_ambil(s, h.berkas)), standar, salah)
     var cocok = banding(lihat(keluar), sb.sumber_isi(sb.daftar_sumber_ambil(s, g.berkas))) == 0
     jika tidak cocok maka
-        tulis(nama)
-        tulis(lihat(keluar))
+        bt.catat(nama)
+        bt.catat(lihat(keluar))
     selesai
     lepas(keluar)
     sb.daftar_sumber_lepas(s)
