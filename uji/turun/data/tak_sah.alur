@@ -1,7 +1,11 @@
-fungsi beri(): teks
-    kembalikan "ab"
+rekaman Kotak
+    x: bulat
 selesai
 
-fungsi f(): byte
-    kembalikan beri()[0]
+fungsi beri(): Kotak
+    kembalikan Kotak(x: 1)
+selesai
+
+fungsi f(): bulat
+    kembalikan beri().x
 selesai

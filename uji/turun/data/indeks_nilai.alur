@@ -1,0 +1,7 @@
+fungsi beri(): teks
+    kembalikan "ab"
+selesai
+
+fungsi f(): byte
+    kembalikan beri()[0]
+selesai

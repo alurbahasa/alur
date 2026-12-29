@@ -307,3 +307,17 @@ uji "bangun: modul.Jenis.Varian, debug dan rilis"
     pastikan(bangun_jalan(sumber) == 0, "debug")
     pastikan(bangun_jalan_profil(sumber, tanpa[0:0], "rilis") == 0, "rilis")
 selesai
+
+uji "bangun: operan bawaan bukan tempat, debug dan rilis"
+    var sumber = "uji/driver/data/biner/operan_nilai.alur"
+    var tanpa = irisan(alokasi<teks>(1), 1)
+    pastikan(bangun_jalan(sumber) == 0, "debug")
+    pastikan(bangun_jalan_profil(sumber, tanpa[0:0], "rilis") == 0, "rilis")
+selesai
+
+uji "bangun: literal taktanda64 besar, debug dan rilis"
+    var sumber = "uji/driver/data/biner/literal_besar.alur"
+    var tanpa = irisan(alokasi<teks>(1), 1)
+    pastikan(bangun_jalan(sumber) == 0, "debug")
+    pastikan(bangun_jalan_profil(sumber, tanpa[0:0], "rilis") == 0, "rilis")
+selesai

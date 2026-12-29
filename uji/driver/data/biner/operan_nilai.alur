@@ -1,0 +1,25 @@
+# `panjang` dan indeks atas nilai yang bukan tempat: keluar 0.
+fungsi sapa(): teks
+    kembalikan "halo"
+selesai
+
+fungsi ekor(x: []bulat): []bulat
+    kembalikan x
+selesai
+
+fungsi utama(): bulat
+    var a = [3, 7]
+    jika ekor(a[0:2])[1] != 7 maka
+        kembalikan 3
+    selesai
+    jika sapa()[0] != byte(104) maka
+        kembalikan 4
+    selesai
+    jika panjang(sapa()) != 4 maka
+        kembalikan 1
+    selesai
+    jika panjang("ya") != 2 maka
+        kembalikan 2
+    selesai
+    kembalikan 0
+selesai

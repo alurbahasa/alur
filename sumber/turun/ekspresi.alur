@@ -503,6 +503,13 @@ ekspor fungsi tipe_tempat(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Id
         tipe = tipe_kini(t, p, kini)
     selesai
     var i = dft.panjang<Id>(jalur)
+    # Dasar berupa nilai: `tempat_nilai` yang mengisinya ke slot.
+    jika i > 0 dan nilai_isi_p(n) maka
+        var w = tipe_kini(t, p, kini)
+        jika pandangan_p(t, w) maka
+            tipe = w
+        selesai
+    selesai
     selama i > 0 lakukan
         i = i - 1
         var langkah = ph.pohon_simpul(inti.pohon, dft.ambil<Id>(jalur, i))
@@ -783,7 +790,7 @@ fungsi panjang_(
     n: ph.Simpul,
 )
     var arg = ph.pohon_anak(inti.pohon, n, 0)
-    var tipe = tipe_tempat(t, p, inti, arg)
+    var tipe = tipe_operan(t, p, inti, arg)
     jika id_kosong_p(tipe) maka
         tandai_gagal(p, f.simpul)
         kembalikan
@@ -1362,7 +1369,7 @@ fungsi data_irisan_(
     n: ph.Simpul,
 )
     var arg = ph.pohon_anak(inti.pohon, n, 0)
-    var tipe = tipe_tempat(t, p, inti, arg)
+    var tipe = tipe_operan(t, p, inti, arg)
     jika id_kosong_p(tipe) maka
         tandai_gagal(p, f.simpul)
         kembalikan
@@ -1460,6 +1467,51 @@ fungsi tempat_tetap(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Tempat
     kembalikan Tempat(alamat: sl, tipe: tipe)
 selesai
 
+fungsi pandangan_p(t: *Bertipe, tipe: Id): boolan
+    jika id_kosong_p(tipe) maka
+        kembalikan salah
+    selesai
+    var m = bulat(tipe_ambil(t, tipe).macam)
+    kembalikan m == bulat(MacamTipe.Irisan) atau m == bulat(MacamTipe.Teks)
+selesai
+
+# Nilai yang diisi `isi_` langsung, tanpa lewat tempat (jenis lain akan berputar).
+fungsi nilai_isi_p(n: ph.Simpul): boolan
+    var m = bulat(n.macam)
+    var tegas_ = m == bulat(JenisSimpul.Uner) dan bulat(n.nilai_op) == bulat(JenisToken.KataTegas)
+    var panggil = m == bulat(JenisSimpul.Panggilan) atau m == bulat(JenisSimpul.Coba)
+    var lain = m == bulat(JenisSimpul.Teks) atau m == bulat(JenisSimpul.Irisan)
+    kembalikan panggil atau lain atau tegas_
+selesai
+
+# Tempat dari nilai: diisi ke slot sementara. Hanya irisan dan `teks` (bukan milik); nilai
+# pemilik perlu dilepas sesudah dipakai.
+fungsi tempat_nilai(t: *Bertipe, p: *Penurun, s: *Tumpukan, f: Bingkai, n: ph.Simpul)
+    var tipe = tipe_kini(t, p, f.simpul)
+    jika tidak (nilai_isi_p(n) dan pandangan_p(t, tipe)) maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        lagi.akhir = slot_baru(t, p, tipe)
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta_isi(s, f.simpul, lagi.akhir, 0, tipe)
+        kembalikan
+    selesai
+    dft.tambah<Tempat>(&s.tempat, Tempat(alamat: f.akhir, tipe: tipe))
+selesai
+
+# Tipe operan agregat bawaan: tipe tempatnya, atau tipe nilai bila bukan tempat.
+fungsi tipe_operan(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Id
+    var tipe = tipe_tempat(t, p, inti, id)
+    jika id_kosong_p(tipe) maka
+        kembalikan tipe_kini(t, p, id)
+    selesai
+    kembalikan tipe
+selesai
+
 # Bingkai tempat: dasar dinilai lebih dulu, lalu indeks.
 fungsi tempat_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai, n: ph.Simpul)
     var m = bulat(n.macam)
@@ -1490,7 +1542,7 @@ fungsi tempat_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingk
         kembalikan
     selesai
     jika m != bulat(JenisSimpul.Medan) dan m != bulat(JenisSimpul.Indeks) maka
-        tandai_gagal(p, f.simpul)
+        tempat_nilai(t, p, s, f, n)
         kembalikan
     selesai
     var lewat = id_kosong()
@@ -1590,7 +1642,8 @@ fungsi literal(t: *Bertipe, p: *Penurun, s: *Tumpukan, id: Id, n: ph.Simpul)
     jika bulat(n.macam) == bulat(JenisSimpul.Benar) maka
         v = 1
         lainnya jika bulat(n.macam) == bulat(JenisSimpul.Bulat) maka
-            jika n.nilai_bulat > taktanda64(9223372036854775807) maka
+            var lewat = n.nilai_bulat > taktanda64(9223372036854775807)
+            jika lewat dan ts.bertanda maka
                 tandai_gagal(p, id)
                 kembalikan
             selesai

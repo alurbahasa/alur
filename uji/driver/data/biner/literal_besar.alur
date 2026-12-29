@@ -1,0 +1,11 @@
+# Literal `taktanda64` di atas batas `bulat`: keluar 0 bila pola bitnya utuh.
+fungsi utama(): bulat
+    var h = taktanda64(14695981039346656037)
+    jika h / taktanda64(1000000000000000000) != taktanda64(14) maka
+        kembalikan 1
+    selesai
+    jika h % taktanda64(1000) != taktanda64(37) maka
+        kembalikan 2
+    selesai
+    kembalikan 0
+selesai
