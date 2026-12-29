@@ -9,7 +9,6 @@ ekspor tetap KELUAR_SUMBER = 1
 ekspor tetap KELUAR_LINGKUNGAN = 2
 
 ekspor jenis GalatD
-    PerintahKosong
     PerintahTakDikenal
     OpsiTakDikenal
     OpsiTanpaNilai
@@ -29,8 +28,6 @@ selesai
 
 fungsi pesan_d(g: GalatD): teks
     cocokkan g
-        kasus GalatD.PerintahKosong maka
-            kembalikan "perintah tidak diberikan"
         kasus GalatD.PerintahTakDikenal maka
             kembalikan "perintah tidak dikenal"
         kasus GalatD.OpsiTakDikenal maka

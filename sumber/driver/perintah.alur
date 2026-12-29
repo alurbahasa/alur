@@ -3,7 +3,7 @@ impor teks.pembangun sebagai bgn ambil Pembangun
 impor teks ambil lepas, lihat
 impor argumen ambil Argumen, Perintah, argumen_urai
 impor bantuan ambil bantuan_susun, versi_susun
-impor keluar ambil kode_keluar_hasil
+impor keluar ambil kode_keluar_hasil, KELUAR_LINGKUNGAN
 impor pencari ambil pencari_standar_bawaan
 impor driver ambil driver_bangun, driver_jelaskan, driver_kunci, driver_paket, driver_vendor
 impor tahap sebagai th
@@ -41,10 +41,11 @@ ekspor fungsi perintah_jalankan(isi: []teks, keluaran: *Pembangun, kesalahan: *P
     jalankan_sesi(&s, a)
     bgn.tambah(keluaran, bgn.hasil(s.keluaran))
     th.sesi_pancarkan(&s, kesalahan)
+    var kode = kode_keluar_hasil(s.diag)
     jika panjang(isi) == 0 maka
         bantuan_susun("", kesalahan)
+        kode = KELUAR_LINGKUNGAN
     selesai
-    var kode = kode_keluar_hasil(s.diag)
     th.sesi_lepas(s)
     kembalikan kode
 selesai

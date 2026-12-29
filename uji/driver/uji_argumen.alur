@@ -64,9 +64,17 @@ uji "argumen: cetak, versi, bantuan"
     dg.daftar_diagnostik_lepas(d)
 selesai
 
+uji "argumen: kosong tanpa diagnostik"
+    var tanpa = ["x"]
+    var d = dg.daftar_diagnostik_awal()
+    var a = argumen_urai(tanpa[0:0], &d)
+    pastikan(bulat(a.perintah) == bulat(Perintah.TakSah), "perintah")
+    pastikan(dg.daftar_diagnostik_jumlah(d) == 0, "tanpa galat")
+    dg.daftar_diagnostik_lepas(d)
+selesai
+
 uji "argumen: D0001"
     var tanpa = ["x"]
-    pastikan(ditolak(tanpa[0:0], "D0001"), "kosong")
     pastikan(ditolak(tanpa[0:], "D0001"), "perintah tak dikenal")
     var opsi = ["periksa", "a.alur", "--waktu"]
     pastikan(ditolak(opsi[0:], "D0001"), "opsi tak dikenal")

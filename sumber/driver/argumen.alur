@@ -412,6 +412,7 @@ fungsi urai_sisa(a: *Argumen, isi: []teks, d: *DaftarDiagnostik): boolan
 selesai
 
 # `isi` = argumen tanpa nama biner. Galat = satu diagnostik `D` dan `perintah` = `TakSah`.
+# `isi` kosong = `TakSah` tanpa diagnostik.
 ekspor fungsi argumen_urai(isi: []teks, d: *DaftarDiagnostik): Argumen
     var a = Argumen(
         perintah: Perintah.TakSah,
@@ -427,7 +428,6 @@ ekspor fungsi argumen_urai(isi: []teks, d: *DaftarDiagnostik): Argumen
         beku: salah,
     )
     jika panjang(isi) == 0 maka
-        lapor_d(d, GalatD.PerintahKosong, "")
         kembalikan a
     selesai
     a.perintah = perintah_cari(isi[0])

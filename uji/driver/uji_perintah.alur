@@ -23,6 +23,18 @@ fungsi hasil(isi: []teks, kode: bulat, di_keluaran: teks, di_kesalahan: teks): b
     kembalikan sah
 selesai
 
+# Benar = tanpa argumen tidak menulis baris diagnostik.
+fungsi tanpa_galat(): boolan
+    var isi = ["x"]
+    var keluaran = bgn.baru()
+    var kesalahan = bgn.baru()
+    var kode = perintah_jalankan(isi[0:0], &keluaran, &kesalahan)
+    var sah = kode == 2 dan tidak memuat(bgn.hasil(kesalahan), "galat[")
+    bgn.lepas(keluaran)
+    bgn.lepas(kesalahan)
+    kembalikan sah
+selesai
+
 uji "perintah: versi dan bantuan ke stdout"
     var versi = ["--versi"]
     pastikan(hasil(versi[0:], 0, "Alur 0.0.0 (EKA)\n", ""), "versi")
@@ -35,6 +47,7 @@ selesai
 uji "perintah: galat ke stderr"
     var tanpa = ["x"]
     pastikan(hasil(tanpa[0:0], 2, "", "Pemakaian: alur <perintah>"), "tanpa argumen")
+    pastikan(tanpa_galat(), "tanpa baris galat")
     pastikan(hasil(tanpa[0:], 2, "", "D0001"), "tak dikenal")
     var tiada = ["periksa", "uji/driver/data/tidak_ada.alur"]
     pastikan(hasil(tiada[0:], 2, "", "D0002"), "berkas")
