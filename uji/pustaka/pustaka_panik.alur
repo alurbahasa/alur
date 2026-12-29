@@ -3,7 +3,7 @@ impor panik
 uji "modul panik terkompilasi"
     jika salah maka
         panik.panik(1)
-        panik.panik_pesan(10, "x")
+        panik.panik_pesan(10, alokasi<byte>(1), 0)
         panik.keluar_program(0)
     selesai
 selesai

@@ -29,12 +29,13 @@ ekspor fungsi panik(kode: bulat)
     os_keluar(101)
 selesai
 
-ekspor fungsi panik_pesan(kode: bulat, pesan: teks)
+# Parameter mengikuti konvensi `kodegen` (Desain Kodegen): alamat dan panjang byte pesan.
+ekspor fungsi panik_pesan(kode: bulat, alamat: *byte, n: bulat)
     var h = Pegangan(bulat(os_konsol(2)))
     cetak(h, "panik: ")
     cetak(h, pesan_panik(kode))
     cetak(h, ": ")
-    cetak(h, pesan)
+    cetak(h, teks_dari(alamat, n))
     cetak(h, "\n")
     os_keluar(101)
 selesai
@@ -42,6 +43,28 @@ selesai
 # Dipakai `titik_masuk` untuk `utama(argumen: []teks)`; netral terhadap OS.
 ekspor fungsi argumen_program(): []teks
     kembalikan os_argumen()
+selesai
+
+# Dipakai `titik_masuk` biner uji: argumen pertama = nomor uji; -1 = tiada atau bukan angka.
+ekspor fungsi nomor_uji(): bulat
+    var a = os_argumen()
+    jika panjang(a) < 2 maka
+        kembalikan -1
+    selesai
+    var s = a[1]
+    var n = panjang(s)
+    jika n == 0 atau n > 9 maka
+        kembalikan -1
+    selesai
+    var nomor = 0
+    untuk i dalam 0 .. n lakukan
+        var angka = bulat(s[i]) - 48
+        jika angka < 0 atau angka > 9 maka
+            kembalikan -1
+        selesai
+        nomor = nomor * 10 + angka
+    selesai
+    kembalikan nomor
 selesai
 
 # Dipakai `titik_masuk`.
