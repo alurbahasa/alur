@@ -524,7 +524,9 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata, pos: bulat
         MirOp.Muat,
     ) atau op == bulat(
         MirOp.AlamatSlot,
-    ) atau op == bulat(MirOp.AlamatData) atau op == bulat(MirOp.AlamatFungsi) maka
+    ) atau op == bulat(MirOp.AlamatData) atau op == bulat(MirOp.AlamatFungsi) atau op == bulat(
+        MirOp.TumpukanAwal,
+    ) maka
         var l = al.lokasi(a, x.tujuan, pos)
         var t = l
         # Muat pecahan lewat `rax`; `pindah` menyalin bitnya ke `xmm`.
@@ -534,19 +536,23 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata, pos: bulat
         jika op == bulat(MirOp.Muat) maka
             var dari = ke_register(k, al.lokasi(a, x.sumber, pos), R11)
             x86.muat(k, x.varian, t, alamat_reg(dari, 0))
-            lainnya jika op == bulat(MirOp.AlamatFungsi) maka
+            lainnya jika op == bulat(MirOp.TumpukanAwal) maka
                 var ofs = x86.lea_rip(k, t)
-                var rujukan = Tambalan(ofs: ofs, blok: x.imm)
-                jika x.varian == 1 maka
-                    dft.tambah<Tambalan>(&t_.rujuk_sistem, rujukan)
-                lainnya
-                    dft.tambah<Tambalan>(&t_.rujuk, rujukan)
-                selesai
-                lainnya jika op == bulat(MirOp.AlamatData) maka
+                dft.tambah<Tambalan>(&t_.acuan_awal, Tambalan(ofs: ofs, blok: 0))
+                x86.muat(k, 8, t, alamat_reg(t, 0))
+                lainnya jika op == bulat(MirOp.AlamatFungsi) maka
                     var ofs = x86.lea_rip(k, t)
-                    dft.tambah<Tambalan>(&t_.acuan_data, Tambalan(ofs: ofs, blok: x.imm))
-                lainnya
-                    x86.lea(k, t, alamat_reg(RSP, t_.lokal + x.imm))
+                    var rujukan = Tambalan(ofs: ofs, blok: x.imm)
+                    jika x.varian == 1 maka
+                        dft.tambah<Tambalan>(&t_.rujuk_sistem, rujukan)
+                    lainnya
+                        dft.tambah<Tambalan>(&t_.rujuk, rujukan)
+                    selesai
+                    lainnya jika op == bulat(MirOp.AlamatData) maka
+                        var ofs = x86.lea_rip(k, t)
+                        dft.tambah<Tambalan>(&t_.acuan_data, Tambalan(ofs: ofs, blok: x.imm))
+                    lainnya
+                        x86.lea(k, t, alamat_reg(RSP, t_.lokal + x.imm))
         selesai
         pindah(k, l, t)
         kembalikan
@@ -568,6 +574,10 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata, pos: bulat
     selesai
     jika op == bulat(MirOp.Bagi) maka
         bagi(k, x, s)
+        kembalikan
+    selesai
+    jika op == bulat(MirOp.PanggilSistem) maka
+        x86.syscall(k)
         kembalikan
     selesai
     jika op == bulat(MirOp.BandingTukarMem) maka
@@ -603,6 +613,7 @@ rekaman Tata
     tambal: dft.Daftar<Tambalan>
     runtime: dft.Daftar<Tambalan> # panggilan rutin runtime; `blok` = `mr.Runtime`
     acuan_data: dft.Daftar<Tambalan> # `blok` = indeks data
+    acuan_awal: dft.Daftar<Tambalan> # `tumpukan_awal`
     bingkai: bulat
     lokal: bulat # offset area `slot` dari `rsp`
     rujuk: dft.Daftar<Tambalan> # panggilan fungsi Alur
@@ -901,6 +912,7 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
         tambal: dft.baru<Tambalan>(),
         runtime: dft.baru<Tambalan>(),
         acuan_data: dft.baru<Tambalan>(),
+        acuan_awal: dft.baru<Tambalan>(),
         bingkai: ukuran_bingkai(f, a),
         kelas: f.kelas_xmm,
         lokal: awal_lokal(a),
@@ -971,6 +983,20 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
             galat_internal("kodegen", "relokasi data tidak sah")
         selesai
     selesai
+    untuk i dalam 0 .. dft.panjang<Tambalan>(t.acuan_awal) lakukan
+        var x = dft.ambil<Tambalan>(t.acuan_awal, i)
+        var sah = ob.tambah_relok(o, Relok(
+                seksi: Seksi.Kode,
+                ofs: x.ofs,
+                jenis_relok: JenisRelok.Rel32,
+                simbol: ob.simbol_luar(o, "tumpukan_awal"),
+                tambah: -4,
+            ))
+        jika tidak sah maka
+            galat_internal("kodegen", "relokasi tumpukan awal tidak sah")
+        selesai
+    selesai
+    dft.lepas<Tambalan>(t.acuan_awal)
     dft.lepas<Tambalan>(t.acuan_data)
     dft.lepas<Tambalan>(t.rujuk)
     dft.lepas<Tambalan>(t.rujuk_sistem)

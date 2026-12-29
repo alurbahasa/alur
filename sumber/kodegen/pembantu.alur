@@ -105,7 +105,9 @@ fungsi mulai_elf(o: *ModelObjek)
     selama dft.panjang<byte>(o.data.isi) % 8 != 0 lakukan
         srl.tulis_u8(&o.data, byte(0))
     selesai
-    var simpanan = ob.tambah_simbol(o, Simbol(
+    # Fungsi yang memanggil `tumpukan_awal()` sudah merujuk simbol ini.
+    var simpanan = ob.simbol_luar(o, "tumpukan_awal")
+    dft.pasang<Simbol>(o.simbol, simpanan, Simbol(
             nama: "tumpukan_awal",
             jenis_simbol: JenisSimbol.Data,
             seksi: Seksi.Data,

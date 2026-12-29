@@ -47,6 +47,8 @@ ekspor jenis MirOp
     TukarMem # `xchg`; alamat di `sumber`, nilai baru masuk dan lama keluar di `tujuan`
     TambahMem # `lock xadd`; operan seperti `TukarMem`
     BandingTukarMem # `lock cmpxchg`; alamat di `sumber`, harapan `rax`, nilai baru `rdx`
+    PanggilSistem # `syscall`; register yang dipakai di `varian`
+    TumpukanAwal # memuat `rsp` awal proses
 selesai
 
 # Rutin runtime yang dipanggil kode mesin lewat nama simbol.
@@ -169,6 +171,13 @@ ekspor fungsi mir_info(op: MirOp): InfoMir
     jika k == bulat(MirOp.TukarMem) atau k == bulat(MirOp.TambahMem) maka
         kembalikan info(benar, benar, benar, 0, 0)
     selesai
+    jika k == bulat(MirOp.PanggilSistem) maka
+        # Rusak `rax`, `rcx`, `r11`.
+        kembalikan info(salah, salah, salah, 0, 2051)
+    selesai
+    jika k == bulat(MirOp.TumpukanAwal) maka
+        kembalikan info(salah, benar, salah, 0, 0)
+    selesai
     jika k == bulat(MirOp.BandingTukarMem) maka
         kembalikan info(salah, salah, benar, 5, 1)
     selesai
@@ -246,7 +255,8 @@ selesai
 # Efek satu instruksi; `Panggil` memakai register argumen di `varian`.
 ekspor fungsi mir_efek(x: MirInstr): InfoMir
     var e = mir_info(x.op)
-    jika tidak mir_panggilan(x.op) maka
+    var sistem = bulat(x.op) == bulat(MirOp.PanggilSistem)
+    jika tidak mir_panggilan(x.op) dan tidak sistem maka
         kembalikan e
     selesai
     e.pakai_tetap = e.pakai_tetap + x.varian
@@ -485,6 +495,12 @@ fungsi nama_op(x: MirInstr): teks
     jika k == bulat(MirOp.Simpan) maka
         kembalikan "simpan"
     selesai
+    jika k == bulat(MirOp.PanggilSistem) maka
+        kembalikan "panggil_sistem"
+    selesai
+    jika k == bulat(MirOp.TumpukanAwal) maka
+        kembalikan "tumpukan_awal"
+    selesai
     jika k == bulat(MirOp.TukarMem) maka
         kembalikan "tukar_mem"
     selesai
@@ -592,7 +608,9 @@ fungsi tulis_instr(k: *bgn.Pembangun, x: MirInstr)
     var luas_ = bulat(x.op) == bulat(MirOp.Perluas)
     var muat_ = bulat(x.op) == bulat(MirOp.Muat)
     var simpan_ = bulat(x.op) == bulat(MirOp.Simpan)
-    var atomik_ = bulat(x.op) >= bulat(MirOp.TukarMem)
+    var atomik_ = bulat(x.op) >= bulat(MirOp.TukarMem) dan bulat(x.op) <= bulat(
+        MirOp.BandingTukarMem,
+    )
     var lebar_ = muat_ atau simpan_ atau atomik_
     var setel_p = bulat(x.op) == bulat(MirOp.SetelPecahan)
     var banding_p = bulat(x.op) == bulat(MirOp.BandingPecahan)

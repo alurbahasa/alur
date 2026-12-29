@@ -695,6 +695,29 @@ fungsi pilih_panggil(k: *Keadaan, p: *ir.Program, x: ir.Instr, i: bulat)
     dft.lepas<bulat>(sumber)
 selesai
 
+# Register `syscall`: nomor, lalu enam argumen (`rax`, `rdi`, `rsi`, `rdx`, `r10`, `r8`, `r9`).
+fungsi reg_sistem(i: bulat): bulat
+    var reg = [0, 7, 6, 2, 10, 8, 9]
+    kembalikan reg[i]
+selesai
+
+fungsi pilih_sistem(k: *Keadaan, p: *ir.Program, x: ir.Instr, i: bulat)
+    k.lebar64 = benar
+    var a = x.arg.kepala
+    var n = 0
+    var pakai = 0
+    selama tidak id_kosong_p(a) lakukan
+        var o = dft.ambil<ir.Operan>(p.operan, indeks(a))
+        var reg = reg_sistem(n)
+        salin(k, reg, operan(k, p, o.nilai))
+        pakai = pakai + mr.mir_bit_reg(reg)
+        n = n + 1
+        a = o.berikut
+    selesai
+    keluar(k, MirOp.PanggilSistem, pakai, salah, TANPA, TANPA, 0)
+    salin(k, reg_dari(k, p, i), RAX)
+selesai
+
 # Parameter fungsi: dari register argumen, sisanya dari tumpukan pemanggil.
 fungsi pilih_param(k: *Keadaan, p: *ir.Program, masuk: ir.Blok)
     var id = masuk.param.kepala
@@ -833,6 +856,10 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
         pilih_panggil(k, p, x, i)
         kembalikan
     selesai
+    jika op == bulat(Op.PanggilanSistem) maka
+        pilih_sistem(k, p, x, i)
+        kembalikan
+    selesai
     jika op == bulat(Op.Alokasi) maka
         pilih_runtime(k, p, x, Runtime.Alokasi)
         salin(k, reg_dari(k, p, i), RAX)
@@ -894,6 +921,10 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
             bungkus = 1
         selesai
         keluar(k, MirOp.AlamatFungsi, bungkus, salah, v, TANPA, x.imm)
+        kembalikan
+    selesai
+    jika op == bulat(Op.TumpukanAwal) maka
+        keluar(k, MirOp.TumpukanAwal, 0, salah, v, TANPA, 0)
         kembalikan
     selesai
     jika op == bulat(Op.AlamatData) maka

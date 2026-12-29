@@ -494,6 +494,11 @@ ekspor fungsi jebak(o: *Penulis)
     b8(o, 204)
 selesai
 
+ekspor fungsi syscall(o: *Penulis)
+    b8(o, 15)
+    b8(o, 5)
+selesai
+
 # `ud2`.
 ekspor fungsi ud2(o: *Penulis)
     b8(o, 15)

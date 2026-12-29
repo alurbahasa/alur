@@ -1,6 +1,7 @@
 # Uji pembantu kode mesin dan pengikatan simbol runtime.
 impor daftar sebagai dft
 impor inti_alur.target ambil Abi
+impor inti_alur.tabel ambil Id
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil TipeIr
 impor kodegen_alur.kodegen sebagai kg
@@ -95,4 +96,40 @@ uji "pembantu: _start menyimpan tumpukan awal lalu memanggil titik_masuk"
     pastikan(dft.panjang<byte>(o.data.isi) == 8, "data")
     pastikan(ob.cari_fungsi(&o, "titik_masuk") == masuk, "masuk")
     ob.objek_lepas(o)
+selesai
+
+uji "pembantu: syscall dan tumpukan_awal berbagi simbol dengan _start"
+    var b = bg.bangun_awal(1, 8)
+    var f = bg.bangun_fungsi(&b, "titik_masuk", TipeIr.I64)
+    var awal = bg.bangun_tumpukan_awal(&b)
+    var arg = dft.baru<Id>()
+    untuk i dalam 0 .. 6 lakukan
+        dft.tambah<Id>(&arg, bg.bangun_konstan(&b, TipeIr.I64, i))
+    selesai
+    dft.tambah<Id>(&arg, awal)
+    var h = bg.bangun_panggilan_sistem(&b, arg)
+    var w = bg.bangun_panggilan_sistem(&b, arg)
+    bg.bangun_kembalikan(&b, w)
+    bg.bangun_selesai(&b)
+    var o = ob.objek_baru()
+    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64)
+    var x = dft.ambil<Simbol>(o.simbol, s)
+    var jumlah = 0
+    untuk i dalam 1 .. x.ukuran lakukan
+        var satu = bulat(dft.ambil<byte>(o.kode.isi, x.ofs + i - 1))
+        jika satu == 15 dan bulat(dft.ambil<byte>(o.kode.isi, x.ofs + i)) == 5 maka
+            jumlah = jumlah + 1
+        selesai
+    selesai
+    pastikan(jumlah == 2, "dua syscall")
+    var rujukan = ob.simbol_luar(&o, "tumpukan_awal")
+    var mulai = ob.simbol_luar(&o, "_start")
+    pancar_pembantu(&o)
+    var data = dft.ambil<Simbol>(o.simbol, rujukan)
+    pastikan(bulat(data.jenis_simbol) == bulat(JenisSimbol.Data), "satu simbol")
+    var masuk = dft.ambil<Simbol>(o.simbol, mulai)
+    pastikan(bulat(masuk.jenis_simbol) == bulat(JenisSimbol.Fungsi), "_start")
+    dft.lepas<Id>(arg)
+    ob.objek_lepas(o)
+    bg.bangun_lepas(b)
 selesai
