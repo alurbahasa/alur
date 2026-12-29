@@ -11,7 +11,7 @@ selesai
 # Menyalin elemen bersama dan mengembalikan jumlahnya. Prasyarat: tidak bertumpang.
 ekspor fungsi salin_terpisah<T>(tujuan: []T, sumber: []T): bulat
     var n = terpendek<T>(tujuan, sumber)
-    untuk i dalam 0..n lakukan
+    untuk i dalam 0 .. n lakukan
         tujuan[i] = sumber[i]
     selesai
     kembalikan n
@@ -32,7 +32,7 @@ ekspor fungsi salin<T>(tujuan: []T, sumber: []T): bulat
 selesai
 
 ekspor fungsi isi<T>(tujuan: []T, nilai: T)
-    untuk i dalam 0..panjang(tujuan) lakukan
+    untuk i dalam 0 .. panjang(tujuan) lakukan
         tujuan[i] = nilai
     selesai
 selesai
@@ -40,7 +40,7 @@ selesai
 # -1, 0, atau 1 menurut urutan leksikografis byte; awalan lebih kecil. Bukan untuk rahasia.
 ekspor fungsi banding_byte(a: []byte, b: []byte): bulat
     var n = terpendek<byte>(a, b)
-    untuk i dalam 0..n lakukan
+    untuk i dalam 0 .. n lakukan
         var x = bulat(a[i])
         var y = bulat(b[i])
         jika x < y maka
@@ -70,7 +70,7 @@ ekspor fungsi sama_byte_tetap(a: []byte, b: []byte): boolan
         kembalikan salah
     selesai
     var beda = 0
-    untuk i dalam 0..panjang(a) lakukan
+    untuk i dalam 0 .. panjang(a) lakukan
         beda = beda bit_atau (bulat(a[i]) bit_xor bulat(b[i]))
     selesai
     kembalikan beda == 0

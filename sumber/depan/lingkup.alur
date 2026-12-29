@@ -55,17 +55,17 @@ selesai
 
 fungsi tambah_bawaan(l: *Lingkup, b: *Bernama, nama: teks, macam: MacamSimbol)
     var id = bernama_tambah_simbol(b, Simbol(
-            macam: macam,
-            nama: nama,
-            rentang: rentang_tanpa(),
-            modul: id_kosong(),
-            simpul: id_kosong(),
-            target: id_kosong(),
-            diekspor: salah,
-            atas: benar,
-            tidak_ditugasi: salah,
-            tparam: 0,
-        ))
+        macam: macam,
+        nama: nama,
+        rentang: rentang_tanpa(),
+        modul: id_kosong(),
+        simpul: id_kosong(),
+        target: id_kosong(),
+        diekspor: salah,
+        atas: benar,
+        tidak_ditugasi: salah,
+        tparam: 0,
+    ))
     peta.taruh<teks, Id>(&l.bawaan, nama, id)
 selesai
 
@@ -180,10 +180,10 @@ ekspor fungsi lingkup_cari(l: *Lingkup, b: *Bernama, nama: teks): HasilCari
         var s = bernama_simbol(b, id)
         var k = bulat(s.macam)
         jika lewat_pagar dan (k == bulat(
-                MacamSimbol.Var,
-            ) atau k == bulat(
-                MacamSimbol.Parameter,
-            ) atau k == bulat(MacamSimbol.ParamTipe)) maka
+            MacamSimbol.Var,
+        ) atau k == bulat(
+            MacamSimbol.Parameter,
+        ) atau k == bulat(MacamSimbol.ParamTipe)) maka
             terhalang = benar
         lainnya
             kembalikan HasilCari(simbol: id, terhalang: salah)

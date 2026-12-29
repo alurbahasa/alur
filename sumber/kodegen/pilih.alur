@@ -56,14 +56,14 @@ selesai
 
 fungsi keluar(k: *Keadaan, op: MirOp, varian: bulat, tanda: boolan, t: bulat, s: bulat, imm: bulat)
     mr.mir_tambah(&k.f, MirInstr(
-            op: op,
-            varian: varian,
-            lebar64: k.lebar64,
-            tanda: tanda,
-            tujuan: t,
-            sumber: s,
-            imm: imm,
-        ))
+        op: op,
+        varian: varian,
+        lebar64: k.lebar64,
+        tanda: tanda,
+        tujuan: t,
+        sumber: s,
+        imm: imm,
+    ))
 selesai
 
 fungsi salin(k: *Keadaan, t: bulat, s: bulat)
@@ -236,8 +236,8 @@ fungsi pilih_konversi(k: *Keadaan, p: *ir.Program, x: ir.Instr, i: bulat)
         var r = mr.maya_baru(&k.f)
         keluar(k, MirOp.Perluas, n, x.imm == 1, r, s, 0)
         s = r
-        lainnya jika x.imm != 1 maka
-            lebar_tak = 1
+    lainnya jika x.imm != 1 maka
+        lebar_tak = 1
     selesai
     keluar(k, MirOp.KeAngka, lebar_tak, salah, v, s, 0)
 selesai
@@ -650,17 +650,17 @@ fungsi pilih_panggil(k: *Keadaan, p: *ir.Program, x: ir.Instr, i: bulat)
             selesai
             dft.tambah<bulat>(&tujuan, reg)
             dft.tambah<bulat>(&sumber, v)
-            lainnya jika tidak win dan pecahan dan n_pecahan < REG_ARG_XMM maka
-                dft.tambah<bulat>(&tujuan, XMM_AWAL + n_pecahan)
-                dft.tambah<bulat>(&sumber, v)
-                n_pecahan = n_pecahan + 1
-                lainnya jika tidak win dan tidak pecahan dan n_bulat < REG_ARG maka
-                    dft.tambah<bulat>(&tujuan, mr.mir_reg_arg(n_bulat))
-                    dft.tambah<bulat>(&sumber, v)
-                    n_bulat = n_bulat + 1
-                lainnya
-                    keluar(k, MirOp.ArgTumpuk, 0, salah, TANPA, v, tumpuk)
-                    tumpuk = tumpuk + 1
+        lainnya jika tidak win dan pecahan dan n_pecahan < REG_ARG_XMM maka
+            dft.tambah<bulat>(&tujuan, XMM_AWAL + n_pecahan)
+            dft.tambah<bulat>(&sumber, v)
+            n_pecahan = n_pecahan + 1
+        lainnya jika tidak win dan tidak pecahan dan n_bulat < REG_ARG maka
+            dft.tambah<bulat>(&tujuan, mr.mir_reg_arg(n_bulat))
+            dft.tambah<bulat>(&sumber, v)
+            n_bulat = n_bulat + 1
+        lainnya
+            keluar(k, MirOp.ArgTumpuk, 0, salah, TANPA, v, tumpuk)
+            tumpuk = tumpuk + 1
         selesai
         posisi = posisi + 1
         a = o.berikut
@@ -754,12 +754,12 @@ fungsi pilih_param(k: *Keadaan, p: *ir.Program, masuk: ir.Blok)
         jika pecahan dan k.f.jumlah_param_xmm < REG_ARG_XMM maka
             salin(k, v, XMM_AWAL + k.f.jumlah_param_xmm)
             k.f.jumlah_param_xmm = k.f.jumlah_param_xmm + 1
-            lainnya jika tidak pecahan dan k.f.jumlah_param < REG_ARG maka
-                salin(k, v, mr.mir_reg_arg(k.f.jumlah_param))
-                k.f.jumlah_param = k.f.jumlah_param + 1
-            lainnya
-                keluar(k, MirOp.ParamTumpuk, 0, salah, v, TANPA, tumpuk)
-                tumpuk = tumpuk + 1
+        lainnya jika tidak pecahan dan k.f.jumlah_param < REG_ARG maka
+            salin(k, v, mr.mir_reg_arg(k.f.jumlah_param))
+            k.f.jumlah_param = k.f.jumlah_param + 1
+        lainnya
+            keluar(k, MirOp.ParamTumpuk, 0, salah, v, TANPA, tumpuk)
+            tumpuk = tumpuk + 1
         selesai
         id = o.berikut
     selesai
@@ -1018,18 +1018,18 @@ fungsi pilih_blok(k: *Keadaan, p: *ir.Program, blok: ir.Blok)
         jika banding_dilebur(k, p, blok, id, x) maka
             tertunda = benar
             id = x.berikut
-            lainnya jika tertunda dan indeks(id) == indeks(blok.terakhir) maka
-                pilih_banding_cabang(k, p, x)
-                id = x.berikut
-                lainnya jika dapat_dilebur(k, p, id, x) maka
-                    pilih_limpah_cabang(k, p, x)
-                    var c = dft.ambil<ir.Instr>(p.instr, indeks(x.berikut))
-                    id = c.berikut
-                lainnya
-                    jika baca(k.sudah, indeks(id), 0) == 0 maka
-                        pilih_instr(k, p, indeks(id))
-                    selesai
-                    id = x.berikut
+        lainnya jika tertunda dan indeks(id) == indeks(blok.terakhir) maka
+            pilih_banding_cabang(k, p, x)
+            id = x.berikut
+        lainnya jika dapat_dilebur(k, p, id, x) maka
+            pilih_limpah_cabang(k, p, x)
+            var c = dft.ambil<ir.Instr>(p.instr, indeks(x.berikut))
+            id = c.berikut
+        lainnya
+            jika baca(k.sudah, indeks(id), 0) == 0 maka
+                pilih_instr(k, p, indeks(id))
+            selesai
+            id = x.berikut
         selesai
     selesai
 selesai

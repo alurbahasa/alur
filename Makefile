@@ -69,8 +69,8 @@ tolok: bangun
 $(UJI): %.uji: %.alur
 	$(ALURC) uji --pustaka-standar pustaka $<
 
-periksa-format:
-	$(ALURC) format --periksa $(FORMAT_SUMBER)
+periksa-format: bangun
+	bangun/alur$(EXE) format --periksa $(FORMAT_SUMBER)
 
 versi-alurc:
 	@echo $(VERSI_ALURC)

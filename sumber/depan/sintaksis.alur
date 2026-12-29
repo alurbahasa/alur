@@ -45,10 +45,10 @@ fungsi urai_fungsi_beratribut(u: *Urai): Id
     selama benar lakukan
         jika adalah(u, JenisToken.KataSebaris) maka
             bendera = bendera bit_atau taktanda64(1)
-            lainnya jika adalah(u, JenisToken.KataJanganSebaris) maka
-                bendera = bendera bit_atau taktanda64(2)
-            lainnya
-                hentikan
+        lainnya jika adalah(u, JenisToken.KataJanganSebaris) maka
+            bendera = bendera bit_atau taktanda64(2)
+        lainnya
+            hentikan
         selesai
         maju(u)
     selesai
@@ -114,11 +114,11 @@ fungsi urai_ekspor(u: *Urai): Id
         kasus _ maka
             jika awal_rekaman_beratribut(u) maka
                 d = urai_rekaman_beratribut(u)
-                lainnya jika awal_handle(u) maka
-                    d = urai_handle(u)
-                lainnya
-                    lapor_harap(u, "`fungsi`, `rekaman`, `jenis`, `galat`, atau `handle`")
-                    d = simpul_galat(u, awal)
+            lainnya jika awal_handle(u) maka
+                d = urai_handle(u)
+            lainnya
+                lapor_harap(u, "`fungsi`, `rekaman`, `jenis`, `galat`, atau `handle`")
+                d = simpul_galat(u, awal)
             selesai
     selesai
     jika u.panik maka
@@ -232,8 +232,8 @@ fungsi urai_jika_inti(u: *Urai, rantai: boolan): Id
         lainnya
             bag_lainnya = urai_badan(u)
         selesai
-        lainnya jika dengan_galat maka
-            lapor_harap(u, "`lainnya`")
+    lainnya jika dengan_galat maka
+        lapor_harap(u, "`lainnya`")
     selesai
     jika tidak rantai maka
         tutup_blok(u, "jika", awal)
@@ -244,10 +244,10 @@ fungsi urai_jika_inti(u: *Urai, rantai: boolan): Id
     var n = id_kosong()
     jika dengan_ada maka
         n = baru(u, JenisSimpul.JikaAda, dari(u, awal))
-        lainnya jika dengan_galat maka
-            n = baru(u, JenisSimpul.JikaGalat, dari(u, awal))
-        lainnya
-            n = baru(u, JenisSimpul.Jika, dari(u, awal))
+    lainnya jika dengan_galat maka
+        n = baru(u, JenisSimpul.JikaGalat, dari(u, awal))
+    lainnya
+        n = baru(u, JenisSimpul.Jika, dari(u, awal))
     selesai
     var s = sim(u, n)
     s.a = kondisi

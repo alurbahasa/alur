@@ -488,39 +488,39 @@ ekspor fungsi sederhanakan(pohon: ph.Pohon, keluar: *PohonInti)
         var aksi = bulat(l.aksi)
         jika aksi == bulat(Aksi.Salin) maka
             salin_simpul(pohon, keluar, &k, l.sumber)
-            lainnya jika aksi == bulat(Aksi.BadanFungsi) maka
-                buka_badan(pohon, &k, l.sumber, benar)
-                lainnya jika aksi == bulat(Aksi.Pernyataan) maka
-                    pernyataan_badan(pohon, &k, l.sumber)
-                    lainnya jika aksi == bulat(Aksi.SalinTunda) maka
-                        salin_tunda(&k, l.n)
-                        lainnya jika aksi == bulat(Aksi.AkhirBadan) maka
-                            jika dft.panjang(k.ditunda) > l.n maka
-                                var awal = dft.panjang(k.hasil)
-                                jadwal(&k, Aksi.TutupDaftar, l.sumber, awal, 1, 0)
-                                jadwal(&k, Aksi.SalinTunda, l.sumber, l.n, 0, 0)
-                            selesai
-                            lainnya jika aksi == bulat(Aksi.PulihBadan) maka
-                                pangkas_ditunda(&k, l.n)
-                                k.dasar_fungsi = l.m
-                                k.dalam_fungsi = k.dalam_fungsi - l.p
-                                lainnya jika aksi == bulat(Aksi.PulihTunda) maka
-                                    k.lantai = l.n
-                                    k.dalam_salinan = k.dalam_salinan - 1
-                                    lainnya jika aksi == bulat(Aksi.PulihUlang) maka
-                                        k.dalam_ulang = l.n
-                                        k.dasar_ulang = l.m
-                                        lainnya jika aksi == bulat(Aksi.KeluarCoba) maka
-                                            var dasar = dasar_keluar(&k)
-                                            jika dasar < dft.panjang(k.ditunda) maka
-                                                var awal = dft.panjang(k.hasil)
-                                                jadwal(&k, Aksi.TutupDaftar, l.sumber, awal, 1, 0)
-                                                jadwal(&k, Aksi.SalinTunda, l.sumber, dasar, 0, 0)
-                                            lainnya
-                                                dft.tambah(&k.hasil, id_kosong())
-                                            selesai
-                                        lainnya
-                                            tutup(pohon, keluar, &k, l)
+        lainnya jika aksi == bulat(Aksi.BadanFungsi) maka
+            buka_badan(pohon, &k, l.sumber, benar)
+        lainnya jika aksi == bulat(Aksi.Pernyataan) maka
+            pernyataan_badan(pohon, &k, l.sumber)
+        lainnya jika aksi == bulat(Aksi.SalinTunda) maka
+            salin_tunda(&k, l.n)
+        lainnya jika aksi == bulat(Aksi.AkhirBadan) maka
+            jika dft.panjang(k.ditunda) > l.n maka
+                var awal = dft.panjang(k.hasil)
+                jadwal(&k, Aksi.TutupDaftar, l.sumber, awal, 1, 0)
+                jadwal(&k, Aksi.SalinTunda, l.sumber, l.n, 0, 0)
+            selesai
+        lainnya jika aksi == bulat(Aksi.PulihBadan) maka
+            pangkas_ditunda(&k, l.n)
+            k.dasar_fungsi = l.m
+            k.dalam_fungsi = k.dalam_fungsi - l.p
+        lainnya jika aksi == bulat(Aksi.PulihTunda) maka
+            k.lantai = l.n
+            k.dalam_salinan = k.dalam_salinan - 1
+        lainnya jika aksi == bulat(Aksi.PulihUlang) maka
+            k.dalam_ulang = l.n
+            k.dasar_ulang = l.m
+        lainnya jika aksi == bulat(Aksi.KeluarCoba) maka
+            var dasar = dasar_keluar(&k)
+            jika dasar < dft.panjang(k.ditunda) maka
+                var awal = dft.panjang(k.hasil)
+                jadwal(&k, Aksi.TutupDaftar, l.sumber, awal, 1, 0)
+                jadwal(&k, Aksi.SalinTunda, l.sumber, dasar, 0, 0)
+            lainnya
+                dft.tambah(&k.hasil, id_kosong())
+            selesai
+        lainnya
+            tutup(pohon, keluar, &k, l)
         selesai
     selesai
     keluar.pohon.akar = ambil_hasil(&k)

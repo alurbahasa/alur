@@ -298,12 +298,12 @@ fungsi badan_fungsi(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, f: 
     # Fungsi bernilai yang secara graf masih jatuh (mis. `selama benar`) tidak boleh mencapai akhir.
     jika bulat(f.hasil) == bulat(TipeIr.Nihil) dan id_kosong_p(f.agregat) maka
         bg.bangun_kembalikan(&p.b, id_kosong())
-        lainnya jika sukses_tanpa(t, f.agregat) maka
-            var nol = bg.bangun_konstan(&p.b, TipeIr.I32, 0)
-            bg.bangun_simpan(&p.b, p.tujuan, nol)
-            bg.bangun_kembalikan(&p.b, id_kosong())
-        lainnya
-            bg.bangun_tak_terjangkau(&p.b)
+    lainnya jika sukses_tanpa(t, f.agregat) maka
+        var nol = bg.bangun_konstan(&p.b, TipeIr.I32, 0)
+        bg.bangun_simpan(&p.b, p.tujuan, nol)
+        bg.bangun_kembalikan(&p.b, id_kosong())
+    lainnya
+        bg.bangun_tak_terjangkau(&p.b)
     selesai
 selesai
 

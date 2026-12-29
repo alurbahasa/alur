@@ -15,8 +15,8 @@ ekspor fungsi teks_rapikan(t: Daftar<teks>): Daftar<teks>
     untuk i dalam 0 .. panjang(s) lakukan
         jika i == 0 maka
             dft.tambah(&rapi, s[i])
-            lainnya jika tk.banding(s[i - 1], s[i]) != 0 maka
-                dft.tambah(&rapi, s[i])
+        lainnya jika tk.banding(s[i - 1], s[i]) != 0 maka
+            dft.tambah(&rapi, s[i])
         selesai
     selesai
     kembalikan rapi

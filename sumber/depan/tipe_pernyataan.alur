@@ -199,14 +199,14 @@ ekspor fungsi jika_ada_selesai(
         var u = tipe_ambil(t, nilai)
         jika m == bulat(MacamTipe.FungsiKosong) maka
             isi = isi_fungsi(t, nilai)
-            lainnya jika m == bulat(MacamTipe.PenunjukKosong) maka
-                isi = tipe_satu(t, MacamTipe.Penunjuk, u.a, taktanda64(0))
-                lainnya jika m == bulat(MacamTipe.PemilikKosong) maka
-                    isi = tipe_satu(t, MacamTipe.Pemilik, u.a, taktanda64(0))
-                lainnya
-                    var a = tipe_nama(t, bn, nilai)
-                    lapor_tipe(x, dg, inti, n.a, Pesan.BukanOpsional, lihat(a), "")
-                    lepas(a)
+        lainnya jika m == bulat(MacamTipe.PenunjukKosong) maka
+            isi = tipe_satu(t, MacamTipe.Penunjuk, u.a, taktanda64(0))
+        lainnya jika m == bulat(MacamTipe.PemilikKosong) maka
+            isi = tipe_satu(t, MacamTipe.Pemilik, u.a, taktanda64(0))
+        lainnya
+            var a = tipe_nama(t, bn, nilai)
+            lapor_tipe(x, dg, inti, n.a, Pesan.BukanOpsional, lihat(a), "")
+            lepas(a)
         selesai
     selesai
     var sim = terikat(&x.kerja, inti, id)
@@ -377,25 +377,25 @@ ekspor fungsi jalur_hitung(inti: PohonInti, lompat: boolan): dft.Daftar<boolan>
         selesai
         jika m == bulat(JenisSimpul.Badan) atau m == bulat(JenisSimpul.Blok) maka
             k = satu
-            lainnya jika m == bulat(
-                JenisSimpul.Jika,
-            ) atau m == bulat(JenisSimpul.JikaGalat) atau m == bulat(JenisSimpul.JikaAda) maka
-                k = ambil_tanda(akhir, n.b) dan ambil_tanda(akhir, n.c)
-                lainnya jika m == bulat(JenisSimpul.TidakAman) maka
-                    k = ambil_tanda(akhir, n.a)
-                    lainnya jika m == bulat(JenisSimpul.Kasus) maka
-                        k = ambil_tanda(akhir, n.b)
-                        lainnya jika m == bulat(JenisSimpul.Cocokkan) maka
-                            k = semua
-                            lainnya jika m == bulat(JenisSimpul.Pastikan) maka
-                                k = adalah_jenis(inti, n.a, JenisSimpul.Salah)
-                                lainnya jika m == bulat(JenisSimpul.Selama) maka
-                                    k = adalah_jenis(
-                                        inti,
-                                        n.a,
-                                        JenisSimpul.Benar,
-                                    ) dan tidak ambil_tanda(henti, n.b)
-                                    h = salah
+        lainnya jika m == bulat(
+            JenisSimpul.Jika,
+        ) atau m == bulat(JenisSimpul.JikaGalat) atau m == bulat(JenisSimpul.JikaAda) maka
+            k = ambil_tanda(akhir, n.b) dan ambil_tanda(akhir, n.c)
+        lainnya jika m == bulat(JenisSimpul.TidakAman) maka
+            k = ambil_tanda(akhir, n.a)
+        lainnya jika m == bulat(JenisSimpul.Kasus) maka
+            k = ambil_tanda(akhir, n.b)
+        lainnya jika m == bulat(JenisSimpul.Cocokkan) maka
+            k = semua
+        lainnya jika m == bulat(JenisSimpul.Pastikan) maka
+            k = adalah_jenis(inti, n.a, JenisSimpul.Salah)
+        lainnya jika m == bulat(JenisSimpul.Selama) maka
+            k = adalah_jenis(
+                inti,
+                n.a,
+                JenisSimpul.Benar,
+            ) dan tidak ambil_tanda(henti, n.b)
+            h = salah
         selesai
         dft.tambah<boolan>(&akhir, k)
         dft.tambah<boolan>(&henti, h)
@@ -449,14 +449,14 @@ ekspor fungsi rentang_selesai(
     jika tidak rusak_p(awal) dan macam_dari(t, awal) != bulat_ maka
         lapor_pada(t, bn, x, dg, inti, n.a, Pesan.RentangBukanBulat, awal)
         hasil = tipe_rusak()
-        lainnya jika tidak rusak_p(akhir) dan macam_dari(t, akhir) != bulat_ maka
-            lapor_pada(t, bn, x, dg, inti, n.b, Pesan.RentangBukanBulat, akhir)
-            hasil = tipe_rusak()
-            lainnya jika tidak rusak_p(
-                awal,
-            ) dan tidak rusak_p(akhir) dan indeks(awal) != indeks(akhir) maka
-                lapor_tidak_cocok(t, bn, x, dg, inti, n.b, awal, akhir)
-                hasil = tipe_rusak()
+    lainnya jika tidak rusak_p(akhir) dan macam_dari(t, akhir) != bulat_ maka
+        lapor_pada(t, bn, x, dg, inti, n.b, Pesan.RentangBukanBulat, akhir)
+        hasil = tipe_rusak()
+    lainnya jika tidak rusak_p(
+        awal,
+    ) dan tidak rusak_p(akhir) dan indeks(awal) != indeks(akhir) maka
+        lapor_tidak_cocok(t, bn, x, dg, inti, n.b, awal, akhir)
+        hasil = tipe_rusak()
     selesai
     var nomor = bulat(n.nilai_bulat)
     sementara_pasang(x, nomor, hasil)

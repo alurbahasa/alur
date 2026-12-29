@@ -97,11 +97,11 @@ fungsi catat_nama(p: *Pakai, mentah: *dft.Daftar<Muncul>, sim: Id, id: Id, pos: 
     selesai
     dft.pasang<bulat>(p.jumlah, s, dft.ambil<bulat>(p.jumlah, s) + 1)
     dft.tambah<Muncul>(mentah, Muncul(
-            slot: s,
-            pos: pos,
-            blok: cari_angka(p.sasaran_blok, indeks(id)),
-            st: cari_angka(p.sasaran_st, indeks(id)),
-        ))
+        slot: s,
+        pos: pos,
+        blok: cari_angka(p.sasaran_blok, indeks(id)),
+        st: cari_angka(p.sasaran_st, indeks(id)),
+    ))
 selesai
 
 # Pengelompokan per slot (urutan praurut dipertahankan).

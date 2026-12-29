@@ -55,8 +55,8 @@ fungsi tulis_generik(
         &x,
     ) maka
         sebab = "badan generik tak dapat diekstrak"
-        lainnya jika tidak generik_tulis(&x, jumlah_tipe, p) maka
-            sebab = "`GENERIK` melanggar batas"
+    lainnya jika tidak generik_tulis(&x, jumlah_tipe, p) maka
+        sebab = "`GENERIK` melanggar batas"
     selesai
     generik_lepas(x)
     kembalikan sebab
@@ -93,8 +93,8 @@ fungsi tulis_antarmuka(
     var sebab = ""
     jika tidak antarmuka_tulis(x, &p) maka
         sebab = "`ANTARMUKA` melanggar batas"
-        lainnya jika tidak wd.tambah_bagian(w, bagian_antarmuka, penulis_hasil(p)) maka
-            sebab = "`ANTARMUKA` melanggar batas"
+    lainnya jika tidak wd.tambah_bagian(w, bagian_antarmuka, penulis_hasil(p)) maka
+        sebab = "`ANTARMUKA` melanggar batas"
     selesai
     penulis_lepas(p)
     kembalikan sebab

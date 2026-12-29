@@ -364,34 +364,34 @@ ekspor fungsi kumpul_generik(u: *Urai)
         var lanjut_i = benar
         jika j == bulat(JenisToken.KataImpor) maka
             st = 1
-            lainnya jika st == 1 dan (j == bulat(
-                    JenisToken.Pengenal,
-                ) atau j == bulat(JenisToken.Titik)) maka
-                var t = tok_di(u, i)
-                jika j == bulat(JenisToken.Pengenal) dan kata_sama(u, t, "ambil") maka
-                    st = 2
-                selesai
-                lainnya jika st == 2 dan j == bulat(JenisToken.Pengenal) maka
-                    var t = tok_di(u, i)
-                    dft.tambah(&u.generik, t.rentang)
-                    st = 3
-                    lainnya jika st == 3 dan j == bulat(JenisToken.Koma) maka
-                        st = 2
-                    lainnya
-                        st = 0
-                        jika (j == bulat(
-                                JenisToken.KataFungsi,
-                            ) atau j == bulat(
-                                JenisToken.KataRekaman,
-                            ) atau j == bulat(JenisToken.KataJenis)) dan macam_di(
-                            u,
-                            i + 1,
-                        ) == bulat(
-                            JenisToken.Pengenal,
-                        ) dan macam_di(u, i + 2) == bulat(JenisToken.Kecil) maka
-                            var t = tok_di(u, i + 1)
-                            dft.tambah(&u.generik, t.rentang)
-                        selesai
+        lainnya jika st == 1 dan (j == bulat(
+            JenisToken.Pengenal,
+        ) atau j == bulat(JenisToken.Titik)) maka
+            var t = tok_di(u, i)
+            jika j == bulat(JenisToken.Pengenal) dan kata_sama(u, t, "ambil") maka
+                st = 2
+            selesai
+        lainnya jika st == 2 dan j == bulat(JenisToken.Pengenal) maka
+            var t = tok_di(u, i)
+            dft.tambah(&u.generik, t.rentang)
+            st = 3
+        lainnya jika st == 3 dan j == bulat(JenisToken.Koma) maka
+            st = 2
+        lainnya
+            st = 0
+            jika (j == bulat(
+                JenisToken.KataFungsi,
+            ) atau j == bulat(
+                JenisToken.KataRekaman,
+            ) atau j == bulat(JenisToken.KataJenis)) dan macam_di(
+                u,
+                i + 1,
+            ) == bulat(
+                JenisToken.Pengenal,
+            ) dan macam_di(u, i + 2) == bulat(JenisToken.Kecil) maka
+                var t = tok_di(u, i + 1)
+                dft.tambah(&u.generik, t.rentang)
+            selesai
         selesai
         i = i + 1
     selesai
@@ -410,42 +410,42 @@ ekspor fungsi lewati_arg_tipe(u: *Urai, awal_k: bulat): bulat
             jika dalam_k > batas_bersarang maka
                 kembalikan 0
             selesai
-            lainnya jika m == bulat(JenisToken.Besar) maka
-                jika tidak isi maka
-                    kembalikan 0
-                selesai
-                dalam_k = dalam_k - 1
-                jika dalam_k == 0 maka
-                    kembalikan k + 1
-                selesai
-                lainnya jika m == bulat(
-                    JenisToken.Pengenal,
-                ) atau m == bulat(
-                    JenisToken.Titik,
-                ) atau m == bulat(
-                    JenisToken.Koma,
-                ) atau m == bulat(
-                    JenisToken.Bintang,
-                ) atau m == bulat(
-                    JenisToken.Topi,
-                ) atau m == bulat(
-                    JenisToken.Tanya,
-                ) atau m == bulat(
-                    JenisToken.Seru,
-                ) atau m == bulat(
-                    JenisToken.SikuBuka,
-                ) atau m == bulat(
-                    JenisToken.SikuTutup,
-                ) atau m == bulat(
-                    JenisToken.Bulat,
-                ) atau m == bulat(
-                    JenisToken.KurungBuka,
-                ) atau m == bulat(
-                    JenisToken.KurungTutup,
-                ) atau m == bulat(JenisToken.TitikDua) atau m == bulat(JenisToken.KataFungsi) maka
-                    isi = benar
-                lainnya
-                    kembalikan 0
+        lainnya jika m == bulat(JenisToken.Besar) maka
+            jika tidak isi maka
+                kembalikan 0
+            selesai
+            dalam_k = dalam_k - 1
+            jika dalam_k == 0 maka
+                kembalikan k + 1
+            selesai
+        lainnya jika m == bulat(
+            JenisToken.Pengenal,
+        ) atau m == bulat(
+            JenisToken.Titik,
+        ) atau m == bulat(
+            JenisToken.Koma,
+        ) atau m == bulat(
+            JenisToken.Bintang,
+        ) atau m == bulat(
+            JenisToken.Topi,
+        ) atau m == bulat(
+            JenisToken.Tanya,
+        ) atau m == bulat(
+            JenisToken.Seru,
+        ) atau m == bulat(
+            JenisToken.SikuBuka,
+        ) atau m == bulat(
+            JenisToken.SikuTutup,
+        ) atau m == bulat(
+            JenisToken.Bulat,
+        ) atau m == bulat(
+            JenisToken.KurungBuka,
+        ) atau m == bulat(
+            JenisToken.KurungTutup,
+        ) atau m == bulat(JenisToken.TitikDua) atau m == bulat(JenisToken.KataFungsi) maka
+            isi = benar
+        lainnya
+            kembalikan 0
         selesai
         k = k + 1
     selesai

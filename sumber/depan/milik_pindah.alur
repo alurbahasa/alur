@@ -276,8 +276,8 @@ fungsi timpa(
     var v = keadaan_nilai(&m.keadaan, sim)
     jika v == TERISI maka
         titik_emit(&m.keadaan, JenisLepas.Timpa, id, sim)
-        lainnya jika v == DIPINDAH maka
-            keadaan_atur(&m.keadaan, sim, TERISI)
+    lainnya jika v == DIPINDAH maka
+        keadaan_atur(&m.keadaan, sim, TERISI)
     selesai
 selesai
 
@@ -307,8 +307,8 @@ fungsi ikat_kasus(m: *Milik, t: *Bertipe, bn: *Bernama, inti: PohonInti, id: Id)
                 selesai
             selesai
         selesai
-        lainnya jika j != bulat(JenisSimpul.Medan) maka
-            kembalikan
+    lainnya jika j != bulat(JenisSimpul.Medan) maka
+        kembalikan
     selesai
     # `tipe_varian` mencatat tipe muatan pola di simpul `mid`.
     jika milik_p(m, t, mid) maka
@@ -505,27 +505,27 @@ fungsi tanda_langkah(
     selesai
     jika a == bulat(Aksi.Buka) maka
         cabang_buka(&m.keadaan, b.simpul)
-        lainnya jika a == bulat(Aksi.BukaUlang) maka
-            dft.tambah<bulat>(&m.ulang, dft.panjang<Bingkai>(m.keadaan.bingkai))
-            dft.tambah<bulat>(&m.ulang_dasar, dft.panjang<Id>(m.keadaan.peubah))
-            cabang_buka(&m.keadaan, b.simpul)
-            ulang_buka(&m.pinjam, b.simpul)
-            lainnya jika a == bulat(Aksi.AkhirCabang) maka
-                cabang_akhir(&m.keadaan, bn, dg, inti, keluar_p(m, b.simpul))
-                lainnya jika a == bulat(Aksi.Tutup) maka
-                    cabang_tutup(&m.keadaan)
-                lainnya
-                    # `AkhirUlang`: `simpul` = badan.
-                    var atas = dft.panjang<bulat>(m.ulang) - 1
-                    var f = dft.ambil<bulat>(m.ulang, atas)
-                    jika tidak keluar_p(m, b.simpul) maka
-                        var fr = dft.ambil<Bingkai>(m.keadaan.bingkai, f)
-                        ulang_periksa(&m.keadaan, bn, dg, inti, f, fr.simpul)
-                    selesai
-                    dft.hapus_di(&m.ulang, atas)
-                    dft.hapus_di(&m.ulang_dasar, atas)
-                    ulang_tutup(&m.pinjam)
-                    cabang_tutup(&m.keadaan)
+    lainnya jika a == bulat(Aksi.BukaUlang) maka
+        dft.tambah<bulat>(&m.ulang, dft.panjang<Bingkai>(m.keadaan.bingkai))
+        dft.tambah<bulat>(&m.ulang_dasar, dft.panjang<Id>(m.keadaan.peubah))
+        cabang_buka(&m.keadaan, b.simpul)
+        ulang_buka(&m.pinjam, b.simpul)
+    lainnya jika a == bulat(Aksi.AkhirCabang) maka
+        cabang_akhir(&m.keadaan, bn, dg, inti, keluar_p(m, b.simpul))
+    lainnya jika a == bulat(Aksi.Tutup) maka
+        cabang_tutup(&m.keadaan)
+    lainnya
+        # `AkhirUlang`: `simpul` = badan.
+        var atas = dft.panjang<bulat>(m.ulang) - 1
+        var f = dft.ambil<bulat>(m.ulang, atas)
+        jika tidak keluar_p(m, b.simpul) maka
+            var fr = dft.ambil<Bingkai>(m.keadaan.bingkai, f)
+            ulang_periksa(&m.keadaan, bn, dg, inti, f, fr.simpul)
+        selesai
+        dft.hapus_di(&m.ulang, atas)
+        dft.hapus_di(&m.ulang_dasar, atas)
+        ulang_tutup(&m.pinjam)
+        cabang_tutup(&m.keadaan)
     selesai
     kembalikan benar
 selesai

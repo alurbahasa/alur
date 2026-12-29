@@ -221,22 +221,22 @@ fungsi literal_bulat(
     jika w.selang maka
         var batas = taktanda64(576460752303423488) # 2^59
         muat = v <= batas dan (tidak negatif atau v == taktanda64(0))
-        lainnya jika w.bertanda maka
-            var maks = taktanda64(9223372036854775807)
-            jika w.bit < 64 maka
-                maks = (taktanda64(1) geser_kiri taktanda64(w.bit - 1)) - taktanda64(1)
-            selesai
-            jika negatif maka
-                maks = maks + taktanda64(1)
-            selesai
-            muat = v <= maks
-        lainnya
-            jika w.bit < 64 maka
-                muat = v <= (taktanda64(1) geser_kiri taktanda64(w.bit)) - taktanda64(1)
-            selesai
-            jika negatif dan v != taktanda64(0) maka
-                muat = salah
-            selesai
+    lainnya jika w.bertanda maka
+        var maks = taktanda64(9223372036854775807)
+        jika w.bit < 64 maka
+            maks = (taktanda64(1) geser_kiri taktanda64(w.bit - 1)) - taktanda64(1)
+        selesai
+        jika negatif maka
+            maks = maks + taktanda64(1)
+        selesai
+        muat = v <= maks
+    lainnya
+        jika w.bit < 64 maka
+            muat = v <= (taktanda64(1) geser_kiri taktanda64(w.bit)) - taktanda64(1)
+        selesai
+        jika negatif dan v != taktanda64(0) maka
+            muat = salah
+        selesai
     selesai
     jika tidak muat maka
         var a = tipe_nama(t, bn, hasil)
@@ -359,8 +359,8 @@ fungsi hasil_biner(
     jika logika maka
         jika ma != boolan_ maka
             lapor_operator(t, bn, x, dg, inti, id, op_teks(op), ta)
-            lainnya jika mc != boolan_ maka
-                lapor_operator(t, bn, x, dg, inti, id, op_teks(op), tc)
+        lainnya jika mc != boolan_ maka
+            lapor_operator(t, bn, x, dg, inti, id, op_teks(op), tc)
         selesai
         kembalikan tipe_bawaan_ke(t, bawaan_boolan)
     selesai
@@ -395,8 +395,8 @@ fungsi hasil_biner(
     selesai
     jika tidak ok maka
         lapor_operator(t, bn, x, dg, inti, id, op_teks(op), ta)
-        lainnya jika tidak bisa_ke(t, ta, tc) dan tidak bisa_ke(t, tc, ta) maka
-            lapor_tidak_cocok(t, bn, x, dg, inti, n.b, ta, tc)
+    lainnya jika tidak bisa_ke(t, ta, tc) dan tidak bisa_ke(t, tc, ta) maka
+        lapor_tidak_cocok(t, bn, x, dg, inti, n.b, ta, tc)
     selesai
     kembalikan tipe_bawaan_ke(t, bawaan_boolan)
 selesai
@@ -513,10 +513,10 @@ ekspor fungsi ekspresi_langkah(
         selesai
         jika id_kosong_p(b.ctx) maka
             lapor_tipe(x, dg, inti, b.simpul, Pesan.KosongTakDisimpul, "", "")
-            lainnya jika tidak rusak_p(b.ctx) maka
-                var a = tipe_nama(t, bn, b.ctx)
-                lapor_tipe(x, dg, inti, b.simpul, Pesan.KosongHanyaOpsional, lihat(a), "")
-                lepas(a)
+        lainnya jika tidak rusak_p(b.ctx) maka
+            var a = tipe_nama(t, bn, b.ctx)
+            lapor_tipe(x, dg, inti, b.simpul, Pesan.KosongHanyaOpsional, lihat(a), "")
+            lepas(a)
         selesai
         kembalikan jadi(tipe_rusak())
     selesai
@@ -556,8 +556,8 @@ ekspor fungsi ekspresi_langkah(
     var kon = id_kosong()
     jika operator_hitung(op) maka
         kon = b.ctx
-        lainnya jika op == bulat(JenisToken.KataDan) atau op == bulat(JenisToken.KataAtau) maka
-            kon = tipe_bawaan_ke(t, bawaan_boolan)
+    lainnya jika op == bulat(JenisToken.KataDan) atau op == bulat(JenisToken.KataAtau) maka
+        kon = tipe_bawaan_ke(t, bawaan_boolan)
     selesai
     var tukar = tak_bertipe(inti, n.a) dan tidak tak_bertipe(inti, n.b)
     jika b.tahap == 0 maka

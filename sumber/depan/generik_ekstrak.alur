@@ -370,8 +370,8 @@ ekspor fungsi generik_ekstrak(
     untuk i dalam 0 .. panjang(akar) lakukan
         jika id_kosong_p(akar[i]) maka
             s.sah = salah
-            lainnya jika panjang(teks_rentang(sumber, simpul_[indeks(akar[i])].nama)) == 0 maka
-                s.sah = salah
+        lainnya jika panjang(teks_rentang(sumber, simpul_[indeks(akar[i])].nama)) == 0 maka
+            s.sah = salah
         selesai
     selesai
     jika s.sah maka

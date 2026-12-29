@@ -309,11 +309,11 @@ selesai
 # Instruksi berikutnya masuk blok baru ini.
 ekspor fungsi blok_baru(f: *MirFungsi)
     dft.tambah<MirBlok>(&f.blok, MirBlok(
-            awal: dft.panjang<MirInstr>(f.instr),
-            jumlah: 0,
-            salin_awal: dft.panjang<Salinan>(f.salinan),
-            salin_jumlah: 0,
-        ))
+        awal: dft.panjang<MirInstr>(f.instr),
+        jumlah: 0,
+        salin_awal: dft.panjang<Salinan>(f.salinan),
+        salin_jumlah: 0,
+    ))
 selesai
 
 # Salinan paralel blok terakhir.

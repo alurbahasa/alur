@@ -16,22 +16,22 @@ ekspor fungsi json_teks(p: *Pembangun, s: teks)
         var c = bulat(s[i])
         jika c == 34 maka
             tambah(p, "\\\"")
-            lainnya jika c == 92 maka
-                tambah(p, "\\\\")
-                lainnya jika c == 10 maka
-                    tambah(p, "\\n")
-                    lainnya jika c == 13 maka
-                        tambah(p, "\\r")
-                        lainnya jika c == 9 maka
-                            tambah(p, "\\t")
-                            lainnya jika c < 32 maka
-                                tambah(p, "\\u00")
-                                jika c < 16 maka
-                                    tambah(p, "0")
-                                selesai
-                                tambah_bulat_basis(p, c, 16)
-                            lainnya
-                                tambah_byte(p, s[i])
+        lainnya jika c == 92 maka
+            tambah(p, "\\\\")
+        lainnya jika c == 10 maka
+            tambah(p, "\\n")
+        lainnya jika c == 13 maka
+            tambah(p, "\\r")
+        lainnya jika c == 9 maka
+            tambah(p, "\\t")
+        lainnya jika c < 32 maka
+            tambah(p, "\\u00")
+            jika c < 16 maka
+                tambah(p, "0")
+            selesai
+            tambah_bulat_basis(p, c, 16)
+        lainnya
+            tambah_byte(p, s[i])
         selesai
     selesai
     tambah(p, "\"")

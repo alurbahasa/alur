@@ -7,14 +7,14 @@ impor kodegen_alur.periksa sebagai pr
 
 fungsi isi(f: *MirFungsi, op: MirOp, t: bulat, s: bulat)
     mr.mir_tambah(f, MirInstr(
-            op: op,
-            varian: 0,
-            lebar64: benar,
-            tanda: benar,
-            tujuan: t,
-            sumber: s,
-            imm: 0,
-        ))
+        op: op,
+        varian: 0,
+        lebar64: benar,
+        tanda: benar,
+        tujuan: t,
+        sumber: s,
+        imm: 0,
+    ))
 selesai
 
 fungsi cek(d: dft.Daftar<Selang>, i: bulat, r: bulat, mulai: bulat, akhir: bulat)
@@ -73,14 +73,14 @@ selesai
 
 fungsi lompat(f: *MirFungsi, op: MirOp, s: bulat, ya: bulat, tidak_: bulat)
     mr.mir_tambah(f, MirInstr(
-            op: op,
-            varian: tidak_,
-            lebar64: salah,
-            tanda: salah,
-            tujuan: -1,
-            sumber: s,
-            imm: ya,
-        ))
+        op: op,
+        varian: tidak_,
+        lebar64: salah,
+        tanda: salah,
+        tujuan: -1,
+        sumber: s,
+        imm: ya,
+    ))
 selesai
 
 uji "hidup: putaran menahan nilai lintas blok dan pemeriksa menerima"

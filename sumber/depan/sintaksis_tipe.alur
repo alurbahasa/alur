@@ -189,18 +189,18 @@ fungsi urai_tipe_tunggal(u: *Urai): Id
             jika adalah(u, JenisToken.Bintang) maka
                 maju(u)
                 js = JenisSimpul.TipeMentah
-                lainnya jika adalah(u, JenisToken.Topi) maka
-                    maju(u)
-                    js = JenisSimpul.TipeLarikPemilik
-                    lainnya jika adalah(u, JenisToken.Bulat) maka
-                        var tk = ambil_maju(u)
-                        ukur = tk.nilai_bulat
-                        js = JenisSimpul.TipeLarik
-                        lainnya jika adalah(u, JenisToken.SikuTutup) maka
-                            js = JenisSimpul.TipeIrisan
-                        lainnya
-                            lapor_harap(u, "`*`, `^`, ukuran larik, atau `]`")
-                            kembalikan simpul_galat(u, awal)
+            lainnya jika adalah(u, JenisToken.Topi) maka
+                maju(u)
+                js = JenisSimpul.TipeLarikPemilik
+            lainnya jika adalah(u, JenisToken.Bulat) maka
+                var tk = ambil_maju(u)
+                ukur = tk.nilai_bulat
+                js = JenisSimpul.TipeLarik
+            lainnya jika adalah(u, JenisToken.SikuTutup) maka
+                js = JenisSimpul.TipeIrisan
+            lainnya
+                lapor_harap(u, "`*`, `^`, ukuran larik, atau `]`")
+                kembalikan simpul_galat(u, awal)
             selesai
             perlu(u, JenisToken.SikuTutup)
             var n = tipe_bungkus(u, js, awal)

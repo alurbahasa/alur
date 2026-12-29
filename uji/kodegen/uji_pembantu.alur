@@ -43,12 +43,12 @@ uji "objek: simbol runtime sama sebelum dan sesudah definisi"
     pastikan(ob.ikat_runtime(&o, 3, "panik"), "ikat")
     pastikan(tidak ob.ikat_runtime(&o, 3, "panik"), "ikat ganda")
     var s = ob.definisi_fungsi(&o, 3, Simbol(
-            nama: "panik",
-            jenis_simbol: JenisSimbol.Fungsi,
-            seksi: ob.Seksi.Kode,
-            ofs: 0,
-            ukuran: 1,
-        ))
+        nama: "panik",
+        jenis_simbol: JenisSimbol.Fungsi,
+        seksi: ob.Seksi.Kode,
+        ofs: 0,
+        ukuran: 1,
+    ))
     pastikan(s == luar_ dan ob.simbol_luar(&o, "panik") == s, "satu simbol")
     ob.objek_lepas(o)
 selesai
@@ -75,12 +75,12 @@ selesai
 uji "pembantu: _start menyimpan tumpukan awal lalu memanggil titik_masuk"
     var o = ob.objek_baru()
     var masuk = ob.definisi_fungsi(&o, -1, Simbol(
-            nama: "titik_masuk",
-            jenis_simbol: JenisSimbol.Fungsi,
-            seksi: ob.Seksi.Kode,
-            ofs: 0,
-            ukuran: 0,
-        ))
+        nama: "titik_masuk",
+        jenis_simbol: JenisSimbol.Fungsi,
+        seksi: ob.Seksi.Kode,
+        ofs: 0,
+        ukuran: 0,
+    ))
     var s = ob.simbol_luar(&o, "_start")
     pancar_pembantu(&o)
     var x = dft.ambil<Simbol>(o.simbol, s)

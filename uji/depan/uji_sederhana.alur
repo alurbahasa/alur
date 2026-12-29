@@ -87,10 +87,10 @@ fungsi bentuk(k: PohonInti, isi: teks, id: Id, b: *bgn.Pembangun)
         var anak = n.a
         jika i == 1 maka
             anak = n.b
-            lainnya jika i == 2 maka
-                anak = n.c
-                lainnya jika i > 2 maka
-                    anak = ph.pohon_anak(k.pohon, n, i - 3)
+        lainnya jika i == 2 maka
+            anak = n.c
+        lainnya jika i > 2 maka
+            anak = ph.pohon_anak(k.pohon, n, i - 3)
         selesai
         jika tidak id_kosong_p(anak) maka
             jika sudah > 0 maka

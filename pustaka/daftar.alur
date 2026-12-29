@@ -80,7 +80,7 @@ ekspor fungsi hapus_di<T>(d: *Daftar<T>, i: bulat)
     var n = bulat(d.panjang)
     pastikan(i >= 0 dan i < n, "daftar: hapus di luar batas")
     var s = irisan(d.data, n)
-    untuk j dalam i..n - 1 lakukan
+    untuk j dalam i .. n - 1 lakukan
         s[j] = s[j + 1]
     selesai
     d.panjang = cacah(n - 1)

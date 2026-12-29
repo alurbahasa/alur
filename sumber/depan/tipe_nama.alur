@@ -12,14 +12,14 @@ fungsi nama_dasar(x: Tipe): teks
     var m = bulat(x.macam)
     jika m == bulat(MacamTipe.Angka) maka
         g = 3
-        lainnya jika m == bulat(MacamTipe.Boolan) maka
-            g = 4
-            lainnya jika m == bulat(MacamTipe.Teks) maka
-                g = 5
-                lainnya jika x.selang maka
-                    g = 6
-                    lainnya jika tidak x.bertanda maka
-                        g = 2
+    lainnya jika m == bulat(MacamTipe.Boolan) maka
+        g = 4
+    lainnya jika m == bulat(MacamTipe.Teks) maka
+        g = 5
+    lainnya jika x.selang maka
+        g = 6
+    lainnya jika tidak x.bertanda maka
+        g = 2
     selesai
     untuk i dalam 0 .. jumlah_tipe_bawaan() lakukan
         jika golongan_tipe_bawaan(i) == g dan bit_tipe_bawaan(i) == x.bit maka

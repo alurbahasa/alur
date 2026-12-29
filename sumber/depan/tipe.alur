@@ -287,10 +287,10 @@ ekspor fungsi tipe_bawaan_ke(p: *Bertipe, i: bulat): Id
     var macam = MacamTipe.Bulat
     jika g == 3 maka
         macam = MacamTipe.Angka
-        lainnya jika g == 4 maka
-            macam = MacamTipe.Boolan
-            lainnya jika g == 5 maka
-                macam = MacamTipe.Teks
+    lainnya jika g == 4 maka
+        macam = MacamTipe.Boolan
+    lainnya jika g == 5 maka
+        macam = MacamTipe.Teks
     selesai
     var t = tipe_kosongan(macam)
     t.bit = bit_tipe_bawaan(i)

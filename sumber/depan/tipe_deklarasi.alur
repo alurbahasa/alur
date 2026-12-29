@@ -73,12 +73,12 @@ ekspor fungsi tipe_simbol(t: *Bertipe, bn: *Bernama, sim: Id): Id
                 hasil = tipe_bawaan_ke(t, i)
             selesai
         selesai
-        lainnya jika m == bulat(MacamSimbol.ParamTipe) maka
-            var p = tipe_kosongan(MacamTipe.Param)
-            p.simbol = sim
-            hasil = tipe_bentuk(t, p)
-        lainnya
-            kembalikan hasil
+    lainnya jika m == bulat(MacamSimbol.ParamTipe) maka
+        var p = tipe_kosongan(MacamTipe.Param)
+        p.simbol = sim
+        hasil = tipe_bentuk(t, p)
+    lainnya
+        kembalikan hasil
     selesai
     atur_simbol(t, sim, hasil)
     kembalikan hasil
@@ -206,10 +206,10 @@ ekspor fungsi tipe_dari_simpul(
             selesai
         selesai
         dft.tambah<Langkah>(&tumpukan, Langkah(
-                simpul: l.simpul,
-                tutup: benar,
-                dasar: dft.panjang<Id>(h),
-            ))
+            simpul: l.simpul,
+            tutup: benar,
+            dasar: dft.panjang<Id>(h),
+        ))
         var i = bulat(n.daftar_jumlah)
         selama i > 0 lakukan
             i = i - 1
@@ -276,10 +276,10 @@ fungsi dekl_nominal(t: *Bertipe, bn: *Bernama, k: *Kerja, inti: PohonInti, id: I
         x.n = n.nilai_bulat # bendera tata letak: bit 2 = `kemas`
     selesai
     x.generik = (bulat(
-            macam,
-        ) == bulat(
-            MacamTipe.Rekaman,
-        ) atau bulat(macam) == bulat(MacamTipe.Jenis)) dan tidak id_kosong_p(
+        macam,
+    ) == bulat(
+        MacamTipe.Rekaman,
+    ) atau bulat(macam) == bulat(MacamTipe.Jenis)) dan tidak id_kosong_p(
         n.c,
     )
     var tid = tipe_tambah(t, x)
@@ -494,8 +494,8 @@ fungsi periksa_rekursi(
                 var u = tipe_ambil(t, tujuan)
                 var s = simbol_di(bn, u.simbol)
                 lapor(dg, Pesan.RekursiNilai, s.rentang, s.nama, "")
-                lainnya jika w == 0 maka
-                    dft.tambah<Langkah>(&tumpukan, Langkah(simpul: tujuan, tutup: salah, dasar: 0))
+            lainnya jika w == 0 maka
+                dft.tambah<Langkah>(&tumpukan, Langkah(simpul: tujuan, tutup: salah, dasar: 0))
             selesai
         selesai
     selesai

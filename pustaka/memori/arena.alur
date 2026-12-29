@@ -82,7 +82,7 @@ ekspor fungsi minta<T>(a: *Arena, n: bulat): *T
     var mulai = penunjuk_geser<byte>(a.aktif, ukuran_kepala + awal)
     # Blok dapat dipakai ulang, jadi dinolkan di sini.
     var data = irisan(mulai, perlu)
-    untuk i dalam 0..perlu lakukan
+    untuk i dalam 0 .. perlu lakukan
         data[i] = byte(0)
     selesai
     kembalikan penunjuk_ke<T>(mulai)

@@ -120,12 +120,12 @@ selesai
 fungsi pindah_reg(k: *Penulis, t: bulat, s: bulat)
     jika xmm_p(t) dan xmm_p(s) maka
         x86.salin_xmm(k, nx(t), nx(s))
-        lainnya jika xmm_p(t) maka
-            x86.bit_ke_xmm(k, benar, nx(t), s)
-            lainnya jika xmm_p(s) maka
-                x86.bit_dari_xmm(k, benar, t, nx(s))
-            lainnya
-                x86.alu(k, Alu.Salin, benar, t, s)
+    lainnya jika xmm_p(t) maka
+        x86.bit_ke_xmm(k, benar, nx(t), s)
+    lainnya jika xmm_p(s) maka
+        x86.bit_dari_xmm(k, benar, t, nx(s))
+    lainnya
+        x86.alu(k, Alu.Salin, benar, t, s)
     selesai
 selesai
 
@@ -279,8 +279,8 @@ fungsi ke_bulat(k: *Penulis, byte_: bulat, tanda: boolan, t: bulat, s: bulat)
     var maks = -1 # 64 bit tak bertanda: semua bit 1
     jika n < 63 maka
         maks = dua_pangkat(n) - 1
-        lainnya jika n == 63 maka
-            maks = 9223372036854775807
+    lainnya jika n == 63 maka
+        maks = 9223372036854775807
     selesai
     var min = 0
     var bawah = 0 # bit f64 0.0
@@ -536,23 +536,23 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata, pos: bulat
         jika op == bulat(MirOp.Muat) maka
             var dari = ke_register(k, al.lokasi(a, x.sumber, pos), R11)
             x86.muat(k, x.varian, t, alamat_reg(dari, 0))
-            lainnya jika op == bulat(MirOp.TumpukanAwal) maka
-                var ofs = x86.lea_rip(k, t)
-                dft.tambah<Tambalan>(&t_.acuan_awal, Tambalan(ofs: ofs, blok: 0))
-                x86.muat(k, 8, t, alamat_reg(t, 0))
-                lainnya jika op == bulat(MirOp.AlamatFungsi) maka
-                    var ofs = x86.lea_rip(k, t)
-                    var rujukan = Tambalan(ofs: ofs, blok: x.imm)
-                    jika x.varian == 1 maka
-                        dft.tambah<Tambalan>(&t_.rujuk_sistem, rujukan)
-                    lainnya
-                        dft.tambah<Tambalan>(&t_.rujuk, rujukan)
-                    selesai
-                    lainnya jika op == bulat(MirOp.AlamatData) maka
-                        var ofs = x86.lea_rip(k, t)
-                        dft.tambah<Tambalan>(&t_.acuan_data, Tambalan(ofs: ofs, blok: x.imm))
-                    lainnya
-                        x86.lea(k, t, alamat_reg(RSP, t_.lokal + x.imm))
+        lainnya jika op == bulat(MirOp.TumpukanAwal) maka
+            var ofs = x86.lea_rip(k, t)
+            dft.tambah<Tambalan>(&t_.acuan_awal, Tambalan(ofs: ofs, blok: 0))
+            x86.muat(k, 8, t, alamat_reg(t, 0))
+        lainnya jika op == bulat(MirOp.AlamatFungsi) maka
+            var ofs = x86.lea_rip(k, t)
+            var rujukan = Tambalan(ofs: ofs, blok: x.imm)
+            jika x.varian == 1 maka
+                dft.tambah<Tambalan>(&t_.rujuk_sistem, rujukan)
+            lainnya
+                dft.tambah<Tambalan>(&t_.rujuk, rujukan)
+            selesai
+        lainnya jika op == bulat(MirOp.AlamatData) maka
+            var ofs = x86.lea_rip(k, t)
+            dft.tambah<Tambalan>(&t_.acuan_data, Tambalan(ofs: ofs, blok: x.imm))
+        lainnya
+            x86.lea(k, t, alamat_reg(RSP, t_.lokal + x.imm))
         selesai
         pindah(k, l, t)
         kembalikan
@@ -785,14 +785,14 @@ fungsi pancar_blok(k: *Penulis, a: *Alokasi, f: *MirFungsi, t: *Tata, b: bulat, 
             salin_tepi(k, a, f, bl)
             pancar_tepi(k, a, b, 0)
             lompat_blok(k, t, berikut, x.imm)
-            lainnya jika op == bulat(MirOp.Cabang) maka
-                cabang(k, a, t, berikut, x, i * 2, b)
-                lainnya jika op == bulat(MirOp.CabangBendera) maka
-                    cabang_bendera(k, a, t, berikut, x, b)
-                    lainnya jika op == bulat(MirOp.Panik) maka
-                        panik_(k, t, x)
-                    lainnya
-                        pancar_instr(k, a, x, t, i * 2)
+        lainnya jika op == bulat(MirOp.Cabang) maka
+            cabang(k, a, t, berikut, x, i * 2, b)
+        lainnya jika op == bulat(MirOp.CabangBendera) maka
+            cabang_bendera(k, a, t, berikut, x, b)
+        lainnya jika op == bulat(MirOp.Panik) maka
+            panik_(k, t, x)
+        lainnya
+            pancar_instr(k, a, x, t, i * 2)
         selesai
     selesai
 selesai
@@ -883,12 +883,12 @@ fungsi probe(o: *ModelObjek, n: bulat)
     var ofs = x86.panggil(&o.kode)
     var sasaran = ob.simbol_luar(o, "probe_tumpukan")
     var sah = ob.tambah_relok(o, Relok(
-            seksi: Seksi.Kode,
-            ofs: ofs,
-            jenis_relok: JenisRelok.Rel32,
-            simbol: sasaran,
-            tambah: -4,
-        ))
+        seksi: Seksi.Kode,
+        ofs: ofs,
+        jenis_relok: JenisRelok.Rel32,
+        simbol: sasaran,
+        tambah: -4,
+    ))
     jika tidak sah maka
         galat_internal("kodegen", "relokasi probe tidak sah")
     selesai
@@ -898,12 +898,12 @@ selesai
 ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
     var awal = ob.mulai_fungsi(o)
     var s = ob.definisi_fungsi(o, f.nomor, Simbol(
-            nama: f.nama,
-            jenis_simbol: JenisSimbol.Fungsi,
-            seksi: Seksi.Kode,
-            ofs: awal,
-            ukuran: 0,
-        ))
+        nama: f.nama,
+        jenis_simbol: JenisSimbol.Fungsi,
+        seksi: Seksi.Kode,
+        ofs: awal,
+        ukuran: 0,
+    ))
     untuk r dalam 0 .. MAYA_AWAL lakukan
         jika dipakai(a.dipertahankan, r) maka
             x86.dorong(&o.kode, r)
@@ -938,12 +938,12 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
         var nama = mr.nama_runtime(x.blok)
         var sasaran = ob.simbol_luar(o, nama)
         var sah = ob.tambah_relok(o, Relok(
-                seksi: Seksi.Kode,
-                ofs: x.ofs,
-                jenis_relok: JenisRelok.Rel32,
-                simbol: sasaran,
-                tambah: -4,
-            ))
+            seksi: Seksi.Kode,
+            ofs: x.ofs,
+            jenis_relok: JenisRelok.Rel32,
+            simbol: sasaran,
+            tambah: -4,
+        ))
         jika tidak sah maka
             galat_internal("kodegen", "relokasi runtime tidak sah")
         selesai
@@ -951,12 +951,12 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
     untuk i dalam 0 .. dft.panjang<Tambalan>(t.rujuk) lakukan
         var x = dft.ambil<Tambalan>(t.rujuk, i)
         var sah = ob.tambah_relok(o, Relok(
-                seksi: Seksi.Kode,
-                ofs: x.ofs,
-                jenis_relok: JenisRelok.Rel32,
-                simbol: ob.simbol_fungsi(o, x.blok),
-                tambah: -4,
-            ))
+            seksi: Seksi.Kode,
+            ofs: x.ofs,
+            jenis_relok: JenisRelok.Rel32,
+            simbol: ob.simbol_fungsi(o, x.blok),
+            tambah: -4,
+        ))
         jika tidak sah maka
             galat_internal("kodegen", "relokasi panggilan tidak sah")
         selesai
@@ -964,12 +964,12 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
     untuk i dalam 0 .. dft.panjang<Tambalan>(t.rujuk_sistem) lakukan
         var x = dft.ambil<Tambalan>(t.rujuk_sistem, i)
         var sah = ob.tambah_relok(o, Relok(
-                seksi: Seksi.Kode,
-                ofs: x.ofs,
-                jenis_relok: JenisRelok.Rel32,
-                simbol: ob.simbol_pembungkus(o, x.blok),
-                tambah: -4,
-            ))
+            seksi: Seksi.Kode,
+            ofs: x.ofs,
+            jenis_relok: JenisRelok.Rel32,
+            simbol: ob.simbol_pembungkus(o, x.blok),
+            tambah: -4,
+        ))
         jika tidak sah maka
             galat_internal("kodegen", "relokasi pembungkus tidak sah")
         selesai
@@ -977,12 +977,12 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
     untuk i dalam 0 .. dft.panjang<Tambalan>(t.acuan_data) lakukan
         var x = dft.ambil<Tambalan>(t.acuan_data, i)
         var sah = ob.tambah_relok(o, Relok(
-                seksi: Seksi.Kode,
-                ofs: x.ofs,
-                jenis_relok: JenisRelok.Rel32,
-                simbol: ob.simbol_data(o, x.blok),
-                tambah: -4,
-            ))
+            seksi: Seksi.Kode,
+            ofs: x.ofs,
+            jenis_relok: JenisRelok.Rel32,
+            simbol: ob.simbol_data(o, x.blok),
+            tambah: -4,
+        ))
         jika tidak sah maka
             galat_internal("kodegen", "relokasi data tidak sah")
         selesai
@@ -990,12 +990,12 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
     untuk i dalam 0 .. dft.panjang<Tambalan>(t.acuan_awal) lakukan
         var x = dft.ambil<Tambalan>(t.acuan_awal, i)
         var sah = ob.tambah_relok(o, Relok(
-                seksi: Seksi.Kode,
-                ofs: x.ofs,
-                jenis_relok: JenisRelok.Rel32,
-                simbol: ob.simbol_luar(o, "tumpukan_awal"),
-                tambah: -4,
-            ))
+            seksi: Seksi.Kode,
+            ofs: x.ofs,
+            jenis_relok: JenisRelok.Rel32,
+            simbol: ob.simbol_luar(o, "tumpukan_awal"),
+            tambah: -4,
+        ))
         jika tidak sah maka
             galat_internal("kodegen", "relokasi tumpukan awal tidak sah")
         selesai

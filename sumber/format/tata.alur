@@ -114,16 +114,16 @@ ekspor fungsi tata_bangun(
         var n = 0
         jika i == 0 maka
             n = dft.panjang<byte>(o.kode.isi)
-            lainnya jika i == 1 maka
-                n = dft.panjang<byte>(o.data_baca.isi)
-                lainnya jika i == 2 maka
-                    n = dft.panjang<byte>(o.data.isi)
-                    lainnya jika i == 3 maka
-                        n = ukuran_impor
-                        lainnya jika i == 4 maka
-                            n = ukuran_pdata
-                        lainnya
-                            n = ukuran_xdata
+        lainnya jika i == 1 maka
+            n = dft.panjang<byte>(o.data_baca.isi)
+        lainnya jika i == 2 maka
+            n = dft.panjang<byte>(o.data.isi)
+        lainnya jika i == 3 maka
+            n = ukuran_impor
+        lainnya jika i == 4 maka
+            n = ukuran_pdata
+        lainnya
+            n = ukuran_xdata
         selesai
         jika n == 0 maka
             dft.tambah<BarisSeksi>(&seksi, BarisSeksi(rva: 0, ofs: 0, ukuran: 0, ukuran_berkas: 0))
@@ -164,10 +164,10 @@ ekspor fungsi tata_elf(o: *ModelObjek, ukuran_kepala: bulat, d: *DaftarDiagnosti
         var n = 0
         jika i == 0 maka
             n = dft.panjang<byte>(o.kode.isi)
-            lainnya jika i == 1 maka
-                n = dft.panjang<byte>(o.data_baca.isi)
-            lainnya
-                n = dft.panjang<byte>(o.data.isi)
+        lainnya jika i == 1 maka
+            n = dft.panjang<byte>(o.data_baca.isi)
+        lainnya
+            n = dft.panjang<byte>(o.data.isi)
         selesai
         jika n == 0 maka
             dft.tambah<BarisSeksi>(&seksi, BarisSeksi(rva: 0, ofs: 0, ukuran: 0, ukuran_berkas: 0))

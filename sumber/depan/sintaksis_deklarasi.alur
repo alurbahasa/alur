@@ -23,9 +23,9 @@ ekspor fungsi urai_parameter(u: *Urai, tipe_wajib: boolan): Id
     jika tipe_wajib maka
         perlu(u, JenisToken.TitikDua)
         tipe = urai_tipe(u)
-        lainnya jika tidak u.panik dan adalah(u, JenisToken.TitikDua) maka
-            maju(u)
-            tipe = urai_tipe(u)
+    lainnya jika tidak u.panik dan adalah(u, JenisToken.TitikDua) maka
+        maju(u)
+        tipe = urai_tipe(u)
     selesai
     jika u.panik maka
         kembalikan simpul_galat(u, awal)

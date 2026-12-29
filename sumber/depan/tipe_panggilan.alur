@@ -119,9 +119,9 @@ fungsi konversi_langkah(
             lapor_jumlah(x, dg, inti, b.simpul, 1, jumlah)
             b.pertama = tipe_rusak()
         selesai
-        lainnya jika b.tahap == 1 dan tidak rusak_p(anak) maka
-            var aid = ph.pohon_anak(inti.pohon, n, 0)
-            b.pertama = periksa_sumber(t, bn, x, dg, inti, aid, b.pertama, anak)
+    lainnya jika b.tahap == 1 dan tidak rusak_p(anak) maka
+        var aid = ph.pohon_anak(inti.pohon, n, 0)
+        b.pertama = periksa_sumber(t, bn, x, dg, inti, aid, b.pertama, anak)
     selesai
     jika b.tahap < jumlah maka
         var aid = ph.pohon_anak(inti.pohon, n, b.tahap)
@@ -212,10 +212,10 @@ fungsi generik_selesai(
         var pola = pola_param(t, b.pertama, i)
         jika rusak_p(ta) maka
             sah = salah
-            lainnya jika tidak satukan(t, &g, b.pertama, pola, ta) maka
-                sah = salah
-                var harap = ikatan_ganti(t, &g, b.pertama, pola)
-                lapor_tidak_cocok(t, bn, x, dg, inti, aid, harap, ta)
+        lainnya jika tidak satukan(t, &g, b.pertama, pola, ta) maka
+            sah = salah
+            var harap = ikatan_ganti(t, &g, b.pertama, pola)
+            lapor_tidak_cocok(t, bn, x, dg, inti, aid, harap, ta)
         selesai
     selesai
     var kurang = ikatan_kurang(t, &g, b.pertama)

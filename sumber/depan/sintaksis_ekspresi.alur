@@ -313,32 +313,32 @@ fungsi urai_primary(u: *Urai): Id
             n = urai_instansi(u, ai.kual, awal)
             boleh = benar
         selesai
-        lainnya jika adalah(u, JenisToken.Pengenal) dan adalah_di(u, 1, JenisToken.KurungBuka) maka
-            jika adalah_di(u, 2, JenisToken.Pengenal) dan adalah_di(u, 3, JenisToken.TitikDua) maka
-                n = urai_pembuatan(u, salah, JenisSimpul.Pembuatan, awal)
-            lainnya
-                n = urai_panggil(u, urai_nama(u), awal)
-                boleh = benar
-            selesai
-            lainnya jika adalah(
-                u,
-                JenisToken.Pengenal,
-            ) dan adalah_di(
-                u,
-                1,
-                JenisToken.Titik,
-            ) dan adalah_di(
-                u,
-                2,
-                JenisToken.Pengenal,
-            ) dan adalah_di(
-                u,
-                3,
-                JenisToken.KurungBuka,
-            ) dan adalah_di(u, 4, JenisToken.Pengenal) dan adalah_di(u, 5, JenisToken.TitikDua) maka
-                n = urai_pembuatan(u, benar, JenisSimpul.Pembuatan, awal)
-            lainnya
-                n = urai_dasar(u)
+    lainnya jika adalah(u, JenisToken.Pengenal) dan adalah_di(u, 1, JenisToken.KurungBuka) maka
+        jika adalah_di(u, 2, JenisToken.Pengenal) dan adalah_di(u, 3, JenisToken.TitikDua) maka
+            n = urai_pembuatan(u, salah, JenisSimpul.Pembuatan, awal)
+        lainnya
+            n = urai_panggil(u, urai_nama(u), awal)
+            boleh = benar
+        selesai
+    lainnya jika adalah(
+        u,
+        JenisToken.Pengenal,
+    ) dan adalah_di(
+        u,
+        1,
+        JenisToken.Titik,
+    ) dan adalah_di(
+        u,
+        2,
+        JenisToken.Pengenal,
+    ) dan adalah_di(
+        u,
+        3,
+        JenisToken.KurungBuka,
+    ) dan adalah_di(u, 4, JenisToken.Pengenal) dan adalah_di(u, 5, JenisToken.TitikDua) maka
+        n = urai_pembuatan(u, benar, JenisSimpul.Pembuatan, awal)
+    lainnya
+        n = urai_dasar(u)
     selesai
     selama benar lakukan
         jika u.panik maka
@@ -353,24 +353,24 @@ fungsi urai_primary(u: *Urai): Id
                 pasang_a(u, d, n)
                 n = d
                 boleh = salah
-                lainnya jika adalah(u, JenisToken.Pengenal) maka
-                    var tm = ambil_maju(u)
-                    var m = baru(u, JenisSimpul.Medan, dari(u, awal))
-                    pasang_nama_a(u, m, tm.rentang, n)
-                    n = m
-                    boleh = benar
-                lainnya
-                    lapor_harap(u, "pengenal atau `*`")
-                    kembalikan simpul_galat(u, awal)
+            lainnya jika adalah(u, JenisToken.Pengenal) maka
+                var tm = ambil_maju(u)
+                var m = baru(u, JenisSimpul.Medan, dari(u, awal))
+                pasang_nama_a(u, m, tm.rentang, n)
+                n = m
+                boleh = benar
+            lainnya
+                lapor_harap(u, "pengenal atau `*`")
+                kembalikan simpul_galat(u, awal)
             selesai
-            lainnya jika j == bulat(JenisToken.SikuBuka) maka
-                n = urai_indeks(u, n, awal)
-                boleh = u.boleh_panggil
-                lainnya jika j == bulat(JenisToken.KurungBuka) dan boleh maka
-                    n = urai_panggil(u, n, awal)
-                    boleh = benar
-                lainnya
-                    kembalikan n
+        lainnya jika j == bulat(JenisToken.SikuBuka) maka
+            n = urai_indeks(u, n, awal)
+            boleh = u.boleh_panggil
+        lainnya jika j == bulat(JenisToken.KurungBuka) dan boleh maka
+            n = urai_panggil(u, n, awal)
+            boleh = benar
+        lainnya
+            kembalikan n
         selesai
     selesai
     kembalikan n
@@ -403,20 +403,20 @@ fungsi urai_uner(u: *Urai): Id
         s.a = e
         ubah(u, n, s)
         kembalikan n
-        lainnya jika j == bulat(JenisToken.Alamat) maka
-            maju(u)
-            var e = urai_primary(u)
-            var n = baru(u, JenisSimpul.Alamat, dari(u, awal))
-            pasang_a(u, n, e)
-            kembalikan n
-            lainnya jika j == bulat(JenisToken.Topi) maka # `^T(medan: nilai)` atau `^modul.T(...)`
-                maju(u)
-                kembalikan urai_pembuatan(
-                    u,
-                    adalah_di(u, 1, JenisToken.Titik),
-                    JenisSimpul.PembuatanMilik,
-                    awal,
-                )
+    lainnya jika j == bulat(JenisToken.Alamat) maka
+        maju(u)
+        var e = urai_primary(u)
+        var n = baru(u, JenisSimpul.Alamat, dari(u, awal))
+        pasang_a(u, n, e)
+        kembalikan n
+    lainnya jika j == bulat(JenisToken.Topi) maka # `^T(medan: nilai)` atau `^modul.T(...)`
+        maju(u)
+        kembalikan urai_pembuatan(
+            u,
+            adalah_di(u, 1, JenisToken.Titik),
+            JenisSimpul.PembuatanMilik,
+            awal,
+        )
     selesai
     kembalikan urai_primary(u)
 selesai

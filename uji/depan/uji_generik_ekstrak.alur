@@ -75,8 +75,8 @@ uji "generik ekstrak: tipe, ikatan, dan titik lepas lolos tulis dan baca"
         pastikan(v.tipe == 1, "tipe disalin")
         jika v.ikat == 1 maka
             lokal = lokal + 1
-            lainnya jika v.ikat == 2 maka
-                luar_ = luar_ + 1
+        lainnya jika v.ikat == 2 maka
+            luar_ = luar_ + 1
         selesai
     selesai
     pastikan(lokal > 0, "parameter diikat lokal")

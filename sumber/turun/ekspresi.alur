@@ -274,10 +274,10 @@ fungsi kondisi_dari(o: bulat, bertanda: boolan): Kondisi
     var k = Kondisi.LebihSama
     jika o == bulat(JenisToken.Kecil) maka
         k = Kondisi.Kurang
-        lainnya jika o == bulat(JenisToken.KecilSama) maka
-            k = Kondisi.KurangSama
-            lainnya jika o == bulat(JenisToken.Besar) maka
-                k = Kondisi.Lebih
+    lainnya jika o == bulat(JenisToken.KecilSama) maka
+        k = Kondisi.KurangSama
+    lainnya jika o == bulat(JenisToken.Besar) maka
+        k = Kondisi.Lebih
     selesai
     jika bertanda maka
         kembalikan k
@@ -635,10 +635,10 @@ fungsi iris_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai
     var ada_b = tidak id_kosong_p(n.c)
     jika f.tahap == 0 maka
         jika (ada_a dan tidak indeks_sah(
-                t,
-                p,
-                n.b,
-            )) atau (ada_b dan tidak indeks_sah(t, p, n.c)) maka
+            t,
+            p,
+            n.b,
+        )) atau (ada_b dan tidak indeks_sah(t, p, n.c)) maka
             tandai_gagal(p, f.simpul)
             kembalikan
         selesai
@@ -835,95 +835,95 @@ fungsi bawaan_(
     selesai
     jika nama == "panjang" dan satu maka
         panjang_(t, p, s, inti, f, n)
-        lainnya jika nama == "data_irisan" dan satu maka
-            data_irisan_(t, p, s, inti, f, n)
-            lainnya jika (nama == "irisan" atau nama == "teks_dari") dan dua maka
-                irisan_(t, p, s, inti, f, n)
-                lainnya jika nama == "alokasi" dan satu maka
-                    alokasi_(t, p, s, inti, f, n)
-                    lainnya jika nama == "bebaskan" dan dua maka
-                        bebaskan_(t, p, s, inti, f, n)
-                        lainnya jika nama == "penunjuk_geser" dan dua maka
-                            penunjuk_geser_(t, p, s, inti, f, n)
-                            lainnya jika (nama == "penunjuk_dari_bulat" atau nama == "bulat_dari_penunjuk") dan satu maka
-                                penunjuk_bulat_(t, p, s, inti, f, n, nama == "penunjuk_dari_bulat")
-                                lainnya jika nama == "atomik_muat" atau nama == "atomik_simpan" atau nama == "atomik_tukar" atau nama == "atomik_banding_tukar" atau nama == "atomik_tambah" maka
-                                    atomik_(t, p, s, inti, f, n, nama)
-                                    lainnya jika nama == "ukuran" atau nama == "selaras" maka
-                                        tata_bawaan_(t, p, s, f, n, nama == "selaras")
-                                        lainnya jika nama == "alamat_sistem" dan satu maka
-                                            alamat_sistem_(p, s, inti, f, n)
-                                            lainnya jika nama == "penunjuk_ke" dan satu maka
-                                                penunjuk_ke_(p, s, inti, f, n)
-                                                lainnya jika nama == "akar_kuadrat" dan satu maka
-                                                    akar_(t, p, s, inti, f, n)
-                                                    lainnya jika (nama == "bit_angka" atau nama == "angka_bit") dan satu maka
-                                                        pola_bit_(
-                                                            t,
-                                                            p,
-                                                            s,
-                                                            inti,
-                                                            f,
-                                                            n,
-                                                            nama == "angka_bit",
-                                                        )
-                                                        lainnya jika nama == "tambah_bungkus" dan dua maka
-                                                            bungkus_(t, p, s, inti, f, n, Op.Tambah)
-                                                            lainnya jika nama == "kurang_bungkus" dan dua maka
-                                                                bungkus_(
-                                                                    t,
-                                                                    p,
-                                                                    s,
-                                                                    inti,
-                                                                    f,
-                                                                    n,
-                                                                    Op.Kurang,
-                                                                )
-                                                                lainnya jika nama == "kali_bungkus" dan dua maka
-                                                                    bungkus_(
-                                                                        t,
-                                                                        p,
-                                                                        s,
-                                                                        inti,
-                                                                        f,
-                                                                        n,
-                                                                        Op.Kali,
-                                                                    )
-                                                                    lainnya jika nama == "tambah_limpah" maka
-                                                                        limpah_(
-                                                                            t,
-                                                                            p,
-                                                                            s,
-                                                                            inti,
-                                                                            f,
-                                                                            n,
-                                                                            Op.Tambah,
-                                                                            Op.LimpahTambah,
-                                                                        )
-                                                                        lainnya jika nama == "kurang_limpah" maka
-                                                                            limpah_(
-                                                                                t,
-                                                                                p,
-                                                                                s,
-                                                                                inti,
-                                                                                f,
-                                                                                n,
-                                                                                Op.Kurang,
-                                                                                Op.LimpahKurang,
-                                                                            )
-                                                                            lainnya jika nama == "kali_limpah" maka
-                                                                                limpah_(
-                                                                                    t,
-                                                                                    p,
-                                                                                    s,
-                                                                                    inti,
-                                                                                    f,
-                                                                                    n,
-                                                                                    Op.Kali,
-                                                                                    Op.LimpahKali,
-                                                                                )
-                                                                            lainnya
-                                                                                kembalikan salah
+    lainnya jika nama == "data_irisan" dan satu maka
+        data_irisan_(t, p, s, inti, f, n)
+    lainnya jika (nama == "irisan" atau nama == "teks_dari") dan dua maka
+        irisan_(t, p, s, inti, f, n)
+    lainnya jika nama == "alokasi" dan satu maka
+        alokasi_(t, p, s, inti, f, n)
+    lainnya jika nama == "bebaskan" dan dua maka
+        bebaskan_(t, p, s, inti, f, n)
+    lainnya jika nama == "penunjuk_geser" dan dua maka
+        penunjuk_geser_(t, p, s, inti, f, n)
+    lainnya jika (nama == "penunjuk_dari_bulat" atau nama == "bulat_dari_penunjuk") dan satu maka
+        penunjuk_bulat_(t, p, s, inti, f, n, nama == "penunjuk_dari_bulat")
+    lainnya jika nama == "atomik_muat" atau nama == "atomik_simpan" atau nama == "atomik_tukar" atau nama == "atomik_banding_tukar" atau nama == "atomik_tambah" maka
+        atomik_(t, p, s, inti, f, n, nama)
+    lainnya jika nama == "ukuran" atau nama == "selaras" maka
+        tata_bawaan_(t, p, s, f, n, nama == "selaras")
+    lainnya jika nama == "alamat_sistem" dan satu maka
+        alamat_sistem_(p, s, inti, f, n)
+    lainnya jika nama == "penunjuk_ke" dan satu maka
+        penunjuk_ke_(p, s, inti, f, n)
+    lainnya jika nama == "akar_kuadrat" dan satu maka
+        akar_(t, p, s, inti, f, n)
+    lainnya jika (nama == "bit_angka" atau nama == "angka_bit") dan satu maka
+        pola_bit_(
+            t,
+            p,
+            s,
+            inti,
+            f,
+            n,
+            nama == "angka_bit",
+        )
+    lainnya jika nama == "tambah_bungkus" dan dua maka
+        bungkus_(t, p, s, inti, f, n, Op.Tambah)
+    lainnya jika nama == "kurang_bungkus" dan dua maka
+        bungkus_(
+            t,
+            p,
+            s,
+            inti,
+            f,
+            n,
+            Op.Kurang,
+        )
+    lainnya jika nama == "kali_bungkus" dan dua maka
+        bungkus_(
+            t,
+            p,
+            s,
+            inti,
+            f,
+            n,
+            Op.Kali,
+        )
+    lainnya jika nama == "tambah_limpah" maka
+        limpah_(
+            t,
+            p,
+            s,
+            inti,
+            f,
+            n,
+            Op.Tambah,
+            Op.LimpahTambah,
+        )
+    lainnya jika nama == "kurang_limpah" maka
+        limpah_(
+            t,
+            p,
+            s,
+            inti,
+            f,
+            n,
+            Op.Kurang,
+            Op.LimpahKurang,
+        )
+    lainnya jika nama == "kali_limpah" maka
+        limpah_(
+            t,
+            p,
+            s,
+            inti,
+            f,
+            n,
+            Op.Kali,
+            Op.LimpahKali,
+        )
+    lainnya
+        kembalikan salah
     selesai
     kembalikan benar
 selesai
@@ -932,8 +932,8 @@ selesai
 fungsi hasil_skalar(p: *Penurun, s: *Tumpukan, f: Bingkai, v: Id)
     jika bulat(f.mode) == bulat(Mode.Nilai) maka
         taruh_nilai(s, v)
-        lainnya jika bulat(f.mode) == bulat(Mode.Isi) maka
-            bg.bangun_simpan(&p.b, alamat_isi(p, f), v)
+    lainnya jika bulat(f.mode) == bulat(Mode.Isi) maka
+        bg.bangun_simpan(&p.b, alamat_isi(p, f), v)
     selesai
 selesai
 
@@ -1249,10 +1249,10 @@ fungsi sistem_(
     var hasil = id_kosong()
     jika nama == "tumpukan_awal" maka
         hasil = bg.bangun_tumpukan_awal(&p.b)
-        lainnya jika nama == "utas_clone" maka
-            hasil = bg.bangun_utas_clone(&p.b, nilai)
-        lainnya
-            hasil = bg.bangun_panggilan_sistem(&p.b, nilai)
+    lainnya jika nama == "utas_clone" maka
+        hasil = bg.bangun_utas_clone(&p.b, nilai)
+    lainnya
+        hasil = bg.bangun_panggilan_sistem(&p.b, nilai)
     selesai
     dft.lepas<Id>(nilai)
     hasil_skalar(p, s, f, hasil)
@@ -1391,8 +1391,8 @@ fungsi data_irisan_(
     var data = bg.bangun_muat(&p.b, TipeIr.Ptr, w.alamat)
     jika bulat(f.mode) == bulat(Mode.Nilai) maka
         taruh_nilai(s, data)
-        lainnya jika bulat(f.mode) == bulat(Mode.Isi) maka
-            bg.bangun_simpan(&p.b, alamat_isi(p, f), data)
+    lainnya jika bulat(f.mode) == bulat(Mode.Isi) maka
+        bg.bangun_simpan(&p.b, alamat_isi(p, f), data)
     selesai
 selesai
 # Simbol `tetap` yang nilainya sudah dihitung; dipakai juga untuk `modul.NAMA`.
@@ -1642,17 +1642,17 @@ fungsi literal(t: *Bertipe, p: *Penurun, s: *Tumpukan, id: Id, n: ph.Simpul)
     var v = 0
     jika bulat(n.macam) == bulat(JenisSimpul.Benar) maka
         v = 1
-        lainnya jika bulat(n.macam) == bulat(JenisSimpul.Bulat) maka
-            var lewat = n.nilai_bulat > taktanda64(9223372036854775807)
-            jika lewat dan ts.bertanda maka
-                tandai_gagal(p, id)
-                kembalikan
-            selesai
-            v = bulat(n.nilai_bulat)
-            lainnya jika bulat(n.macam) == bulat(JenisSimpul.Karakter) maka
-                v = bulat(n.nilai_karakter)
-                lainnya jika bulat(n.macam) == bulat(JenisSimpul.Angka) maka
-                    v = bulat(bit_angka(n.nilai_angka))
+    lainnya jika bulat(n.macam) == bulat(JenisSimpul.Bulat) maka
+        var lewat = n.nilai_bulat > taktanda64(9223372036854775807)
+        jika lewat dan ts.bertanda maka
+            tandai_gagal(p, id)
+            kembalikan
+        selesai
+        v = bulat(n.nilai_bulat)
+    lainnya jika bulat(n.macam) == bulat(JenisSimpul.Karakter) maka
+        v = bulat(n.nilai_karakter)
+    lainnya jika bulat(n.macam) == bulat(JenisSimpul.Angka) maka
+        v = bulat(bit_angka(n.nilai_angka))
     selesai
     taruh_nilai(s, bg.bangun_konstan(&p.b, ts.tipe, v))
 selesai
@@ -1981,10 +1981,10 @@ fungsi biner(t: *Bertipe, p: *Penurun, s: *Tumpukan, f: Bingkai, n: ph.Simpul)
         op = Op.Tambah
         cek = Op.LimpahTambah
         kode = 1
-        lainnya jika o == bulat(JenisToken.Min) maka
-            op = Op.Kurang
-            cek = Op.LimpahKurang
-            kode = 2
+    lainnya jika o == bulat(JenisToken.Min) maka
+        op = Op.Kurang
+        cek = Op.LimpahKurang
+        kode = 2
     selesai
     panik_jika(p, bg.bangun_bertanda(&p.b, cek, TipeIr.I1, ts.bertanda, kiri, kanan), kode)
     taruh_nilai(s, bg.bangun_biner(&p.b, op, ts.tipe, kiri, kanan))
@@ -2445,34 +2445,34 @@ fungsi nilai_(
         JenisSimpul.Salah,
     ) maka
         literal(t, p, s, f.simpul, n)
-        lainnya jika m == bulat(JenisSimpul.Nama) atau (m == bulat(JenisSimpul.Medan) dan simbol_p(
-                t,
-                bn,
-                terikat(&p.kerja, inti, f.simpul),
-            )) maka
-            nama(t, bn, p, s, inti, f.simpul)
-            lainnya jika m == bulat(JenisSimpul.Uner) maka
-                uner(t, p, s, inti, f, n)
-                lainnya jika m == bulat(JenisSimpul.Biner) maka
-                    biner(t, p, s, f, n)
-                    lainnya jika m == bulat(JenisSimpul.Panggilan) maka
-                        panggilan(t, bn, p, s, inti, f, n)
-                        lainnya jika m == bulat(JenisSimpul.Coba) maka
-                            buka_(t, p, s, inti, f, n)
-                            lainnya jika m == bulat(
-                                JenisSimpul.Indeks,
-                            ) atau m == bulat(
-                                JenisSimpul.Medan,
-                            ) atau m == bulat(JenisSimpul.Deref) maka
-                                jika m != bulat(
-                                    JenisSimpul.Medan,
-                                ) atau tidak varian_(t, p, s, inti, f.simpul) maka
-                                    muat_(t, p, s, f)
-                                selesai
-                                lainnya jika m == bulat(JenisSimpul.Alamat) maka
-                                    alamat_(s, f, n)
-                                lainnya
-                                    tandai_gagal(p, f.simpul)
+    lainnya jika m == bulat(JenisSimpul.Nama) atau (m == bulat(JenisSimpul.Medan) dan simbol_p(
+        t,
+        bn,
+        terikat(&p.kerja, inti, f.simpul),
+    )) maka
+        nama(t, bn, p, s, inti, f.simpul)
+    lainnya jika m == bulat(JenisSimpul.Uner) maka
+        uner(t, p, s, inti, f, n)
+    lainnya jika m == bulat(JenisSimpul.Biner) maka
+        biner(t, p, s, f, n)
+    lainnya jika m == bulat(JenisSimpul.Panggilan) maka
+        panggilan(t, bn, p, s, inti, f, n)
+    lainnya jika m == bulat(JenisSimpul.Coba) maka
+        buka_(t, p, s, inti, f, n)
+    lainnya jika m == bulat(
+        JenisSimpul.Indeks,
+    ) atau m == bulat(
+        JenisSimpul.Medan,
+    ) atau m == bulat(JenisSimpul.Deref) maka
+        jika m != bulat(
+            JenisSimpul.Medan,
+        ) atau tidak varian_(t, p, s, inti, f.simpul) maka
+            muat_(t, p, s, f)
+        selesai
+    lainnya jika m == bulat(JenisSimpul.Alamat) maka
+        alamat_(s, f, n)
+    lainnya
+        tandai_gagal(p, f.simpul)
     selesai
 selesai
 
@@ -2487,12 +2487,12 @@ fungsi jalankan(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, s: *Tum
         var mode = bulat(f.mode)
         jika mode == bulat(Mode.Tempat) maka
             tempat_(t, p, s, inti, f, n)
-            lainnya jika mode == bulat(Mode.Isi) maka
-                isi_(t, bn, p, s, inti, f, n)
-                lainnya jika mode == bulat(Mode.Argumen) maka
-                    argumen_(t, p, s, f)
-                lainnya
-                    nilai_(t, bn, p, inti, s, f, n)
+        lainnya jika mode == bulat(Mode.Isi) maka
+            isi_(t, bn, p, s, inti, f, n)
+        lainnya jika mode == bulat(Mode.Argumen) maka
+            argumen_(t, p, s, f)
+        lainnya
+            nilai_(t, bn, p, inti, s, f, n)
         selesai
     selesai
 selesai

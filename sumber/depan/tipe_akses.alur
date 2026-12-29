@@ -115,11 +115,11 @@ fungsi langkah_larik(
             var c = tipe_ambil(t, b.ctx)
             b.pertama = c.a
         selesai
-        lainnya jika id_kosong_p(b.pertama) maka
-            b.pertama = anak
-            lainnya jika tidak bisa_ke(t, anak, b.pertama) maka
-                var e = ph.pohon_anak(inti.pohon, n, k - 1)
-                lapor_tidak_cocok(t, bn, x, dg, inti, e, b.pertama, anak)
+    lainnya jika id_kosong_p(b.pertama) maka
+        b.pertama = anak
+    lainnya jika tidak bisa_ke(t, anak, b.pertama) maka
+        var e = ph.pohon_anak(inti.pohon, n, k - 1)
+        lapor_tidak_cocok(t, bn, x, dg, inti, e, b.pertama, anak)
     selesai
     jika k < jumlah maka
         kembalikan minta(ph.pohon_anak(inti.pohon, n, k), b.pertama)
@@ -245,13 +245,13 @@ fungsi langkah_irisan(
             b.tahap = 2
             kembalikan minta(n.c, id_kosong())
         selesai
-        lainnya jika b.tahap == 2 maka
-            cek_indeks(t, bn, x, dg, inti, n.b, anak)
-            jika tidak id_kosong_p(n.c) maka
-                kembalikan minta(n.c, id_kosong())
-            selesai
-        lainnya
-            cek_indeks(t, bn, x, dg, inti, n.c, anak)
+    lainnya jika b.tahap == 2 maka
+        cek_indeks(t, bn, x, dg, inti, n.b, anak)
+        jika tidak id_kosong_p(n.c) maka
+            kembalikan minta(n.c, id_kosong())
+        selesai
+    lainnya
+        cek_indeks(t, bn, x, dg, inti, n.c, anak)
     selesai
     # `tetap` larik ada di data baca-saja: irisannya bisa ditulis.
     jika macam_dari(t, b.pertama) == bulat(MacamTipe.Larik) dan tetap_p(bn, x, inti, n.a) maka

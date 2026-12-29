@@ -60,8 +60,8 @@ fungsi token_sama(a: *HasilLeksikal, x: teks, b: *HasilLeksikal, y: teks): boola
             kembalikan salah
         selesai
         jika x[bulat(
-                s.rentang.mulai,
-            ):bulat(s.rentang.akhir)] != y[bulat(t.rentang.mulai):bulat(t.rentang.akhir)] maka
+            s.rentang.mulai,
+        ):bulat(s.rentang.akhir)] != y[bulat(t.rentang.mulai):bulat(t.rentang.akhir)] maka
             kembalikan salah
         selesai
         i = berikut(a, i + 1)

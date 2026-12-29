@@ -144,11 +144,11 @@ fungsi kumpul_teks(
         dft.tambah(&e.teks_, s.nama)
         jika asing(e, bn, v) maka
             dft.tambah(&e.teks_, nama_modul(g, indeks(s.modul)))
-            lainnya jika tidak instansi_p(v) maka
-                untuk k dalam 0 .. v.medan_jumlah lakukan
-                    var md = dft.ambil<Medan>(t.medan, v.medan_mulai + k)
-                    dft.tambah(&e.teks_, daftar_sumber_teks(sumber, md.nama))
-                selesai
+        lainnya jika tidak instansi_p(v) maka
+            untuk k dalam 0 .. v.medan_jumlah lakukan
+                var md = dft.ambil<Medan>(t.medan, v.medan_mulai + k)
+                dft.tambah(&e.teks_, daftar_sumber_teks(sumber, md.nama))
+            selesai
         selesai
     selesai
 selesai
@@ -183,8 +183,8 @@ fungsi isi_modul(e: *Ekstrak, t: *Bertipe, bn: *Bernama, g: *GrafModul, x: *Anta
     untuk i dalam 0 .. panjang(c) lakukan
         jika i == 0 maka
             dft.tambah(&x.modul, c[i])
-            lainnya jika c[i - 1] != c[i] maka
-                dft.tambah(&x.modul, c[i])
+        lainnya jika c[i - 1] != c[i] maka
+            dft.tambah(&x.modul, c[i])
         selesai
     selesai
     dft.lepas(calon)

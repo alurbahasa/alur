@@ -372,27 +372,27 @@ fungsi muat_calon(b: *Bangun, c: Calon, asal: Modul, nama: teks, r: Rentang): bu
             b.batas_dilapor = benar
             lapor(b, Pesan.BatasModul, r, "", "")
         selesai
-        lainnya jika bentrok maka
-            lapor(b, Pesan.ModulAmbigu, r, lihat(nama_graf), "nama bentrok antarpaket")
+    lainnya jika bentrok maka
+        lapor(b, Pesan.ModulAmbigu, r, lihat(nama_graf), "nama bentrok antarpaket")
+    lainnya
+        var alp = cari_alp(b.k, c.folder, lihat(e.nama))
+        var muat = muat_sumber(b, alp, lihat(e.jalur))
+        jika bulat(muat.status) != bulat(StatusSumber.Berhasil) maka
+            lapor(b, Pesan.ModulTakTerbaca, r, nama, "")
         lainnya
-            var alp = cari_alp(b.k, c.folder, lihat(e.nama))
-            var muat = muat_sumber(b, alp, lihat(e.jalur))
-            jika bulat(muat.status) != bulat(StatusSumber.Berhasil) maka
-                lapor(b, Pesan.ModulTakTerbaca, r, nama, "")
-            lainnya
-                hasil = buat_modul(
-                    b,
-                    muat.berkas,
-                    lihat(nama_graf),
-                    c.folder,
-                    lihat(e.nama),
-                    lihat(awalan_milik),
-                    folder.standar,
-                )
-                jika alp >= 0 maka
-                    pasang_alp(b, hasil, alp, r, lihat(e.jalur))
-                selesai
+            hasil = buat_modul(
+                b,
+                muat.berkas,
+                lihat(nama_graf),
+                c.folder,
+                lihat(e.nama),
+                lihat(awalan_milik),
+                folder.standar,
+            )
+            jika alp >= 0 maka
+                pasang_alp(b, hasil, alp, r, lihat(e.jalur))
             selesai
+        selesai
     selesai
     lepas(nama_graf)
     lepas(awalan_milik)
@@ -467,10 +467,10 @@ fungsi selesaikan(b: *Bangun, m: bulat, slot: bulat)
     var sasaran = -1
     jika dft.panjang(calon) == 0 maka
         lapor(b, Pesan.ModulTiada, r, nm, "")
-        lainnya jika dft.panjang(calon) > 1 maka
-            lapor(b, Pesan.ModulAmbigu, r, nm, "lebih dari satu paket cocok")
-        lainnya
-            sasaran = muat_calon(b, dft.ambil(calon, 0), asal, nm, r)
+    lainnya jika dft.panjang(calon) > 1 maka
+        lapor(b, Pesan.ModulAmbigu, r, nm, "lebih dari satu paket cocok")
+    lainnya
+        sasaran = muat_calon(b, dft.ambil(calon, 0), asal, nm, r)
     selesai
     dft.lepas(calon)
     jika sasaran < 0 maka
@@ -490,8 +490,8 @@ fungsi selesaikan(b: *Bangun, m: bulat, slot: bulat)
     dft.pasang(g.sisi, slot, imp)
     jika tm.warna == 1 maka
         lapor_siklus(b, sasaran, r)
-        lainnya jika tm.warna == 0 maka
-            dorong(b, sasaran)
+    lainnya jika tm.warna == 0 maka
+        dorong(b, sasaran)
     selesai
 selesai
 

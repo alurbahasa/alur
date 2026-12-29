@@ -22,10 +22,10 @@ ekspor fungsi graf_modul_cetak(g: GrafModul, sumber: DaftarSumber, p: *Pembangun
             bgn.tambah(p, " -> ")
             jika imp.lewati maka
                 bgn.tambah(p, "(ganda)")
-                lainnya jika id_kosong_p(imp.modul) maka
-                    bgn.tambah(p, "-")
-                lainnya
-                    bgn.tambah_bulat(p, indeks(imp.modul))
+            lainnya jika id_kosong_p(imp.modul) maka
+                bgn.tambah(p, "-")
+            lainnya
+                bgn.tambah_bulat(p, indeks(imp.modul))
             selesai
             bgn.tambah(p, "\n")
         selesai

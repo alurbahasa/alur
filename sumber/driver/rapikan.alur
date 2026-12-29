@@ -15,8 +15,8 @@ fungsi rapikan_isi(s: *th.Sesi, jalur_: teks, isi: teks, periksa: boolan)
                 s.berubah = s.berubah + 1
                 bgn.tambah(&s.keluaran, jalur_)
                 bgn.tambah(&s.keluaran, "\n")
-                lainnya jika tidak tulis_atomik_teks(jalur_, bgn.hasil(b)) maka
-                    lapor_d(&s.diag, GalatD.KeluaranGagal, jalur_)
+            lainnya jika tidak tulis_atomik_teks(jalur_, bgn.hasil(b)) maka
+                lapor_d(&s.diag, GalatD.KeluaranGagal, jalur_)
             selesai
         selesai
     selesai

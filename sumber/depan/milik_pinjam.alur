@@ -227,15 +227,15 @@ fungsi pinjam_tambah(
     var i = dft.panjang<Pinjam>(p.hidup_)
     var ka = kunci_akar(akar_, tulis_)
     dft.tambah<Pinjam>(&p.hidup_, Pinjam(
-            peminjam: peminjam,
-            akar: akar_,
-            tulis: tulis_,
-            dasar: dasar,
-            akar_bingkai: akar_bingkai,
-            mati: salah,
-            sebelum_akar: cari_angka(p.kepala_akar, ka),
-            sebelum_pem: cari_angka(p.kepala_pem, indeks(peminjam)),
-        ))
+        peminjam: peminjam,
+        akar: akar_,
+        tulis: tulis_,
+        dasar: dasar,
+        akar_bingkai: akar_bingkai,
+        mati: salah,
+        sebelum_akar: cari_angka(p.kepala_akar, ka),
+        sebelum_pem: cari_angka(p.kepala_pem, indeks(peminjam)),
+    ))
     peta.taruh<bulat, bulat>(&p.kepala_akar, ka, i)
     peta.taruh<bulat, bulat>(&p.kepala_pem, indeks(peminjam), i)
 selesai
@@ -522,21 +522,21 @@ fungsi acuan_argumen(
                 hasil.tulis = mp == 2
             selesai
         selesai
-        lainnya jika bulat(a.macam) == bulat(JenisSimpul.Nama) maka
-            var sim = terikat(kerja, inti, arg)
-            var k = -1
-            jika ada_id(sim) maka
-                k = cari_angka(p.kepala_pem, indeks(sim))
+    lainnya jika bulat(a.macam) == bulat(JenisSimpul.Nama) maka
+        var sim = terikat(kerja, inti, arg)
+        var k = -1
+        jika ada_id(sim) maka
+            k = cari_angka(p.kepala_pem, indeks(sim))
+        selesai
+        selama k >= 0 lakukan
+            var l = dft.ambil<Pinjam>(p.hidup_, k)
+            jika tidak l.mati maka
+                hasil.akar = l.akar
+                hasil.tulis = l.tulis
+                hentikan
             selesai
-            selama k >= 0 lakukan
-                var l = dft.ambil<Pinjam>(p.hidup_, k)
-                jika tidak l.mati maka
-                    hasil.akar = l.akar
-                    hasil.tulis = l.tulis
-                    hentikan
-                selesai
-                k = l.sebelum_pem
-            selesai
+            k = l.sebelum_pem
+        selesai
     selesai
     kembalikan hasil
 selesai

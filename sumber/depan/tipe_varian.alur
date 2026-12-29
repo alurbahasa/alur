@@ -173,11 +173,11 @@ ekspor fungsi varian_langkah(
         jika tidak rusak_p(muatan) maka
             ctx = muatan
         selesai
-        lainnya jika b.tahap == 1 dan tidak rusak_p(muatan) maka
-            jika tidak bisa_ke(t, anak, muatan) maka
-                var aid = ph.pohon_anak(inti.pohon, n, 0)
-                lapor_tidak_cocok(t, bn, x, dg, inti, aid, muatan, anak)
-            selesai
+    lainnya jika b.tahap == 1 dan tidak rusak_p(muatan) maka
+        jika tidak bisa_ke(t, anak, muatan) maka
+            var aid = ph.pohon_anak(inti.pohon, n, 0)
+            lapor_tidak_cocok(t, bn, x, dg, inti, aid, muatan, anak)
+        selesai
     selesai
     jika b.tahap < jumlah maka
         kembalikan minta(ph.pohon_anak(inti.pohon, n, b.tahap), ctx)
@@ -259,8 +259,8 @@ fungsi ikat_muatan(
         var nama = daftar_sumber_teks(x.sumber, m.nama)
         lapor_tipe(x, dg, inti, pid, Pesan.VarianMuatan, nama, "tidak punya muatan untuk diikat")
         muatan = tipe_rusak()
-        lainnya jika tidak nama_p maka
-            lapor_tipe(x, dg, inti, pid, Pesan.PengikatKasus, "", "")
+    lainnya jika tidak nama_p maka
+        lapor_tipe(x, dg, inti, pid, Pesan.PengikatKasus, "", "")
     selesai
     jika nama_p maka
         var sim = terikat(&x.kerja, inti, arg)
@@ -411,36 +411,36 @@ ekspor fungsi cocokkan_periksa(
         var h = pola_satu(t, bn, x, dg, inti, pid, ta, dft.ambil<Id>(tipe_pola, i))
         jika semua maka
             lapor_tipe(x, dg, inti, lokasi, Pesan.KasusMati, "sudah ada kasus `_` di atasnya", "")
-            lainnya jika h == pola_buang maka
-                semua = benar
-                lainnya jika h >= 0 dan h < dft.panjang<boolan>(tercakup) maka
-                    jika dft.ambil<boolan>(tercakup, h) maka
-                        lapor_tipe(
-                            x,
-                            dg,
-                            inti,
-                            lokasi,
-                            Pesan.KasusMati,
-                            "varian sudah dicakup kasus di atasnya",
-                            "",
-                        )
-                    lainnya
-                        dft.pasang<boolan>(tercakup, h, benar)
-                    selesai
+        lainnya jika h == pola_buang maka
+            semua = benar
+        lainnya jika h >= 0 dan h < dft.panjang<boolan>(tercakup) maka
+            jika dft.ambil<boolan>(tercakup, h) maka
+                lapor_tipe(
+                    x,
+                    dg,
+                    inti,
+                    lokasi,
+                    Pesan.KasusMati,
+                    "varian sudah dicakup kasus di atasnya",
+                    "",
+                )
+            lainnya
+                dft.pasang<boolan>(tercakup, h, benar)
+            selesai
         selesai
     selesai
     jika atas_jenis dan tidak semua maka
         lapor_kurang(t, x, dg, inti, id, ta, tercakup)
-        lainnya jika atas_bulat dan tidak semua maka
-            lapor_tipe(
-                x,
-                dg,
-                inti,
-                id,
-                Pesan.KasusKurang,
-                "`cocokkan` atas bulat wajib punya kasus `_`",
-                "",
-            )
+    lainnya jika atas_bulat dan tidak semua maka
+        lapor_tipe(
+            x,
+            dg,
+            inti,
+            id,
+            Pesan.KasusKurang,
+            "`cocokkan` atas bulat wajib punya kasus `_`",
+            "",
+        )
     selesai
     dft.lepas<boolan>(tercakup)
 selesai

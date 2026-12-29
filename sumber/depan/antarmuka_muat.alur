@@ -70,17 +70,17 @@ fungsi simbol_baru(
     tparam: bulat,
 ): Id
     var id = bernama_tambah_simbol(b, Simbol(
-            macam: macam,
-            nama: daftar_sumber_teks(sumber, r),
-            rentang: r,
-            modul: id_dari_indeks(mi),
-            simpul: id_kosong(),
-            target: id_kosong(),
-            diekspor: diekspor,
-            atas: benar,
-            tidak_ditugasi: salah,
-            tparam: tparam,
-        ))
+        macam: macam,
+        nama: daftar_sumber_teks(sumber, r),
+        rentang: r,
+        modul: id_dari_indeks(mi),
+        simpul: id_kosong(),
+        target: id_kosong(),
+        diekspor: diekspor,
+        atas: benar,
+        tidak_ditugasi: salah,
+        tparam: tparam,
+    ))
     dft.tambah(&b.atas, id)
     kembalikan id
 selesai
@@ -91,17 +91,17 @@ selesai
 
 fungsi param_simbol(b: *Bernama, sumber: DaftarSumber, mi: bulat, r: Rentang): Id
     kembalikan bernama_tambah_simbol(b, Simbol(
-            macam: MacamSimbol.ParamTipe,
-            nama: daftar_sumber_teks(sumber, r),
-            rentang: r,
-            modul: id_dari_indeks(mi),
-            simpul: id_kosong(),
-            target: id_kosong(),
-            diekspor: salah,
-            atas: salah,
-            tidak_ditugasi: salah,
-            tparam: 0,
-        ))
+        macam: MacamSimbol.ParamTipe,
+        nama: daftar_sumber_teks(sumber, r),
+        rentang: r,
+        modul: id_dari_indeks(mi),
+        simpul: id_kosong(),
+        target: id_kosong(),
+        diekspor: salah,
+        atas: salah,
+        tidak_ditugasi: salah,
+        tparam: 0,
+    ))
 selesai
 
 # Ekspor tipe wajib menunjuk simpul nominal sendiri bernama sama, sekali saja.
@@ -328,30 +328,30 @@ fungsi bangun(
     var hasil = tipe_tanpa()
     jika v.bendera >= 8 maka
         hasil = bangun_instansi(t, b, x, nama_modul, u, v)
-        lainnya jika v.modul > 0 maka
-            hasil = tipe_asing(t, b, x, nama_modul, v, u)
-            lainnya jika v.macam != bulat(MacamTipe.Tanpa) maka
-                var y = tipe_kosongan(macam_tipe_ke(v.macam))
-                y.bit = v.bit
-                y.bertanda = v.bendera == 1 atau v.bendera == 3
-                y.selang = v.bendera >= 2
-                y.n = v.n
-                jika v.a > 0 maka
-                    y.a = bangun(t, b, x, nama_modul, u, v.a - 1)
-                selesai
-                jika v.b > 0 maka
-                    y.b = bangun(t, b, x, nama_modul, u, v.b - 1)
-                selesai
-                var arg = dft.baru<Id>()
-                jika v.macam == bulat(MacamTipe.Fungsi) maka
-                    untuk k dalam 0 .. v.anggota_jumlah lakukan
-                        var g = dft.ambil(x.anggota, v.anggota_mulai + k)
-                        var p = bangun(t, b, x, nama_modul, u, g.tipe)
-                        dft.tambah(&arg, p)
-                    selesai
-                selesai
-                hasil = tipe_intern(t, y, arg)
-                dft.lepas(arg)
+    lainnya jika v.modul > 0 maka
+        hasil = tipe_asing(t, b, x, nama_modul, v, u)
+    lainnya jika v.macam != bulat(MacamTipe.Tanpa) maka
+        var y = tipe_kosongan(macam_tipe_ke(v.macam))
+        y.bit = v.bit
+        y.bertanda = v.bendera == 1 atau v.bendera == 3
+        y.selang = v.bendera >= 2
+        y.n = v.n
+        jika v.a > 0 maka
+            y.a = bangun(t, b, x, nama_modul, u, v.a - 1)
+        selesai
+        jika v.b > 0 maka
+            y.b = bangun(t, b, x, nama_modul, u, v.b - 1)
+        selesai
+        var arg = dft.baru<Id>()
+        jika v.macam == bulat(MacamTipe.Fungsi) maka
+            untuk k dalam 0 .. v.anggota_jumlah lakukan
+                var g = dft.ambil(x.anggota, v.anggota_mulai + k)
+                var p = bangun(t, b, x, nama_modul, u, g.tipe)
+                dft.tambah(&arg, p)
+            selesai
+        selesai
+        hasil = tipe_intern(t, y, arg)
+        dft.lepas(arg)
     selesai
     dft.pasang(u.tipe, i, hasil)
     kembalikan hasil

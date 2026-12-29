@@ -6,14 +6,14 @@ impor kodegen_alur.periksa sebagai pr
 
 fungsi isi(f: *MirFungsi, op: MirOp, t: bulat, s: bulat)
     mr.mir_tambah(f, MirInstr(
-            op: op,
-            varian: 0,
-            lebar64: benar,
-            tanda: benar,
-            tujuan: t,
-            sumber: s,
-            imm: 0,
-        ))
+        op: op,
+        varian: 0,
+        lebar64: benar,
+        tanda: benar,
+        tujuan: t,
+        sumber: s,
+        imm: 0,
+    ))
 selesai
 
 fungsi reg_dari(a: *Alokasi, v: bulat): bulat
@@ -205,14 +205,14 @@ selesai
 
 fungsi lompatan(f: *MirFungsi, op: MirOp, s: bulat, ke: bulat, lain: bulat)
     mr.mir_tambah(f, MirInstr(
-            op: op,
-            varian: lain,
-            lebar64: benar,
-            tanda: benar,
-            tujuan: -1,
-            sumber: s,
-            imm: ke,
-        ))
+        op: op,
+        varian: lain,
+        lebar64: benar,
+        tanda: benar,
+        tujuan: -1,
+        sumber: s,
+        imm: ke,
+    ))
 selesai
 
 uji "alokasi: pecahan dalam putaran dipulihkan salinan tepi"

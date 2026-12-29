@@ -110,12 +110,12 @@ ekspor fungsi simbol_pembungkus(o: *ModelObjek, nomor: bulat): bulat
         selesai
     selesai
     var s = tambah_simbol(o, Simbol(
-            nama: "",
-            jenis_simbol: JenisSimbol.Luar,
-            seksi: Seksi.Kode,
-            ofs: 0,
-            ukuran: 0,
-        ))
+        nama: "",
+        jenis_simbol: JenisSimbol.Luar,
+        seksi: Seksi.Kode,
+        ofs: 0,
+        ukuran: 0,
+    ))
     dft.tambah<Pembungkus>(&o.pembungkus, Pembungkus(nomor: nomor, simbol: s))
     kembalikan s
 selesai
@@ -165,12 +165,12 @@ ekspor fungsi simbol_luar(o: *ModelObjek, nama: teks): bulat
         selesai
     selesai
     kembalikan tambah_simbol(o, Simbol(
-            nama: nama,
-            jenis_simbol: JenisSimbol.Luar,
-            seksi: Seksi.Kode,
-            ofs: 0,
-            ukuran: 0,
-        ))
+        nama: nama,
+        jenis_simbol: JenisSimbol.Luar,
+        seksi: Seksi.Kode,
+        ofs: 0,
+        ukuran: 0,
+    ))
 selesai
 
 # Simbol fungsi IR `nomor`; belum didefinisikan = `Luar` tanpa nama.
@@ -181,12 +181,12 @@ ekspor fungsi simbol_fungsi(o: *ModelObjek, nomor: bulat): bulat
     var s = dft.ambil<bulat>(o.simbol_dari, nomor)
     jika s < 0 maka
         s = tambah_simbol(o, Simbol(
-                nama: "",
-                jenis_simbol: JenisSimbol.Luar,
-                seksi: Seksi.Kode,
-                ofs: 0,
-                ukuran: 0,
-            ))
+            nama: "",
+            jenis_simbol: JenisSimbol.Luar,
+            seksi: Seksi.Kode,
+            ofs: 0,
+            ukuran: 0,
+        ))
         dft.pasang<bulat>(o.simbol_dari, nomor, s)
     selesai
     kembalikan s
@@ -244,12 +244,12 @@ ekspor fungsi simbol_data(o: *ModelObjek, nomor: bulat): bulat
     var s = dft.ambil<bulat>(o.data_dari, nomor)
     jika s < 0 maka
         s = tambah_simbol(o, Simbol(
-                nama: "",
-                jenis_simbol: JenisSimbol.Luar,
-                seksi: Seksi.DataBaca,
-                ofs: 0,
-                ukuran: 0,
-            ))
+            nama: "",
+            jenis_simbol: JenisSimbol.Luar,
+            seksi: Seksi.DataBaca,
+            ofs: 0,
+            ukuran: 0,
+        ))
         dft.pasang<bulat>(o.data_dari, nomor, s)
     selesai
     kembalikan s
@@ -271,12 +271,12 @@ ekspor fungsi definisi_data(o: *ModelObjek, nomor: bulat, isi: teks, selaras: bu
         srl.tulis_u8(&o.data_baca, isi[i])
     selesai
     dft.pasang<Simbol>(o.simbol, s, Simbol(
-            nama: "",
-            jenis_simbol: JenisSimbol.Data,
-            seksi: Seksi.DataBaca,
-            ofs: ofs,
-            ukuran: n,
-        ))
+        nama: "",
+        jenis_simbol: JenisSimbol.Data,
+        seksi: Seksi.DataBaca,
+        ofs: ofs,
+        ukuran: n,
+    ))
     kembalikan benar
 selesai
 
@@ -296,12 +296,12 @@ ekspor fungsi tunjuk_data(o: *ModelObjek, nomor: bulat, ofs: bulat, tujuan: bula
     var s = dft.ambil<Simbol>(o.simbol, asal)
     var sasaran = simbol_data(o, tujuan)
     kembalikan tambah_relok(o, Relok(
-            seksi: Seksi.DataBaca,
-            ofs: s.ofs + ofs,
-            jenis_relok: JenisRelok.Dir64,
-            simbol: sasaran,
-            tambah: 0,
-        ))
+        seksi: Seksi.DataBaca,
+        ofs: s.ofs + ofs,
+        jenis_relok: JenisRelok.Dir64,
+        simbol: sasaran,
+        tambah: 0,
+    ))
 selesai
 
 # Salah = simbol tak ada atau tambalan keluar seksi; relokasi tidak dicatat.

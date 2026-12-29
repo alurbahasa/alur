@@ -41,12 +41,12 @@ ekspor fungsi terapkan(o: *ModelObjek, t: *Tata, d: *DaftarDiagnostik)
                     rentang_tanpa(),
                     "perpindahan REL32 di luar i32",
                 )
-                lainnya jika bulat(r.seksi) == 0 maka
-                    tambal(&o.kode, r, v)
-                    lainnya jika bulat(r.seksi) == 1 maka
-                        tambal(&o.data_baca, r, v)
-                    lainnya
-                        tambal(&o.data, r, v)
+            lainnya jika bulat(r.seksi) == 0 maka
+                tambal(&o.kode, r, v)
+            lainnya jika bulat(r.seksi) == 1 maka
+                tambal(&o.data_baca, r, v)
+            lainnya
+                tambal(&o.data, r, v)
             selesai
         selesai
     selesai

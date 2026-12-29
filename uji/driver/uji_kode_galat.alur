@@ -80,8 +80,8 @@ fungsi telusuri(folder: teks, d: *Daftar<bulat>)
                 bgn.tambah(&j, x)
                 jika akhir_dengan(x, ".alur") maka
                     baca_kode(bgn.hasil(j), 34, 34, d)
-                    lainnya jika tidak akhir_dengan(x, ".paket") maka
-                        telusuri(bgn.hasil(j), d)
+                lainnya jika tidak akhir_dengan(x, ".paket") maka
+                    telusuri(bgn.hasil(j), d)
                 selesai
                 bgn.lepas(j)
             selesai

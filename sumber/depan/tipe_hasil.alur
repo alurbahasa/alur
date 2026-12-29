@@ -100,12 +100,12 @@ fungsi coba_periksa(
     var milik = x.galat_fungsi
     jika id_kosong_p(milik) maka
         lapor_tipe(x, dg, inti, id, Pesan.CobaDiLuarHasil, "", "")
-        lainnya jika tidak rusak_p(milik) dan indeks(milik) != indeks(h.b) maka
-            var a = tipe_nama(t, bn, h.b)
-            var b = tipe_nama(t, bn, milik)
-            lapor_tipe(x, dg, inti, id, Pesan.CobaGalatBeda, lihat(a), lihat(b))
-            lepas(a)
-            lepas(b)
+    lainnya jika tidak rusak_p(milik) dan indeks(milik) != indeks(h.b) maka
+        var a = tipe_nama(t, bn, h.b)
+        var b = tipe_nama(t, bn, milik)
+        lapor_tipe(x, dg, inti, id, Pesan.CobaGalatBeda, lihat(a), lihat(b))
+        lepas(a)
+        lepas(b)
     selesai
     kembalikan h.a
 selesai

@@ -102,8 +102,8 @@ fungsi simpul_sah(v: GenSimpul, ns: bulat, n: bulat, jumlah_tipe: bulat): boolan
     var ikat = v.ikat == 0
     jika v.ikat == 1 maka
         ikat = v.ikat_a < n
-        lainnya jika v.ikat == 2 maka
-            ikat = v.ikat_a < ns dan v.ikat_b < ns dan v.ikat_b > 0
+    lainnya jika v.ikat == 2 maka
+        ikat = v.ikat_a < ns dan v.ikat_b < ns dan v.ikat_b > 0
     selesai
     kembalikan macam dan teks_ dan simbol_ dan ikat
 selesai
@@ -183,9 +183,9 @@ fungsi tulis_simpul(w: *Penulis, x: *Generik, v: GenSimpul)
     tulis_u8(w, byte(v.ikat))
     jika v.ikat == 1 maka
         angka(w, v.ikat_a)
-        lainnya jika v.ikat == 2 maka
-            angka(w, v.ikat_a)
-            angka(w, v.ikat_b)
+    lainnya jika v.ikat == 2 maka
+        angka(w, v.ikat_a)
+        angka(w, v.ikat_b)
     selesai
     angka(w, v.baris)
     angka(w, v.kolom)
@@ -279,9 +279,9 @@ fungsi baca_simpul(r: *Pembaca, x: *Generik)
     var ikat_b = 0
     jika ikat == 1 maka
         ikat_a = ambil_angka(r)
-        lainnya jika ikat == 2 maka
-            ikat_a = ambil_angka(r)
-            ikat_b = ambil_angka(r)
+    lainnya jika ikat == 2 maka
+        ikat_a = ambil_angka(r)
+        ikat_b = ambil_angka(r)
     selesai
     var baris = ambil_angka(r)
     var kolom = ambil_angka(r)

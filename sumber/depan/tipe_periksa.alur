@@ -45,14 +45,14 @@ fungsi periksa_ekspresi(
         var l = Lanjutan(minta: id_kosong(), ctx: id_kosong(), tipe: id_kosong())
         jika hasil_p(inti, b.simpul) maka
             l = hasil_langkah(t, bn, x, dg, inti, &b, hasil)
-            lainnya jika akses_p(bulat(s.macam)) maka
-                l = akses_langkah(t, bn, x, dg, inti, &b, hasil)
-                lainnya jika bulat(s.macam) == bulat(JenisSimpul.Panggilan) maka
-                    l = panggilan_langkah(t, bn, x, dg, inti, &b, hasil)
-                    lainnya jika pembuatan_p(bulat(s.macam)) maka
-                        l = pembuatan_langkah(t, bn, x, dg, inti, &b, hasil)
-                    lainnya
-                        l = ekspresi_langkah(t, bn, x, dg, inti, &b, hasil)
+        lainnya jika akses_p(bulat(s.macam)) maka
+            l = akses_langkah(t, bn, x, dg, inti, &b, hasil)
+        lainnya jika bulat(s.macam) == bulat(JenisSimpul.Panggilan) maka
+            l = panggilan_langkah(t, bn, x, dg, inti, &b, hasil)
+        lainnya jika pembuatan_p(bulat(s.macam)) maka
+            l = pembuatan_langkah(t, bn, x, dg, inti, &b, hasil)
+        lainnya
+            l = ekspresi_langkah(t, bn, x, dg, inti, &b, hasil)
         selesai
         jika id_kosong_p(l.minta) maka
             hasil = l.tipe
@@ -62,11 +62,11 @@ fungsi periksa_ekspresi(
         b.tahap = b.tahap + 1
         dft.tambah<Bingkai>(&tumpukan, b)
         dft.tambah<Bingkai>(&tumpukan, Bingkai(
-                simpul: l.minta,
-                ctx: l.ctx,
-                tahap: 0,
-                pertama: id_kosong(),
-            ))
+            simpul: l.minta,
+            ctx: l.ctx,
+            tahap: 0,
+            pertama: id_kosong(),
+        ))
     selesai
     dft.lepas<Bingkai>(tumpukan)
     kembalikan hasil

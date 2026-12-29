@@ -23,7 +23,7 @@ selesai
 uji "memori: salin bertumpang"
     var p = alokasi<bulat>(4)
     var s = irisan(p, 4)
-    untuk i dalam 0..4 lakukan
+    untuk i dalam 0 .. 4 lakukan
         s[i] = i + 1
     selesai
     pastikan(memori.salin(s[1:4], s[0:3]) == 3, "jumlah")
@@ -66,7 +66,7 @@ selesai
 
 uji "arena: kosongkan memakai blok yang ada dan menolkan"
     var a = ar.baru(64)
-    untuk putaran dalam 0..3 lakukan
+    untuk putaran dalam 0 .. 3 lakukan
         var x = irisan(ar.minta<bulat>(&a, 6), 6)
         var y = irisan(ar.minta<bulat>(&a, 6), 6)
         var z = irisan(ar.minta<bulat>(&a, 40), 40)

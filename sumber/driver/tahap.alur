@@ -375,10 +375,10 @@ fungsi susun_butir(
             jika tujuan.alp >= 0 maka
                 var a = dft.ambil(muat, kt.cari_alp(k, tujuan.folder, lihat(tujuan.kunci)))
                 identitas = lihat(a.id)
-                lainnya jika tujuan.folder == 0 maka
-                    identitas = identitas_hasil(s.alp, lihat(tujuan.nama))
-                lainnya
-                    identitas = hash_folder(k, tujuan.folder, cache)
+            lainnya jika tujuan.folder == 0 maka
+                identitas = identitas_hasil(s.alp, lihat(tujuan.nama))
+            lainnya
+                identitas = hash_folder(k, tujuan.folder, cache)
             selesai
             var info = dft.ambil<InfoPaket>(s.paket.paket, tujuan.folder)
             var major = ""
@@ -549,10 +549,10 @@ fungsi turunkan(
             selesai
             jika sasaran == T_IR maka
                 cetak_ir(&s.keluaran, &hasil.b.p)
-                lainnya jika sasaran == T_PAKET maka
-                    susun_paket(s, g, t, b, &hasil.b.p, k, muat, target, unit)
-                lainnya
-                    binerkan(s, g, &hasil, target, sasaran == T_UJI)
+            lainnya jika sasaran == T_PAKET maka
+                susun_paket(s, g, t, b, &hasil.b.p, k, muat, target, unit)
+            lainnya
+                binerkan(s, g, &hasil, target, sasaran == T_UJI)
             selesai
         selesai
     selesai

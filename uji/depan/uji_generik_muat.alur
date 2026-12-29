@@ -112,17 +112,17 @@ fungsi ikatan_uji(macam_dekl: bulat, harap_sah: boolan)
     pastikan(generik_muat_pohon(&x, &s, "m.alp", &inti, &akar, &rentang), "muat")
     var b = sm.bernama_awal()
     var bawaan_ = sm.bernama_tambah_simbol(&b, Simbol(
-            macam: MacamSimbol.BawaanTipe,
-            nama: "bulat",
-            rentang: rentang_tanpa(),
-            modul: id_kosong(),
-            simpul: id_kosong(),
-            target: id_kosong(),
-            diekspor: salah,
-            atas: benar,
-            tidak_ditugasi: salah,
-            tparam: 0,
-        ))
+        macam: MacamSimbol.BawaanTipe,
+        nama: "bulat",
+        rentang: rentang_tanpa(),
+        modul: id_kosong(),
+        simpul: id_kosong(),
+        target: id_kosong(),
+        diekspor: salah,
+        atas: benar,
+        tidak_ditugasi: salah,
+        tparam: 0,
+    ))
     sm.bernama_siapkan(&b, 1, taktanda64(7))
     var g = GrafModul(
         modul: dft.baru<Modul>(),
@@ -289,17 +289,17 @@ uji "generik_muat: ikatan luar modul, alias, dan lepas nama2"
     var b = sm.bernama_awal()
     sm.bernama_siapkan(&b, 2, taktanda64(7))
     var f = sm.bernama_tambah_simbol(&b, Simbol(
-            macam: MacamSimbol.Fungsi,
-            nama: "f",
-            rentang: rentang_tanpa(),
-            modul: id_dari_indeks(1),
-            simpul: id_kosong(),
-            target: id_kosong(),
-            diekspor: salah,
-            atas: benar,
-            tidak_ditugasi: salah,
-            tparam: 0,
-        ))
+        macam: MacamSimbol.Fungsi,
+        nama: "f",
+        rentang: rentang_tanpa(),
+        modul: id_dari_indeks(1),
+        simpul: id_kosong(),
+        target: id_kosong(),
+        diekspor: salah,
+        atas: benar,
+        tidak_ditugasi: salah,
+        tparam: 0,
+    ))
     dft.tambah(&b.atas, f)
     var bm = dft.ambil(b.modul, 1)
     bm.atas_jumlah = 1

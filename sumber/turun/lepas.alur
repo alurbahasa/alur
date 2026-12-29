@@ -288,26 +288,26 @@ ekspor fungsi pelepas_bangun(t: *Bertipe, bn: *Bernama, p: *Penurun)
         jika pemilik atau macam_p(t, a.tipe, MacamTipe.Larik) maka
             larik = larik + 1
             bg.bangun_pelepas_nama(&p.b, a.id, "larik", larik)
-            lainnya jika macam_p(t, a.tipe, MacamTipe.Hasil) maka
-                larik = larik + 1
-                bg.bangun_pelepas_nama(&p.b, a.id, "hasil", larik)
-            lainnya
-                var s = sm.bernama_simbol(bn, x.simbol)
-                bg.bangun_pelepas_nama(&p.b, a.id, s.nama, 0)
-                bg.bangun_asal(&p.b, a.id, indeks(s.modul))
+        lainnya jika macam_p(t, a.tipe, MacamTipe.Hasil) maka
+            larik = larik + 1
+            bg.bangun_pelepas_nama(&p.b, a.id, "hasil", larik)
+        lainnya
+            var s = sm.bernama_simbol(bn, x.simbol)
+            bg.bangun_pelepas_nama(&p.b, a.id, s.nama, 0)
+            bg.bangun_asal(&p.b, a.id, indeks(s.modul))
         selesai
         bg.bangun_mulai(&p.b, a.id)
         var dasar = bg.bangun_param(&p.b, TipeIr.Ptr)
         jika pemilik maka
             badan_larik_pemilik(t, p, a, dasar)
-            lainnya jika macam_p(t, a.tipe, MacamTipe.Larik) maka
-                badan_larik(t, p, a, dasar)
-                lainnya jika macam_p(t, a.tipe, MacamTipe.Jenis) maka
-                    badan_jenis(t, p, a, dasar)
-                    lainnya jika macam_p(t, a.tipe, MacamTipe.Hasil) maka
-                        badan_hasil(t, p, a, dasar)
-                    lainnya
-                        badan_rekaman(t, p, a, dasar)
+        lainnya jika macam_p(t, a.tipe, MacamTipe.Larik) maka
+            badan_larik(t, p, a, dasar)
+        lainnya jika macam_p(t, a.tipe, MacamTipe.Jenis) maka
+            badan_jenis(t, p, a, dasar)
+        lainnya jika macam_p(t, a.tipe, MacamTipe.Hasil) maka
+            badan_hasil(t, p, a, dasar)
+        lainnya
+            badan_rekaman(t, p, a, dasar)
         selesai
         i = i + 1
     selesai
@@ -330,10 +330,10 @@ ekspor fungsi lepas_di(t: *Bertipe, p: *Penurun, simpul: Id)
         jika v >= 0 maka
             var penunjuk = bg.bangun_pakai(&p.b, v)
             lepas_penunjuk(t, p, simpul, penunjuk, tipe)
-            lainnya jika tidak id_kosong_p(sl) maka
-                lepas_nilai(t, p, simpul, sl, tipe)
-            lainnya
-                tandai_gagal(p, simpul)
+        lainnya jika tidak id_kosong_p(sl) maka
+            lepas_nilai(t, p, simpul, sl, tipe)
+        lainnya
+            tandai_gagal(p, simpul)
         selesai
         jika tidak id_kosong_p(p.gagal) maka
             kembalikan

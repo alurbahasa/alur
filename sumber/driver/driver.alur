@@ -275,32 +275,32 @@ ekspor fungsi driver_vendor(s: *th.Sesi, a: Argumen)
     gabung_akar(bgn.hasil(vendor), nama, &tujuan)
     jika tidak ada_berkas(a.masukan) maka
         lapor_d(&s.diag, GalatD.FolderTakTerbaca, a.masukan)
-        lainnya jika kc.nama_terlarang(nama) maka
-            lapor_alasan(&s.diag, Pesan.PohonTerlarang, a.folder, "")
-            lainnya jika tautan(asal) maka
-                lapor_alasan(&s.diag, Pesan.PohonTerlarang, a.folder, "")
-                lainnya jika tidak ada_berkas(bgn.hasil(manifes)) maka
-                    lapor_alasan(
-                        &s.diag,
-                        Pesan.VendorDitolak,
-                        a.folder,
-                        "bukan paket (tanpa alur.paket)",
-                    )
-                    lainnya jika ada_jalur(bgn.hasil(tujuan)) maka
-                        lapor_alasan(
-                            &s.diag,
-                            Pesan.VendorDitolak,
-                            bgn.hasil(tujuan),
-                            "tujuan sudah ada",
-                        )
-                    lainnya
-                        # Sudah ada = bukan galat; kegagalan lain tampak saat menyalin.
-                        jika bk.buat_folder(bgn.hasil(vendor)) galat _ maka
-                        lainnya _
-                        selesai
-                        jika vendor_salin(s, asal, bgn.hasil(tujuan)) maka
-                            driver_kunci(s, a)
-                        selesai
+    lainnya jika kc.nama_terlarang(nama) maka
+        lapor_alasan(&s.diag, Pesan.PohonTerlarang, a.folder, "")
+    lainnya jika tautan(asal) maka
+        lapor_alasan(&s.diag, Pesan.PohonTerlarang, a.folder, "")
+    lainnya jika tidak ada_berkas(bgn.hasil(manifes)) maka
+        lapor_alasan(
+            &s.diag,
+            Pesan.VendorDitolak,
+            a.folder,
+            "bukan paket (tanpa alur.paket)",
+        )
+    lainnya jika ada_jalur(bgn.hasil(tujuan)) maka
+        lapor_alasan(
+            &s.diag,
+            Pesan.VendorDitolak,
+            bgn.hasil(tujuan),
+            "tujuan sudah ada",
+        )
+    lainnya
+        # Sudah ada = bukan galat; kegagalan lain tampak saat menyalin.
+        jika bk.buat_folder(bgn.hasil(vendor)) galat _ maka
+        lainnya _
+        selesai
+        jika vendor_salin(s, asal, bgn.hasil(tujuan)) maka
+            driver_kunci(s, a)
+        selesai
     selesai
     bgn.lepas(manifes)
     bgn.lepas(vendor)

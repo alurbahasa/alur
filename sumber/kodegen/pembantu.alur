@@ -53,12 +53,12 @@ selesai
 
 fungsi rujuk(o: *ModelObjek, ofs: bulat, simbol: bulat)
     var sah = ob.tambah_relok(o, Relok(
-            seksi: Seksi.Kode,
-            ofs: ofs,
-            jenis_relok: JenisRelok.Rel32,
-            simbol: simbol,
-            tambah: -4,
-        ))
+        seksi: Seksi.Kode,
+        ofs: ofs,
+        jenis_relok: JenisRelok.Rel32,
+        simbol: simbol,
+        tambah: -4,
+    ))
     pastikan(sah, "pembantu: relokasi tidak sah")
 selesai
 
@@ -70,20 +70,20 @@ fungsi pembungkus_win64(o: *ModelObjek, s: bulat, nomor: bulat, awal: bulat)
     x86.pesan_tumpukan(&o.kode, BINGKAI_BUNGKUS)
     var ofs = dft.panjang<byte>(o.kode.isi) - awal
     dft.tambah<Pelepasan>(&o.pelepasan, Pelepasan(
-            simbol: s,
-            ofs: ofs,
-            reg: TANPA,
-            ukuran: BINGKAI_BUNGKUS,
-        ))
+        simbol: s,
+        ofs: ofs,
+        reg: TANPA,
+        ukuran: BINGKAI_BUNGKUS,
+    ))
     untuk i dalam 0 .. 10 lakukan
         x86.simpan_xmm_penuh(&o.kode, alamat(RSP, 16 * i), 6 + i)
         ofs = dft.panjang<byte>(o.kode.isi) - awal
         dft.tambah<Pelepasan>(&o.pelepasan, Pelepasan(
-                simbol: s,
-                ofs: ofs,
-                reg: 22 + i,
-                ukuran: 16 * i,
-            ))
+            simbol: s,
+            ofs: ofs,
+            reg: 22 + i,
+            ukuran: 16 * i,
+        ))
     selesai
     x86.alu(&o.kode, Alu.Salin, benar, RDI, RCX)
     var sasaran = x86.panggil(&o.kode)
@@ -108,12 +108,12 @@ fungsi mulai_elf(o: *ModelObjek)
     # Fungsi yang memanggil `tumpukan_awal()` sudah merujuk simbol ini.
     var simpanan = ob.simbol_luar(o, "tumpukan_awal")
     dft.pasang<Simbol>(o.simbol, simpanan, Simbol(
-            nama: "tumpukan_awal",
-            jenis_simbol: JenisSimbol.Data,
-            seksi: Seksi.Data,
-            ofs: dft.panjang<byte>(o.data.isi),
-            ukuran: 8,
-        ))
+        nama: "tumpukan_awal",
+        jenis_simbol: JenisSimbol.Data,
+        seksi: Seksi.Data,
+        ofs: dft.panjang<byte>(o.data.isi),
+        ukuran: 8,
+    ))
     untuk i dalam 0 .. 8 lakukan
         srl.tulis_u8(&o.data, byte(0))
     selesai
@@ -133,23 +133,23 @@ ekspor fungsi pancar_pembantu(o: *ModelObjek)
             var awal = ob.mulai_fungsi(o)
             probe_tumpukan(o, i, awal)
             dft.pasang<Simbol>(o.simbol, i, Simbol(
-                    nama: "probe_tumpukan",
-                    jenis_simbol: JenisSimbol.Fungsi,
-                    seksi: Seksi.Kode,
-                    ofs: awal,
-                    ukuran: dft.panjang<byte>(o.kode.isi) - awal,
-                ))
+                nama: "probe_tumpukan",
+                jenis_simbol: JenisSimbol.Fungsi,
+                seksi: Seksi.Kode,
+                ofs: awal,
+                ukuran: dft.panjang<byte>(o.kode.isi) - awal,
+            ))
         selesai
         jika luar_ dan x.nama == "_start" maka
             var awal = ob.mulai_fungsi(o)
             mulai_elf(o)
             dft.pasang<Simbol>(o.simbol, i, Simbol(
-                    nama: "_start",
-                    jenis_simbol: JenisSimbol.Fungsi,
-                    seksi: Seksi.Kode,
-                    ofs: awal,
-                    ukuran: dft.panjang<byte>(o.kode.isi) - awal,
-                ))
+                nama: "_start",
+                jenis_simbol: JenisSimbol.Fungsi,
+                seksi: Seksi.Kode,
+                ofs: awal,
+                ukuran: dft.panjang<byte>(o.kode.isi) - awal,
+            ))
         selesai
     selesai
     untuk i dalam 0 .. dft.panjang<Pembungkus>(o.pembungkus) lakukan
@@ -157,11 +157,11 @@ ekspor fungsi pancar_pembantu(o: *ModelObjek)
         var awal = ob.mulai_fungsi(o)
         pembungkus_win64(o, x.simbol, x.nomor, awal)
         dft.pasang<Simbol>(o.simbol, x.simbol, Simbol(
-                nama: "",
-                jenis_simbol: JenisSimbol.Fungsi,
-                seksi: Seksi.Kode,
-                ofs: awal,
-                ukuran: dft.panjang<byte>(o.kode.isi) - awal,
-            ))
+            nama: "",
+            jenis_simbol: JenisSimbol.Fungsi,
+            seksi: Seksi.Kode,
+            ofs: awal,
+            ukuran: dft.panjang<byte>(o.kode.isi) - awal,
+        ))
     selesai
 selesai

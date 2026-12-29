@@ -168,17 +168,17 @@ fungsi simbol_alias(b: *Bernama, mi: bulat, sasaran: bulat, nama: teks, r: Renta
         selesai
     selesai
     kembalikan bernama_tambah_simbol(b, Simbol(
-            macam: MacamSimbol.Modul,
-            nama: nama,
-            rentang: r,
-            modul: id_dari_indeks(mi),
-            simpul: id_kosong(),
-            target: id_dari_indeks(sasaran),
-            diekspor: salah,
-            atas: benar,
-            tidak_ditugasi: salah,
-            tparam: 0,
-        ))
+        macam: MacamSimbol.Modul,
+        nama: nama,
+        rentang: r,
+        modul: id_dari_indeks(mi),
+        simpul: id_kosong(),
+        target: id_dari_indeks(sasaran),
+        diekspor: salah,
+        atas: benar,
+        tidak_ditugasi: salah,
+        tparam: 0,
+    ))
 selesai
 
 fungsi jika_p(macam: bulat): boolan
@@ -199,29 +199,29 @@ fungsi simbol_lokal(
     var tetap_ = salah
     jika macam == bulat(JenisSimpul.Tetap) maka
         m = MacamSimbol.Tetap
-        lainnya jika macam == bulat(JenisSimpul.Parameter) maka
-            m = MacamSimbol.Parameter
-            lainnya jika macam == bulat(JenisSimpul.ParamTipe) maka
-                m = MacamSimbol.ParamTipe
-                lainnya jika macam == bulat(
-                    JenisSimpul.Untuk,
-                ) atau macam == bulat(JenisSimpul.Nama) maka
-                    tetap_ = benar
-                    lainnya jika macam != bulat(JenisSimpul.Var) dan tidak jika_p(macam) maka
-                        kembalikan id_kosong()
+    lainnya jika macam == bulat(JenisSimpul.Parameter) maka
+        m = MacamSimbol.Parameter
+    lainnya jika macam == bulat(JenisSimpul.ParamTipe) maka
+        m = MacamSimbol.ParamTipe
+    lainnya jika macam == bulat(
+        JenisSimpul.Untuk,
+    ) atau macam == bulat(JenisSimpul.Nama) maka
+        tetap_ = benar
+    lainnya jika macam != bulat(JenisSimpul.Var) dan tidak jika_p(macam) maka
+        kembalikan id_kosong()
     selesai
     kembalikan bernama_tambah_simbol(b, Simbol(
-            macam: m,
-            nama: nama,
-            rentang: r,
-            modul: id_dari_indeks(mi),
-            simpul: simpul,
-            target: id_kosong(),
-            diekspor: salah,
-            atas: salah,
-            tidak_ditugasi: tetap_,
-            tparam: 0,
-        ))
+        macam: m,
+        nama: nama,
+        rentang: r,
+        modul: id_dari_indeks(mi),
+        simpul: simpul,
+        target: id_kosong(),
+        diekspor: salah,
+        atas: salah,
+        tidak_ditugasi: tetap_,
+        tparam: 0,
+    ))
 selesai
 
 fungsi ikat_item(
@@ -287,17 +287,17 @@ fungsi ikat_item(
                     dft.pasang(satu, v.ikat_a, sim)
                 selesai
             selesai
-            lainnya jika panjang(tk.lihat(t[v.ikat_a])) == 0 maka
-                sim = cari_bawaan(b, tk.lihat(t[v.ikat_b]))
-            lainnya
-                var m = modul_bernama(g, mi, tk.lihat(t[v.ikat_a]))
-                var alias_p = dft.ambil(alias_, j) == v.ikat_a + 1
-                jika m >= 0 dan alias_p maka
-                    var r = rentang[v.ikat_b]
-                    sim = simbol_alias(b, mi, m, daftar_sumber_teks(sumber, r), r, awal)
-                    lainnya jika m >= 0 maka
-                        sim = cari_atas(b, m, tk.lihat(t[v.ikat_b]))
-                selesai
+        lainnya jika panjang(tk.lihat(t[v.ikat_a])) == 0 maka
+            sim = cari_bawaan(b, tk.lihat(t[v.ikat_b]))
+        lainnya
+            var m = modul_bernama(g, mi, tk.lihat(t[v.ikat_a]))
+            var alias_p = dft.ambil(alias_, j) == v.ikat_a + 1
+            jika m >= 0 dan alias_p maka
+                var r = rentang[v.ikat_b]
+                sim = simbol_alias(b, mi, m, daftar_sumber_teks(sumber, r), r, awal)
+            lainnya jika m >= 0 maka
+                sim = cari_atas(b, m, tk.lihat(t[v.ikat_b]))
+            selesai
         selesai
         jika id_kosong_p(sim) maka
             sah = salah
@@ -307,10 +307,10 @@ fungsi ikat_item(
             dft.pasang(per.*, j, sim)
         selesai
         dft.tambah(&b.ikatan, Ikatan(
-                modul: id_dari_indeks(mi),
-                simpul: id_dari_indeks(dasar + j),
-                simbol: sim,
-            ))
+            modul: id_dari_indeks(mi),
+            simpul: id_dari_indeks(dasar + j),
+            simbol: sim,
+        ))
     selesai
     dft.lepas(satu)
     dft.lepas(dua)
@@ -422,14 +422,14 @@ ekspor fungsi generik_muat_tipe(
             var v = dft.ambil(x.simpul, it.simpul_mulai + j)
             jika v.tipe > panjang(tipe) maka
                 sah = salah
-                lainnya jika v.tipe > 0 maka
-                    dft.pasang(isi, dasar + j, tipe[v.tipe - 1])
+            lainnya jika v.tipe > 0 maka
+                dft.pasang(isi, dasar + j, tipe[v.tipe - 1])
             selesai
             jika v.tipe_simbol > panjang(tipe) maka
                 sah = salah
-                lainnya jika v.ikat == 1 dan v.tipe_simbol > 0 maka
-                    var s = dft.ambil(sim, dasar + j)
-                    dft.pasang(t.simbol, indeks(s), tipe[v.tipe_simbol - 1])
+            lainnya jika v.ikat == 1 dan v.tipe_simbol > 0 maka
+                var s = dft.ambil(sim, dasar + j)
+                dft.pasang(t.simbol, indeks(s), tipe[v.tipe_simbol - 1])
             selesai
         selesai
     selesai

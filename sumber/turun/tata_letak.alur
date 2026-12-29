@@ -146,15 +146,15 @@ fungsi anak_belum(t: *Bertipe, c: *Letak, id: Id): Id
         jika tidak tersimpan(c, x.a) maka
             kembalikan x.a
         selesai
-        lainnya jika bulat(x.macam) == bulat(
-            MacamTipe.Rekaman,
-        ) atau bulat(x.macam) == bulat(MacamTipe.Jenis) maka
-            untuk i dalam x.medan_mulai .. x.medan_mulai + x.medan_jumlah lakukan
-                var md = dft.ambil<Medan>(t.medan, i)
-                jika bermuatan(t, md.tipe) dan tidak tersimpan(c, md.tipe) maka
-                    kembalikan md.tipe
-                selesai
+    lainnya jika bulat(x.macam) == bulat(
+        MacamTipe.Rekaman,
+    ) atau bulat(x.macam) == bulat(MacamTipe.Jenis) maka
+        untuk i dalam x.medan_mulai .. x.medan_mulai + x.medan_jumlah lakukan
+            var md = dft.ambil<Medan>(t.medan, i)
+            jika bermuatan(t, md.tipe) dan tidak tersimpan(c, md.tipe) maka
+                kembalikan md.tipe
             selesai
+        selesai
     selesai
     kembalikan id_kosong()
 selesai

@@ -33,17 +33,17 @@ fungsi deklarasi(
         kembalikan
     selesai
     var id = lingkup_deklarasi(l, b, dg, Simbol(
-            macam: macam,
-            nama: daftar_sumber_teks(s, rentang),
-            rentang: rentang,
-            modul: id_kosong(),
-            simpul: simpul,
-            target: target,
-            diekspor: diekspor,
-            atas: benar,
-            tidak_ditugasi: salah,
-            tparam: 0,
-        ))
+        macam: macam,
+        nama: daftar_sumber_teks(s, rentang),
+        rentang: rentang,
+        modul: id_kosong(),
+        simpul: simpul,
+        target: target,
+        diekspor: diekspor,
+        atas: benar,
+        tidak_ditugasi: salah,
+        tparam: 0,
+    ))
 selesai
 
 # `id` = deklarasi tingkat atas; simpul lain diabaikan.
@@ -72,18 +72,18 @@ fungsi angkat(
     var macam = MacamSimbol.Fungsi
     jika k == bulat(JenisSimpul.Rekaman) maka
         macam = MacamSimbol.Rekaman
-        lainnya jika k == bulat(JenisSimpul.Jenis) maka
-            macam = MacamSimbol.Jenis
-            lainnya jika k == bulat(JenisSimpul.GalatDekl) maka
-                macam = MacamSimbol.Galat
-                lainnya jika k == bulat(JenisSimpul.TipeBaru) maka
-                    macam = MacamSimbol.TipeBaru
-                    lainnya jika k == bulat(JenisSimpul.Handle) maka
-                        macam = MacamSimbol.Handle
-                        lainnya jika k == bulat(JenisSimpul.Tetap) maka
-                            macam = MacamSimbol.Tetap
-                            lainnya jika k != bulat(JenisSimpul.Fungsi) maka
-                                kembalikan
+    lainnya jika k == bulat(JenisSimpul.Jenis) maka
+        macam = MacamSimbol.Jenis
+    lainnya jika k == bulat(JenisSimpul.GalatDekl) maka
+        macam = MacamSimbol.Galat
+    lainnya jika k == bulat(JenisSimpul.TipeBaru) maka
+        macam = MacamSimbol.TipeBaru
+    lainnya jika k == bulat(JenisSimpul.Handle) maka
+        macam = MacamSimbol.Handle
+    lainnya jika k == bulat(JenisSimpul.Tetap) maka
+        macam = MacamSimbol.Tetap
+    lainnya jika k != bulat(JenisSimpul.Fungsi) maka
+        kembalikan
     selesai
     deklarasi(l, b, dg, s, macam, n.nama, id, id_kosong(), diekspor)
 selesai
@@ -159,13 +159,13 @@ ekspor fungsi nama_atas_modul(
                 deklarasi(l, b, dg, s, MacamSimbol.Modul, lokal_nama, id, imp.modul, salah)
             selesai
             pilih(l, b, dg, s, p, n, imp.modul)
-            lainnya jika k == bulat(JenisSimpul.Ekspor) maka
-                jika mi == 0 maka
-                    lapor(dg, Pesan.EksporUtama, n.rentang, "", "")
-                selesai
-                angkat(l, b, dg, s, p, n.a, benar)
-            lainnya
-                angkat(l, b, dg, s, p, id, salah)
+        lainnya jika k == bulat(JenisSimpul.Ekspor) maka
+            jika mi == 0 maka
+                lapor(dg, Pesan.EksporUtama, n.rentang, "", "")
+            selesai
+            angkat(l, b, dg, s, p, n.a, benar)
+        lainnya
+            angkat(l, b, dg, s, p, id, salah)
         selesai
     selesai
     var bm = dft.ambil<BernamaModul>(b.modul, mi)

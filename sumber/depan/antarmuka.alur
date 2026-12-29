@@ -157,8 +157,8 @@ fungsi isi_sah(x: *Antarmuka): boolan
             s[i].macam,
         ) atau s[i].a > nt atau s[i].b > nt atau s[i].modul >= nm atau s[i].nama >= ns maka
             sah = salah
-            lainnya jika tidak generik_sah(x, s[i]) maka
-                sah = salah
+        lainnya jika tidak generik_sah(x, s[i]) maka
+            sah = salah
         selesai
     selesai
     var g = dft.lihat(x.anggota)

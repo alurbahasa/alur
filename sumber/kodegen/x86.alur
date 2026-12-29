@@ -170,8 +170,8 @@ fungsi operan_memori(o: *Penulis, reg: bulat, a: Alamat)
     var mode = 2
     jika a.disp == 0 dan dasar != 5 maka
         mode = 0
-        lainnya jika a.disp >= -128 dan a.disp <= 127 maka
-            mode = 1
+    lainnya jika a.disp >= -128 dan a.disp <= 127 maka
+        mode = 1
     selesai
     jika a.indeks < 0 dan dasar != 4 maka
         modrm(o, mode, reg, dasar)
@@ -180,10 +180,10 @@ fungsi operan_memori(o: *Penulis, reg: bulat, a: Alamat)
         var s = 0
         jika a.skala == 2 maka
             s = 1
-            lainnya jika a.skala == 4 maka
-                s = 2
-                lainnya jika a.skala == 8 maka
-                    s = 3
+        lainnya jika a.skala == 4 maka
+            s = 2
+        lainnya jika a.skala == 8 maka
+            s = 3
         selesai
         var i = 4
         jika a.indeks >= 0 maka
@@ -193,8 +193,8 @@ fungsi operan_memori(o: *Penulis, reg: bulat, a: Alamat)
     selesai
     jika mode == 1 maka
         b8(o, a.disp)
-        lainnya jika mode == 2 maka
-            srl.tulis_u32(o, taktanda32(a.disp))
+    lainnya jika mode == 2 maka
+        srl.tulis_u32(o, taktanda32(a.disp))
     selesai
 selesai
 
@@ -311,15 +311,15 @@ ekspor fungsi salin_imm(o: *Penulis, r: bulat, nilai: bulat)
         rex(o, salah, 0, 0, r, salah)
         b8(o, 184 + (r bit_dan 7))
         srl.tulis_u32(o, taktanda32(nilai))
-        lainnya jika nilai >= -2147483648 dan nilai < 0 maka
-            rex(o, benar, 0, 0, r, salah)
-            b8(o, 199)
-            modrm(o, 3, 0, r)
-            srl.tulis_u32(o, taktanda32(nilai))
-        lainnya
-            rex(o, benar, 0, 0, r, salah)
-            b8(o, 184 + (r bit_dan 7))
-            srl.tulis_u64(o, taktanda64(nilai))
+    lainnya jika nilai >= -2147483648 dan nilai < 0 maka
+        rex(o, benar, 0, 0, r, salah)
+        b8(o, 199)
+        modrm(o, 3, 0, r)
+        srl.tulis_u32(o, taktanda32(nilai))
+    lainnya
+        rex(o, benar, 0, 0, r, salah)
+        b8(o, 184 + (r bit_dan 7))
+        srl.tulis_u64(o, taktanda64(nilai))
     selesai
 selesai
 
@@ -329,11 +329,11 @@ ekspor fungsi muat(o: *Penulis, lebar: bulat, tujuan: bulat, a: Alamat)
     jika lebar == 1 maka
         b8(o, 15)
         b8(o, 182)
-        lainnya jika lebar == 2 maka
-            b8(o, 15)
-            b8(o, 183)
-        lainnya
-            b8(o, 139)
+    lainnya jika lebar == 2 maka
+        b8(o, 15)
+        b8(o, 183)
+    lainnya
+        b8(o, 139)
     selesai
     operan_memori(o, tujuan, a)
 selesai
