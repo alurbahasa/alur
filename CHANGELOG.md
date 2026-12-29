@@ -7,7 +7,6 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
 Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
 ## [Unreleased]
-
 ### Added
 - Kompilator: `atomik_muat`, `atomik_simpan`, `atomik_tukar`, `atomik_banding_tukar`, dan `atomik_tambah` dapat dibangun.
 - Kompilator: `ukuran<T>()` dan `selaras<T>()` dapat dibangun.
