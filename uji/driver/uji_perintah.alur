@@ -1,4 +1,5 @@
 # Desain Driver bagian 6: pemilahan perintah, dua penampung, kode keluar.
+impor inti_alur.versi ambil VERSI
 impor driver_alur.perintah ambil perintah_jalankan
 impor teks ambil memuat
 impor teks.pembangun sebagai bgn
@@ -37,7 +38,12 @@ selesai
 
 uji "perintah: versi dan bantuan ke stdout"
     var versi = ["--versi"]
-    pastikan(hasil(versi[0:], 0, "Alur 0.0.0 (EKA)\n", ""), "versi")
+    var baris = bgn.baru()
+    bgn.tambah(&baris, "Alur ")
+    bgn.tambah(&baris, VERSI)
+    bgn.tambah(&baris, " (EKA)\n")
+    pastikan(hasil(versi[0:], 0, bgn.hasil(baris), ""), "versi")
+    bgn.lepas(baris)
     var bantuan = ["--bantuan"]
     pastikan(hasil(bantuan[0:], 0, "Pemakaian: alur <perintah>", ""), "bantuan")
     var jelaskan = ["jelaskan", "D0001"]
