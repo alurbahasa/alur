@@ -24,6 +24,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 - Literal `taktanda64` di atas batas `bulat` dapat dibangun.
 - `panjang` dan indeks dapat dipakai langsung atas hasil panggilan bertipe irisan atau `teks`.
 - Medan dapat dibaca langsung atas rekaman hasil panggilan yang tidak memuat milik.
+- Pembangunan program besar jauh lebih cepat: pemilihan instruksi bekerja per fungsi.
 
 ## [0.0.0] - 2026-10-07
 

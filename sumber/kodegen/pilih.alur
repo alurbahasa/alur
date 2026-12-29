@@ -2,6 +2,9 @@
 # Panggilan `luar` mengikuti `Abi` target.
 # Blok MIR: blok IR urut daftar, lalu blok tepi (cabang yang membawa argumen).
 impor daftar sebagai dft
+impor peta
+impor hash
+impor opsi ambil nilai_atau
 impor teks sebagai tk
 impor inti_alur.tabel ambil Id, id_kosong_p, indeks
 impor inti_alur.fatal ambil galat_internal
@@ -20,17 +23,17 @@ tetap REG_ARG_WIN = 4 # juga jumlah kata ruang bayangan
 
 rekaman Keadaan
     f: MirFungsi
-    maya: dft.Daftar<bulat> # indeks instruksi IR -> register maya
-    pakai: dft.Daftar<bulat> # pemakaian tiap nilai IR
-    langsung: dft.Daftar<bulat> # pemakaian konstan sebagai operan langsung
+    maya: peta.Peta<bulat, bulat> # indeks instruksi IR -> register maya
+    pakai: peta.Peta<bulat, bulat> # pemakaian tiap nilai IR
+    langsung: peta.Peta<bulat, bulat> # pemakaian konstan sebagai operan langsung
     lebar64: boolan # lebar instruksi IR yang sedang dipilih
-    nomor_blok: dft.Daftar<bulat> # indeks blok IR -> blok MIR
+    nomor_blok: peta.Peta<bulat, bulat> # indeks blok IR -> blok MIR
     tepi_sasaran: dft.Daftar<Id> # blok tepi tertunda: sasaran IR
     tepi_arg: dft.Daftar<ir.Rangkai> # dan argumennya
     jumlah_blok: bulat # blok IR fungsi ini
     abi: Abi # konvensi panggilan `luar`
     tujuan: bulat # register hasil `limpah_*` yang dilebur; TANPA = maya baru
-    sudah: dft.Daftar<bulat> # 1 = hasil instruksi sudah dihitung `limpah_*`
+    sudah: peta.Peta<bulat, bulat> # 1 = hasil instruksi sudah dihitung `limpah_*`
 selesai
 
 fungsi lebar_byte(t: TipeIr): bulat
@@ -72,13 +75,17 @@ fungsi pecahan_p(t: TipeIr): boolan
     kembalikan n == bulat(TipeIr.F32) atau n == bulat(TipeIr.F64)
 selesai
 
+fungsi baca(m: peta.Peta<bulat, bulat>, i: bulat, bawaan: bulat): bulat
+    kembalikan nilai_atau(peta.cari<bulat, bulat>(m, i), bawaan)
+selesai
+
 fungsi operan(k: *Keadaan, p: *ir.Program, id: Id): bulat
     kembalikan reg_dari(k, p, indeks(id))
 selesai
 
 # Register maya dibuat saat pertama disebut: pemakaian boleh mendahului definisi di daftar.
 fungsi reg_dari(k: *Keadaan, p: *ir.Program, i: bulat): bulat
-    var r = dft.ambil<bulat>(k.maya, i)
+    var r = baca(k.maya, i, TANPA)
     jika r == TANPA maka
         var x = dft.ambil<ir.Instr>(p.instr, i)
         jika pecahan_p(x.tipe) maka
@@ -86,7 +93,7 @@ fungsi reg_dari(k: *Keadaan, p: *ir.Program, i: bulat): bulat
         lainnya
             r = mr.maya_baru(&k.f)
         selesai
-        dft.pasang<bulat>(k.maya, i, r)
+        peta.taruh<bulat, bulat>(&k.maya, i, r)
     selesai
     kembalikan r
 selesai
@@ -330,7 +337,7 @@ fungsi banding_dilebur(
         kembalikan salah
     selesai
     var c = dft.ambil<ir.Instr>(p.instr, indeks(blok.terakhir))
-    jika bulat(c.op) != bulat(Op.Cabang) atau dft.ambil<bulat>(k.pakai, indeks(id)) != 1 maka
+    jika bulat(c.op) != bulat(Op.Cabang) atau baca(k.pakai, indeks(id), 0) != 1 maka
         kembalikan salah
     selesai
     var sama = indeks(arg_id(p, c, 0)) == indeks(id)
@@ -431,7 +438,7 @@ fungsi pilih_limpah(k: *Keadaan, p: *ir.Program, x: ir.Instr, v: bulat): bulat
 selesai
 
 fungsi nomor(k: *Keadaan, blok: Id): bulat
-    kembalikan dft.ambil<bulat>(k.nomor_blok, indeks(blok))
+    kembalikan baca(k.nomor_blok, indeks(blok), TANPA)
 selesai
 
 # Argumen tepi = salinan paralel: parameter `sasaran` := `arg`, urut.
@@ -487,7 +494,7 @@ fungsi dapat_dilebur(k: *Keadaan, p: *ir.Program, id: Id, x: ir.Instr): boolan
         kembalikan salah
     selesai
     var c = dft.ambil<ir.Instr>(p.instr, indeks(x.berikut))
-    jika bulat(c.op) != bulat(Op.Cabang) atau dft.ambil<bulat>(k.pakai, indeks(id)) != 1 maka
+    jika bulat(c.op) != bulat(Op.Cabang) atau baca(k.pakai, indeks(id), 0) != 1 maka
         kembalikan salah
     selesai
     kembalikan indeks(arg_id(p, c, 0)) == indeks(id)
@@ -522,7 +529,7 @@ fungsi pakai_kembaran(k: *Keadaan, p: *ir.Program, x: ir.Instr, c: ir.Instr)
         kembalikan
     selesai
     k.tujuan = reg_dari(k, p, indeks(bl.pertama))
-    dft.pasang<bulat>(k.sudah, indeks(bl.pertama), 1)
+    peta.taruh<bulat, bulat>(&k.sudah, indeks(bl.pertama), 1)
 selesai
 
 fungsi x_tipe(p: *ir.Program, x: ir.Instr): TipeIr
@@ -960,8 +967,8 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
         kembalikan
     selesai
     jika op == bulat(Op.Konstan) maka
-        var langsung = dft.ambil<bulat>(k.langsung, i)
-        jika langsung > 0 dan langsung == dft.ambil<bulat>(k.pakai, i) maka
+        var langsung = baca(k.langsung, i, 0)
+        jika langsung > 0 dan langsung == baca(k.pakai, i, 0) maka
             kembalikan
         selesai
         keluar(k, MirOp.Konstan, 0, salah, v, TANPA, x.imm)
@@ -990,12 +997,9 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
 selesai
 
 fungsi siapkan_blok(k: *Keadaan, p: *ir.Program, masuk: Id)
-    untuk i dalam 0 .. dft.panjang<ir.Blok>(p.blok) lakukan
-        dft.tambah<bulat>(&k.nomor_blok, TANPA)
-    selesai
     var id = masuk
     selama tidak id_kosong_p(id) lakukan
-        dft.pasang<bulat>(k.nomor_blok, indeks(id), k.jumlah_blok)
+        peta.taruh<bulat, bulat>(&k.nomor_blok, indeks(id), k.jumlah_blok)
         k.jumlah_blok = k.jumlah_blok + 1
         var bl = dft.ambil<ir.Blok>(p.blok, indeks(id))
         id = bl.berikut
@@ -1022,7 +1026,7 @@ fungsi pilih_blok(k: *Keadaan, p: *ir.Program, blok: ir.Blok)
                     var c = dft.ambil<ir.Instr>(p.instr, indeks(x.berikut))
                     id = c.berikut
                 lainnya
-                    jika dft.ambil<bulat>(k.sudah, indeks(id)) == 0 maka
+                    jika baca(k.sudah, indeks(id), 0) == 0 maka
                         pilih_instr(k, p, indeks(id))
                     selesai
                     id = x.berikut
@@ -1035,23 +1039,30 @@ fungsi hitung_rangkai(k: *Keadaan, p: *ir.Program, r: ir.Rangkai)
     selama tidak id_kosong_p(q) lakukan
         var o = dft.ambil<ir.Operan>(p.operan, indeks(q))
         var n = indeks(o.nilai)
-        dft.pasang<bulat>(k.pakai, n, dft.ambil<bulat>(k.pakai, n) + 1)
+        peta.taruh<bulat, bulat>(&k.pakai, n, baca(k.pakai, n, 0) + 1)
         q = o.berikut
     selesai
 selesai
 
 # Jumlah pemakaian tiap nilai sebagai operan instruksi. Daftar `pred` blok juga di `p.operan`
 # tetapi berisi tepi, bukan nilai, sehingga tidak dihitung.
-fungsi hitung_pakai(k: *Keadaan, p: *ir.Program)
-    untuk i dalam 0 .. dft.panjang<ir.Instr>(p.instr) lakukan
-        var x = dft.ambil<ir.Instr>(p.instr, i)
-        hitung_rangkai(k, p, x.arg)
-        hitung_rangkai(k, p, x.arg1)
-        hitung_rangkai(k, p, x.arg2)
-        jika operan_langsung(p, x) maka
-            var n = indeks(arg_id(p, x, 1))
-            dft.pasang<bulat>(k.langsung, n, dft.ambil<bulat>(k.langsung, n) + 1)
+fungsi hitung_pakai(k: *Keadaan, p: *ir.Program, masuk: Id)
+    var b = masuk
+    selama tidak id_kosong_p(b) lakukan
+        var bl = dft.ambil<ir.Blok>(p.blok, indeks(b))
+        var id = bl.pertama
+        selama tidak id_kosong_p(id) lakukan
+            var x = dft.ambil<ir.Instr>(p.instr, indeks(id))
+            hitung_rangkai(k, p, x.arg)
+            hitung_rangkai(k, p, x.arg1)
+            hitung_rangkai(k, p, x.arg2)
+            jika operan_langsung(p, x) maka
+                var n = indeks(arg_id(p, x, 1))
+                peta.taruh<bulat, bulat>(&k.langsung, n, baca(k.langsung, n, 0) + 1)
+            selesai
+            id = x.berikut
         selesai
+        b = bl.berikut
     selesai
 selesai
 
@@ -1060,25 +1071,24 @@ ekspor fungsi pilih_fungsi(p: *ir.Program, fungsi_: Id, abi: Abi): MirFungsi
     var g = dft.ambil<ir.Fungsi>(p.daftar_fungsi, indeks(fungsi_))
     var k = Keadaan(
         f: mr.mir_fungsi_baru(g.nama),
-        maya: dft.baru<bulat>(),
-        pakai: dft.baru<bulat>(),
-        langsung: dft.baru<bulat>(),
+        maya: peta.baru<bulat,
+        bulat>(hash.hash_bulat, hash.sama_bulat, 0),
+        pakai: peta.baru<bulat,
+        bulat>(hash.hash_bulat, hash.sama_bulat, 0),
+        langsung: peta.baru<bulat,
+        bulat>(hash.hash_bulat, hash.sama_bulat, 0),
         lebar64: salah,
-        nomor_blok: dft.baru<bulat>(),
+        nomor_blok: peta.baru<bulat,
+        bulat>(hash.hash_bulat, hash.sama_bulat, 0),
         tepi_sasaran: dft.baru<Id>(),
         tepi_arg: dft.baru<ir.Rangkai>(),
         jumlah_blok: 0,
         abi: abi,
         tujuan: TANPA,
-        sudah: dft.baru<bulat>(),
+        sudah: peta.baru<bulat,
+        bulat>(hash.hash_bulat, hash.sama_bulat, 0),
     )
-    untuk i dalam 0 .. dft.panjang<ir.Instr>(p.instr) lakukan
-        dft.tambah<bulat>(&k.maya, TANPA)
-        dft.tambah<bulat>(&k.pakai, 0)
-        dft.tambah<bulat>(&k.langsung, 0)
-        dft.tambah<bulat>(&k.sudah, 0)
-    selesai
-    hitung_pakai(&k, p)
+    hitung_pakai(&k, p, g.masuk)
     siapkan_blok(&k, p, g.masuk)
     k.f.nomor = indeks(fungsi_)
     var id = g.masuk
@@ -1093,11 +1103,11 @@ ekspor fungsi pilih_fungsi(p: *ir.Program, fungsi_: Id, abi: Abi): MirFungsi
         var arg = dft.ambil<ir.Rangkai>(k.tepi_arg, i)
         lompat_ke(&k, p, sasaran, arg)
     selesai
-    dft.lepas<bulat>(k.maya)
-    dft.lepas<bulat>(k.pakai)
-    dft.lepas<bulat>(k.langsung)
-    dft.lepas<bulat>(k.sudah)
-    dft.lepas<bulat>(k.nomor_blok)
+    peta.lepas<bulat, bulat>(k.maya)
+    peta.lepas<bulat, bulat>(k.pakai)
+    peta.lepas<bulat, bulat>(k.langsung)
+    peta.lepas<bulat, bulat>(k.sudah)
+    peta.lepas<bulat, bulat>(k.nomor_blok)
     dft.lepas<Id>(k.tepi_sasaran)
     dft.lepas<ir.Rangkai>(k.tepi_arg)
     kembalikan k.f
