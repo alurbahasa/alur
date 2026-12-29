@@ -3,7 +3,7 @@ impor memori.arena sebagai ar
 
 fungsi utama(): bulat
     var a = ar.baru(64)
-    ar.ulang(&a)
+    ar.kosongkan(&a)
     jika a.ukuran_blok != 64 maka
         kembalikan 1
     selesai

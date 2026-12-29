@@ -18,7 +18,7 @@ fungsi periksa(h: fungsi(bulat, taktanda64): bulat, n: bulat): boolan
         peta.taruh<bulat, bulat>(&p, i, i * 2)
         i = i + 1
     selesai
-    var cocok = peta.ukuran<bulat, bulat>(p) == n
+    var cocok = peta.panjang<bulat, bulat>(p) == n
     i = 0
     selama i < n lakukan
         peta.hapus<bulat, bulat>(&p, i)
@@ -35,7 +35,7 @@ fungsi periksa(h: fungsi(bulat, taktanda64): bulat, n: bulat): boolan
         i = i + 1
     selesai
     var k = peta.kunci<bulat, bulat>(p)
-    cocok = cocok dan dft.panjang<bulat>(k) == peta.ukuran<bulat, bulat>(p)
+    cocok = cocok dan dft.panjang<bulat>(k) == peta.panjang<bulat, bulat>(p)
     dft.lepas<bulat>(k)
     peta.lepas<bulat, bulat>(p)
     kembalikan cocok

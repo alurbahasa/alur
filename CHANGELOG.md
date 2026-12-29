@@ -7,6 +7,7 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
 Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
 ## [Unreleased]
+
 ### Added
 - Kompilator: `atomik_muat`, `atomik_simpan`, `atomik_tukar`, `atomik_banding_tukar`, dan `atomik_tambah` dapat dibangun.
 - Kompilator: `ukuran<T>()` dan `selaras<T>()` dapat dibangun.
@@ -29,6 +30,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 - Kompilator: `tambah_limpah`, `kurang_limpah`, dan `kali_limpah` dapat dibangun, sehingga `bilangan.aman` bisa dipakai.
 
 ### Changed
+- Pustaka: `peta.ukuran` dan `set.ukuran` menjadi `panjang`; `arena.ulang` menjadi `kosongkan`.
 - Kompilator: operan konstan disandikan langsung di instruksi.
 - Profil rilis: perkalian dengan 1 dihapus.
 - Kompilator: `ANTARMUKA` `.alp` versi 3 (parameter tipe, `terjangkau`, instansi generik); berkas versi lama wajib dibuat ulang.

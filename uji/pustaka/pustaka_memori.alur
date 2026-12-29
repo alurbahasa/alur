@@ -64,18 +64,18 @@ uji "arena: memori nol, isi bertahan, blok besar"
     ar.lepas(a)
 selesai
 
-uji "arena: ulang memakai blok yang ada dan menolkan"
+uji "arena: kosongkan memakai blok yang ada dan menolkan"
     var a = ar.baru(64)
     untuk putaran dalam 0..3 lakukan
         var x = irisan(ar.minta<bulat>(&a, 6), 6)
         var y = irisan(ar.minta<bulat>(&a, 6), 6)
         var z = irisan(ar.minta<bulat>(&a, 40), 40)
-        pastikan(x[0] == 0 dan y[5] == 0 dan z[39] == 0, "nol sesudah ulang")
+        pastikan(x[0] == 0 dan y[5] == 0 dan z[39] == 0, "nol sesudah kosongkan")
         x[0] = 1
         y[5] = 2
         z[39] = 3
         pastikan(x[0] == 1 dan y[5] == 2 dan z[39] == 3, "tidak tumpang")
-        ar.ulang(&a)
+        ar.kosongkan(&a)
     selesai
     pastikan(panjang(irisan(ar.minta<byte>(&a, 0), 0)) == 0, "nol elemen")
     ar.lepas(a)

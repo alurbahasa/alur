@@ -89,7 +89,7 @@ ekspor fungsi minta<T>(a: *Arena, n: bulat): *T
 selesai
 
 # Pakai ulang semua blok tanpa melepasnya. Penunjuk lama tidak boleh dipakai lagi.
-ekspor fungsi ulang(a: *Arena)
+ekspor fungsi kosongkan(a: *Arena)
     var k = kepala(a.pertama)
     k.terpakai = 0
     a.aktif = a.pertama

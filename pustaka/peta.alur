@@ -164,7 +164,7 @@ ekspor fungsi hapus<K, V>(p: *Peta<K, V>, k: K)
     p.panjang = cacah(bulat(p.panjang) - 1)
 selesai
 
-ekspor fungsi ukuran<K, V>(p: Peta<K, V>): bulat
+ekspor fungsi panjang<K, V>(p: Peta<K, V>): bulat
     kembalikan bulat(p.panjang)
 selesai
 
