@@ -33,6 +33,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 - Profil rilis: perkalian dengan 1 dihapus.
 - Kompilator: `ANTARMUKA` `.alp` versi 3 (parameter tipe, `terjangkau`, instansi generik); berkas versi lama wajib dibuat ulang.
 - Pustaka: `teks.pembangun.tambah` menyalin sekali jalan; `daftar.perpanjang` baru.
+- Rilis: pustaka standar dibagikan sebagai `.alp`, tanpa teks sumber.
 
 ### Added
 - Workflow rilis dan `make kemas`: arsip `windows-x86_64` beserta `.sha256`.

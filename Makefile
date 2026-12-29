@@ -36,8 +36,12 @@ kemas: bangun
 	test "$$(bangun/alur$(EXE) --versi | cut -d' ' -f2)" = "$(VERSI)"
 	rm -rf dist && mkdir -p dist/$(ARSIP)
 	cp bangun/alur$(EXE) LICENSE README.md dist/$(ARSIP)/
-	cp -R pustaka dist/$(ARSIP)/
-	find dist/$(ARSIP) -name .alur -prune -exec rm -rf {} +
+	# Pustaka standar tanpa teks sumber, lalu uji pakai dari isi arsip.
+	bangun/alur$(EXE) paket pustaka --pustaka-standar pustaka -o dist/$(ARSIP)/pustaka
+	test -z "$$(find dist/$(ARSIP) -type f -name '*.alur')"
+	dist/$(ARSIP)/alur$(EXE) bangun uji/tolok/halo.alur -o dist/halo$(EXE)
+	dist/halo$(EXE)
+	rm dist/halo$(EXE)
 	cd dist && 7z a -bso0 -bsp0 $(ARSIP).zip $(ARSIP) && sha256sum $(ARSIP).zip > $(ARSIP).zip.sha256
 
 # Tolok ukur (Desain Tolok Ukur); hasil TSV di stdout.
