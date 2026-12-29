@@ -66,8 +66,8 @@ tolok: bangun
 	$(ALURC) bangun uji/tolok/ukur.alur --pustaka-standar pustaka -o bangun/tolok/ukur$(EXE)
 	bangun/tolok/ukur$(EXE) bangun/alur$(EXE) pustaka bangun/tolok
 
-$(UJI): %.uji: %.alur
-	$(ALURC) uji --pustaka-standar pustaka $<
+$(UJI): %.uji: %.alur | bangun
+	bangun/alur$(EXE) uji --pustaka-standar pustaka $<
 
 periksa-format: bangun
 	bangun/alur$(EXE) format --periksa $(FORMAT_SUMBER)
