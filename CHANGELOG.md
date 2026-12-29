@@ -21,6 +21,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 - Kompilator: `alur paket` tidak lagi panik saat mengekstrak modul generik (`indeks di luar batas`).
 - Kompilator: `.alp` pustaka standar tidak lagi ditolak saat ditaut.
+- Kompilator: folder `--pustaka-standar` berisi `.alp` kini dapat dipakai membangun program.
 
 - Kompilator: `alur paket` tidak lagi menolak fungsi milik modul pustaka standar maupun panggilan `luar`-nya (`M0030`).
 - Kompilator: memeriksa atau memaketkan folder pustaka standar tidak lagi memberi `M0002`.

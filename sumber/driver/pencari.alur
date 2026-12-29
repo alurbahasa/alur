@@ -366,7 +366,9 @@ fungsi folder_baru(
 ): bulat
     var f = kt.katalog_folder(&p.k, standar, pencarian)
     kt.katalog_jalur(&p.k, f, jalur_)
-    p.baca_alp = tidak (standar atau pencarian)
+    # `.alp` dibaca dari dependensi dan folder standar yang bukan paket akar (indeks 0).
+    var dependensi_ = tidak (standar atau pencarian)
+    p.baca_alp = dependensi_ atau (standar dan f > 0)
     telusur(p, f, jalur_)
     var m = manifes_kosong()
     var rusak = salah

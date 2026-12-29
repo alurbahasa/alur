@@ -1,8 +1,8 @@
 # Desain Paket bagian 6: taut potongan `.alp` dan hak.
 impor daftar sebagai dft
 impor inti_alur.serial ambil penulis_baru, penulis_hasil, penulis_lepas
-impor inti_alur.tabel ambil Id
-impor tengah_alur.ir ambil Program, TipeIr, modul_stabil, program_awal, program_lepas
+impor inti_alur.tabel ambil Id, id_kosong_p
+impor tengah_alur.ir ambil Program, TipeIr, modul_stabil, program_awal, program_lepas, fungsi_cari
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir_serial ambil tulis_ir
 impor tengah_alur.periksa ambil Langgar, periksa_ir
@@ -146,5 +146,15 @@ uji "alp taut: nama modul dipetakan, rujukan di luar `DEPENDENSI` ditolak"
     pastikan(taut_peta(&p, asal[0:], tujuan[0:]) == "", "ditolak")
     pastikan(milik(&p, "pakai", "lib.klien"), "pemilik")
     pastikan(milik(&p, "dua", "b"), "dependensi")
+    program_lepas(p)
+selesai
+
+uji "ir: fungsi dicari menurut nama stabil modul"
+    var p = program_awal()
+    pastikan(coba_taut(&p, benar, "@klien") == "", "ditolak")
+    var ketemu = fungsi_cari(&p, "@klien", "pakai")
+    pastikan(tidak id_kosong_p(ketemu), "tak ketemu")
+    var lain = fungsi_cari(&p, "klien", "pakai")
+    pastikan(id_kosong_p(lain), "modul lain ketemu")
     program_lepas(p)
 selesai

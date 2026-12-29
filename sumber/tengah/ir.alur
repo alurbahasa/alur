@@ -689,6 +689,19 @@ ekspor fungsi sama_teks(a: teks, b: teks): boolan
     kembalikan benar
 selesai
 
+# Fungsi berbadan `nama` milik modul bernama stabil `modul`; tak ada = `id_kosong`.
+ekspor fungsi fungsi_cari(p: *Program, modul: teks, nama: teks): Id
+    var hasil = id_kosong()
+    untuk i dalam 0 .. dft.panjang<Fungsi>(p.daftar_fungsi) lakukan
+        var f = dft.ambil<Fungsi>(p.daftar_fungsi, i)
+        var pemilik = modul_stabil(p, f.modul)
+        jika punya_badan(f) dan sama_teks(pemilik, modul) dan sama_teks(f.nama, nama) maka
+            hasil = id_dari_indeks(i)
+        selesai
+    selesai
+    kembalikan hasil
+selesai
+
 # Nama modul lintas program; modul 0 (utama atau runtime) = kosong.
 ekspor fungsi modul_stabil(p: *Program, i: bulat): teks
     jika i <= 0 atau i >= dft.panjang<DataIr>(p.modul) maka

@@ -179,9 +179,22 @@ fungsi modul_standar(g: *GrafModul, nama: teks): bulat
     kembalikan -1
 selesai
 
-fungsi wajib_cari(g: *GrafModul, daftar_: Daftar<FungsiModul>, modul: teks, nama: teks): Id
+# Modul sumber dicari di tabel `turun`; modul `.alp` di `IR` tertaut.
+fungsi wajib_cari(g: *GrafModul, hasil: *HasilTurun, modul: teks, nama: teks): Id
     var mi = modul_standar(g, modul)
-    var id = turun_cari(daftar_, mi, nama)
+    var id = id_kosong()
+    jika mi >= 0 maka
+        var md = dft.ambil(g.modul, mi)
+        jika md.alp >= 0 maka
+            var stabil = bgn.baru()
+            bgn.tambah(&stabil, "@")
+            bgn.tambah(&stabil, modul)
+            id = ir.fungsi_cari(&hasil.b.p, bgn.hasil(stabil), nama)
+            bgn.lepas(stabil)
+        lainnya
+            id = turun_cari(hasil.per_modul, mi, nama)
+        selesai
+    selesai
     jika id_kosong_p(id) maka
         galat_internal("driver", "rutin runtime tiada")
     selesai
@@ -189,13 +202,13 @@ fungsi wajib_cari(g: *GrafModul, daftar_: Daftar<FungsiModul>, modul: teks, nama
 selesai
 
 # Simbol runtime diikat sebelum fungsi mana pun dipancarkan. Hasil = indeks fungsi rutin.
-fungsi ikat_rutin(o: *ModelObjek, g: *GrafModul, daftar_: Daftar<FungsiModul>): Daftar<bulat>
+fungsi ikat_rutin(o: *ModelObjek, g: *GrafModul, turunan: *HasilTurun): Daftar<bulat>
     var hasil = dft.baru<bulat>()
     var rutin = [Runtime.Panik, Runtime.PanikPesan, Runtime.Alokasi, Runtime.Lepas]
     var asal = ["panik", "panik", "memori_jalan", "memori_jalan"]
     untuk i dalam 0 .. 4 lakukan
         var nama = nama_runtime(bulat(rutin[i]))
-        var id = wajib_cari(g, daftar_, asal[i], nama)
+        var id = wajib_cari(g, turunan, asal[i], nama)
         jika tidak ob.ikat_runtime(o, indeks(id), nama) maka
             galat_internal("driver", "rutin runtime sudah terikat")
         selesai
@@ -210,8 +223,8 @@ fungsi binerkan(s: *Sesi, g: *GrafModul, hasil: *HasilTurun, sasaran: Target)
     jika tidak masuk_periksa(&s.diag, utama) maka
         kembalikan
     selesai
-    var keluar = wajib_cari(g, hasil.per_modul, "panik", "keluar_program")
-    var ambil_argumen = wajib_cari(g, hasil.per_modul, "panik", "argumen_program")
+    var keluar = wajib_cari(g, hasil, "panik", "keluar_program")
+    var ambil_argumen = wajib_cari(g, hasil, "panik", "argumen_program")
     var masuk = masuk_bangun(&hasil.b, utama, ambil_argumen, keluar)
     bg.bangun_selesai(&hasil.b)
     jika bulat(periksa_ir(&hasil.b.p)) != bulat(Langgar.Sah) maka
@@ -219,7 +232,7 @@ fungsi binerkan(s: *Sesi, g: *GrafModul, hasil: *HasilTurun, sasaran: Target)
     selesai
     var o = ob.objek_baru()
     # Akar pangkas: rutin runtime dan `titik_masuk`.
-    var akar_ = ikat_rutin(&o, g, hasil.per_modul)
+    var akar_ = ikat_rutin(&o, g, hasil)
     dft.tambah<bulat>(&akar_, indeks(masuk))
     var hidup = fungsi_hidup(&hasil.b.p, akar_)
     var pangkas = bulat(s.profil) == bulat(Profil.Rilis)
