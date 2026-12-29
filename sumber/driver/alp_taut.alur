@@ -2,7 +2,6 @@
 # Mengembalikan teks alasan; diagnostik dilaporkan pemanggil. Tolakan tidak mengubah program.
 impor daftar sebagai dft
 impor teks.pembangun sebagai bgn
-impor opsi ambil Opsi
 impor paket_alur.alp sebagai wd ambil bagian_ir
 impor tengah_alur.ir ambil Op, Program, fungsi_lokal, modul_stabil, program_lepas, punya_badan, sama_teks
 impor teks ambil lepas, lihat, salin_teks
@@ -128,10 +127,9 @@ ekspor fungsi alp_taut(p: *Program, a: *AlpMuat, nama: []teks, standar: boolan):
         dft.tambah<teks>(&asal, butir[i].nama)
     selesai
     var sebab = "bagian `IR` hilang"
-    cocokkan wd.cari(a.wadah, bagian_ir)
-        kasus Opsi.Ada(b) maka
-            sebab = alp_taut_ir(p, b.data, dft.lihat(asal), nama, standar)
-        kasus Opsi.Tidak maka
+    jika wd.ada_bagian(a.wadah, bagian_ir) maka
+        var data = wd.isi_bagian(a.wadah, bagian_ir)
+        sebab = alp_taut_ir(p, data, dft.lihat(asal), nama, standar)
     selesai
     dft.lepas(asal)
     kembalikan sebab

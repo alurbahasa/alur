@@ -9,7 +9,6 @@ impor depan_alur.bagian_generik ambil Generik, generik_baca, generik_baru, gener
 impor paket_alur.alp sebagai wd ambil StatusAlp, bagian_antarmuka, bagian_generik, bagian_ir, batas_berkas
 impor paket_alur.alp_isi ambil IsiAlp, isi_baca, isi_baru, isi_lepas
 impor tengah_alur.ir_serial ambil TENGAH_VERSI_IR
-impor opsi ambil Opsi
 
 tetap BLOK = 65536
 
@@ -118,24 +117,6 @@ fungsi alasan_wadah(s: StatusAlp): teks
     selesai
 selesai
 
-fungsi punya_bagian(w: wd.Alp, id: bulat): boolan
-    cocokkan wd.cari(w, id)
-        kasus Opsi.Ada(b) maka
-            kembalikan benar
-        kasus Opsi.Tidak maka
-            kembalikan salah
-    selesai
-selesai
-
-fungsi baca_antarmuka(a: *AlpMuat): boolan
-    cocokkan wd.cari(a.wadah, bagian_antarmuka)
-        kasus Opsi.Ada(b) maka
-            kembalikan antarmuka_baca(b.data, &a.ant)
-        kasus Opsi.Tidak maka
-            kembalikan salah
-    selesai
-selesai
-
 fungsi periksa_kepala(a: *AlpMuat, modul: teks, target: teks): teks
     jika a.isi.kepala.versi_kompilator != VERSI maka
         kembalikan "versi kompilator berbeda"
@@ -154,13 +135,11 @@ selesai
 
 # Benar = tanpa bagian `GENERIK`, atau bagian itu sah terhadap `ANTARMUKA`.
 fungsi baca_generik(a: *AlpMuat): boolan
-    cocokkan wd.cari(a.wadah, bagian_generik)
-        kasus Opsi.Ada(b) maka
-            var jumlah = dft.panjang(a.ant.tipe)
-            kembalikan generik_baca(b.data, jumlah, &a.gen)
-        kasus Opsi.Tidak maka
-            kembalikan benar
+    jika tidak wd.ada_bagian(a.wadah, bagian_generik) maka
+        kembalikan benar
     selesai
+    var jumlah = dft.panjang(a.ant.tipe)
+    kembalikan generik_baca(wd.isi_bagian(a.wadah, bagian_generik), jumlah, &a.gen)
 selesai
 
 # Memuat `.alp` di `jalur` untuk modul `modul` dan target `target`. `a` wajib baru; "" = sah.
@@ -181,10 +160,11 @@ ekspor fungsi alp_muat(jalur: teks, modul: teks, target: teks, a: *AlpMuat): tek
     jika sebab != "" maka
         kembalikan sebab
     selesai
-    jika tidak punya_bagian(a.wadah, bagian_ir) maka
+    jika tidak wd.ada_bagian(a.wadah, bagian_ir) maka
         kembalikan "bagian `IR` hilang"
     selesai
-    jika tidak baca_antarmuka(a) maka
+    var antar = wd.isi_bagian(a.wadah, bagian_antarmuka)
+    jika tidak (wd.ada_bagian(a.wadah, bagian_antarmuka) dan antarmuka_baca(antar, &a.ant)) maka
         kembalikan "bagian `ANTARMUKA` hilang atau rusak"
     selesai
     jika tidak baca_generik(a) maka

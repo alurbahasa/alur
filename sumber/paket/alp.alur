@@ -11,7 +11,6 @@
 impor daftar sebagai dft ambil Daftar
 impor memori ambil sama_byte
 impor inti_alur.serial ambil Penulis, baca_byte, baca_u32, baca_u64, pembaca_awal, sisa, tulis_byte, tulis_u32, tulis_u64, tulis_u8
-impor opsi ambil Opsi
 impor sha256 sebagai sh
 impor sandi ambil tambah_base64
 impor teks ambil TeksMilik
@@ -261,15 +260,30 @@ fungsi baca_tabel(data: []byte, alp: *Alp, hash: *Daftar<byte>): StatusAlp
     kembalikan StatusAlp.Berhasil
 selesai
 
-# Bagian dengan `id`; `Tidak` bila tidak ada.
-ekspor fungsi cari(alp: Alp, id: bulat): Opsi<Bagian>
+# Posisi bagian `id`; -1 = tidak ada.
+fungsi posisi_bagian(alp: Alp, id: bulat): bulat
     var b = dft.lihat(alp.bagian)
     untuk i dalam 0 .. panjang(b) lakukan
         jika b[i].id == id maka
-            kembalikan Opsi.Ada(b[i])
+            kembalikan i
         selesai
     selesai
-    kembalikan Opsi.Tidak
+    kembalikan -1
+selesai
+
+ekspor fungsi ada_bagian(alp: Alp, id: bulat): boolan
+    kembalikan posisi_bagian(alp, id) >= 0
+selesai
+
+# Isi bagian `id`; kosong bila tidak ada.
+ekspor fungsi isi_bagian(alp: Alp, id: bulat): []byte
+    var i = posisi_bagian(alp, id)
+    jika i < 0 maka
+        var nihil = dft.baru<byte>()
+        kembalikan dft.lihat(nihil)
+    selesai
+    var b = dft.lihat(alp.bagian)
+    kembalikan b[i].data
 selesai
 
 # Identitas berkas (F5): `a1:` + base64 SHA-256 atas seluruh byte; hasil milik pemanggil.

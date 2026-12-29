@@ -1,10 +1,10 @@
 # Desain Paket bagian 7: susun byte satu `.alp` dari modul yang sudah diperiksa.
 # Mengembalikan teks alasan; diagnostik dilaporkan pemanggil. Tolakan tidak menulis byte.
-impor daftar sebagai dft
+impor daftar sebagai dft ambil Daftar
 impor inti_alur.serial ambil Penulis, penulis_baru, penulis_hasil, penulis_lepas
 impor inti_alur.sumber ambil DaftarSumber
 impor inti_alur.tabel ambil Id
-impor depan_alur.antarmuka ambil antarmuka_baru, antarmuka_lepas, antarmuka_tulis
+impor depan_alur.antarmuka ambil Antarmuka, antarmuka_baru, antarmuka_lepas, antarmuka_tulis
 impor depan_alur.bagian_generik ambil generik_baru, generik_lepas, generik_tulis
 impor depan_alur.generik_ekstrak ambil generik_ekstrak, generik_tipe_simpul
 impor depan_alur.generik_jangkau ambil generik_akar, generik_jangkau
@@ -21,14 +21,21 @@ impor tengah_alur.ir ambil Program, modul_stabil, program_lepas
 impor tengah_alur.ir_serial ambil baca_ir, tulis_ir
 impor alp_taut ambil periksa_isi
 
+# Modul terperiksa yang disusun; `program` wajib lolos `periksa_ir`, sebelum pass.
+ekspor rekaman ModulSusun
+    t: *Bertipe
+    b: *Bernama
+    g: *GrafModul
+    sumber: DaftarSumber
+    mi: bulat
+    inti: PohonInti
+    titik: []Lepas
+    program: *Program
+selesai
+
 # Isi `GENERIK`: badan fungsi generik `akar`; `nomor` = tipe per simpul di `ANTARMUKA`.
 fungsi tulis_generik(
-    b: *Bernama,
-    g: *GrafModul,
-    sumber: DaftarSumber,
-    mi: bulat,
-    k: PohonInti,
-    titik: []Lepas,
+    m: ModulSusun,
     akar: []Id,
     nomor: []bulat,
     jumlah_tipe: bulat,
@@ -36,7 +43,17 @@ fungsi tulis_generik(
 ): teks
     var x = generik_baru()
     var sebab = ""
-    jika tidak generik_ekstrak(k, sumber, g, b, mi, nomor, titik, akar, &x) maka
+    jika tidak generik_ekstrak(
+        m.inti,
+        m.sumber,
+        m.g,
+        m.b,
+        m.mi,
+        nomor,
+        m.titik,
+        akar,
+        &x,
+    ) maka
         sebab = "badan generik tak dapat diekstrak"
         lainnya jika tidak generik_tulis(&x, jumlah_tipe, p) maka
             sebab = "`GENERIK` melanggar batas"
@@ -57,63 +74,67 @@ fungsi memakai_luar(b: *Bernama, jangkau: []Id): boolan
     kembalikan hasil
 selesai
 
-fungsi tambah_antarmuka(
+# Mengekstrak `x` lalu menambah bagian `ANTARMUKA`; `nomor` diisi tipe per simpul `per`.
+fungsi tulis_antarmuka(
+    m: ModulSusun,
+    ikut: []Id,
+    per: []Id,
+    nomor: *Daftar<bulat>,
+    x: *Antarmuka,
     w: *PenulisAlp,
-    t: *Bertipe,
-    b: *Bernama,
-    g: *GrafModul,
-    sumber: DaftarSumber,
-    mi: bulat,
-    k: PohonInti,
-    titik: []Lepas,
-    generik: *Penulis,
 ): teks
-    var x = antarmuka_baru()
+    jika memakai_luar(m.b, ikut) maka
+        kembalikan "badan generik memanggil fungsi `luar`"
+    selesai
+    jika tidak antarmuka_ekstrak(m.t, m.b, m.g, m.sumber, m.mi, per, nomor, ikut, x) maka
+        kembalikan "modul mengekspor tipe yang tak dapat diekspor"
+    selesai
     var p = penulis_baru()
     var sebab = ""
+    jika tidak antarmuka_tulis(x, &p) maka
+        sebab = "`ANTARMUKA` melanggar batas"
+        lainnya jika tidak wd.tambah_bagian(w, bagian_antarmuka, penulis_hasil(p)) maka
+            sebab = "`ANTARMUKA` melanggar batas"
+    selesai
+    penulis_lepas(p)
+    kembalikan sebab
+selesai
+
+# Bagian `ANTARMUKA`; isi `GENERIK` ditulis ke `generik` karena nomor tipenya berasal dari sini.
+fungsi tambah_antarmuka(m: ModulSusun, w: *PenulisAlp, generik: *Penulis): teks
     var jangkau = dft.baru<Id>()
-    generik_jangkau(k, b, t, mi, &jangkau)
+    generik_jangkau(m.inti, m.b, m.t, m.mi, &jangkau)
     var ikut = dft.lihat(jangkau)
     var akar = dft.baru<Id>()
-    generik_akar(k, b, t, mi, ikut, &akar)
+    generik_akar(m.inti, m.b, m.t, m.mi, ikut, &akar)
     var per = dft.baru<Id>()
     var pokok = dft.lihat(akar)
     jika panjang(pokok) > 0 maka
-        generik_tipe_simpul(k, t, b, mi, pokok, &per)
+        generik_tipe_simpul(m.inti, m.t, m.b, m.mi, pokok, &per)
     selesai
+    var x = antarmuka_baru()
     var nomor = dft.baru<bulat>()
-    var tipe_ = dft.lihat(per)
-    jika memakai_luar(b, ikut) maka
-        sebab = "badan generik memanggil fungsi `luar`"
-        lainnya jika tidak antarmuka_ekstrak(t, b, g, sumber, mi, tipe_, &nomor, ikut, &x) maka
-            sebab = "modul mengekspor tipe yang tak dapat diekspor"
-            lainnya jika tidak antarmuka_tulis(&x, &p) maka
-                sebab = "`ANTARMUKA` melanggar batas"
-                lainnya jika tidak wd.tambah_bagian(w, bagian_antarmuka, penulis_hasil(p)) maka
-                    sebab = "`ANTARMUKA` melanggar batas"
-    selesai
+    var sebab = tulis_antarmuka(m, ikut, dft.lihat(per), &nomor, &x, w)
     jika sebab == "" dan panjang(pokok) > 0 maka
-        var no = dft.lihat(nomor)
         var jumlah = dft.panjang(x.tipe)
-        sebab = tulis_generik(b, g, sumber, mi, k, titik, pokok, no, jumlah, generik)
+        sebab = tulis_generik(m, pokok, dft.lihat(nomor), jumlah, generik)
     selesai
-    dft.lepas(per)
+    antarmuka_lepas(x)
     dft.lepas(nomor)
+    dft.lepas(per)
     dft.lepas(akar)
     dft.lepas(jangkau)
-    penulis_lepas(p)
-    antarmuka_lepas(x)
     kembalikan sebab
 selesai
 
 # Potongan `IR` diperiksa dengan pemeriksa yang sama dengan penaut.
-fungsi tambah_ir(w: *PenulisAlp, program: *Program, mi: bulat): teks
+fungsi tambah_ir(m: ModulSusun, w: *PenulisAlp): teks
     var p = penulis_baru()
-    tulis_ir(&p, program, mi)
+    tulis_ir(&p, m.program, m.mi)
     var h = baca_ir(penulis_hasil(p))
     var sebab = "`IR` tak terbaca kembali"
     jika h.sah maka
-        sebab = periksa_isi(&h.p, modul_stabil(program, mi))
+        sebab = periksa_isi(&h.p, modul_stabil(m.program, m.mi))
     selesai
     jika sebab == "" maka
         jika tidak wd.tambah_bagian(w, bagian_ir, penulis_hasil(p)) maka
@@ -125,16 +146,19 @@ fungsi tambah_ir(w: *PenulisAlp, program: *Program, mi: bulat): teks
     kembalikan sebab
 selesai
 
-# Menulis `.alp` modul `mi` ke `keluar`; "" = sah. `program` wajib lolos `periksa_ir`, sebelum pass.
+# Bagian `GENERIK` hanya bila ada isinya.
+fungsi tambah_generik(w: *PenulisAlp, badan: []byte): teks
+    jika panjang(badan) > 0 maka
+        jika tidak wd.tambah_bagian(w, bagian_generik, badan) maka
+            kembalikan "`GENERIK` melanggar batas"
+        selesai
+    selesai
+    kembalikan ""
+selesai
+
+# Menulis `.alp` modul `m` ke `keluar`; "" = sah.
 ekspor fungsi alp_susun(
-    t: *Bertipe,
-    b: *Bernama,
-    g: *GrafModul,
-    sumber: DaftarSumber,
-    mi: bulat,
-    inti: PohonInti,
-    titik: []Lepas,
-    program: *Program,
+    m: ModulSusun,
     kepala: Kepala,
     stabilitas: Stabilitas,
     internal: boolan,
@@ -148,16 +172,13 @@ ekspor fungsi alp_susun(
         sebab = "`KEPALA` atau `DEPENDENSI` melanggar batas"
     selesai
     jika sebab == "" maka
-        sebab = tambah_antarmuka(&w, t, b, g, sumber, mi, inti, titik, &generik)
+        sebab = tambah_antarmuka(m, &w, &generik)
     selesai
     jika sebab == "" maka
-        sebab = tambah_ir(&w, program, mi)
+        sebab = tambah_ir(m, &w)
     selesai
-    var badan = penulis_hasil(generik)
-    jika sebab == "" dan panjang(badan) > 0 maka
-        jika tidak wd.tambah_bagian(&w, bagian_generik, badan) maka
-            sebab = "`GENERIK` melanggar batas"
-        selesai
+    jika sebab == "" maka
+        sebab = tambah_generik(&w, penulis_hasil(generik))
     selesai
     jika sebab == "" maka
         jika tidak wd.serial(w, keluar) maka

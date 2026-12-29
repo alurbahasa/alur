@@ -9,7 +9,7 @@ impor pass_alur.rencana ambil Pass, Profil, daftar_profil, jalankan_pass
 impor pass_alur.mati ambil fungsi_hidup
 impor keluar ambil GalatD, lapor_d
 impor pencari ambil IsiPaket, InfoPaket, ModulPaket, hash_folder, isi_paket_awal, isi_paket_lepas, pencari_susun, pencari_susun_paket, pencari_periksa_impor, pencari_verifikasi, pencari_tolak_taut
-impor alp_susun ambil alp_susun
+impor alp_susun ambil ModulSusun, alp_susun
 impor paket_alur.alp sebagai wd
 impor paket_alur.alp_isi ambil Butir, Kepala
 impor paket_alur.manifes ambil versi_identitas
@@ -413,15 +413,18 @@ fungsi susun_paket(
             var w = srl.penulis_baru()
             var um = unit_modul(unit, mi)
             var titik = dft.lihat(um.titik)
+            var modul_ = ModulSusun(
+                t: t,
+                b: b,
+                g: g,
+                sumber: sumber,
+                mi: mi,
+                inti: um.inti,
+                titik: titik,
+                program: p,
+            )
             var sebab = alp_susun(
-                t,
-                b,
-                g,
-                sumber,
-                mi,
-                um.inti,
-                titik,
-                p,
+                modul_,
                 kepala,
                 mp.stabilitas,
                 mp.internal,

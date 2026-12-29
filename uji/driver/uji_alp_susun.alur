@@ -24,7 +24,7 @@ impor tengah_alur.periksa ambil Langgar, periksa_ir
 impor tengah_alur.ir_serial ambil TENGAH_VERSI_IR
 impor turun_alur.turun ambil FungsiModul, ModulTurun, turun_program
 impor driver_alur.alp_muat ambil alp_muat, alp_muat_baru, alp_muat_lepas
-impor driver_alur.alp_susun ambil alp_susun
+impor driver_alur.alp_susun ambil ModulSusun, alp_susun
 
 tetap JALUR = "uji/driver/data/susun.alp"
 
@@ -114,15 +114,18 @@ fungsi susun(jalur: teks, muat: teks): teks
     selesai
     var titik_ = dft.lihat(um.titik)
     var w = penulis_baru()
+    var modul_ = ModulSusun(
+        t: &t,
+        b: &b,
+        g: &g,
+        sumber: sumber,
+        mi: 1,
+        inti: um.inti,
+        titik: titik_,
+        program: &hasil.b.p,
+    )
     var sebab = alp_susun(
-        &t,
-        &b,
-        &g,
-        sumber,
-        1,
-        um.inti,
-        titik_,
-        &hasil.b.p,
+        modul_,
         kepala,
         Stabilitas.Uji,
         salah,

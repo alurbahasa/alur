@@ -4,11 +4,10 @@
 # `STR`: uleb jumlah, tiap teks (panjang + UTF-8), urut byte, tanpa ganda.
 # `DEPENDENSI`: uleb versi bagian, u8 stabilitas, u8 internal, uleb jumlah, tiap impor (nama, paket, major,
 # identitas) urut nama.
-impor alp ambil Alp, Bagian, PenulisAlp, bagian_dependensi, bagian_kepala, bagian_str, cari, tambah_bagian
+impor alp ambil Alp, PenulisAlp, ada_bagian, bagian_dependensi, bagian_kepala, bagian_str, isi_bagian, tambah_bagian
 impor daftar sebagai dft ambil Daftar
 impor inti_alur.serial ambil Pembaca, Penulis, baca_tabel_teks, baca_u8, baca_uleb, pembaca_awal, penulis_baru, penulis_hasil, penulis_lepas, sisa, tulis_tabel_teks, tulis_u8, tulis_uleb
 impor manifes ambil Stabilitas
-impor opsi ambil Opsi
 impor teks sebagai tk ambil TeksMilik
 
 ekspor tetap versi_isi = 1
@@ -266,15 +265,9 @@ selesai
 
 # Pembaca atas bagian `id`; bagian hilang = pembaca gagal.
 fungsi pembaca_bagian(a: Alp, id: bulat): Pembaca
-    cocokkan cari(a, id)
-        kasus Opsi.Ada(b) maka
-            kembalikan pembaca_awal(b.data)
-        kasus Opsi.Tidak maka
-            var kosongan = dft.baru<byte>()
-            var r = pembaca_awal(dft.lihat(kosongan))
-            r.gagal = benar
-            kembalikan r
-    selesai
+    var r = pembaca_awal(isi_bagian(a, id))
+    r.gagal = tidak ada_bagian(a, id)
+    kembalikan r
 selesai
 
 # Membaca tiga bagian dari wadah tervalidasi. `h` wajib baru (`isi_baru`); `salah` = bagian hilang atau rusak.
