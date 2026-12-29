@@ -70,3 +70,29 @@ uji "objek: alokasi dan lepas merujuk simbol runtime"
     ob.objek_lepas(o)
     bg.bangun_lepas(b)
 selesai
+
+uji "pembantu: _start menyimpan tumpukan awal lalu memanggil titik_masuk"
+    var o = ob.objek_baru()
+    var masuk = ob.definisi_fungsi(&o, -1, Simbol(
+            nama: "titik_masuk",
+            jenis_simbol: JenisSimbol.Fungsi,
+            seksi: ob.Seksi.Kode,
+            ofs: 0,
+            ukuran: 0,
+        ))
+    var s = ob.simbol_luar(&o, "_start")
+    pancar_pembantu(&o)
+    var x = dft.ambil<Simbol>(o.simbol, s)
+    pastikan(bulat(x.jenis_simbol) == bulat(JenisSimbol.Fungsi), "simbol")
+    var p = bgn.baru()
+    untuk i dalam 0 .. x.ukuran lakukan
+        bgn.tambah_bulat(&p, bulat(dft.ambil<byte>(o.kode.isi, x.ofs + i)))
+        bgn.tambah(&p, " ")
+    selesai
+    var mau = "49 237 72 141 5 0 0 0 0 72 137 32 232 0 0 0 0 15 11 "
+    pastikan(bgn.hasil(p) == mau, "byte")
+    bgn.lepas(p)
+    pastikan(dft.panjang<byte>(o.data.isi) == 8, "data")
+    pastikan(ob.cari_fungsi(&o, "titik_masuk") == masuk, "masuk")
+    ob.objek_lepas(o)
+selesai

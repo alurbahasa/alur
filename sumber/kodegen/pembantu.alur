@@ -2,11 +2,13 @@
 impor daftar sebagai dft
 impor x86 sebagai x86 ambil Alu, Syarat, Alamat
 impor objek sebagai ob ambil ModelObjek, Simbol, JenisSimbol, Seksi, Pelepasan, Pembungkus, Relok, JenisRelok
+impor inti_alur.serial sebagai srl
 
 tetap RAX = 0
 tetap RCX = 1
 tetap RDX = 2
 tetap RSP = 4
+tetap RBP = 5
 tetap RSI = 6
 tetap RDI = 7
 tetap TANPA = -1
@@ -49,6 +51,17 @@ fungsi probe_tumpukan(o: *ModelObjek, s: bulat, awal: bulat)
     x86.kembali(&o.kode)
 selesai
 
+fungsi rujuk(o: *ModelObjek, ofs: bulat, simbol: bulat)
+    var sah = ob.tambah_relok(o, Relok(
+            seksi: Seksi.Kode,
+            ofs: ofs,
+            jenis_relok: JenisRelok.Rel32,
+            simbol: simbol,
+            tambah: -4,
+        ))
+    pastikan(sah, "pembantu: relokasi tidak sah")
+selesai
+
 # Pembungkus Win64 (`extern "system"`): `rcx` = argumen, hasil 0. Menyimpan register yang
 # wajib dipertahankan Win64 tetapi dirusak konvensi internal: `rdi`, `rsi`, `xmm6`-`xmm15`.
 fungsi pembungkus_win64(o: *ModelObjek, s: bulat, nomor: bulat, awal: bulat)
@@ -74,14 +87,7 @@ fungsi pembungkus_win64(o: *ModelObjek, s: bulat, nomor: bulat, awal: bulat)
     selesai
     x86.alu(&o.kode, Alu.Salin, benar, RDI, RCX)
     var sasaran = x86.panggil(&o.kode)
-    var sah = ob.tambah_relok(o, Relok(
-            seksi: Seksi.Kode,
-            ofs: sasaran,
-            jenis_relok: JenisRelok.Rel32,
-            simbol: ob.simbol_fungsi(o, nomor),
-            tambah: -4,
-        ))
-    pastikan(sah, "pembantu: relokasi pembungkus tidak sah")
+    rujuk(o, sasaran, ob.simbol_fungsi(o, nomor))
     untuk i dalam 0 .. 10 lakukan
         x86.muat_xmm_penuh(&o.kode, 6 + i, alamat(RSP, 16 * i))
     selesai
@@ -90,6 +96,30 @@ fungsi pembungkus_win64(o: *ModelObjek, s: bulat, nomor: bulat, awal: bulat)
     x86.tarik(&o.kode, RDI)
     x86.alu(&o.kode, Alu.Xor, salah, RAX, RAX)
     x86.kembali(&o.kode)
+selesai
+
+# Masuk ELF: `rsp` awal proses (argumen dan lingkungan) disimpan di `tumpukan_awal`.
+fungsi mulai_elf(o: *ModelObjek)
+    var masuk = ob.cari_fungsi(o, "titik_masuk")
+    pastikan(masuk >= 0, "pembantu: titik_masuk belum dipancarkan")
+    selama dft.panjang<byte>(o.data.isi) % 8 != 0 lakukan
+        srl.tulis_u8(&o.data, byte(0))
+    selesai
+    var simpanan = ob.tambah_simbol(o, Simbol(
+            nama: "tumpukan_awal",
+            jenis_simbol: JenisSimbol.Data,
+            seksi: Seksi.Data,
+            ofs: dft.panjang<byte>(o.data.isi),
+            ukuran: 8,
+        ))
+    untuk i dalam 0 .. 8 lakukan
+        srl.tulis_u8(&o.data, byte(0))
+    selesai
+    x86.alu(&o.kode, Alu.Xor, salah, RBP, RBP)
+    rujuk(o, x86.lea_rip(&o.kode, RAX), simpanan)
+    x86.simpan(&o.kode, 8, alamat(RAX, 0), RSP)
+    rujuk(o, x86.panggil(&o.kode), masuk)
+    x86.ud2(&o.kode)
 selesai
 
 # Dipanggil sekali sesudah semua fungsi dipancarkan.
@@ -102,6 +132,17 @@ ekspor fungsi pancar_pembantu(o: *ModelObjek)
             probe_tumpukan(o, i, awal)
             dft.pasang<Simbol>(o.simbol, i, Simbol(
                     nama: "probe_tumpukan",
+                    jenis_simbol: JenisSimbol.Fungsi,
+                    seksi: Seksi.Kode,
+                    ofs: awal,
+                    ukuran: dft.panjang<byte>(o.kode.isi) - awal,
+                ))
+        selesai
+        jika luar_ dan x.nama == "_start" maka
+            var awal = ob.mulai_fungsi(o)
+            mulai_elf(o)
+            dft.pasang<Simbol>(o.simbol, i, Simbol(
+                    nama: "_start",
                     jenis_simbol: JenisSimbol.Fungsi,
                     seksi: Seksi.Kode,
                     ofs: awal,

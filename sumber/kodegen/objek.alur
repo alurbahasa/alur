@@ -143,6 +143,18 @@ fungsi terikat(o: *ModelObjek, s: bulat): boolan
     kembalikan salah
 selesai
 
+# Indeks simbol fungsi terdefinisi bernama `nama`; -1 = tidak ada.
+ekspor fungsi cari_fungsi(o: *ModelObjek, nama: teks): bulat
+    untuk i dalam 0 .. dft.panjang<Simbol>(o.simbol) lakukan
+        var s = dft.ambil<Simbol>(o.simbol, i)
+        var fungsi_ = bulat(s.jenis_simbol) == bulat(JenisSimbol.Fungsi)
+        jika fungsi_ dan s.nama == nama maka
+            kembalikan i
+        selesai
+    selesai
+    kembalikan -1
+selesai
+
 # Simbol `Luar` atau runtime bernama `nama`; dibuat sekali. Hasil = indeks simbol.
 ekspor fungsi simbol_luar(o: *ModelObjek, nama: teks): bulat
     untuk i dalam 0 .. dft.panjang<Simbol>(o.simbol) lakukan

@@ -494,6 +494,12 @@ ekspor fungsi jebak(o: *Penulis)
     b8(o, 204)
 selesai
 
+# `ud2`.
+ekspor fungsi ud2(o: *Penulis)
+    b8(o, 15)
+    b8(o, 11)
+selesai
+
 # `setcc r8`.
 ekspor fungsi setel_jika(o: *Penulis, s: Syarat, r: bulat)
     rex(o, salah, 0, 0, r, r >= 4)

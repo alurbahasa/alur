@@ -59,12 +59,9 @@ selesai
 
 # Indeks simbol fungsi `masuk`; -1 dan `F0002` bila tidak ada.
 ekspor fungsi cari_masuk(o: *ModelObjek, masuk: teks, d: *DaftarDiagnostik): bulat
-    untuk i dalam 0 .. dft.panjang<ob.Simbol>(o.simbol) lakukan
-        var s = dft.ambil<ob.Simbol>(o.simbol, i)
-        var fungsi_ = bulat(s.jenis_simbol) == bulat(JenisSimbol.Fungsi)
-        jika fungsi_ dan s.nama == masuk maka
-            kembalikan i
-        selesai
+    var sim = ob.cari_fungsi(o, masuk)
+    jika sim >= 0 maka
+        kembalikan sim
     selesai
     var x = dg.diagnostik_tambah(
         d,
