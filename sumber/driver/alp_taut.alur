@@ -1,6 +1,7 @@
 # Taut `.alp` (Desain Paket bagian 6): periksa potongan `IR` dan haknya, lalu taut ke program.
 # Mengembalikan teks alasan; diagnostik dilaporkan pemanggil. Tolakan tidak mengubah program.
 impor daftar sebagai dft
+impor teks.pembangun sebagai bgn
 impor opsi ambil Opsi
 impor paket_alur.alp sebagai wd ambil bagian_ir
 impor tengah_alur.ir ambil Op, Program, fungsi_lokal, modul_stabil, program_lepas, punya_badan, sama_teks
@@ -76,13 +77,24 @@ fungsi petakan_modul(q: *Program, asal: []teks, tujuan: []teks)
 selesai
 
 # Menaut potongan `data` ke `p`; "" = sah. `asal` = nama modul di potongan, `asal[0]` pemiliknya;
-# `tujuan` = nama di program, sejajar.
-ekspor fungsi alp_taut_ir(p: *Program, data: []byte, asal: []teks, tujuan: []teks): teks
+# `tujuan` = nama di program, sejajar. `standar` = `.alp` berasal dari folder standar.
+ekspor fungsi alp_taut_ir(
+    p: *Program,
+    data: []byte,
+    asal: []teks,
+    tujuan: []teks,
+    standar: boolan,
+): teks
     var h = baca_ir(data)
     var sebab = "bagian `IR` rusak"
+    var pemilik = bgn.baru()
+    jika standar maka
+        bgn.tambah(&pemilik, "@")
+    selesai
+    bgn.tambah(&pemilik, asal[0])
     jika h.sah maka
         jika bulat(periksa_potongan(&h.p)) == bulat(Langgar.Sah) maka
-            sebab = periksa_isi(&h.p, asal[0])
+            sebab = periksa_isi(&h.p, bgn.hasil(pemilik))
         selesai
     selesai
     jika sebab == "" maka
@@ -99,12 +111,13 @@ ekspor fungsi alp_taut_ir(p: *Program, data: []byte, asal: []teks, tujuan: []tek
                 sebab = "tanda tangan fungsi berbeda"
         selesai
     selesai
+    bgn.lepas(pemilik)
     program_lepas(h.p)
     kembalikan sebab
 selesai
 
 # Menaut satu `.alp` termuat ke `p`; "" = sah. `nama` = nama graf modulnya, lalu tiap `DEPENDENSI`.
-ekspor fungsi alp_taut(p: *Program, a: *AlpMuat, nama: []teks): teks
+ekspor fungsi alp_taut(p: *Program, a: *AlpMuat, nama: []teks, standar: boolan): teks
     var butir = dft.lihat(a.isi.butir)
     jika panjang(nama) != panjang(butir) + 1 maka
         kembalikan "`DEPENDENSI` tidak sejajar dengan graf"
@@ -117,7 +130,7 @@ ekspor fungsi alp_taut(p: *Program, a: *AlpMuat, nama: []teks): teks
     var sebab = "bagian `IR` hilang"
     cocokkan wd.cari(a.wadah, bagian_ir)
         kasus Opsi.Ada(b) maka
-            sebab = alp_taut_ir(p, b.data, dft.lihat(asal), nama)
+            sebab = alp_taut_ir(p, b.data, dft.lihat(asal), nama, standar)
         kasus Opsi.Tidak maka
     selesai
     dft.lepas(asal)

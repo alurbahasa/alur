@@ -29,8 +29,13 @@ fungsi coba_taut(p: *Program, berhak: boolan, modul: teks): teks
     var w = penulis_baru()
     tulis_ir(&w, &b.p, 1)
     var isi = penulis_hasil(w)
-    var nama = [modul]
-    var sebab = alp_taut_ir(p, isi, nama[0:], nama[0:])
+    var standar = modul == "@klien"
+    var kepala = modul
+    jika standar maka
+        kepala = "klien"
+    selesai
+    var nama = [kepala]
+    var sebab = alp_taut_ir(p, isi, nama[0:], nama[0:], standar)
     penulis_lepas(w)
     dft.lepas<Id>(arg)
     bg.bangun_lepas(b)
@@ -57,7 +62,8 @@ uji "alp taut: hak, pemilik modul, dan data rusak"
     pastikan(coba_taut(&p, salah, "lain") == "`IR` mendefinisikan fungsi modul lain", "modul lolos")
     var rusak = [byte(1)]
     var nama = ["klien"]
-    pastikan(alp_taut_ir(&p, rusak[0:], nama[0:], nama[0:]) == "bagian `IR` rusak", "rusak lolos")
+    var alasan = alp_taut_ir(&p, rusak[0:], nama[0:], nama[0:], salah)
+    pastikan(alasan == "bagian `IR` rusak", "rusak lolos")
     pastikan(dft.panjang(p.daftar_fungsi) == 0, "program berubah")
     program_lepas(p)
 selesai
@@ -110,7 +116,7 @@ fungsi taut_peta(p: *Program, asal: []teks, tujuan: []teks): teks
     bg.bangun_selesai(&b)
     var w = penulis_baru()
     tulis_ir(&w, &b.p, 1)
-    var sebab = alp_taut_ir(p, penulis_hasil(w), asal, tujuan)
+    var sebab = alp_taut_ir(p, penulis_hasil(w), asal, tujuan, salah)
     penulis_lepas(w)
     dft.lepas<Id>(arg)
     bg.bangun_lepas(b)

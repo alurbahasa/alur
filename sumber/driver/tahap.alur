@@ -259,7 +259,7 @@ fungsi taut_alp(
                 var tujuan = dft.ambil(g.modul, indeks(sisi.modul))
                 dft.tambah(&nama, lihat(tujuan.nama))
             selesai
-            var sebab = alp_taut(p, &a, dft.lihat(nama))
+            var sebab = alp_taut(p, &a, dft.lihat(nama), md.standar)
             jika sebab != "" maka
                 pencari_tolak_taut(&s.diag, lihat(md.nama), sebab)
                 sah = salah
