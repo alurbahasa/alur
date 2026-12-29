@@ -1,11 +1,3 @@
-rekaman Kotak
-    x: bulat
-selesai
-
-fungsi beri(): Kotak
-    kembalikan Kotak(x: 1)
-selesai
-
 fungsi f(): bulat
-    kembalikan beri().x
+    kembalikan [3, 7][1]
 selesai

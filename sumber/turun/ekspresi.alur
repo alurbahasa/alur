@@ -5,6 +5,7 @@ impor teks ambil TeksMilik, lihat
 impor teks.pembangun sebagai bgn
 impor peta
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
+impor depan_alur.milik_sifat ambil tipe_memuat_milik
 impor depan_alur.inti_pohon ambil PohonInti
 impor depan_alur.milik_keadaan ambil Lepas
 impor depan_alur.pohon sebagai ph ambil JenisSimpul
@@ -506,7 +507,7 @@ ekspor fungsi tipe_tempat(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Id
     # Dasar berupa nilai: `tempat_nilai` yang mengisinya ke slot.
     jika i > 0 dan nilai_isi_p(n) maka
         var w = tipe_kini(t, p, kini)
-        jika pandangan_p(t, w) maka
+        jika sementara_sah(t, p, w) maka
             tipe = w
         selesai
     selesai
@@ -1467,12 +1468,12 @@ fungsi tempat_tetap(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Tempat
     kembalikan Tempat(alamat: sl, tipe: tipe)
 selesai
 
-fungsi pandangan_p(t: *Bertipe, tipe: Id): boolan
-    jika id_kosong_p(tipe) maka
+# Agregat tanpa milik boleh jadi slot sementara: tidak ada yang perlu dilepas.
+fungsi sementara_sah(t: *Bertipe, p: *Penurun, tipe: Id): boolan
+    jika id_kosong_p(tipe) atau tidak agregat_p(t, &p.letak, tipe) maka
         kembalikan salah
     selesai
-    var m = bulat(tipe_ambil(t, tipe).macam)
-    kembalikan m == bulat(MacamTipe.Irisan) atau m == bulat(MacamTipe.Teks)
+    kembalikan tidak tipe_memuat_milik(t, tipe)
 selesai
 
 # Nilai yang diisi `isi_` langsung, tanpa lewat tempat (jenis lain akan berputar).
@@ -1484,11 +1485,11 @@ fungsi nilai_isi_p(n: ph.Simpul): boolan
     kembalikan panggil atau lain atau tegas_
 selesai
 
-# Tempat dari nilai: diisi ke slot sementara. Hanya irisan dan `teks` (bukan milik); nilai
+# Tempat dari nilai: diisi ke slot sementara. Hanya tipe tanpa milik; nilai
 # pemilik perlu dilepas sesudah dipakai.
 fungsi tempat_nilai(t: *Bertipe, p: *Penurun, s: *Tumpukan, f: Bingkai, n: ph.Simpul)
     var tipe = tipe_kini(t, p, f.simpul)
-    jika tidak (nilai_isi_p(n) dan pandangan_p(t, tipe)) maka
+    jika tidak (nilai_isi_p(n) dan sementara_sah(t, p, tipe)) maka
         tandai_gagal(p, f.simpul)
         kembalikan
     selesai

@@ -7,10 +7,25 @@ fungsi ekor(x: []bulat): []bulat
     kembalikan x
 selesai
 
+rekaman Titik
+    x: bulat
+    y: bulat
+selesai
+
+fungsi titik(): Titik
+    kembalikan Titik(x: 5, y: 9)
+selesai
+
 fungsi utama(): bulat
+    jika titik().y != 9 maka
+        kembalikan 5
+    selesai
     var a = [3, 7]
     jika ekor(a[0:2])[1] != 7 maka
         kembalikan 3
+    selesai
+    jika ekor(a[0:2])[1:2][0] != 7 maka
+        kembalikan 6
     selesai
     jika sapa()[0] != byte(104) maka
         kembalikan 4
