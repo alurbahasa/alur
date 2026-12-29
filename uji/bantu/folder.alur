@@ -1,0 +1,9 @@
+# Folder keluaran milik uji (Desain Uji bagian 2).
+impor berkas sebagai bk
+
+# Folder yang sudah ada bukan galat: penulisan berikutnya yang membuktikannya.
+ekspor fungsi siapkan_folder(jalur: teks)
+    jika bk.buat_folder(jalur) galat _ maka
+    lainnya _
+    selesai
+selesai

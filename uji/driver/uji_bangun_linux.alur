@@ -1,4 +1,5 @@
 # Uji Linux (Desain Format bagian 6): biner ELF hasil `bangun` dijalankan.
+impor bantu_uji.folder ambil siapkan_folder
 impor berkas sebagai bk
 impor driver_alur.argumen ambil argumen_urai
 impor driver_alur.driver ambil driver_bangun
@@ -9,6 +10,7 @@ impor teks sebagai tk
 
 # Kode keluar `bangun` untuk `linux-x86_64`.
 fungsi bangun_elf(sumber: teks, tujuan: teks, profil: teks): bulat
+    siapkan_folder("uji/driver/.alur")
     var s = th.sesi_awal()
     var isi = ["bangun", sumber, "-o", tujuan, "--target", "linux-x86_64", "--profil", profil]
     var a = argumen_urai(isi[0:], &s.diag)

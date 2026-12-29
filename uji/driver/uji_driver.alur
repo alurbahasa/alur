@@ -1,4 +1,5 @@
 # Perintah `bangun` (Desain Driver 12.6-3): biner tertulis, `D0003`, `D0004`, nama keluaran.
+impor bantu_uji.folder ambil siapkan_folder
 impor berkas sebagai bk
 impor daftar sebagai dft
 impor driver_alur.argumen ambil Argumen, argumen_urai
@@ -22,6 +23,7 @@ fungsi argumen_windows(isi: []teks, s: *th.Sesi): Argumen
 selesai
 
 fungsi bangun_ke(tujuan: teks): bulat
+    siapkan_folder("uji/driver/.alur")
     var s = th.sesi_awal()
     var isi = ["bangun", "uji/driver/data/tahap/utama.alur", "-o", tujuan]
     var a = argumen_windows(isi[0:], &s)
