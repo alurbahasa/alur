@@ -817,6 +817,11 @@ fungsi bawaan_(
     var nama = sb.daftar_sumber_teks(p.sumber, yang_dipanggil.nama)
     var satu = n.daftar_jumlah == 1
     var dua = n.daftar_jumlah == 2
+    var sistem = nama == "panggilan_sistem" atau nama == "tumpukan_awal"
+    jika sistem maka
+        sistem_(p, s, inti, f, n, nama == "tumpukan_awal")
+        kembalikan benar
+    selesai
     jika nama == "panjang" dan satu maka
         panjang_(t, p, s, inti, f, n)
         lainnya jika nama == "data_irisan" dan satu maka
@@ -1202,6 +1207,42 @@ fungsi penunjuk_bulat_(
         v = bg.bangun_dari_ptr(&p.b, v)
     selesai
     hasil_skalar(p, s, f, v)
+selesai
+
+# `panggilan_sistem(nomor, ...)` dan `tumpukan_awal()` (Desain Format bagian 6).
+fungsi sistem_(
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+    awal: boolan,
+)
+    var jumlah = bulat(n.daftar_jumlah)
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        var i = jumlah
+        selama i > 0 lakukan
+            i = i - 1
+            minta(s, ph.pohon_anak(inti.pohon, n, i))
+        selesai
+        kembalikan
+    selesai
+    var nilai = dft.baru<Id>()
+    untuk i dalam 0 .. jumlah lakukan
+        var v = ambil_nilai(s)
+        dft.tambah<Id>(&nilai, v)
+    selesai
+    var hasil = id_kosong()
+    jika awal maka
+        hasil = bg.bangun_tumpukan_awal(&p.b)
+    lainnya
+        hasil = bg.bangun_panggilan_sistem(&p.b, nilai)
+    selesai
+    dft.lepas<Id>(nilai)
+    hasil_skalar(p, s, f, hasil)
 selesai
 
 # `alamat_sistem(f)`: `f` wajib nama fungsi, bukan variabel bertipe fungsi.

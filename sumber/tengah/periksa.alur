@@ -202,6 +202,39 @@ fungsi kondisi_sah(kondisi: bulat, t: TipeIr): boolan
     kembalikan aritmetika_p(t)
 selesai
 
+fungsi periksa_sistem(p: *Program, k: *Periksa, d: *Dominasi, x: Instr): Langgar
+    var jumlah = 0
+    var q = x.arg.kepala
+    selama tidak id_kosong_p(q) lakukan
+        var o = dft.ambil<Operan>(p.operan, indeks(q))
+        var r = periksa_pakai(p, k, d, o.nilai, indeks(x.blok))
+        jika bulat(r) != bulat(Langgar.Sah) maka
+            kembalikan r
+        selesai
+        var y = instr_di(p, indeks(o.nilai))
+        var muat = sama_tipe(y.tipe, TipeIr.I64) atau sama_tipe(y.tipe, TipeIr.Ptr)
+        jika tidak muat maka
+            kembalikan Langgar.TipeOperan
+        selesai
+        jumlah = jumlah + 1
+        q = o.berikut
+    selesai
+    var awal = bulat(x.op) == bulat(Op.TumpukanAwal)
+    var sah = jumlah >= 1 dan jumlah <= 7
+    var harap = TipeIr.I64
+    jika awal maka
+        sah = jumlah == 0
+        harap = TipeIr.Ptr
+    selesai
+    jika tidak sah maka
+        kembalikan Langgar.JumlahOperan
+    selesai
+    jika tidak sama_tipe(x.tipe, harap) maka
+        kembalikan Langgar.TipeOperan
+    selesai
+    kembalikan Langgar.Sah
+selesai
+
 fungsi periksa_operan(
     p: *Program,
     k: *Periksa,
@@ -280,6 +313,9 @@ fungsi periksa_operan(
             kembalikan Langgar.TipeOperan
         selesai
         kembalikan Langgar.Sah
+    selesai
+    jika bulat(inf.aturan) == bulat(AturanTipe.Sistem) maka
+        kembalikan periksa_sistem(p, k, d, x)
     selesai
     # `panik` tanpa operan, atau satu pesan dari `alamat_data`.
     jika bulat(inf.aturan) == bulat(AturanTipe.Panik) maka

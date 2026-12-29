@@ -1,0 +1,6 @@
+fungsi utama()
+    var a = tumpukan_awal()
+    var n = 1
+    var r = panggilan_sistem(1, n, a, 4)
+    panggilan_sistem(231)
+selesai

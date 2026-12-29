@@ -1,0 +1,10 @@
+fungsi utama -> nihil
+b0:
+  v0 = tumpukan_awal ptr
+  v1 = konstan i64 1
+  v2 = konstan i64 1
+  v3 = konstan i64 4
+  v4 = panggilan_sistem i64 v2, v1, v0, v3
+  v5 = konstan i64 231
+  v6 = panggilan_sistem i64 v5
+  kembalikan

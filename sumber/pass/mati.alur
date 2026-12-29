@@ -20,7 +20,8 @@ fungsi akar(op: Op): boolan
     var berefek = k == bulat(Op.Panggil) atau k == bulat(Op.PanggilTl) atau k == bulat(Op.Alokasi)
     var atomik = k >= bulat(Op.MuatAtomik) dan k <= bulat(Op.TambahAtomik)
     var menjebak = k == bulat(Op.Muat) atau k == bulat(Op.Bagi) atau k == bulat(Op.Sisa)
-    kembalikan berefek atau atomik atau menjebak
+    var sistem = k == bulat(Op.PanggilanSistem)
+    kembalikan berefek atau sistem atau atomik atau menjebak
 selesai
 
 fungsi tandai(t: *Tanda, i: bulat)
