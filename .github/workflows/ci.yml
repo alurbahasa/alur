@@ -35,7 +35,7 @@ jobs:
           echo "$sha  $d.tar.gz" | sha256sum -c
           tar -xzf "$d.tar.gz"
           echo "$PWD/$d" >> "$GITHUB_PATH"
-      - run: make bangun
+      - run: make swakompilasi
       - run: make uji
       - run: make periksa-format
 
@@ -55,5 +55,5 @@ jobs:
           echo "$sha  $d.zip" | sha256sum -c
           7z x -bso0 -bsp0 "$d.zip"
           cygpath -w "$PWD/$d" >> "$GITHUB_PATH"
-      - run: mingw32-make bangun
+      - run: mingw32-make swakompilasi
       - run: mingw32-make uji

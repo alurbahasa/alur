@@ -15,7 +15,7 @@ endif
 UJI := $(patsubst %.alur,%.uji,$(filter-out $(KECUALI),$(wildcard uji/pustaka/*.alur uji/inti/*.alur uji/target/*.alur uji/paket/*.alur uji/depan/*.alur uji/tengah/*.alur uji/turun/*.alur uji/pass/*.alur uji/kodegen/*.alur uji/format/*.alur uji/driver/*.alur)))
 FORMAT_SUMBER := $(wildcard sumber/*/*.alur pustaka/*.alur pustaka/*/*.alur uji/*/*.alur)
 
-.PHONY: bangun kemas tolok uji periksa-format versi-alurc sha-alurc-linux sha-alurc-windows $(UJI)
+.PHONY: bangun swakompilasi kemas tolok uji periksa-format versi-alurc sha-alurc-linux sha-alurc-windows $(UJI)
 
 uji: $(UJI)
 
@@ -27,6 +27,13 @@ bangun:
 	mkdir -p bangun && rm -rf bangun/pustaka && cp -R pustaka bangun/
 	$(ALURC) bangun sumber/driver/utama.alur --pustaka-standar pustaka -o bangun/alur$(EXE)
 	bangun/alur$(EXE) --versi
+
+# Desain Swakompilasi: alur2 (oleh alur) dan alur3 (oleh alur2) wajib sama byte demi byte.
+SUMBER_UTAMA := sumber/driver/utama.alur
+swakompilasi: bangun
+	bangun/alur$(EXE) bangun $(SUMBER_UTAMA) --pustaka-standar pustaka -o bangun/alur2$(EXE)
+	bangun/alur2$(EXE) bangun $(SUMBER_UTAMA) --pustaka-standar pustaka -o bangun/alur3$(EXE)
+	cmp bangun/alur2$(EXE) bangun/alur3$(EXE)
 
 # Arsip rilis per host (Desain Skrip CI dan Rilis bagian 3). Versi = heading teratas CHANGELOG.md.
 VERSI ?= $(shell grep -m1 '^\#\# \[' CHANGELOG.md | sed -n 's/^\#\# \[\([0-9][^]]*\)\].*/\1/p')
