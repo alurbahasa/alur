@@ -14,6 +14,7 @@ ekspor jenis Perintah
     Periksa
     Uji
     Cetak
+    Format
     Jelaskan
     Kunci
     Vendor
@@ -26,6 +27,8 @@ ekspor rekaman Argumen
     tahap: teks # `cetak`
     folder: teks # `vendor`
     masukan: teks # sumber, modul, kode, atau topik bantuan
+    berkas: []teks # `format`: argumen posisi berurutan
+    periksa: boolan
     keluaran: teks
     target: Target
     profil: Profil
@@ -54,8 +57,11 @@ ekspor rekaman BarisOpsi
     arti: teks
 selesai
 
-ekspor tetap JUMLAH_PERINTAH = 10
-ekspor tetap JUMLAH_OPSI = 7
+ekspor tetap JUMLAH_PERINTAH = 11
+ekspor tetap JUMLAH_OPSI = 8
+
+# `batas` perintah dengan daftar berkas.
+tetap TANPA_BATAS = 1000000
 
 # `i` di bawah `JUMLAH_PERINTAH`.
 ekspor fungsi perintah_baris(i: bulat): BarisPerintah
@@ -121,6 +127,18 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
     selesai
     jika i == 5 maka
         kembalikan BarisPerintah(
+            perintah: Perintah.Format,
+            nama: "format",
+            argumen: "<berkas...>",
+            wajib: 1,
+            batas: TANPA_BATAS,
+            opsi: 128,
+            jalan: benar,
+            arti: "Tulis ulang sumber dalam gaya baku.",
+        )
+    selesai
+    jika i == 6 maka
+        kembalikan BarisPerintah(
             perintah: Perintah.Kunci,
             nama: "kunci",
             argumen: "<berkas>",
@@ -131,7 +149,7 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
             arti: "Tulis alur.kunci untuk paket di vendor/.",
         )
     selesai
-    jika i == 6 maka
+    jika i == 7 maka
         kembalikan BarisPerintah(
             perintah: Perintah.Vendor,
             nama: "vendor",
@@ -143,7 +161,7 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
             arti: "Salin paket ke vendor/, lalu tulis alur.kunci.",
         )
     selesai
-    jika i == 7 maka
+    jika i == 8 maka
         kembalikan BarisPerintah(
             perintah: Perintah.Jelaskan,
             nama: "jelaskan",
@@ -155,7 +173,7 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
             arti: "Uraikan satu kode galat.",
         )
     selesai
-    jika i == 8 maka
+    jika i == 9 maka
         kembalikan BarisPerintah(
             perintah: Perintah.Versi,
             nama: "--versi",
@@ -227,6 +245,14 @@ ekspor fungsi opsi_baris(i: bulat): BarisOpsi
             bit: 64,
             nilai: "",
             arti: "alur.kunci wajib persis hasil hitung.",
+        )
+    selesai
+    jika i == 6 maka
+        kembalikan BarisOpsi(
+            nama: "--periksa",
+            bit: 128,
+            nilai: "",
+            arti: "Cetak berkas yang akan berubah, tanpa menulis.",
         )
     selesai
     kembalikan BarisOpsi(nama: "--waktu", bit: 16, nilai: "", arti: "Tampilkan waktu per tahap.")
@@ -342,6 +368,10 @@ fungsi posisi_isi(a: *Argumen, ke: bulat, nilai: teks, d: *DaftarDiagnostik): bo
         lapor_d(d, GalatD.ArgumenBerlebih, nilai)
         kembalikan salah
     selesai
+    # Daftar berkas diiris dari `isi` oleh `urai_sisa`.
+    jika bulat(a.perintah) == bulat(Perintah.Format) maka
+        kembalikan benar
+    selesai
     jika cetak_ dan ke == 0 maka
         a.tahap = nilai
         kembalikan benar
@@ -368,6 +398,8 @@ fungsi urai_sisa(a: *Argumen, isi: []teks, d: *DaftarDiagnostik): boolan
     var terpakai = 0
     var ke = 0
     var i = 1
+    var awal_posisi = 0
+    var akhir_posisi = 0
     selama i < panjang(isi) lakukan
         var x = isi[i]
         i = i + 1
@@ -379,6 +411,16 @@ fungsi urai_sisa(a: *Argumen, isi: []teks, d: *DaftarDiagnostik): boolan
             jika tidak posisi_isi(a, ke, x, d) maka
                 kembalikan salah
             selesai
+            # Berkas `format` wajib berurutan.
+            var daftar_ = bulat(a.perintah) == bulat(Perintah.Format)
+            jika daftar_ dan ke > 0 dan akhir_posisi != i - 1 maka
+                lapor_d(d, GalatD.ArgumenBerlebih, x)
+                kembalikan salah
+            selesai
+            jika ke == 0 maka
+                awal_posisi = i - 1
+            selesai
+            akhir_posisi = i
             ke = ke + 1
         lainnya
             # `alur <perintah> --bantuan` = `alur --bantuan <perintah>`.
@@ -398,11 +440,15 @@ fungsi urai_sisa(a: *Argumen, isi: []teks, d: *DaftarDiagnostik): boolan
                 kembalikan salah
             selesai
             terpakai = terpakai + bit
-            jika bit == 16 atau bit == 64 maka
+            jika bit == 16 atau bit == 64 atau bit == 128 maka
                 jika bit == 16 maka
                     a.waktu = benar
-                lainnya
+                selesai
+                jika bit == 64 maka
                     a.beku = benar
+                selesai
+                jika bit == 128 maka
+                    a.periksa = benar
                 selesai
             lainnya
                 jika i >= panjang(isi) maka
@@ -415,6 +461,9 @@ fungsi urai_sisa(a: *Argumen, isi: []teks, d: *DaftarDiagnostik): boolan
                 i = i + 1
             selesai
         selesai
+    selesai
+    jika bulat(a.perintah) == bulat(Perintah.Format) maka
+        a.berkas = isi[awal_posisi:akhir_posisi]
     selesai
     var akhir = baris_dari(a.perintah)
     jika ke < akhir.wajib maka
@@ -432,6 +481,8 @@ ekspor fungsi argumen_urai(isi: []teks, d: *DaftarDiagnostik): Argumen
         tahap: "",
         folder: "",
         masukan: "",
+        berkas: isi[0:0],
+        periksa: salah,
         keluaran: "",
         target: target_host(),
         profil: Profil.Debug,

@@ -95,6 +95,7 @@ ekspor rekaman Sesi
     profil: Profil
     nama_uji: Daftar<TeksMilik> # nama blok uji, urut nomor
     uji_gagal: bulat
+    berubah: bulat # `format --periksa`
 selesai
 
 ekspor fungsi sesi_awal(): Sesi
@@ -109,6 +110,7 @@ ekspor fungsi sesi_awal(): Sesi
         profil: Profil.Debug,
         nama_uji: dft.baru<TeksMilik>(),
         uji_gagal: 0,
+        berubah: 0,
     )
 selesai
 

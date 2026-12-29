@@ -8,6 +8,7 @@ impor pencari ambil pencari_standar_bawaan
 impor driver ambil driver_bangun, driver_jelaskan, driver_kunci, driver_paket, driver_vendor
 impor tahap sebagai th
 impor penguji ambil penguji_jalankan
+impor rapikan ambil rapikan_jalankan
 
 fungsi jalankan_sesi(s: *th.Sesi, a: Argumen)
     var standar = pencari_standar_bawaan()
@@ -22,6 +23,8 @@ fungsi jalankan_sesi(s: *th.Sesi, a: Argumen)
             th.tahap_jalankan(s, a, lihat(standar))
         kasus Perintah.Uji maka
             penguji_jalankan(s, a, lihat(standar))
+        kasus Perintah.Format maka
+            rapikan_jalankan(s, a)
         kasus Perintah.Kunci maka
             driver_kunci(s, a)
         kasus Perintah.Vendor maka
@@ -45,8 +48,13 @@ ekspor fungsi perintah_jalankan(isi: []teks, keluaran: *Pembangun, kesalahan: *P
     bgn.tambah(keluaran, bgn.hasil(s.keluaran))
     th.sesi_pancarkan(&s, kesalahan)
     var kode = kode_keluar_hasil(s.diag)
-    jika kode == KELUAR_SUKSES dan s.uji_gagal > 0 maka
+    jika kode == KELUAR_SUKSES dan (s.uji_gagal > 0 atau s.berubah > 0) maka
         kode = KELUAR_SUMBER
+    selesai
+    # `format`: galat apa pun = 2; 1 khusus "berubah".
+    var format_ = bulat(a.perintah) == bulat(Perintah.Format)
+    jika format_ dan s.diag.jumlah_galat > 0 maka
+        kode = KELUAR_LINGKUNGAN
     selesai
     jika panjang(isi) == 0 maka
         bantuan_susun("", kesalahan)

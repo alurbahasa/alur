@@ -126,6 +126,14 @@ ekspor fungsi tulis_atomik(tujuan: teks, isi: []byte, eksekusi: boolan): boolan
     kembalikan sah
 selesai
 
+ekspor fungsi tulis_atomik_teks(tujuan: teks, isi: teks): boolan
+    var n = panjang(isi)
+    var data = srl.salin_byte(isi)
+    var sah = tulis_atomik(tujuan, irisan(data, n), salah)
+    bebaskan(data, n + 1)
+    kembalikan sah
+selesai
+
 # Menjalankan semua tahap lalu menulis biner; galat ada di `s.diag`.
 ekspor fungsi driver_bangun(s: *th.Sesi, a: Argumen, standar: teks)
     th.tahap_jalankan(s, a, standar)
@@ -410,12 +418,9 @@ fungsi tulis_paket(s: *th.Sesi, masukan: teks, folder: teks, manifes: teks)
             selesai
         selesai
         jika sah maka
-            var n = panjang(manifes)
-            var data = srl.salin_byte(manifes)
-            jika tidak tulis_atomik(bgn.hasil(tujuan), irisan(data, n), salah) maka
+            jika tidak tulis_atomik_teks(bgn.hasil(tujuan), manifes) maka
                 lapor_d(&s.diag, GalatD.KeluaranGagal, bgn.hasil(tujuan))
             selesai
-            bebaskan(data, n + 1)
         selesai
     selesai
     bgn.lepas(tujuan)

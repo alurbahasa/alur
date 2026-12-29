@@ -6,7 +6,7 @@ impor depan_alur.leksikal ambil HasilLeksikal, hasil_leksikal_lepas, leksikal
 impor depan_alur.pohon sebagai ph ambil JenisSimpul, Pohon, pohon_awal, pohon_lepas
 impor depan_alur.sintaksis ambil sintaksis
 impor depan_alur.token ambil JenisToken, Token
-impor inti_alur.diagnostik sebagai dg ambil DaftarDiagnostik
+impor inti_alur.diagnostik ambil DaftarDiagnostik
 impor inti_alur.fatal ambil galat_internal
 impor inti_alur.posisi ambil Rentang
 impor inti_alur.sumber sebagai sb
@@ -628,14 +628,16 @@ ekspor fungsi pemformat_format(
     hasil: *Pembangun,
     diag: *DaftarDiagnostik,
 ): boolan
+    # Galat berkas sebelumnya di `diag` yang sama tidak ikut dihitung.
+    var galat_awal = diag.jumlah_galat
     var h = sb.daftar_sumber_tambah(sumber, jalur_, isi)
     var semua = sb.daftar_sumber_nilai(sumber)
     var lek = leksikal(semua, h.berkas, diag)
     var p = pohon_awal()
-    jika tidak dg.daftar_diagnostik_ada_galat(diag.*) maka
+    jika diag.jumlah_galat == galat_awal maka
         sintaksis(semua, h.berkas, lek, diag, &p)
     selesai
-    var sah = tidak dg.daftar_diagnostik_ada_galat(diag.*)
+    var sah = diag.jumlah_galat == galat_awal
     jika sah maka
         var d = DaftarButir(butir: butir_susun(&lek, isi))
         tandai_sudut(&d, p)

@@ -52,3 +52,22 @@ uji "perintah: galat ke stderr"
     var tiada = ["periksa", "uji/driver/data/tidak_ada.alur"]
     pastikan(hasil(tiada[0:], 2, "", "D0002"), "berkas")
 selesai
+
+uji "perintah: format"
+    var rapi = ["format", "--periksa", "uji/driver/data/format/rapi.alur"]
+    pastikan(hasil(rapi[0:], 0, "", ""), "rapi")
+    var kotor = ["format", "uji/driver/data/format/kotor.alur", "--periksa"]
+    pastikan(hasil(kotor[0:], 1, "kotor.alur\n", ""), "berubah")
+    # Berkas bergalat tidak menghentikan berkas sesudahnya; galat = 2.
+    var galat_ = [
+        "format",
+        "--periksa",
+        "uji/driver/data/format/galat.alur",
+        "uji/driver/data/format/kotor.alur",
+    ]
+    pastikan(hasil(galat_[0:], 2, "kotor.alur\n", "galat["), "galat")
+    var sela = ["format", "a.alur", "--periksa", "b.alur"]
+    pastikan(hasil(sela[0:], 2, "", "D0001"), "opsi di tengah")
+    var tanpa = ["format"]
+    pastikan(hasil(tanpa[0:], 2, "", "D0001"), "tanpa berkas")
+selesai
