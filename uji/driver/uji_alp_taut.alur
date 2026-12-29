@@ -12,7 +12,7 @@ impor driver_alur.alp_taut ambil alp_taut_ir
 fungsi coba_taut(p: *Program, berhak: boolan, modul: teks): teks
     var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
     bg.bangun_modul(&b, "utama", salah)
-    bg.bangun_modul(&b, "klien", salah)
+    bg.bangun_modul(&b, "klien", modul == "@klien")
     var tujuan = bg.bangun_luar(&b, "keluar", TipeIr.I64, "kernel32.dll")
     jika tidak berhak maka
         tujuan = bg.bangun_fungsi(&b, "satu", TipeIr.I64)
@@ -51,6 +51,9 @@ uji "alp taut: hak, pemilik modul, dan data rusak"
         coba_taut(&p, benar, "klien") == "`IR` memanggil fungsi `luar` tanpa hak",
         "luar lolos",
     )
+    var q = program_awal()
+    pastikan(coba_taut(&q, benar, "@klien") == "", "luar standar ditolak")
+    program_lepas(q)
     pastikan(coba_taut(&p, salah, "lain") == "`IR` mendefinisikan fungsi modul lain", "modul lolos")
     var rusak = [byte(1)]
     var nama = ["klien"]

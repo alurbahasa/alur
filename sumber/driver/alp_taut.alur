@@ -10,7 +10,11 @@ impor tengah_alur.ir_serial ambil baca_ir
 impor tengah_alur.ir_tautan ambil GalatTautan, tautkan_ir
 impor alp_muat ambil AlpMuat
 
-# Fungsi berbadan non-lokal milik `modul`; tanpa panggilan `luar`.
+fungsi modul_standar(nama: teks): boolan
+    kembalikan panjang(nama) > 0 dan nama[0:1] == "@"
+selesai
+
+# Fungsi berbadan non-lokal milik `modul`; panggilan `luar` hanya bagi modul standar.
 ekspor fungsi periksa_isi(q: *Program, modul: teks): teks
     untuk i dalam 0 .. dft.panjang(q.daftar_fungsi) lakukan
         var f = dft.ambil(q.daftar_fungsi, i)
@@ -25,7 +29,7 @@ ekspor fungsi periksa_isi(q: *Program, modul: teks): teks
         var x = dft.ambil(q.instr, i)
         jika bulat(x.op) == bulat(Op.Panggil) maka
             var tujuan = dft.ambil(q.daftar_fungsi, x.imm)
-            jika tujuan.pustaka > 0 maka
+            jika tujuan.pustaka > 0 dan tidak modul_standar(modul) maka
                 kembalikan "`IR` memanggil fungsi `luar` tanpa hak"
             selesai
         selesai
@@ -50,8 +54,7 @@ fungsi periksa_rujukan(q: *Program, asal: []teks): teks
         var f = dft.ambil(q.daftar_fungsi, i)
         jika f.pustaka == 0 dan tidak fungsi_lokal(f) maka
             var nama = modul_stabil(q, f.modul)
-            var standar = panjang(nama) > 0 dan nama[0:1] == "@"
-            jika tidak standar dan posisi_nama(asal, nama) < 0 maka
+            jika tidak modul_standar(nama) dan posisi_nama(asal, nama) < 0 maka
                 kembalikan "`IR` merujuk modul di luar `DEPENDENSI`"
             selesai
         selesai
