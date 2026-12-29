@@ -65,7 +65,7 @@ fungsi konsol_cocok(): boolan
     jika bangun_elf("uji/driver/data/biner/linux_konsol.alur", tujuan, "debug") != 0 maka
         kembalikan salah
     selesai
-    var a = ["-c", "printf 'halo\r\n' | uji/driver/.alur/uji_konsol_elf"]
+    var a = ["-c", "printf 'halo\\r\\n' | uji/driver/.alur/uji_konsol_elf"]
     var cocok = salah
     jika pr.jalankan_tangkap("sh", a[0:]) galat _ maka
         cocok = salah
