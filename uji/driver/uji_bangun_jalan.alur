@@ -54,6 +54,42 @@ fungsi bangun_jalan_profil(sumber: teks, argumen: []teks, profil: teks): bulat
     kembalikan hasil
 selesai
 
+uji "bangun: biner uji memilih uji menurut nomor"
+    var tujuan = "uji\\driver\\.alur\\uji_pilih.exe"
+    var s = th.sesi_awal()
+    var isi = ["bangun", "uji/driver/data/biner/blok_uji.alur"]
+    var a = argumen_urai(isi[0:], &s.diag)
+    th.tahap_biner_uji(&s, a, "pustaka")
+    pastikan(kode_keluar_hasil(s.diag) == 0, "bangun")
+    var h = bk.buka(tujuan, ModeBuka.Tulis)
+    jika h galat _ maka
+        pastikan(salah, "buka")
+    lainnya berkas_
+        jika tulis_semua(berkas_, penulis_hasil(s.biner)) galat _ maka
+            pastikan(salah, "tulis")
+        lainnya _
+        selesai
+        jika tutup(berkas_) galat _ maka
+            pastikan(salah, "tutup")
+        lainnya _
+        selesai
+    selesai
+    th.sesi_lepas(s)
+    var nomor = ["0", "1", "2"]
+    var harap = [0, 101, 2]
+    untuk i dalam 0 .. 3 lakukan
+        var argumen = [nomor[i]]
+        jika pr.jalankan(tujuan, argumen[0:]) galat _ maka
+            pastikan(salah, "jalan")
+        lainnya k
+            pastikan(k == harap[i], "kode keluar")
+        selesai
+    selesai
+    jika bk.hapus(tujuan) galat _ maka
+    lainnya _
+    selesai
+selesai
+
 uji "bangun: biner keluar 0, 1, 255"
     pastikan(bangun_jalan("uji/driver/data/biner/nol.alur") == 0, "0")
     pastikan(bangun_jalan("uji/driver/data/biner/satu.alur") == 1, "1")

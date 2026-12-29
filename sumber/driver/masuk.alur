@@ -5,10 +5,11 @@ impor inti_alur.diagnostik ambil DaftarDiagnostik
 impor inti_alur.tabel ambil Id, id_kosong_p
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil TipeIr, Kondisi
-impor turun_alur.turun ambil Utama, HasilUtama, ParameterUtama
+impor turun_alur.turun ambil Utama, HasilUtama, ParameterUtama, UjiTurun
 impor keluar ambil GalatD, lapor_d
 
 tetap KODE_JANGKAUAN = 6
+tetap KODE_UJI_TAK_DIKENAL = 2
 # `[]teks` = penunjuk dan panjang.
 tetap BYTE_IRISAN = 16
 
@@ -62,5 +63,44 @@ ekspor fungsi masuk_bangun(b: *bg.PembangunIr, u: Utama, ambil_argumen: Id, kelu
     var x = bg.bangun_panggil(b, keluar_program, arg)
     bg.bangun_tak_terjangkau(b)
     dft.lepas<Id>(arg)
+    kembalikan f
+selesai
+
+# Akhiri proses dengan `kode` di blok aktif.
+fungsi keluar_dengan(b: *bg.PembangunIr, keluar_program: Id, kode: bulat)
+    var nilai = bg.bangun_konstan(b, TipeIr.I64, kode)
+    var arg = dft.baru<Id>()
+    dft.tambah<Id>(&arg, nilai)
+    var x = bg.bangun_panggil(b, keluar_program, arg)
+    bg.bangun_tak_terjangkau(b)
+    dft.lepas<Id>(arg)
+selesai
+
+# `titik_masuk` biner uji (Desain Uji): jalankan uji bernomor `ambil_nomor()`, lalu keluar 0.
+ekspor fungsi masuk_uji_bangun(
+    b: *bg.PembangunIr,
+    daftar_uji: dft.Daftar<UjiTurun>,
+    ambil_nomor: Id,
+    keluar_program: Id,
+): Id
+    var f = bg.bangun_fungsi(b, "titik_masuk", TipeIr.Nihil)
+    var kosong_ = dft.baru<Id>()
+    var nomor = bg.bangun_panggil(b, ambil_nomor, kosong_)
+    untuk i dalam 0 .. dft.panjang<UjiTurun>(daftar_uji) lakukan
+        var butir = dft.ambil<UjiTurun>(daftar_uji, i)
+        var urutan = bg.bangun_konstan(b, TipeIr.I64, i)
+        var cocok = bg.bangun_banding(b, Kondisi.Sama, nomor, urutan)
+        var jalan = bg.bangun_blok(b)
+        var lanjut_ = bg.bangun_blok(b)
+        bg.bangun_cabang(b, cocok, jalan, lanjut_)
+        bg.bangun_segel(b, jalan)
+        bg.bangun_segel(b, lanjut_)
+        bg.bangun_pilih(b, jalan)
+        var x = bg.bangun_panggil(b, butir.id, kosong_)
+        keluar_dengan(b, keluar_program, 0)
+        bg.bangun_pilih(b, lanjut_)
+    selesai
+    keluar_dengan(b, keluar_program, KODE_UJI_TAK_DIKENAL)
+    dft.lepas<Id>(kosong_)
     kembalikan f
 selesai

@@ -58,7 +58,7 @@ impor kodegen_alur.mir ambil Runtime, nama_runtime
 impor kodegen_alur.objek sebagai ob ambil ModelObjek
 impor kodegen_alur.pembantu ambil pancar_pembantu
 impor format_alur.format ambil format_tulis
-impor masuk ambil masuk_periksa, masuk_bangun
+impor masuk ambil masuk_periksa, masuk_bangun, masuk_uji_bangun
 
 # Urutan = urutan jalan.
 tetap TAHAP = ["leksikal", "sintaks", "modul", "nama", "inti", "tipe", "milik", "ir"]
@@ -73,6 +73,8 @@ tetap T_IR = 7
 # Sasaran `bangun`: `kodegen` lalu `format`; tidak dapat dicetak.
 tetap T_BINER = 8
 tetap T_PAKET = 9
+# Biner uji: `bangun` dengan blok `uji` modul utama.
+tetap T_UJI = 10
 
 # Satu .alp hasil `alur paket`; identitas = `a1:` isinya.
 ekspor rekaman HasilAlp
@@ -229,10 +231,18 @@ fungsi ada_luar(hasil: *HasilTurun): boolan
 selesai
 
 # Tahap `kodegen` dan `format` atas IR yang sah; hasil di `s.biner`.
-fungsi binerkan(s: *Sesi, g: *GrafModul, hasil: *HasilTurun, sasaran: Target)
+fungsi binerkan(
+    s: *Sesi,
+    g: *GrafModul,
+    hasil: *HasilTurun,
+    sasaran: Target,
+    biner_uji: boolan,
+)
     var utama = hasil.utama
-    jika tidak masuk_periksa(&s.diag, utama) maka
-        kembalikan
+    jika tidak biner_uji maka
+        jika tidak masuk_periksa(&s.diag, utama) maka
+            kembalikan
+        selesai
     selesai
     var elf_ = bulat(sasaran.format_biner) == bulat(FormatBiner.Elf)
     # Biner ELF statik: fungsi `luar` (impor) tidak dapat ditaut.
@@ -241,8 +251,14 @@ fungsi binerkan(s: *Sesi, g: *GrafModul, hasil: *HasilTurun, sasaran: Target)
         kembalikan
     selesai
     var keluar = wajib_cari(g, hasil, "panik", "keluar_program")
-    var ambil_argumen = wajib_cari(g, hasil, "panik", "argumen_program")
-    var masuk = masuk_bangun(&hasil.b, utama, ambil_argumen, keluar)
+    var masuk = id_kosong()
+    jika biner_uji maka
+        var ambil_nomor = wajib_cari(g, hasil, "panik", "nomor_uji")
+        masuk = masuk_uji_bangun(&hasil.b, hasil.daftar_uji, ambil_nomor, keluar)
+    lainnya
+        var ambil_argumen = wajib_cari(g, hasil, "panik", "argumen_program")
+        masuk = masuk_bangun(&hasil.b, utama, ambil_argumen, keluar)
+    selesai
     bg.bangun_selesai(&hasil.b)
     jika bulat(periksa_ir(&hasil.b.p)) != bulat(Langgar.Sah) maka
         galat_internal("driver", "IR ditolak pemeriksa")
@@ -507,7 +523,7 @@ fungsi turunkan(
     muat: Daftar<AlpMuat>,
 )
     var isi = sb.daftar_sumber_nilai(&s.sumber)
-    var hasil = turun_program(t, b, isi, unit, &s.diag, target.ukuran_penunjuk, salah)
+    var hasil = turun_program(t, b, isi, unit, &s.diag, target.ukuran_penunjuk, sasaran == T_UJI)
     jika hasil.sah dan bersih(s) maka
         untuk i dalam 0 .. dft.panjang(g.modul) lakukan
             var md = dft.ambil(g.modul, i)
@@ -525,7 +541,7 @@ fungsi turunkan(
                 lainnya jika sasaran == T_PAKET maka
                     susun_paket(s, g, t, b, &hasil.b.p, k, muat, target, unit)
                 lainnya
-                    binerkan(s, g, &hasil, target)
+                    binerkan(s, g, &hasil, target, sasaran == T_UJI)
             selesai
         selesai
     selesai
@@ -760,7 +776,7 @@ fungsi sesudah_graf(
                 isi,
                 g,
                 &s.diag,
-                salah,
+                sasaran == T_UJI,
                 taktanda64(7),
                 taktanda64(11),
             )
@@ -814,6 +830,15 @@ ekspor fungsi tahap_jalankan(s: *Sesi, a: Argumen, standar: teks)
     jika bulat(a.perintah) == bulat(Perintah.Bangun) maka
         sasaran = T_BINER
     selesai
+    jalankan_sasaran(s, a, standar, sasaran)
+selesai
+
+# Biner uji (Desain Uji): hasil di `s.biner`.
+ekspor fungsi tahap_biner_uji(s: *Sesi, a: Argumen, standar: teks)
+    jalankan_sasaran(s, a, standar, T_UJI)
+selesai
+
+fungsi jalankan_sasaran(s: *Sesi, a: Argumen, standar: teks, sasaran: bulat)
     s.profil = a.profil
     var berkas = sb.daftar_sumber_muat(&s.sumber, a.masukan)
     jika bulat(berkas.status) != bulat(sb.StatusSumber.Berhasil) maka

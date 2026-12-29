@@ -1,0 +1,7 @@
+uji "lulus"
+    pastikan(1 == 1, "satu")
+selesai
+
+uji "gagal"
+    pastikan(1 == 2, "dua")
+selesai
