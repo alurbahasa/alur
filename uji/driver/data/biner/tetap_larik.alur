@@ -2,6 +2,8 @@
 tetap kecil = [taktanda8(1), taktanda8(200), taktanda8(3)]
 tetap besar = [10, 0 - 20, 30]
 tetap pecah = [1.5, angka_bit(4607182418800017408)]
+tetap tiga = "tiga"
+tetap nama = ["satu", "", tiga]
 
 fungsi utama(): bulat
     var i = 1
@@ -25,6 +27,15 @@ fungsi utama(): bulat
     selesai
     jika jumlah != 20 maka
         kembalikan 5
+    selesai
+    jika panjang(nama[0]) != 4 atau panjang(nama[1]) != 0 atau panjang(nama[i + 1]) != 4 maka
+        kembalikan 6
+    selesai
+    var n = nama
+    var satu = n[0]
+    var t = n[2]
+    jika satu[0] != byte(115) atau t[3] != byte(97) maka
+        kembalikan 7
     selesai
     kembalikan 0
 selesai

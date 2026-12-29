@@ -19,6 +19,7 @@ ekspor rekaman PembangunIr
     blok: Id
     def: peta.Peta<bulat, Id>
     data_hash: peta.Peta<bulat, bulat> # hash isi -> indeks `data`
+    tunjuk_hash: peta.Peta<bulat, bulat> # hash isi dan tujuan -> indeks `data`
     benih: taktanda64
     tipe_var: dft.Daftar<TipeIr>
     antre: dft.Daftar<Id>
@@ -38,6 +39,8 @@ ekspor fungsi bangun_awal(benih: taktanda64, ukuran_penunjuk: taktanda32): Pemba
         bulat>(hash.hash_bulat, hash.sama_bulat, benih),
         benih: benih,
         tipe_var: dft.baru<TipeIr>(),
+        tunjuk_hash: peta.baru<bulat,
+        bulat>(hash.hash_bulat, hash.sama_bulat, benih),
         antre: dft.baru<Id>(),
         kepala: 0,
         ukuran_penunjuk: ukuran_penunjuk,
@@ -49,6 +52,7 @@ ekspor fungsi bangun_lepas(b: PembangunIr)
     program_lepas(b.p)
     peta.lepas<bulat, Id>(b.def)
     peta.lepas<bulat, bulat>(b.data_hash)
+    peta.lepas<bulat, bulat>(b.tunjuk_hash)
     dft.lepas<TipeIr>(b.tipe_var)
     dft.lepas<Id>(b.antre)
 selesai
@@ -488,24 +492,71 @@ ekspor fungsi bangun_data(b: *PembangunIr, isi: teks): bulat
     kembalikan i
 selesai
 
-# Data yang akan diberi penunjuk: tidak dibagi, sebab isinya belum final.
-ekspor fungsi bangun_data_berpenunjuk(b: *PembangunIr, isi: teks): bulat
-    var i = dft.panjang<DataIr>(b.p.data)
+# Data dengan penunjuk ke `tujuan[k]` pada ofs `k * jarak`; dibagi menurut isi dan tujuan.
+ekspor fungsi bangun_data_berpenunjuk(
+    b: *PembangunIr,
+    isi: teks,
+    tujuan: dft.Daftar<bulat>,
+    jarak: bulat,
+): bulat
+    var n = dft.panjang<bulat>(tujuan)
+    var nd = dft.panjang<DataIr>(b.p.data)
+    var kunci = bgn.baru()
+    bgn.tambah(&kunci, isi)
+    untuk k dalam 0 .. n lakukan
+        var t = dft.ambil<bulat>(tujuan, k)
+        var ofs = k * jarak
+        jika t < 0 atau t >= nd maka
+            galat_internal("tengah", "penunjuk data di luar daftar")
+        selesai
+        jika ofs < 0 atau ofs > panjang(isi) - 8 maka
+            galat_internal("tengah", "penunjuk data di luar isi")
+        selesai
+        bgn.tambah_bulat(&kunci, t)
+        bgn.tambah(&kunci, " ")
+    selesai
+    var h = hash.hash_teks(bgn.hasil(kunci), b.benih)
+    bgn.lepas(kunci)
+    var i = nilai_atau(peta.cari<bulat, bulat>(b.tunjuk_hash, h), -1)
+    jika i >= 0 dan berpenunjuk_sama(b, i, isi, tujuan, jarak) maka
+        kembalikan i
+    selesai
     dft.tambah<DataIr>(&b.p.data, DataIr(isi: salin_teks(isi)))
-    kembalikan i
+    untuk k dalam 0 .. n lakukan
+        var t = dft.ambil<bulat>(tujuan, k)
+        var ofs = k * jarak
+        dft.tambah<PenunjukData>(&b.p.penunjuk, PenunjukData(data: nd, ofs: ofs, tujuan: t))
+    selesai
+    peta.taruh<bulat, bulat>(&b.tunjuk_hash, h, nd)
+    kembalikan nd
 selesai
 
-ekspor fungsi bangun_penunjuk(b: *PembangunIr, data: bulat, ofs: bulat, tujuan: bulat)
-    var n = dft.panjang<DataIr>(b.p.data)
-    jika data < 0 atau data >= n atau tujuan < 0 atau tujuan >= n maka
-        galat_internal("tengah", "penunjuk data di luar daftar")
-    selesai
+fungsi berpenunjuk_sama(
+    b: *PembangunIr,
+    data: bulat,
+    isi: teks,
+    tujuan: dft.Daftar<bulat>,
+    jarak: bulat,
+): boolan
     var d = dft.ambil<DataIr>(b.p.data, data)
-    var isi = lihat(d.isi)
-    jika ofs < 0 atau ofs > panjang(isi) - 8 maka
-        galat_internal("tengah", "penunjuk data di luar isi")
+    jika tidak hash.sama_teks(lihat(d.isi), isi) maka
+        kembalikan salah
     selesai
-    dft.tambah<PenunjukData>(&b.p.penunjuk, PenunjukData(data: data, ofs: ofs, tujuan: tujuan))
+    var k = 0
+    untuk i dalam 0 .. dft.panjang<PenunjukData>(b.p.penunjuk) lakukan
+        var t = dft.ambil<PenunjukData>(b.p.penunjuk, i)
+        jika t.data != data maka
+            lanjut
+        selesai
+        jika k >= dft.panjang<bulat>(tujuan) maka
+            kembalikan salah
+        selesai
+        jika t.ofs != k * jarak atau t.tujuan != dft.ambil<bulat>(tujuan, k) maka
+            kembalikan salah
+        selesai
+        k = k + 1
+    selesai
+    kembalikan k == dft.panjang<bulat>(tujuan)
 selesai
 
 ekspor fungsi bangun_alamat_indeks(b: *PembangunIr, i: bulat): Id

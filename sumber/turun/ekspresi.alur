@@ -2,6 +2,7 @@
 impor daftar sebagai dft
 impor opsi ambil nilai_atau
 impor teks ambil TeksMilik, lihat
+impor teks.pembangun sebagai bgn
 impor peta
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 impor depan_alur.inti_pohon ambil PohonInti
@@ -1405,6 +1406,35 @@ fungsi data_tetap_p(t: *Bertipe, p: *Penurun, sim: Id): boolan
     kembalikan m == bulat(MacamTipe.Teks) atau m == bulat(MacamTipe.Larik)
 selesai
 
+# `mentah` = 8 byte indeks `teks_tetap` per elemen; hasil = data berisi pasangan penunjuk, panjang.
+fungsi data_larik_teks(t: *Bertipe, p: *Penurun, mentah: teks): bulat
+    var isi = bgn.baru()
+    var tujuan = dft.baru<bulat>()
+    untuk i dalam 0 .. panjang(mentah) / 8 lakukan
+        var k = 0
+        var faktor = 1
+        untuk j dalam 0 .. 4 lakukan
+            k = k + bulat(mentah[i * 8 + j]) * faktor
+            faktor = faktor * 256
+        selesai
+        var x = dft.ambil<TeksMilik>(t.teks_tetap, k)
+        var data = bg.bangun_data(&p.b, lihat(x))
+        dft.tambah<bulat>(&tujuan, data)
+        untuk j dalam 0 .. 8 lakukan
+            bgn.tambah_byte(&isi, byte(0))
+        selesai
+        var sisa = panjang(lihat(x))
+        untuk j dalam 0 .. 8 lakukan
+            bgn.tambah_byte(&isi, byte(sisa % 256))
+            sisa = sisa / 256
+        selesai
+    selesai
+    var hasil = bg.bangun_data_berpenunjuk(&p.b, bgn.hasil(isi), tujuan, 16)
+    bgn.lepas(isi)
+    dft.lepas<bulat>(tujuan)
+    kembalikan hasil
+selesai
+
 # `tetap` `teks` = slot baru berisi teksnya; `tetap` larik = data baca-saja.
 fungsi tempat_tetap(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Tempat
     var sim = terikat(&p.kerja, inti, id)
@@ -1416,6 +1446,12 @@ fungsi tempat_tetap(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Tempat
     var tipe = tipe_sim(t, p, sim)
     var w = tipe_ambil(t, tipe)
     jika bulat(w.macam) == bulat(MacamTipe.Larik) maka
+        var elemen = tipe_ambil(t, w.a)
+        jika bulat(elemen.macam) == bulat(MacamTipe.Teks) maka
+            var data = data_larik_teks(t, p, lihat(x))
+            var alamat_teks = bg.bangun_alamat_indeks(&p.b, data)
+            kembalikan Tempat(alamat: alamat_teks, tipe: tipe)
+        selesai
         var alamat = bg.bangun_alamat_data(&p.b, lihat(x))
         kembalikan Tempat(alamat: alamat, tipe: tipe)
     selesai

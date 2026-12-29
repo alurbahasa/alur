@@ -562,10 +562,14 @@ fungsi lebar_byte_(w: Tipe): bulat
     jika bulat(w.macam) == bulat(MacamTipe.Boolan) maka
         kembalikan 1
     selesai
+    jika teks_p(w) maka
+        kembalikan 8
+    selesai
     kembalikan bulat(w.bit) / 8
 selesai
 
 # `tetap` larik: byte elemen little-endian selebar tipe; nilai = indeks `Bertipe.teks_tetap`.
+# Elemen `teks` = 8 byte indeks `teks_tetap` teksnya.
 fungsi larik_(
     t: *Bertipe,
     bn: *Bernama,
@@ -581,7 +585,8 @@ fungsi larik_(
         var anak = ph.pohon_anak(inti.pohon, n, i)
         var w = tipe_di(t, mi, anak)
         h = hitung_(t, bn, k, inti, mi, anak, di)
-        jika h.kode == kode_sah dan tidak skalar_p(w) maka
+        var boleh = skalar_p(w) atau teks_p(w)
+        jika h.kode == kode_sah dan tidak boleh maka
             di.simpul = anak
             h = gagal_(kode_bukan)
         selesai
