@@ -4,11 +4,11 @@ impor teks ambil lepas, lihat
 impor inti_alur.serial ambil Pembaca, Penulis, baca_sleb, baca_teks, baca_u8, baca_uleb, pembaca_awal, sisa, teks_dari_byte, tulis_sleb, tulis_teks, tulis_u8, tulis_uleb
 impor inti_alur.posisi ambil rentang_tanpa
 impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
-impor ir ambil DataIr, Fungsi, Instr, Op, Program, Rangkai, TipeIr, fungsi_lokal, modul_stabil, op_dari, op_info, program_awal, punya_badan, rangkai_kosong, rangkai_tambah, tipe_dari, tipe_parameter, urutan_blok, urutan_instr, rujuk_fungsi_p
+impor ir ambil DataIr, Fungsi, Instr, Op, PenunjukData, Program, Rangkai, TipeIr, fungsi_lokal, modul_stabil, op_dari, op_info, program_awal, punya_badan, rangkai_kosong, rangkai_tambah, tipe_dari, tipe_parameter, urutan_blok, urutan_instr, rujuk_fungsi_p
 impor ir_rakit sebagai rk
 impor periksa ambil Langgar, periksa_potongan
 
-ekspor tetap TENGAH_VERSI_IR = 1
+ekspor tetap TENGAH_VERSI_IR = 2
 tetap MAKS_TEKS = 1048576
 
 # `sah` salah = data ditolak. Pemanggil selalu melepas `p` dengan `program_lepas`.
@@ -65,6 +65,38 @@ fungsi tutup(s: *Pilihan, p: *Program, modul: bulat)
         selesai
         k = k + 1
     selesai
+    var j = 0
+    selama j < dft.panjang(s.data) lakukan
+        var asal = dft.ambil(s.data, j)
+        untuk i dalam 0 .. dft.panjang(p.penunjuk) lakukan
+            var t = dft.ambil(p.penunjuk, i)
+            jika t.data == asal dan posisi(s.data, t.tujuan) < 0 maka
+                dft.tambah(&s.data, t.tujuan)
+            selesai
+        selesai
+        j = j + 1
+    selesai
+selesai
+
+# Penunjuk milik data terpilih, dalam nomor data lokal.
+fungsi tulis_penunjuk(w: *Penulis, p: *Program, s: Pilihan)
+    var ikut = dft.baru<PenunjukData>()
+    untuk i dalam 0 .. dft.panjang(p.penunjuk) lakukan
+        var t = dft.ambil(p.penunjuk, i)
+        var asal = posisi(s.data, t.data)
+        jika asal >= 0 maka
+            var tujuan = posisi(s.data, t.tujuan)
+            dft.tambah(&ikut, PenunjukData(data: asal, ofs: t.ofs, tujuan: tujuan))
+        selesai
+    selesai
+    tulis_uleb(w, taktanda64(dft.panjang(ikut)))
+    untuk i dalam 0 .. dft.panjang(ikut) lakukan
+        var t = dft.ambil(ikut, i)
+        tulis_uleb(w, taktanda64(t.data))
+        tulis_uleb(w, taktanda64(t.ofs))
+        tulis_uleb(w, taktanda64(t.tujuan))
+    selesai
+    dft.lepas(ikut)
 selesai
 
 fungsi panjang_rangkai(p: *Program, r: Rangkai): bulat
@@ -213,6 +245,7 @@ ekspor fungsi tulis_ir(w: *Penulis, p: *Program, modul: bulat)
         var d = dft.ambil(p.data, dft.ambil(s.data, k))
         tulis_teks(w, lihat(d.isi))
     selesai
+    tulis_penunjuk(w, p, s)
     untuk k dalam 0 .. dft.panjang(s.daftar_fungsi) lakukan
         jika dft.ambil(s.badan, k) maka
             var f = dft.ambil(p.daftar_fungsi, dft.ambil(s.daftar_fungsi, k))
@@ -419,6 +452,26 @@ fungsi baca_badan(r: *Pembaca, p: *Program, f: Id)
 selesai
 
 # Membaca potongan menjadi program baru; hasil sah lolos pemeriksa IR.
+# Data dan tujuan wajib ada; 8 byte penunjuk wajib muat di data.
+fungsi baca_penunjuk(r: *Pembaca, p: *Program)
+    var n = baca_jumlah(r)
+    var nd = dft.panjang(p.data)
+    untuk i dalam 0 .. n lakukan
+        var data_ = baca_batas(r, nd)
+        jika r.gagal maka
+            hentikan
+        selesai
+        var d = dft.ambil(p.data, data_)
+        var isi = lihat(d.isi)
+        var ofs = baca_batas(r, panjang(isi) - 7)
+        var tujuan = baca_batas(r, nd)
+        jika r.gagal maka
+            hentikan
+        selesai
+        dft.tambah(&p.penunjuk, PenunjukData(data: data_, ofs: ofs, tujuan: tujuan))
+    selesai
+selesai
+
 ekspor fungsi baca_ir(data: []byte): HasilIr
     var r = pembaca_awal(data)
     var p = program_awal()
@@ -441,6 +494,7 @@ ekspor fungsi baca_ir(data: []byte): HasilIr
         var salinan = teks_dari_byte(isi)
         dft.tambah(&p.data, DataIr(isi: salinan))
     selesai
+    baca_penunjuk(&r, &p)
     untuk i dalam 0 .. dft.panjang(badan) lakukan
         jika dft.ambil(badan, i) dan tidak r.gagal maka
             baca_badan(&r, &p, id_dari_indeks(i))

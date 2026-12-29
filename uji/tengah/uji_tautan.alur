@@ -88,3 +88,19 @@ uji "ir tautan: fungsi lokal dinomori ulang"
     program_lepas(pust.p)
     bg.bangun_lepas(b)
 selesai
+
+uji "ir tautan: indeks penunjuk data digeser"
+    var a = bg.bangun_awal(1, 8)
+    var t1 = bg.bangun_data(&a, "satu")
+    var b = bg.bangun_awal(1, 8)
+    var t2 = bg.bangun_data(&b, "dua")
+    var larik = bg.bangun_data_berpenunjuk(&b, "01234567")
+    bg.bangun_penunjuk(&b, larik, 0, t2)
+    var h = tautkan_ir(&a.p, &b.p)
+    pastikan(bulat(h.kode) == bulat(GalatTautan.Sah), "gagal taut")
+    pastikan(dft.panjang(a.p.penunjuk) == 1, "penunjuk hilang")
+    var p = dft.ambil(a.p.penunjuk, 0)
+    pastikan(p.data == larik + 1 dan p.tujuan == t2 + 1, "indeks")
+    bg.bangun_lepas(a)
+    bg.bangun_lepas(b)
+selesai

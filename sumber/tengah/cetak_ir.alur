@@ -4,7 +4,7 @@ impor teks.pembangun sebagai bgn
 impor teks ambil lihat
 impor inti_alur.cetak ambil teks_lolos
 impor inti_alur.tabel ambil Id, id_kosong_p, indeks
-impor ir ambil Blok, DataIr, Fungsi, Instr, Op, Program, Rangkai, TipeIr, instr_hasil, kondisi_nama, op_bertanda, op_info, tipe_nama, rujuk_fungsi_p
+impor ir ambil Blok, DataIr, Fungsi, Instr, Op, PenunjukData, Program, Rangkai, TipeIr, instr_hasil, kondisi_nama, op_bertanda, op_info, tipe_nama, rujuk_fungsi_p
 
 rekaman Nomor
     nilai: dft.Daftar<bulat> # per `Id` instruksi
@@ -200,6 +200,16 @@ ekspor fungsi cetak_ir(k: *bgn.Pembangun, p: *Program)
         bgn.tambah_bulat(k, i)
         bgn.tambah(k, " ")
         teks_lolos(k, lihat(d.isi))
+        bgn.tambah(k, "\n")
+    selesai
+    untuk i dalam 0 .. dft.panjang<PenunjukData>(p.penunjuk) lakukan
+        var t = dft.ambil<PenunjukData>(p.penunjuk, i)
+        bgn.tambah(k, "tunjuk ")
+        bgn.tambah_bulat(k, t.data)
+        bgn.tambah(k, " ")
+        bgn.tambah_bulat(k, t.ofs)
+        bgn.tambah(k, " ")
+        bgn.tambah_bulat(k, t.tujuan)
         bgn.tambah(k, "\n")
     selesai
     untuk i dalam 0 .. dft.panjang<Fungsi>(p.daftar_fungsi) lakukan

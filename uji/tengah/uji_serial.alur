@@ -112,3 +112,46 @@ uji "ir serial: modul pustaka bukan indeks 0"
     penulis_lepas(w)
     bg.bangun_lepas(b)
 selesai
+
+# Fungsi yang hanya merujuk larik; dua teks ikut lewat penunjuk.
+fungsi contoh_penunjuk(): bg.PembangunIr
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "utama", TipeIr.Ptr)
+    var satu = bg.bangun_data(&b, "satu")
+    var dua = bg.bangun_data(&b, "dua")
+    var larik = bg.bangun_data_berpenunjuk(&b, "0123456789abcdef")
+    bg.bangun_penunjuk(&b, larik, 0, satu)
+    bg.bangun_penunjuk(&b, larik, 8, dua)
+    var x = bg.bangun_alamat_indeks(&b, larik)
+    bg.bangun_kembalikan(&b, x)
+    bg.bangun_selesai(&b)
+    kembalikan b
+selesai
+
+uji "ir serial: data berpenunjuk pulang-pergi"
+    var b = contoh_penunjuk()
+    var w = penulis_baru()
+    tulis_ir(&w, &b.p, 0)
+    var byte_ = penulis_hasil(w)
+    var h = baca_ir(byte_)
+    pastikan(h.sah, "ditolak")
+    pastikan(dft.panjang(h.p.data) == 3, "data")
+    pastikan(dft.panjang(h.p.penunjuk) == 2, "penunjuk")
+    var w2 = penulis_baru()
+    tulis_ir(&w2, &h.p, 0)
+    var ulang = penulis_hasil(w2)
+    pastikan(sama_byte(byte_, ulang), "byte beda")
+    var lolos = 0
+    untuk i dalam 0 .. panjang(byte_) lakukan
+        var t = baca_ir(byte_[0:i])
+        jika t.sah maka
+            lolos = lolos + 1
+        selesai
+        program_lepas(t.p)
+    selesai
+    pastikan(lolos == 0, "potongan diterima")
+    program_lepas(h.p)
+    penulis_lepas(w2)
+    penulis_lepas(w)
+    bg.bangun_lepas(b)
+selesai

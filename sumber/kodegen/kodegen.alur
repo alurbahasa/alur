@@ -4,7 +4,7 @@ impor teks sebagai tk
 impor inti_alur.tabel ambil Id
 impor inti_alur.fatal ambil galat_internal
 impor inti_alur.target ambil Abi
-impor tengah_alur.ir sebagai ir ambil DataIr
+impor tengah_alur.ir sebagai ir ambil DataIr, PenunjukData
 impor mir sebagai mr ambil MirInstr, MirOp
 impor pilih sebagai pl
 impor alokasi sebagai al
@@ -12,15 +12,43 @@ impor periksa sebagai pr
 impor pancar sebagai pc
 impor objek sebagai ob ambil ModelObjek
 
+# Data beserta seluruh data yang ditunjuknya.
+fungsi pasang_data(o: *ModelObjek, p: *ir.Program, nomor: bulat)
+    var berpenunjuk = salah
+    untuk i dalam 0 .. dft.panjang<PenunjukData>(p.penunjuk) lakukan
+        var t = dft.ambil<PenunjukData>(p.penunjuk, i)
+        jika t.data == nomor maka
+            berpenunjuk = benar
+        selesai
+    selesai
+    var selaras = 1
+    jika berpenunjuk maka
+        selaras = 8
+    selesai
+    var d = dft.ambil<DataIr>(p.data, nomor)
+    var isi = tk.lihat(d.isi)
+    var baru = ob.definisi_data(o, nomor, isi, selaras)
+    jika tidak baru atau tidak berpenunjuk maka
+        kembalikan
+    selesai
+    untuk i dalam 0 .. dft.panjang<PenunjukData>(p.penunjuk) lakukan
+        var t = dft.ambil<PenunjukData>(p.penunjuk, i)
+        jika t.data == nomor maka
+            pasang_data(o, p, t.tujuan)
+            jika tidak ob.tunjuk_data(o, nomor, t.ofs, t.tujuan) maka
+                galat_internal("kodegen", "penunjuk data tidak sah")
+            selesai
+        selesai
+    selesai
+selesai
+
 # Hasil = indeks simbol fungsi di `o`. `p` wajib hidup selama `o` (nama dipinjam).
 ekspor fungsi kodegen_fungsi(o: *ModelObjek, p: *ir.Program, fungsi_: Id, abi: Abi): bulat
     var m = pl.pilih_fungsi(p, fungsi_, abi)
     untuk i dalam 0 .. dft.panjang<MirInstr>(m.instr) lakukan
         var x = dft.ambil<MirInstr>(m.instr, i)
         jika bulat(x.op) == bulat(MirOp.AlamatData) maka
-            var d = dft.ambil<DataIr>(p.data, x.imm)
-            var isi = tk.lihat(d.isi)
-            ob.definisi_data(o, x.imm, isi)
+            pasang_data(o, p, x.imm)
         selesai
     selesai
     untuk i dalam 0 .. dft.panjang<MirInstr>(m.instr) lakukan

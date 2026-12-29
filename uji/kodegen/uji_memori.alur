@@ -103,6 +103,30 @@ uji "memori: salin besar memakai rep movsb, kecil tidak"
     pastikan(tidak pakai_rep(64), "kecil")
 selesai
 
+uji "memori: data berpenunjuk memasang relokasi"
+    var b = bg.bangun_awal(1, 8)
+    var f = bg.bangun_fungsi(&b, "p", TipeIr.Ptr)
+    var teks_ = bg.bangun_data(&b, "abc")
+    var larik = bg.bangun_data_berpenunjuk(&b, "0123456789abcdef")
+    bg.bangun_penunjuk(&b, larik, 0, teks_)
+    var x = bg.bangun_alamat_indeks(&b, larik)
+    bg.bangun_kembalikan(&b, x)
+    bg.bangun_selesai(&b)
+    var o = ob.objek_baru()
+    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64)
+    var rata = 0
+    untuk i dalam 0 .. dft.panjang<Relok>(o.relok) lakukan
+        var r = dft.ambil<Relok>(o.relok, i)
+        jika bulat(r.seksi) == 1 maka
+            pastikan(r.ofs % 8 == 0, "tak rata")
+            rata = rata + 1
+        selesai
+    selesai
+    pastikan(rata == 1, "relokasi data")
+    ob.objek_lepas(o)
+    bg.bangun_lepas(b)
+selesai
+
 # `alamat_data` lalu `panik` berpesan.
 fungsi panik_data(b: *bg.PembangunIr): Id
     var f = bg.bangun_fungsi(b, "g", TipeIr.I64)

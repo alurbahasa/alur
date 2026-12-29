@@ -2,7 +2,7 @@
 impor daftar sebagai dft
 impor teks ambil lihat, salin_teks
 impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
-impor ir ambil DataIr, Fungsi, Instr, Op, Program, Rangkai, fungsi_lokal, modul_stabil, punya_badan, rangkai_kosong, rangkai_tambah, sama_teks, tipe_parameter, urutan_blok, urutan_instr, rujuk_fungsi_p
+impor ir ambil DataIr, Fungsi, Instr, Op, PenunjukData, Program, Rangkai, fungsi_lokal, modul_stabil, punya_badan, rangkai_kosong, rangkai_tambah, sama_teks, tipe_parameter, urutan_blok, urutan_instr, rujuk_fungsi_p
 impor ir_rakit sebagai rk
 
 ekspor jenis GalatTautan
@@ -233,6 +233,12 @@ fungsi gabung(p: *Program, q: *Program)
         var d = dft.ambil(q.data, i)
         var salinan = salin_teks(lihat(d.isi))
         dft.tambah(&p.data, DataIr(isi: salinan))
+    selesai
+    untuk i dalam 0 .. dft.panjang(q.penunjuk) lakukan
+        var t = dft.ambil(q.penunjuk, i)
+        t.data = t.data + pt.data_awal
+        t.tujuan = t.tujuan + pt.data_awal
+        dft.tambah(&p.penunjuk, t)
     selesai
     var lama = dft.panjang(p.daftar_fungsi)
     var nomor = nomor_tertinggi(p)

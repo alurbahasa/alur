@@ -187,12 +187,20 @@ ekspor rekaman DataIr
     isi: TeksMilik
 selesai
 
+# 8 byte pada `ofs` data `data` berisi alamat data `tujuan`.
+ekspor rekaman PenunjukData
+    data: bulat
+    ofs: bulat
+    tujuan: bulat
+selesai
+
 ekspor rekaman Program
     instr: dft.Daftar<Instr>
     operan: dft.Daftar<Operan>
     blok: dft.Daftar<Blok>
     daftar_fungsi: dft.Daftar<Fungsi>
     data: dft.Daftar<DataIr>
+    penunjuk: dft.Daftar<PenunjukData>
     pustaka: dft.Daftar<DataIr> # nama pustaka fungsi `luar`
     modul: dft.Daftar<DataIr> # nama stabil modul, urut indeks graf
     tanda: dft.Daftar<TipeIr>
@@ -638,6 +646,7 @@ ekspor fungsi program_awal(): Program
         blok: dft.baru<Blok>(),
         daftar_fungsi: dft.baru<Fungsi>(),
         data: dft.baru<DataIr>(),
+        penunjuk: dft.baru<PenunjukData>(),
         pustaka: dft.baru<DataIr>(),
         modul: dft.baru<DataIr>(),
         tanda: dft.baru<TipeIr>(),
@@ -655,6 +664,7 @@ ekspor fungsi program_lepas(p: Program)
         lepas(d.isi)
     selesai
     dft.lepas<DataIr>(p.data)
+    dft.lepas<PenunjukData>(p.penunjuk)
     untuk i dalam 0 .. dft.panjang<DataIr>(p.pustaka) lakukan
         var d = dft.ambil<DataIr>(p.pustaka, i)
         lepas(d.isi)

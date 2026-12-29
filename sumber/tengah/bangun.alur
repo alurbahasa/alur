@@ -10,7 +10,7 @@ impor inti_alur.fatal ambil galat_internal
 impor inti_alur.posisi ambil Rentang, rentang_tanpa
 impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
 impor ir_rakit sebagai rk
-impor ir ambil Blok, DataIr, Fungsi, Instr, Kondisi, Op, Operan, Program, Rangkai, TipeIr, op_info, program_awal, program_lepas, rangkai_kosong, rangkai_tambah
+impor ir ambil Blok, DataIr, Fungsi, Instr, Kondisi, Op, Operan, PenunjukData, Program, Rangkai, TipeIr, op_info, program_awal, program_lepas, rangkai_kosong, rangkai_tambah
 
 # `def`: (blok, variabel) ke nilai di akhir blok.
 ekspor rekaman PembangunIr
@@ -466,6 +466,12 @@ selesai
 
 # Alamat data baca-saja berisi `isi`; isi sama = satu data (tabrakan hash = data baru).
 ekspor fungsi bangun_alamat_data(b: *PembangunIr, isi: teks): Id
+    var i = bangun_data(b, isi)
+    kembalikan bangun_alamat_indeks(b, i)
+selesai
+
+# Indeks data berisi `isi`, dibagi menurut isi.
+ekspor fungsi bangun_data(b: *PembangunIr, isi: teks): bulat
     var h = hash.hash_teks(isi, b.benih)
     var i = nilai_atau(peta.cari<bulat, bulat>(b.data_hash, h), -1)
     jika i >= 0 maka
@@ -479,6 +485,30 @@ ekspor fungsi bangun_alamat_data(b: *PembangunIr, isi: teks): Id
         dft.tambah<DataIr>(&b.p.data, DataIr(isi: salin_teks(isi)))
         peta.taruh<bulat, bulat>(&b.data_hash, h, i)
     selesai
+    kembalikan i
+selesai
+
+# Data yang akan diberi penunjuk: tidak dibagi, sebab isinya belum final.
+ekspor fungsi bangun_data_berpenunjuk(b: *PembangunIr, isi: teks): bulat
+    var i = dft.panjang<DataIr>(b.p.data)
+    dft.tambah<DataIr>(&b.p.data, DataIr(isi: salin_teks(isi)))
+    kembalikan i
+selesai
+
+ekspor fungsi bangun_penunjuk(b: *PembangunIr, data: bulat, ofs: bulat, tujuan: bulat)
+    var n = dft.panjang<DataIr>(b.p.data)
+    jika data < 0 atau data >= n atau tujuan < 0 atau tujuan >= n maka
+        galat_internal("tengah", "penunjuk data di luar daftar")
+    selesai
+    var d = dft.ambil<DataIr>(b.p.data, data)
+    var isi = lihat(d.isi)
+    jika ofs < 0 atau ofs > panjang(isi) - 8 maka
+        galat_internal("tengah", "penunjuk data di luar isi")
+    selesai
+    dft.tambah<PenunjukData>(&b.p.penunjuk, PenunjukData(data: data, ofs: ofs, tujuan: tujuan))
+selesai
+
+ekspor fungsi bangun_alamat_indeks(b: *PembangunIr, i: bulat): Id
     var id = sisip(b, Op.AlamatData, TipeIr.Ptr)
     var x = instr_ambil(b, id)
     x.imm = i

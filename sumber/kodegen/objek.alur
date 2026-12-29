@@ -255,12 +255,15 @@ ekspor fungsi simbol_data(o: *ModelObjek, nomor: bulat): bulat
     kembalikan s
 selesai
 
-# Menulis `isi` ke `DataBaca` sekali per indeks data.
-ekspor fungsi definisi_data(o: *ModelObjek, nomor: bulat, isi: teks)
+# Menulis `isi` ke `DataBaca` sekali per indeks data; salah = sudah ada.
+ekspor fungsi definisi_data(o: *ModelObjek, nomor: bulat, isi: teks, selaras: bulat): boolan
     var s = simbol_data(o, nomor)
     var lama = dft.ambil<Simbol>(o.simbol, s)
     jika bulat(lama.jenis_simbol) == bulat(JenisSimbol.Data) maka
-        kembalikan
+        kembalikan salah
+    selesai
+    selama dft.panjang<byte>(o.data_baca.isi) % selaras != 0 lakukan
+        srl.tulis_u8(&o.data_baca, 0)
     selesai
     var ofs = dft.panjang<byte>(o.data_baca.isi)
     var n = panjang(isi)
@@ -274,6 +277,7 @@ ekspor fungsi definisi_data(o: *ModelObjek, nomor: bulat, isi: teks)
             ofs: ofs,
             ukuran: n,
         ))
+    kembalikan benar
 selesai
 
 fungsi panjang_seksi(o: *ModelObjek, s: Seksi): bulat
@@ -284,6 +288,20 @@ fungsi panjang_seksi(o: *ModelObjek, s: Seksi): bulat
         kembalikan dft.panjang<byte>(o.data_baca.isi)
     selesai
     kembalikan dft.panjang<byte>(o.data.isi)
+selesai
+
+# Alamat data `tujuan` ditanam 8 byte pada `ofs` data `nomor`, yang sudah terdefinisi.
+ekspor fungsi tunjuk_data(o: *ModelObjek, nomor: bulat, ofs: bulat, tujuan: bulat): boolan
+    var asal = simbol_data(o, nomor)
+    var s = dft.ambil<Simbol>(o.simbol, asal)
+    var sasaran = simbol_data(o, tujuan)
+    kembalikan tambah_relok(o, Relok(
+            seksi: Seksi.DataBaca,
+            ofs: s.ofs + ofs,
+            jenis_relok: JenisRelok.Dir64,
+            simbol: sasaran,
+            tambah: 0,
+        ))
 selesai
 
 # Salah = simbol tak ada atau tambalan keluar seksi; relokasi tidak dicatat.
