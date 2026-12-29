@@ -55,7 +55,7 @@ fungsi jalankan(isi: teks): teks
             alp: salah,
         ),
     )
-    var hasil = turun_program(&t, &b, sb.daftar_sumber_nilai(&s), modul_, &d, taktanda32(8))
+    var hasil = turun_program(&t, &b, sb.daftar_sumber_nilai(&s), modul_, &d, taktanda32(8), salah)
     pastikan(hasil.sah, "turun")
     jika tidak id_kosong_p(hasil.utama.id) maka
         var ketemu = turun_cari(hasil.per_modul, 0, "utama")

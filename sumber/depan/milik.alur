@@ -55,8 +55,8 @@ ekspor fungsi milik_periksa_modul(
                 deklarasi_milik(&m, t, bn, sim)
                 pinjam_dekl(&m.pinjam, sim)
             selesai
-            dorong_tanda(&m, id, Aksi.AkhirFungsi)
         selesai
+        dorong_tanda(&m, id, Aksi.AkhirFungsi)
         dorong_butir(&m, n.b, Cara.Baca)
         selama dft.panjang<Butir>(m.antre) > 0 lakukan
             var atas = dft.panjang<Butir>(m.antre) - 1

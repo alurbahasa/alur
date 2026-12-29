@@ -87,7 +87,7 @@ fungsi susun(jalur: teks, muat: teks): teks
         )
     selesai
     pastikan(dg.daftar_diagnostik_jumlah(d) == 0, "sumber bergalat")
-    var hasil = turun_program(&t, &b, sumber, unit, &d, taktanda32(8))
+    var hasil = turun_program(&t, &b, sumber, unit, &d, taktanda32(8), salah)
     pastikan(hasil.sah, "turun")
     untuk i dalam 0 .. dft.panjang(g.modul) lakukan
         var md = dft.ambil(g.modul, i)
@@ -140,6 +140,7 @@ fungsi susun(jalur: teks, muat: teks): teks
     penulis_lepas(w)
     dft.lepas<Butir>(butir)
     dft.lepas<FungsiModul>(hasil.per_modul)
+    dft.lepas(hasil.daftar_uji)
     bg.bangun_lepas(hasil.b)
     untuk j dalam 0 .. dft.panjang<ModulTurun>(unit) lakukan
         var m = dft.ambil<ModulTurun>(unit, j)

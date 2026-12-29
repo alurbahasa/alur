@@ -1,0 +1,26 @@
+data 0 "dua"
+fungsi dua -> i64
+b0:
+  v0 = konstan i64 2
+  kembalikan v0
+fungsi uji -> nihil
+b0:
+  v0 = panggil i64 @dua()
+  v1 = konstan i64 2
+  v2 = banding sama i1 v0, v1
+  cabang v2, b2, b1
+b1:
+  v3 = alamat_data ptr 0
+  panik 10 v3
+b2:
+  kembalikan
+fungsi uji -> nihil
+b0:
+  v0 = panggil i64 @dua()
+  v1 = konstan i64 2
+  v2 = banding sama i1 v0, v1
+  cabang v2, b1, b2
+b1:
+  kembalikan
+b2:
+  kembalikan

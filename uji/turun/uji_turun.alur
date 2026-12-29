@@ -65,7 +65,15 @@ fungsi jalankan(isi: teks, standar: boolan, asal: boolan): TeksMilik
         )
     selesai
     jika dg.daftar_diagnostik_jumlah(d) == 0 maka
-        var hasil = turun_program(&t, &b, sb.daftar_sumber_nilai(&s), modul_, &d, taktanda32(8))
+        var hasil = turun_program(
+            &t,
+            &b,
+            sb.daftar_sumber_nilai(&s),
+            modul_,
+            &d,
+            taktanda32(8),
+            benar,
+        )
         jika hasil.sah maka
             jika bulat(periksa_ir(&hasil.b.p)) != bulat(Langgar.Sah) maka
                 bgn.tambah(&p, "LANGGAR\n")
@@ -82,6 +90,7 @@ fungsi jalankan(isi: teks, standar: boolan, asal: boolan): TeksMilik
                 cetak_ir(&p, &hasil.b.p)
             selesai
         selesai
+        dft.lepas(hasil.daftar_uji)
         bg.bangun_lepas(hasil.b)
     selesai
     untuk i dalam 0 .. dg.daftar_diagnostik_jumlah(d) lakukan

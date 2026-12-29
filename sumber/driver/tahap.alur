@@ -507,7 +507,7 @@ fungsi turunkan(
     muat: Daftar<AlpMuat>,
 )
     var isi = sb.daftar_sumber_nilai(&s.sumber)
-    var hasil = turun_program(t, b, isi, unit, &s.diag, target.ukuran_penunjuk)
+    var hasil = turun_program(t, b, isi, unit, &s.diag, target.ukuran_penunjuk, salah)
     jika hasil.sah dan bersih(s) maka
         untuk i dalam 0 .. dft.panjang(g.modul) lakukan
             var md = dft.ambil(g.modul, i)
@@ -530,6 +530,7 @@ fungsi turunkan(
         selesai
     selesai
     dft.lepas<FungsiModul>(hasil.per_modul)
+    dft.lepas(hasil.daftar_uji)
     bg.bangun_lepas(hasil.b)
 selesai
 

@@ -222,6 +222,11 @@ ekspor rekaman TandaFungsi
     hasil_galat: Id
 selesai
 
+# Blok `uji`: fungsi tanpa hasil dan tanpa galat.
+ekspor fungsi tanda_blok_uji(): TandaFungsi
+    kembalikan TandaFungsi(di_fungsi: benar, sukses: tipe_tanpa(), hasil_galat: id_kosong())
+selesai
+
 ekspor fungsi tanda_luar(): TandaFungsi
     kembalikan TandaFungsi(di_fungsi: salah, sukses: id_kosong(), hasil_galat: id_kosong())
 selesai

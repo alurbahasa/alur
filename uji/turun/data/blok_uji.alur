@@ -1,0 +1,14 @@
+fungsi dua(): bulat
+    kembalikan 2
+selesai
+
+uji "jumlah"
+    var x = dua()
+    pastikan(x == 2, "dua")
+selesai
+
+uji "kembali awal"
+    jika dua() == 2 maka
+        kembalikan
+    selesai
+selesai

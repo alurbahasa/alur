@@ -28,11 +28,18 @@ ekspor rekaman HasilTurun
     b: bg.PembangunIr
     utama: Utama
     per_modul: dft.Daftar<FungsiModul> # milik pemanggil
+    daftar_uji: dft.Daftar<UjiTurun> # milik pemanggil; urut deklarasi
 selesai
 
 # Fungsi Alur tingkat atas per modul; `nama` dipinjam dari `b`.
 ekspor rekaman FungsiModul
     mi: bulat
+    nama: teks
+    id: Id
+selesai
+
+# Blok `uji` modul utama; `nama` dipinjam dari pohon inti.
+ekspor rekaman UjiTurun
     nama: teks
     id: Id
 selesai
@@ -367,6 +374,36 @@ fungsi deklarasi_modul(
     selesai
 selesai
 
+# Blok `uji` menjadi fungsi tanpa parameter dan hasil.
+fungsi deklarasi_blok_uji(
+    p: *Penurun,
+    inti: PohonInti,
+    daftar_: *dft.Daftar<Fungsinya>,
+    hasil_: *dft.Daftar<UjiTurun>,
+    modul: bulat,
+)
+    var akar = ph.pohon_simpul(inti.pohon, inti.pohon.akar)
+    untuk i dalam 0 .. bulat(akar.daftar_jumlah) lakukan
+        var id = ph.pohon_anak(inti.pohon, akar, i)
+        var n = ph.pohon_simpul(inti.pohon, id)
+        jika bulat(n.macam) != bulat(JenisSimpul.Uji) maka
+            lanjut
+        selesai
+        var nama = ph.pohon_simpul(inti.pohon, n.a)
+        var tujuan = bg.bangun_deklarasi(&p.b, "uji", TipeIr.Nihil)
+        bg.bangun_asal(&p.b, tujuan, p.mi)
+        dft.tambah<UjiTurun>(hasil_, UjiTurun(nama: lihat(nama.nilai_teks), id: tujuan))
+        var f = Fungsinya(
+            modul: modul,
+            simpul: id,
+            tujuan: tujuan,
+            hasil: TipeIr.Nihil,
+            agregat: id_kosong(),
+        )
+        dft.tambah<Fungsinya>(daftar_, f)
+    selesai
+selesai
+
 fungsi irisan_teks(t: *Bertipe, id: Id): boolan
     var x = tipe_ambil(t, id)
     jika bulat(x.macam) != bulat(MacamTipe.Irisan) maka
@@ -436,6 +473,7 @@ ekspor fungsi turun_program(
     modul_: dft.Daftar<ModulTurun>,
     d: *dg.DaftarDiagnostik,
     ukuran_penunjuk: taktanda32,
+    dengan_uji: boolan,
 ): HasilTurun
     var pertama = dft.ambil<ModulTurun>(modul_, 0)
     var p = Penurun(
@@ -487,6 +525,15 @@ ekspor fungsi turun_program(
         selesai
     selesai
     var utama = cari_utama(t, bn, &p, modul_, daftar_)
+    # Sesudah `cari_utama`: blok `uji` bukan calon `utama`.
+    var daftar_uji = dft.baru<UjiTurun>()
+    untuk j dalam 0 .. jumlah lakukan
+        var m = dft.ambil<ModulTurun>(modul_, j)
+        jika dengan_uji dan m.mi == 0 dan id_kosong_p(p.gagal) maka
+            masuk_modul(t, bn, &p, m)
+            deklarasi_blok_uji(&p, m.inti, &daftar_, &daftar_uji, j)
+        selesai
+    selesai
     var aktif = -1
     untuk i dalam 0 .. dft.panjang<Fungsinya>(daftar_) lakukan
         jika id_kosong_p(p.gagal) maka
@@ -559,5 +606,11 @@ ekspor fungsi turun_program(
     dft.lepas<Pelepas>(p.antre_lepas)
     instansi_lepas(p.inst)
     kerja_lepas(p.kerja)
-    kembalikan HasilTurun(sah: sah, b: p.b, utama: utama, per_modul: fungsi_)
+    kembalikan HasilTurun(
+        sah: sah,
+        b: p.b,
+        utama: utama,
+        per_modul: fungsi_,
+        daftar_uji: daftar_uji,
+    )
 selesai
