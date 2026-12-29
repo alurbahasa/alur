@@ -5,6 +5,7 @@ impor driver_alur.driver ambil driver_bangun
 impor driver_alur.keluar ambil kode_keluar_hasil
 impor driver_alur.tahap sebagai th
 impor proses sebagai pr
+impor teks sebagai tk
 
 # Kode keluar `bangun` untuk `linux-x86_64`.
 fungsi bangun_elf(sumber: teks, tujuan: teks, profil: teks): bulat
@@ -56,4 +57,38 @@ selesai
 uji "bangun elf: `luar` ditolak"
     var tujuan = "uji/driver/.alur/uji_luar_elf"
     pastikan(bangun_elf("uji/driver/data/biner/luar_elf.alur", tujuan, "debug") == 1, "D0011")
+selesai
+
+# Membangun konsol, memberi satu baris lewat pipa `sh`, dan membandingkan keluarannya.
+fungsi konsol_cocok(): boolan
+    var tujuan = "uji/driver/.alur/uji_konsol_elf"
+    jika bangun_elf("uji/driver/data/biner/linux_konsol.alur", tujuan, "debug") != 0 maka
+        kembalikan salah
+    selesai
+    var a = ["-c", "printf 'halo\r\n' | uji/driver/.alur/uji_konsol_elf"]
+    var cocok = salah
+    jika pr.jalankan_tangkap("sh", a[0:]) galat _ maka
+        cocok = salah
+    lainnya h
+        cocok = h.kode == 0 dan tk.banding(tk.lihat(h.keluaran), "halo\n") == 0
+        tk.lepas(h.keluaran)
+    selesai
+    jika bk.hapus(tujuan) galat _ maka
+        cocok = salah
+    lainnya _
+    selesai
+    kembalikan cocok
+selesai
+
+uji "bangun elf: konsol, berkas, utas"
+    var tanpa = irisan(alokasi<teks>(1), 1)
+    pastikan(konsol_cocok(), "konsol")
+    pastikan(
+        bangun_jalan("uji/driver/data/biner/linux_berkas.alur", tanpa[0:0], "debug") == 0,
+        "berkas",
+    )
+    pastikan(
+        bangun_jalan("uji/driver/data/biner/linux_utas.alur", tanpa[0:0], "rilis") == 0,
+        "utas",
+    )
 selesai

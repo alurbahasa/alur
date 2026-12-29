@@ -1,0 +1,23 @@
+impor konsol
+impor galat_os ambil GalatOS
+impor opsi ambil Opsi
+impor teks sebagai tk
+
+# Menulis ulang satu baris masukan ke keluaran.
+fungsi ulang(): !GalatOS
+    var b = coba konsol.baca_baris(konsol.masuk())
+    cocokkan b
+        kasus Opsi.Ada(t) maka
+            coba konsol.tulis_baris(konsol.keluar(), tk.lihat(t))
+        kasus Opsi.Tidak maka
+            coba konsol.tulis_baris(konsol.keluar(), "kosong")
+    selesai
+selesai
+
+fungsi utama(): bulat
+    jika ulang() galat _ maka
+        kembalikan 1
+    lainnya
+        kembalikan 0
+    selesai
+selesai

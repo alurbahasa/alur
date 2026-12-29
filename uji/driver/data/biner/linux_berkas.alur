@@ -1,0 +1,33 @@
+impor berkas sebagai bk ambil ModeBuka
+impor galat_os ambil GalatOS
+
+# Buat folder, tulis, baca ulang, lalu hapus semuanya.
+fungsi siklus(): boolan!GalatOS
+    coba bk.buat_folder("uji/driver/.alur/linux_berkas")
+    var mem = alokasi<byte>(8)
+    var buf = irisan(mem, 8)
+    buf[0] = byte(97)
+    buf[1] = byte(98)
+    var f = coba bk.buka("uji/driver/.alur/linux_berkas/a", ModeBuka.TulisBaru)
+    coba bk.tulis_semua(f, buf[0:2])
+    coba bk.tutup(f)
+    var g = coba bk.buka("uji/driver/.alur/linux_berkas/a", ModeBuka.Baca)
+    var n = coba bk.baca(g, buf[4:8])
+    coba bk.tutup(g)
+    var cocok = n == 2 dan buf[4] == byte(97) dan buf[5] == byte(98)
+    coba bk.hapus("uji/driver/.alur/linux_berkas/a")
+    coba bk.hapus("uji/driver/.alur/linux_berkas")
+    bebaskan(mem, 8)
+    kembalikan cocok
+selesai
+
+fungsi utama(): bulat
+    jika siklus() galat _ maka
+        kembalikan 2
+    lainnya cocok
+        jika cocok maka
+            kembalikan 0
+        selesai
+        kembalikan 1
+    selesai
+selesai

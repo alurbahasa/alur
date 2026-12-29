@@ -1,0 +1,35 @@
+impor utas ambil utas_bagi, Kunci, kunci_buat, kunci_ambil, kunci_lepas, kunci_tutup, Antrean, antrean_ambil
+
+rekaman Hitung
+    kunci: Kunci
+    nilai: bulat
+selesai
+
+fungsi naik(h: *Hitung, a: Antrean)
+    var j = antrean_ambil(a)
+    selama j >= 0 lakukan
+        kunci_ambil(h.kunci)
+        h.nilai = h.nilai + j
+        kunci_lepas(h.kunci)
+        j = antrean_ambil(a)
+    selesai
+selesai
+
+fungsi utama(): bulat
+    var h = alokasi<Hitung>(1)
+    h.nilai = 0
+    var kode = 2
+    jika kunci_buat() galat _ maka
+        kode = 2
+    lainnya k
+        h.kunci = k
+        utas_bagi<Hitung>(h, 100000, 8, naik)
+        kode = 1
+        jika h.nilai == 4999950000 maka
+            kode = 0
+        selesai
+        kunci_tutup(k)
+    selesai
+    bebaskan(h, 1)
+    kembalikan kode
+selesai
