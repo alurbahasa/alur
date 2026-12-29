@@ -130,7 +130,10 @@ uji "inti: teks galat internal"
     var j = bgn.baru()
     bgn.tambah(&j, "alur ")
     bgn.tambah(&j, VERSI)
-    bgn.tambah(&j, ": galat internal pada tahap tipe: rusak\n  posisi: a.alur:1:1\nHarap laporkan galat ini.\n")
+    bgn.tambah(
+        &j,
+        ": galat internal pada tahap tipe: rusak\n  posisi: a.alur:1:1\nHarap laporkan galat ini.\n",
+    )
     pastikan(lihat(t) == bgn.hasil(j), "posisi")
     bgn.lepas(j)
     lepas(t)
