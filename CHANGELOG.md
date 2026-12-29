@@ -11,13 +11,12 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 ### Added
 
 - Perintah `alur`: `periksa`, `cetak`, `bangun`, `paket`, `kunci`, `vendor`, dan `jelaskan`, dengan bantuan per perintah.
-- Kompilator: biner `windows-x86_64` (PE32+) berprofil debug dan `rilis`, dengan opsi `--pustaka-standar` dan `--beku`.
-- Kompilator: penulis berkas ELF statik (belum tersambung ke `bangun`).
+- Kompilator: biner `windows-x86_64` (PE32+) dan `linux-x86_64` (ELF statik) berprofil debug dan `rilis`, dengan opsi `--pustaka-standar` dan `--beku`.
 - Bahasa: rekaman, `jenis` dan `cocokkan`, generik, pemeriksaan milik dan pinjaman, `T!G`, `angka`, `tetap`, panggilan `luar`, operasi atomik.
 - Paket: modul `.alp`, `alur.paket`, `alur.kunci`, dan pustaka standar tanpa teks sumber.
 - Pustaka standar untuk Windows dan Linux x86-64.
 - Dokumen `docs/tata-bahasa.md` dan `docs/kode-galat.md`.
-- `make tolok` dan arsip rilis `windows-x86_64` beserta `.sha256`.
+- `make tolok` dan arsip rilis `windows-x86_64` serta `linux-x86_64` beserta `.sha256`.
 
 ## [0.0.0] - 2026-10-07
 

@@ -74,8 +74,41 @@ jobs:
             dist/*.sha256
           if-no-files-found: error
 
+  linux:
+    needs: versi
+    if: needs.versi.outputs.bangun == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: pasang alurc
+        run: |
+          v=$(make -s versi-alurc)
+          d=alurc-$v-linux-x86_64
+          sha=$(make -s sha-alurc-linux)
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/alurc-$v/$d.tar.gz"
+          echo "$sha  $d.tar.gz" | sha256sum -c
+          tar -xzf "$d.tar.gz"
+          echo "$PWD/$d" >> "$GITHUB_PATH"
+      - run: make bangun
+      - run: make uji
+      - name: kemas
+        env:
+          VERSI_RILIS: ${{ needs.versi.outputs.versi }}
+        run: |
+          v=${VERSI_RILIS:-$(bangun/alur --versi | cut -d' ' -f2)}
+          make kemas VERSI="$v"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arsip-linux
+          path: |
+            dist/*.tar.gz
+            dist/*.sha256
+          if-no-files-found: error
+
   rilis:
-    needs: [versi, windows]
+    needs: [versi, windows, linux]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -85,7 +118,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: arsip-windows
+          pattern: arsip-*
+          merge-multiple: true
           path: dist
       - name: buat Release
         env:

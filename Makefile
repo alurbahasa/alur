@@ -28,9 +28,18 @@ bangun:
 	$(ALURC) bangun sumber/driver/utama.alur --pustaka-standar pustaka -o bangun/alur$(EXE)
 	bangun/alur$(EXE) --versi
 
-# Arsip rilis Windows (Desain Skrip CI dan Rilis bagian 3). Versi = heading teratas CHANGELOG.md.
+# Arsip rilis per host (Desain Skrip CI dan Rilis bagian 3). Versi = heading teratas CHANGELOG.md.
 VERSI ?= $(shell grep -m1 '^\#\# \[' CHANGELOG.md | sed -n 's/^\#\# \[\([0-9][^]]*\)\].*/\1/p')
-ARSIP = alur-windows-x86_64-$(VERSI)
+ifeq ($(OS),Windows_NT)
+PLATFORM := windows-x86_64
+EKSTENSI := zip
+KOMPRES := 7z a -bso0 -bsp0
+else
+PLATFORM := linux-x86_64
+EKSTENSI := tar.gz
+KOMPRES := tar -czf
+endif
+ARSIP = alur-$(PLATFORM)-$(VERSI)
 kemas: bangun
 	test -n "$(VERSI)"
 	test "$$(bangun/alur$(EXE) --versi | cut -d' ' -f2)" = "$(VERSI)"
@@ -42,7 +51,7 @@ kemas: bangun
 	dist/$(ARSIP)/alur$(EXE) bangun uji/tolok/halo.alur -o dist/halo$(EXE)
 	dist/halo$(EXE)
 	rm dist/halo$(EXE)
-	cd dist && 7z a -bso0 -bsp0 $(ARSIP).zip $(ARSIP) && sha256sum $(ARSIP).zip > $(ARSIP).zip.sha256
+	cd dist && $(KOMPRES) $(ARSIP).$(EKSTENSI) $(ARSIP) && sha256sum $(ARSIP).$(EKSTENSI) > $(ARSIP).$(EKSTENSI).sha256
 
 # Tolok ukur (Desain Tolok Ukur); hasil TSV di stdout.
 tolok: bangun

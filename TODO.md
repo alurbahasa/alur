@@ -6,4 +6,4 @@ Dikerjakan berurutan dari atas.
 - [x] Glosarium
 - [x] Desain kompilator
 - [ ] Kompilator (`sumber/`)
-- [ ] CI dan rilis untuk Windows dan Linux x86-64
+- [x] CI dan rilis untuk Windows dan Linux x86-64
