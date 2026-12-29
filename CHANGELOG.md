@@ -19,6 +19,8 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Fixed
 
+- Kompilator: `alur paket` tidak lagi panik saat mengekstrak modul generik (`indeks di luar batas`).
+
 - Kompilator: `alur paket` tidak lagi menolak fungsi milik modul pustaka standar maupun panggilan `luar`-nya (`M0030`).
 - Kompilator: memeriksa atau memaketkan folder pustaka standar tidak lagi memberi `M0002`.
 - Kompilator: `kembalikan f()` bertipe `T!G` yang sama dengan hasil fungsi diterima.

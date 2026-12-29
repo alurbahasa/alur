@@ -82,13 +82,35 @@ fungsi simbol_ikat(s: *Salin, k: PohonInti, id: Id): Id
     jika id_kosong_p(asal) maka
         kembalikan id_kosong()
     selesai
+    jika indeks(asal) >= dft.panjang(s.ikat) maka
+        kembalikan id_kosong()
+    selesai
     kembalikan dft.ambil(s.ikat, indeks(asal))
 selesai
 
+# `asal_lokal` berindeks simpul sumber; di luar panjangnya bernilai 0.
+fungsi baca_asal(s: *Salin, i: bulat): bulat
+    jika i >= dft.panjang(s.asal_lokal) maka
+        kembalikan 0
+    selesai
+    kembalikan dft.ambil(s.asal_lokal, i)
+selesai
+
+fungsi pasang_asal(s: *Salin, i: bulat, nilai: bulat)
+    selama dft.panjang(s.asal_lokal) <= i lakukan
+        dft.tambah(&s.asal_lokal, 0)
+    selesai
+    dft.pasang(s.asal_lokal, i, nilai)
+selesai
+
+# `ikat` berindeks simpul sumber (bukan simpul inti); tumbuh sampai ikatan terjauh.
 fungsi isi_ikat(s: *Salin, bn: *Bernama, mi: bulat)
     var bm = dft.ambil<BernamaModul>(bn.modul, mi)
     untuk i dalam 0 .. bm.ikat_jumlah lakukan
         var y = dft.ambil<Ikatan>(bn.ikatan, bm.ikat_mulai + i)
+        selama dft.panjang(s.ikat) <= indeks(y.simpul) lakukan
+            dft.tambah(&s.ikat, id_kosong())
+        selesai
         dft.pasang(s.ikat, indeks(y.simpul), y.simbol)
     selesai
 selesai
@@ -115,7 +137,7 @@ fungsi cari_lokal(s: *Salin, asal: Id): bulat
     jika id_kosong_p(asal) maka
         kembalikan 0
     selesai
-    kembalikan dft.ambil(s.asal_lokal, indeks(asal))
+    kembalikan baca_asal(s, indeks(asal))
 selesai
 
 fungsi salin_simpul(
@@ -267,7 +289,6 @@ ekspor fungsi generik_tipe_simpul(
     )
     untuk i dalam 0 .. dft.panjang(k.pohon.simpul) lakukan
         dft.tambah(&s.lokal, 0)
-        dft.tambah(&s.ikat, id_kosong())
         dft.tambah(per, id_kosong())
     selesai
     var jumlah = dft.panjang(k.pohon.simpul)
@@ -321,8 +342,6 @@ ekspor fungsi generik_ekstrak(
     )
     untuk i dalam 0 .. dft.panjang(k.pohon.simpul) lakukan
         dft.tambah(&s.lokal, 0)
-        dft.tambah(&s.asal_lokal, 0)
-        dft.tambah(&s.ikat, id_kosong())
     selesai
     isi_ikat(&s, bn, mi)
     var batas = dft.baru<bulat>() # akhir tiap deklarasi di `urutan`
@@ -378,8 +397,8 @@ ekspor fungsi generik_ekstrak(
                     var n1 = teks_rentang(sumber, simpul_[indeks(id)].nama)
                     var n2 = teks_rentang(sumber, simpul_[indeks(id)].nama2)
                     var bernama = panjang(n1) > 0 atau panjang(n2) > 0
-                    jika bernama dan dft.ambil(s.asal_lokal, indeks(asal)) == 0 maka
-                        dft.pasang(s.asal_lokal, indeks(asal), akhir - j)
+                    jika bernama dan baca_asal(&s, indeks(asal)) == 0 maka
+                        pasang_asal(&s, indeks(asal), akhir - j)
                     selesai
                 selesai
             selesai
@@ -393,7 +412,7 @@ ekspor fungsi generik_ekstrak(
             untuk m dalam mulai .. akhir lakukan
                 var asal = inti_asal(k, dft.ambil(s.urutan, m))
                 jika tidak id_kosong_p(asal) maka
-                    dft.pasang(s.asal_lokal, indeks(asal), 0)
+                    pasang_asal(&s, indeks(asal), 0)
                 selesai
             selesai
             var nama = teks_rentang(sumber, simpul_[indeks(akar[d])].nama)
