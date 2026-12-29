@@ -4,6 +4,7 @@ impor inti_alur.sumber sebagai sb
 impor paket_alur.manifes sebagai mf ambil Manifes, StatusVarian
 impor target_alur.target ambil target_cari
 impor opsi ambil Opsi, buka
+impor teks ambil lepas, lihat
 impor teks.pembangun sebagai bgn
 
 # Mengurai `isi`; `benar` bila diagnostik pertama berkode `kode` (`""` = tanpa diagnostik).
@@ -67,4 +68,30 @@ uji "paket: manifes galat"
         hasil_kode("[paket]\nnama = \"a\"\nversi = \"1.0.0\"\nx = 1\n", "M0014"),
         "tak dikenal",
     )
+selesai
+
+fungsi versi_hasil(v: teks, kode: teks): boolan
+    var p = bgn.baru()
+    bgn.tambah(&p, "[paket]\nnama = \"a\"\nversi = \"")
+    bgn.tambah(&p, v)
+    bgn.tambah(&p, "\"\n")
+    var t = bgn.ke_teks(p)
+    bgn.lepas(p)
+    var hasil = hasil_kode(lihat(t), kode)
+    lepas(t)
+    kembalikan hasil
+selesai
+
+uji "paket: manifes versi pra-rilis"
+    pastikan(versi_hasil("0.1.0-rc.1", ""), "pra")
+    pastikan(versi_hasil("1.0.0-x-y.0a", ""), "tanda hubung")
+    pastikan(versi_hasil("1.0.0-", "M0013"), "kosong")
+    pastikan(versi_hasil("1.0.0-a..b", "M0013"), "ruas kosong")
+    pastikan(versi_hasil("1.0.0-01", "M0013"), "nol depan")
+    pastikan(versi_hasil("1.0.0+a", "M0013"), "metadata")
+    pastikan(mf.versi_bandingkan("1.0.0-rc.1", "1.0.0") < 0, "pra < rilis")
+    pastikan(mf.versi_bandingkan("1.0.0-alpha", "1.0.0-alpha.1") < 0, "lebih pendek")
+    pastikan(mf.versi_bandingkan("1.0.0-alpha.1", "1.0.0-alpha.beta") < 0, "angka < huruf")
+    pastikan(mf.versi_bandingkan("1.0.0-rc.2", "1.0.0-rc.11") < 0, "angka pra")
+    pastikan(mf.versi_bandingkan("1.0.0-beta", "1.0.0-rc.1") < 0, "ascii")
 selesai

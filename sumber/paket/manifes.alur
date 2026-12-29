@@ -146,6 +146,30 @@ fungsi nama_sah(s: teks): boolan
     kembalikan benar
 selesai
 
+# Panjang pengenal pra-rilis mulai `i` (SemVer 2.0.0 butir 9).
+fungsi pengenal_panjang(s: teks, i: bulat): bulat
+    var n = 0
+    selama i + n < panjang(s) lakukan
+        var c = s[i + n]
+        jika digit(
+            c,
+        ) == salah dan c != '-' dan (c < 'a' atau c > 'z') dan (c < 'A' atau c > 'Z') maka
+            kembalikan n
+        selesai
+        n = n + 1
+    selesai
+    kembalikan n
+selesai
+
+fungsi pengenal_angka(s: teks, i: bulat, n: bulat): boolan
+    untuk k dalam 0 .. n lakukan
+        jika digit(s[i + k]) == salah maka
+            kembalikan salah
+        selesai
+    selesai
+    kembalikan benar
+selesai
+
 fungsi versi_sah(s: teks): boolan
     var i = 0
     var g = 0
@@ -166,7 +190,20 @@ fungsi versi_sah(s: teks): boolan
         selesai
         g = g + 1
     selesai
-    kembalikan i == panjang(s)
+    var pemisah: taktanda8 = '-'
+    selama i < panjang(s) lakukan
+        jika s[i] != pemisah maka
+            kembalikan salah
+        selesai
+        i = i + 1
+        var n = pengenal_panjang(s, i)
+        jika n == 0 atau (n > 1 dan s[i] == '0' dan pengenal_angka(s, i, n)) maka
+            kembalikan salah
+        selesai
+        i = i + n
+        pemisah = '.'
+    selesai
+    kembalikan benar
 selesai
 
 # Angka ke-`g` (0..2) dari versi sah `x.y.z`; ruas yang tidak ada (teks kosong) = 0, sama dengan C.
@@ -204,6 +241,69 @@ ekspor fungsi versi_identitas(versi: teks): TeksMilik
     kembalikan t
 selesai
 
+# Posisi `-` pra-rilis; panjang(s) bila rilis.
+fungsi pra_mulai(s: teks): bulat
+    var i = 0
+    selama i < panjang(s) dan s[i] != '-' lakukan
+        i = i + 1
+    selesai
+    kembalikan i
+selesai
+
+# Urutan pra-rilis, SemVer 2.0.0 butir 11; rilis lebih tinggi.
+fungsi pra_bandingkan(a: teks, b: teks): bulat
+    var i = pra_mulai(a)
+    var j = pra_mulai(b)
+    jika i == panjang(a) atau j == panjang(b) maka
+        jika i == panjang(a) dan j == panjang(b) maka
+            kembalikan 0
+        selesai
+        jika i == panjang(a) maka
+            kembalikan 1
+        selesai
+        kembalikan -1
+    selesai
+    selama i < panjang(a) dan j < panjang(b) lakukan
+        i = i + 1
+        j = j + 1
+        var m = pengenal_panjang(a, i)
+        var n = pengenal_panjang(b, j)
+        var ax = pengenal_angka(a, i, m)
+        var bx = pengenal_angka(b, j, n)
+        jika ax != bx atau (ax dan m != n) maka
+            jika (ax != bx dan ax) atau (ax == bx dan m < n) maka
+                kembalikan -1
+            selesai
+            kembalikan 1
+        selesai
+        var k = 0
+        selama k < m dan k < n lakukan
+            jika a[i + k] != b[j + k] maka
+                jika a[i + k] < b[j + k] maka
+                    kembalikan -1
+                selesai
+                kembalikan 1
+            selesai
+            k = k + 1
+        selesai
+        jika m != n maka
+            jika m < n maka
+                kembalikan -1
+            selesai
+            kembalikan 1
+        selesai
+        i = i + m
+        j = j + n
+    selesai
+    jika i < panjang(a) maka
+        kembalikan 1
+    selesai
+    jika j < panjang(b) maka
+        kembalikan -1
+    selesai
+    kembalikan 0
+selesai
+
 # Membandingkan dua versi sah `x.y.z`: negatif bila a < b, nol bila sama, positif bila a > b.
 ekspor fungsi versi_bandingkan(a: teks, b: teks): bulat
     untuk g dalam 0 .. 3 lakukan
@@ -216,7 +316,7 @@ ekspor fungsi versi_bandingkan(a: teks, b: teks): bulat
             kembalikan 1
         selesai
     selesai
-    kembalikan 0
+    kembalikan pra_bandingkan(a, b)
 selesai
 
 fungsi semua_angka(s: teks): boolan
@@ -641,7 +741,7 @@ fungsi terapkan_paket(u: *Urai, k: teks, km: bulat, ka: bulat, v: Nilai)
                     u.m.alur_minimum = v.isi_teks
                 selesai
             lainnya
-                tidak_sah(u, v, k, "harus `x.y.z` (angka tanpa nol di depan)")
+                tidak_sah(u, v, k, "harus `x.y.z` atau `x.y.z-pra` (angka tanpa nol di depan)")
             selesai
         selesai
         kembalikan
@@ -806,7 +906,7 @@ fungsi terapkan_dependensi(u: *Urai, k: teks, km: bulat, ka: bulat, v: Nilai)
                 jika versi_sah(p.isi) maka
                     versi = p.isi
                 lainnya
-                    tidak_sah(u, v, k, "`versi` dependensi harus `x.y.z`")
+                    tidak_sah(u, v, k, "`versi` dependensi harus `x.y.z` atau `x.y.z-pra`")
                     bermasalah = benar
                 selesai
             lainnya
