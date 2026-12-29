@@ -51,7 +51,7 @@ impor depan_alur.cetak_milik ambil milik_cetak
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.cetak_ir ambil cetak_ir
 impor tengah_alur.periksa ambil Langgar, periksa_ir
-impor turun_alur.turun ambil FungsiModul, HasilTurun, ModulTurun, turun_cari, turun_program
+impor turun_alur.turun ambil FungsiModul, HasilTurun, ModulTurun, turun_cari, turun_program, UjiTurun
 impor tengah_alur.ir sebagai ir
 impor kodegen_alur.kodegen ambil kodegen_fungsi
 impor kodegen_alur.mir ambil Runtime, nama_runtime
@@ -93,6 +93,8 @@ ekspor rekaman Sesi
     paket: IsiPaket # masukan `alur paket`
     alp: Daftar<HasilAlp> # hasil `alur paket`; kosong bila satu modul gagal
     profil: Profil
+    nama_uji: Daftar<TeksMilik> # nama blok uji, urut nomor
+    uji_gagal: bulat
 selesai
 
 ekspor fungsi sesi_awal(): Sesi
@@ -105,6 +107,8 @@ ekspor fungsi sesi_awal(): Sesi
         paket: isi_paket_awal(),
         alp: dft.baru<HasilAlp>(),
         profil: Profil.Debug,
+        nama_uji: dft.baru<TeksMilik>(),
+        uji_gagal: 0,
     )
 selesai
 
@@ -119,6 +123,11 @@ fungsi alp_hasil_lepas(x: Daftar<HasilAlp>)
 selesai
 
 ekspor fungsi sesi_lepas(s: Sesi)
+    untuk i dalam 0 .. dft.panjang<TeksMilik>(s.nama_uji) lakukan
+        var nama = dft.ambil<TeksMilik>(s.nama_uji, i)
+        lepas(nama)
+    selesai
+    dft.lepas<TeksMilik>(s.nama_uji)
     alp_hasil_lepas(s.alp)
     isi_paket_lepas(s.paket)
     srl.penulis_lepas(s.biner)
@@ -544,6 +553,10 @@ fungsi turunkan(
                     binerkan(s, g, &hasil, target, sasaran == T_UJI)
             selesai
         selesai
+    selesai
+    untuk i dalam 0 .. dft.panjang<UjiTurun>(hasil.daftar_uji) lakukan
+        var butir = dft.ambil<UjiTurun>(hasil.daftar_uji, i)
+        dft.tambah<TeksMilik>(&s.nama_uji, salin_teks(butir.nama))
     selesai
     dft.lepas<FungsiModul>(hasil.per_modul)
     dft.lepas(hasil.daftar_uji)

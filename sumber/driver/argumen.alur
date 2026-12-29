@@ -12,6 +12,7 @@ ekspor jenis Perintah
     Bangun
     Paket
     Periksa
+    Uji
     Cetak
     Jelaskan
     Kunci
@@ -53,7 +54,7 @@ ekspor rekaman BarisOpsi
     arti: teks
 selesai
 
-ekspor tetap JUMLAH_PERINTAH = 9
+ekspor tetap JUMLAH_PERINTAH = 10
 ekspor tetap JUMLAH_OPSI = 7
 
 # `i` di bawah `JUMLAH_PERINTAH`.
@@ -96,6 +97,18 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
     selesai
     jika i == 3 maka
         kembalikan BarisPerintah(
+            perintah: Perintah.Uji,
+            nama: "uji",
+            argumen: "<sumber>",
+            wajib: 1,
+            batas: 1,
+            opsi: 126,
+            jalan: benar,
+            arti: "Jalankan blok uji modul sumber.",
+        )
+    selesai
+    jika i == 4 maka
+        kembalikan BarisPerintah(
             perintah: Perintah.Cetak,
             nama: "cetak",
             argumen: "<tahap> <sumber>",
@@ -106,7 +119,7 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
             arti: "Cetak keluaran satu tahap.",
         )
     selesai
-    jika i == 4 maka
+    jika i == 5 maka
         kembalikan BarisPerintah(
             perintah: Perintah.Kunci,
             nama: "kunci",
@@ -118,7 +131,7 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
             arti: "Tulis alur.kunci untuk paket di vendor/.",
         )
     selesai
-    jika i == 5 maka
+    jika i == 6 maka
         kembalikan BarisPerintah(
             perintah: Perintah.Vendor,
             nama: "vendor",
@@ -130,7 +143,7 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
             arti: "Salin paket ke vendor/, lalu tulis alur.kunci.",
         )
     selesai
-    jika i == 6 maka
+    jika i == 7 maka
         kembalikan BarisPerintah(
             perintah: Perintah.Jelaskan,
             nama: "jelaskan",
@@ -142,7 +155,7 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
             arti: "Uraikan satu kode galat.",
         )
     selesai
-    jika i == 7 maka
+    jika i == 8 maka
         kembalikan BarisPerintah(
             perintah: Perintah.Versi,
             nama: "--versi",

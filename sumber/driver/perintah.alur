@@ -3,10 +3,11 @@ impor teks.pembangun sebagai bgn ambil Pembangun
 impor teks ambil lepas, lihat
 impor argumen ambil Argumen, Perintah, argumen_urai
 impor bantuan ambil bantuan_susun, versi_susun
-impor keluar ambil kode_keluar_hasil, KELUAR_LINGKUNGAN
+impor keluar ambil kode_keluar_hasil, KELUAR_LINGKUNGAN, KELUAR_SUKSES, KELUAR_SUMBER
 impor pencari ambil pencari_standar_bawaan
 impor driver ambil driver_bangun, driver_jelaskan, driver_kunci, driver_paket, driver_vendor
 impor tahap sebagai th
+impor penguji ambil penguji_jalankan
 
 fungsi jalankan_sesi(s: *th.Sesi, a: Argumen)
     var standar = pencari_standar_bawaan()
@@ -19,6 +20,8 @@ fungsi jalankan_sesi(s: *th.Sesi, a: Argumen)
             th.tahap_jalankan(s, a, lihat(standar))
         kasus Perintah.Cetak maka
             th.tahap_jalankan(s, a, lihat(standar))
+        kasus Perintah.Uji maka
+            penguji_jalankan(s, a, lihat(standar))
         kasus Perintah.Kunci maka
             driver_kunci(s, a)
         kasus Perintah.Vendor maka
@@ -42,6 +45,9 @@ ekspor fungsi perintah_jalankan(isi: []teks, keluaran: *Pembangun, kesalahan: *P
     bgn.tambah(keluaran, bgn.hasil(s.keluaran))
     th.sesi_pancarkan(&s, kesalahan)
     var kode = kode_keluar_hasil(s.diag)
+    jika kode == KELUAR_SUKSES dan s.uji_gagal > 0 maka
+        kode = KELUAR_SUMBER
+    selesai
     jika panjang(isi) == 0 maka
         bantuan_susun("", kesalahan)
         kode = KELUAR_LINGKUNGAN

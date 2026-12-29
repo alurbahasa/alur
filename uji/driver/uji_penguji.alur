@@ -1,0 +1,16 @@
+# Desain Uji: `alur uji` sampai biner dijalankan.
+impor driver_alur.perintah ambil perintah_jalankan
+impor teks ambil memuat
+impor teks.pembangun sebagai bgn
+
+uji "penguji: satu lulus, satu gagal"
+    var isi = ["uji", "uji/driver/data/uji/campur.alur", "--pustaka-standar", "pustaka"]
+    var keluaran = bgn.baru()
+    var kesalahan = bgn.baru()
+    var kode = perintah_jalankan(isi[0:], &keluaran, &kesalahan)
+    pastikan(kode == 1, "kode")
+    pastikan(memuat(bgn.hasil(keluaran), "gagal gagal (kode "), "nama gagal")
+    pastikan(memuat(bgn.hasil(keluaran), "1 lulus, 1 gagal\n"), "ringkasan")
+    bgn.lepas(keluaran)
+    bgn.lepas(kesalahan)
+selesai

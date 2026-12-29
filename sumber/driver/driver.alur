@@ -91,7 +91,7 @@ fungsi tulis_ganti(sementara: teks, tujuan: teks, isi: []byte, eksekusi: boolan)
 selesai
 
 # `tujuan` + `.<heks acak>.sementara` ke `nama`; salah = acak gagal.
-fungsi nama_sementara(tujuan: teks, nama: *Pembangun): boolan
+ekspor fungsi nama_sementara(tujuan: teks, nama: *Pembangun): boolan
     var p = alokasi<byte>(BYTE_ACAK)
     var acak_ = irisan(p, BYTE_ACAK)
     bgn.tambah(nama, tujuan)
@@ -116,7 +116,7 @@ fungsi nama_sementara(tujuan: teks, nama: *Pembangun): boolan
 selesai
 
 # Menimpa `tujuan` lewat berkas sementara di folder yang sama.
-fungsi tulis_atomik(tujuan: teks, isi: []byte, eksekusi: boolan): boolan
+ekspor fungsi tulis_atomik(tujuan: teks, isi: []byte, eksekusi: boolan): boolan
     var nama = bgn.baru()
     var sah = salah
     jika nama_sementara(tujuan, &nama) maka

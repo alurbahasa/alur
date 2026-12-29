@@ -1,0 +1,108 @@
+# Perintah `uji` (Desain Uji): bangun satu biner uji, jalankan sekali per uji, ringkas.
+impor berkas sebagai bk
+impor daftar sebagai dft
+impor proses sebagai pr
+impor opsi ambil Opsi
+impor teks ambil TeksMilik, lihat
+impor teks.pembangun sebagai bgn ambil Pembangun
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.serial sebagai srl
+impor inti_alur.target ambil FormatBiner
+impor target_alur.target ambil target_host
+impor argumen ambil Argumen
+impor driver ambil nama_sementara, tulis_atomik
+impor keluar ambil GalatD, lapor_d
+impor tahap sebagai th
+
+# Folder sementara sistem; kosong tidak mungkin.
+fungsi folder_sementara(): teks
+    var t = pr.lingkungan("TEMP")
+    cocokkan t
+        kasus Opsi.Ada(x) maka
+            kembalikan x
+        kasus Opsi.Tidak maka
+    selesai
+    var u = pr.lingkungan("TMPDIR")
+    cocokkan u
+        kasus Opsi.Ada(x) maka
+            kembalikan x
+        kasus Opsi.Tidak maka
+    selesai
+    kembalikan "/tmp"
+selesai
+
+# Kode keluar anak; -1 = tidak dapat dijalankan.
+fungsi jalankan_satu(program: teks, nomor: bulat): bulat
+    var n = bgn.baru()
+    bgn.tambah_bulat(&n, nomor)
+    var argumen_ = [bgn.hasil(n)]
+    var hasil = -1
+    jika pr.jalankan(program, argumen_[0:]) galat _ maka
+        hasil = -1
+    lainnya k
+        hasil = k
+    selesai
+    bgn.lepas(n)
+    kembalikan hasil
+selesai
+
+fungsi jalankan_semua(s: *th.Sesi, program: teks)
+    var n = dft.panjang<TeksMilik>(s.nama_uji)
+    var lulus = 0
+    untuk i dalam 0 .. n lakukan
+        var kode = jalankan_satu(program, i)
+        jika kode == 0 maka
+            lulus = lulus + 1
+        lainnya
+            s.uji_gagal = s.uji_gagal + 1
+            var nama = dft.ambil<TeksMilik>(s.nama_uji, i)
+            bgn.tambah(&s.keluaran, "gagal ")
+            bgn.tambah(&s.keluaran, lihat(nama))
+            jika kode < 0 maka
+                bgn.tambah(&s.keluaran, " (tidak dapat dijalankan)\n")
+            lainnya
+                bgn.tambah(&s.keluaran, " (kode ")
+                bgn.tambah_bulat(&s.keluaran, kode)
+                bgn.tambah(&s.keluaran, ")\n")
+            selesai
+        selesai
+    selesai
+    bgn.tambah_bulat(&s.keluaran, lulus)
+    bgn.tambah(&s.keluaran, " lulus, ")
+    bgn.tambah_bulat(&s.keluaran, s.uji_gagal)
+    bgn.tambah(&s.keluaran, " gagal\n")
+selesai
+
+ekspor fungsi penguji_jalankan(s: *th.Sesi, a: Argumen, standar: teks)
+    var host = target_host()
+    var pe = bulat(host.format_biner) == bulat(FormatBiner.Pe32Plus)
+    jika bulat(a.target.format_biner) != bulat(host.format_biner) maka
+        lapor_d(&s.diag, GalatD.NilaiTakSah, "--target")
+        kembalikan
+    selesai
+    th.tahap_biner_uji(s, a, standar)
+    jika dg.daftar_diagnostik_ada_galat(s.diag) maka
+        kembalikan
+    selesai
+    var dasar = bgn.baru()
+    bgn.tambah(&dasar, folder_sementara())
+    bgn.tambah(&dasar, "/alur-uji")
+    var program = bgn.baru()
+    var sah = nama_sementara(bgn.hasil(dasar), &program)
+    jika pe maka
+        bgn.tambah(&program, ".exe")
+    selesai
+    jika sah maka
+        sah = tulis_atomik(bgn.hasil(program), srl.penulis_hasil(s.biner), benar)
+    selesai
+    jika sah maka
+        jalankan_semua(s, bgn.hasil(program))
+        jika bk.hapus(bgn.hasil(program)) galat _ maka
+        lainnya _
+        selesai
+    lainnya
+        lapor_d(&s.diag, GalatD.KeluaranGagal, bgn.hasil(program))
+    selesai
+    bgn.lepas(dasar)
+    bgn.lepas(program)
+selesai
