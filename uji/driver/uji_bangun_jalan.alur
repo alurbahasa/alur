@@ -1,4 +1,5 @@
 # Uji Windows (Desain Driver 12.6-4): biner hasil `bangun` dijalankan.
+impor bantu_uji.folder ambil siapkan_folder
 impor berkas sebagai bk ambil ModeBuka, buat_folder, buka, tulis_semua, tutup
 impor daftar sebagai dft
 impor depan_alur.antarmuka ambil AntarAnggota, AntarEkspor, AntarTipe, antarmuka_baru, antarmuka_lepas, antarmuka_tulis
@@ -32,6 +33,7 @@ selesai
 
 fungsi bangun_jalan_profil(sumber: teks, argumen: []teks, profil: teks): bulat
     var tujuan = "uji\\driver\\.alur\\uji_jalan.exe"
+    siapkan_folder("uji/driver/.alur")
     var s = th.sesi_awal()
     var isi = ["bangun", sumber, "-o", tujuan, "--profil", profil]
     var a = argumen_urai(isi[0:], &s.diag)
@@ -56,6 +58,7 @@ selesai
 
 uji "bangun: biner uji memilih uji menurut nomor"
     var tujuan = "uji\\driver\\.alur\\uji_pilih.exe"
+    siapkan_folder("uji/driver/.alur")
     var s = th.sesi_awal()
     var isi = ["bangun", "uji/driver/data/biner/blok_uji.alur"]
     var a = argumen_urai(isi[0:], &s.diag)
