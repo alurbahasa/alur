@@ -11,6 +11,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 ### Changed
 
 - Alokasi memori di Linux lebih cepat karena memori dipakai ulang.
+- Program profil `rilis` sedikit lebih cepat karena blok kode digabung.
 - Peta dan set lebih cepat.
 
 ## [0.1.0-rc.2] - 2026-12-30

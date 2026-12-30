@@ -42,6 +42,6 @@ selesai
 uji "alur: cabang konstan dilipat"
     var benar_ = sisa_blok(1)
     var salah_ = sisa_blok(0)
-    pastikan(benar_ == 2, "sisi benar")
-    pastikan(salah_ == 2, "sisi salah")
+    pastikan(benar_ == 1, "sisi benar")
+    pastikan(salah_ == 1, "sisi salah")
 selesai

@@ -1,7 +1,7 @@
 # Rapikan alur kontrol (Desain Optimasi bagian 8).
 impor daftar sebagai dft
-impor inti_alur.tabel ambil id_kosong, id_kosong_p, indeks
-impor tengah_alur.ir ambil Blok, Fungsi, Instr, Op, Operan, Program, rangkai_kosong
+impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
+impor tengah_alur.ir ambil Blok, Fungsi, Instr, Op, Operan, Program, Rangkai, rangkai_kosong
 impor tengah_alur.ir_rakit ambil rakit_tepi
 impor tengah_alur.dominasi ambil Dominasi, dominasi_hitung, dominasi_lepas, mendominasi
 
@@ -74,6 +74,142 @@ fungsi rakit_pendahulu(p: *Program)
     selesai
 selesai
 
+rekaman Ganti
+    nilai: dft.Daftar<bulat> # pengganti per `Id` instruksi; -1 = tetap
+selesai
+
+# Nilai pengganti `v`; rantai parameter yang digabung ditelusuri sampai ujung.
+fungsi nilai_akhir(ganti: dft.Daftar<bulat>, v: bulat): bulat
+    var w = v
+    selama dft.ambil<bulat>(ganti, w) >= 0 lakukan
+        w = dft.ambil<bulat>(ganti, w)
+    selesai
+    kembalikan w
+selesai
+
+fungsi ganti_rangkai(p: *Program, ganti: dft.Daftar<bulat>, r: Rangkai)
+    var n = r.kepala
+    selama tidak id_kosong_p(n) lakukan
+        var o = dft.ambil<Operan>(p.operan, indeks(n))
+        o.nilai = id_dari_indeks(nilai_akhir(ganti, indeks(o.nilai)))
+        dft.pasang<Operan>(p.operan, indeks(n), o)
+        n = o.berikut
+    selesai
+selesai
+
+# Pindahkan isi sasaran `lompat` penutup `b` ke `b`; `salah` bila tak boleh digabung.
+fungsi gabung_satu(p: *Program, ganti: *Ganti, b: bulat, masuk: Id): boolan
+    var bl = dft.ambil<Blok>(p.blok, b)
+    var x = dft.ambil<Instr>(p.instr, indeks(bl.terakhir))
+    jika bulat(x.op) != bulat(Op.Lompat) maka
+        kembalikan salah
+    selesai
+    var s = indeks(x.s1)
+    jika s == b atau s == indeks(masuk) maka
+        kembalikan salah
+    selesai
+    var sasaran = dft.ambil<Blok>(p.blok, s)
+    jika sasaran.jumlah_pred != 1 maka
+        kembalikan salah
+    selesai
+    var q = sasaran.param.kepala
+    var a = x.arg1.kepala
+    selama tidak id_kosong_p(q) lakukan
+        var oq = dft.ambil<Operan>(p.operan, indeks(q))
+        var oa = dft.ambil<Operan>(p.operan, indeks(a))
+        dft.pasang<bulat>(ganti.nilai, indeks(oq.nilai), indeks(oa.nilai))
+        q = oq.berikut
+        a = oa.berikut
+    selesai
+    # `lompat` dilepas dari ekor `b`.
+    jika indeks(bl.pertama) == indeks(bl.terakhir) maka
+        bl.pertama = sasaran.pertama
+    lainnya
+        var i = bl.pertama
+        var e = dft.ambil<Instr>(p.instr, indeks(i))
+        selama indeks(e.berikut) != indeks(bl.terakhir) lakukan
+            i = e.berikut
+            e = dft.ambil<Instr>(p.instr, indeks(i))
+        selesai
+        e.berikut = sasaran.pertama
+        dft.pasang<Instr>(p.instr, indeks(i), e)
+    selesai
+    var j = sasaran.pertama
+    selama tidak id_kosong_p(j) lakukan
+        var y = dft.ambil<Instr>(p.instr, indeks(j))
+        y.blok = id_dari_indeks(b)
+        dft.pasang<Instr>(p.instr, indeks(j), y)
+        j = y.berikut
+    selesai
+    bl.terakhir = sasaran.terakhir
+    dft.pasang<Blok>(p.blok, b, bl)
+    # Sasaran kosong menandai blok yang dilepas.
+    sasaran.pertama = id_kosong()
+    sasaran.terakhir = id_kosong()
+    dft.pasang<Blok>(p.blok, s, sasaran)
+    kembalikan benar
+selesai
+
+# Blok berpendahulu satu lewat `lompat` digabung ke pendahulunya.
+fungsi gabung_blok(p: *Program)
+    var g = Ganti(nilai: dft.baru<bulat>())
+    untuk i dalam 0 .. dft.panjang<Instr>(p.instr) lakukan
+        dft.tambah<bulat>(&g.nilai, -1)
+    selesai
+    untuk nf dalam 0 .. dft.panjang<Fungsi>(p.daftar_fungsi) lakukan
+        var f = dft.ambil<Fungsi>(p.daftar_fungsi, nf)
+        var i = f.masuk
+        selama tidak id_kosong_p(i) lakukan
+            var bl = dft.ambil<Blok>(p.blok, indeks(i))
+            jika tidak id_kosong_p(bl.terakhir) maka
+                selama gabung_satu(p, &g, indeks(i), f.masuk) lakukan
+                selesai
+            selesai
+            bl = dft.ambil<Blok>(p.blok, indeks(i))
+            i = bl.berikut
+        selesai
+        lepas_kosong(p, nf)
+    selesai
+    untuk b dalam 0 .. dft.panjang<Blok>(p.blok) lakukan
+        var bl = dft.ambil<Blok>(p.blok, b)
+        var i = bl.pertama
+        selama tidak id_kosong_p(i) lakukan
+            var x = dft.ambil<Instr>(p.instr, indeks(i))
+            ganti_rangkai(p, g.nilai, x.arg)
+            ganti_rangkai(p, g.nilai, x.arg1)
+            ganti_rangkai(p, g.nilai, x.arg2)
+            i = x.berikut
+        selesai
+    selesai
+    dft.lepas<bulat>(g.nilai)
+selesai
+
+# Blok yang sudah digabung dilepas dari rantai fungsi `nf`.
+fungsi lepas_kosong(p: *Program, nf: bulat)
+    var f = dft.ambil<Fungsi>(p.daftar_fungsi, nf)
+    jika id_kosong_p(f.masuk) maka
+        kembalikan
+    selesai
+    var ekor = f.masuk
+    var masuk = dft.ambil<Blok>(p.blok, indeks(f.masuk))
+    var i = masuk.berikut
+    selama tidak id_kosong_p(i) lakukan
+        var bl = dft.ambil<Blok>(p.blok, indeks(i))
+        jika tidak id_kosong_p(bl.pertama) maka
+            var e = dft.ambil<Blok>(p.blok, indeks(ekor))
+            e.berikut = i
+            dft.pasang<Blok>(p.blok, indeks(ekor), e)
+            ekor = i
+        selesai
+        i = bl.berikut
+    selesai
+    var akhir = dft.ambil<Blok>(p.blok, indeks(ekor))
+    akhir.berikut = id_kosong()
+    dft.pasang<Blok>(p.blok, indeks(ekor), akhir)
+    f.terakhir = ekor
+    dft.pasang<Fungsi>(p.daftar_fungsi, nf, f)
+selesai
+
 ekspor fungsi rapikan_alur(p: *Program)
     untuk b dalam 0 .. dft.panjang<Blok>(p.blok) lakukan
         var bl = dft.ambil<Blok>(p.blok, b)
@@ -89,5 +225,7 @@ ekspor fungsi rapikan_alur(p: *Program)
         lepas_blok(p, &d, nf)
     selesai
     dominasi_lepas(d)
+    rakit_pendahulu(p)
+    gabung_blok(p)
     rakit_pendahulu(p)
 selesai
