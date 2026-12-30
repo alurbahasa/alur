@@ -2,7 +2,7 @@
 impor daftar sebagai dft
 impor inti_alur.tabel ambil id_kosong, id_kosong_p, indeks
 impor tengah_alur.dominasi ambil Dominasi, dominasi_hitung, dominasi_lepas, mendominasi
-impor tengah_alur.ir ambil Blok, Fungsi, Instr, Kondisi, Op, Operan, Program, rangkai_kosong
+impor tengah_alur.ir ambil Blok, Fungsi, Instr, Kondisi, Op, Operan, Program, TipeIr, rangkai_kosong
 
 # Pemeriksaan milik satu fungsi.
 rekaman Periksa
@@ -112,14 +112,138 @@ fungsi terbukti(p: *Program, d: *Dominasi, u: dft.Daftar<Periksa>, k: bulat): bo
     kembalikan salah
 selesai
 
+# Selang nilai `i64` (Desain Optimasi bagian 4, tahap 2a).
+rekaman Selang
+    tahu: boolan
+    bawah: bulat
+    atas: bulat
+selesai
+
+fungsi tak_tahu(): Selang
+    kembalikan Selang(tahu: salah, bawah: 0, atas: 0)
+selesai
+
+fungsi antara(bawah: bulat, atas: bulat): Selang
+    kembalikan Selang(tahu: benar, bawah: bawah, atas: atas)
+selesai
+
+# Indeks instruksi operan pertama (`ke` = 0) atau kedua (`ke` = 1).
+fungsi operan_ke(p: *Program, x: Instr, ke: bulat): bulat
+    var o = dft.ambil<Operan>(p.operan, indeks(x.arg.kepala))
+    jika ke == 1 maka
+        o = dft.ambil<Operan>(p.operan, indeks(o.berikut))
+    selesai
+    kembalikan indeks(o.nilai)
+selesai
+
+fungsi konstan_i64(p: *Program, i: bulat): Selang
+    var x = dft.ambil<Instr>(p.instr, i)
+    jika bulat(x.op) == bulat(Op.Konstan) dan bulat(x.tipe) == bulat(TipeIr.I64) maka
+        kembalikan antara(x.imm, x.imm)
+    selesai
+    kembalikan tak_tahu()
+selesai
+
+# Perluasan tak bertanda dari tipe sempit.
+fungsi selang_perluas(p: *Program, x: Instr): Selang
+    var asal = dft.ambil<Instr>(p.instr, operan_ke(p, x, 0))
+    var t = bulat(asal.tipe)
+    jika x.imm != 0 maka
+        kembalikan tak_tahu()
+    selesai
+    jika t == bulat(TipeIr.I8) maka
+        kembalikan antara(0, 255)
+    selesai
+    jika t == bulat(TipeIr.I16) maka
+        kembalikan antara(0, 65535)
+    selesai
+    jika t == bulat(TipeIr.I32) maka
+        kembalikan antara(0, 4294967295)
+    selesai
+    kembalikan tak_tahu()
+selesai
+
+fungsi selang_dan(p: *Program, x: Instr): Selang
+    untuk ke dalam 0 .. 2 lakukan
+        var c = konstan_i64(p, operan_ke(p, x, ke))
+        jika c.tahu dan c.bawah >= 0 maka
+            kembalikan antara(0, c.atas)
+        selesai
+    selesai
+    kembalikan tak_tahu()
+selesai
+
+# `bagi` dan `sisa` dengan pembagi konstan >= 1.
+fungsi selang_bagi(p: *Program, x: Instr, sisa_dalam: bulat): Selang
+    var m = konstan_i64(p, operan_ke(p, x, 1))
+    jika tidak m.tahu atau m.bawah < 1 maka
+        kembalikan tak_tahu()
+    selesai
+    var a = selang_nilai(p, operan_ke(p, x, 0), sisa_dalam - 1)
+    var tak_negatif = a.tahu dan a.bawah >= 0
+    jika bulat(x.op) == bulat(Op.Sisa) maka
+        jika x.imm == 0 atau tak_negatif maka
+            kembalikan antara(0, m.bawah - 1)
+        selesai
+        kembalikan antara(1 - m.bawah, m.bawah - 1)
+    selesai
+    jika tak_negatif atau (a.tahu dan x.imm != 0) maka
+        kembalikan antara(a.bawah / m.bawah, a.atas / m.bawah)
+    selesai
+    kembalikan tak_tahu()
+selesai
+
+fungsi selang_nilai(p: *Program, i: bulat, sisa_dalam: bulat): Selang
+    var x = dft.ambil<Instr>(p.instr, i)
+    jika bulat(x.tipe) != bulat(TipeIr.I64) maka
+        kembalikan tak_tahu()
+    selesai
+    var k = bulat(x.op)
+    jika k == bulat(Op.Konstan) maka
+        kembalikan antara(x.imm, x.imm)
+    selesai
+    jika sisa_dalam == 0 maka
+        kembalikan tak_tahu()
+    selesai
+    jika k == bulat(Op.Perluas) maka
+        kembalikan selang_perluas(p, x)
+    selesai
+    jika k == bulat(Op.Dan) maka
+        kembalikan selang_dan(p, x)
+    selesai
+    jika k == bulat(Op.Sisa) atau k == bulat(Op.Bagi) maka
+        kembalikan selang_bagi(p, x, sisa_dalam)
+    selesai
+    kembalikan tak_tahu()
+selesai
+
+# Operan kecil: jumlah, selisih, dan hasil kalinya muat di `i64`.
+fungsi kecil(s: Selang): boolan
+    kembalikan s.tahu dan s.bawah >= -2147483648 dan s.atas <= 2147483648
+selesai
+
+# Pemeriksaan `i` terbukti tak pernah gagal menurut selang operannya.
+fungsi aman_selang(p: *Program, i: bulat): boolan
+    var x = dft.ambil<Instr>(p.instr, i)
+    var kiri = selang_nilai(p, operan_ke(p, x, 0), 4)
+    var kanan = selang_nilai(p, operan_ke(p, x, 1), 4)
+    jika bulat(x.op) == bulat(Op.Banding) maka
+        jika tidak kiri.tahu atau tidak kanan.tahu maka
+            kembalikan salah
+        selesai
+        kembalikan kiri.bawah >= 0 dan kiri.atas < kanan.bawah
+    selesai
+    kembalikan x.imm == 1 dan kecil(kiri) dan kecil(kanan)
+selesai
+
 # Keputusan diambil atas IR asli, lalu ditulis sekaligus.
 fungsi rentang_fungsi(p: *Program, d: *Dominasi, f: Fungsi, pred: dft.Daftar<bulat>)
     hitung_pred(p, f, pred)
     var u = kumpul(p, f, pred)
     var buang = dft.baru<bulat>()
     untuk k dalam 0 .. dft.panjang<Periksa>(u) lakukan
-        jika terbukti(p, d, u, k) maka
-            var c = dft.ambil<Periksa>(u, k)
+        var c = dft.ambil<Periksa>(u, k)
+        jika terbukti(p, d, u, k) atau aman_selang(p, c.instr) maka
             dft.tambah<bulat>(&buang, c.instr)
         selesai
     selesai

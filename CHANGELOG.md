@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Changed
 
+- Program profil `rilis` tidak lagi memeriksa batas indeks yang pasti aman dari nilainya.
 - Program profil `rilis` tidak lagi mengulang pemeriksaan limpah dan batas yang sudah lolos.
 - Alokasi memori di Linux lebih cepat karena memori dipakai ulang.
 - Sebagian perulangan pada program profil `rilis` lebih cepat karena urutan blok kode diperbaiki.
