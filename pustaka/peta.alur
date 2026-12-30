@@ -64,11 +64,8 @@ selesai
 fungsi asal<K, V>(p: Peta<K, V>, k: K): bulat
     var h = p.hash
     var kap = bulat(p.kapasitas)
-    var i = h(k, p.benih) % kap
-    jika i < 0 maka
-        i = i + kap
-    selesai
-    kembalikan i
+    # Kapasitas selalu pangkat dua.
+    kembalikan h(k, p.benih) bit_dan (kap - 1)
 selesai
 
 # Slot berisi `k`, atau slot kosong tempatnya.
@@ -81,7 +78,7 @@ fungsi temukan<K, V>(p: Peta<K, V>, k: K): bulat
         jika sama(s[i].kunci, k) maka
             kembalikan i
         selesai
-        i = (i + 1) % kap
+        i = (i + 1) bit_dan (kap - 1)
     selesai
     kembalikan i
 selesai
@@ -101,7 +98,7 @@ fungsi besarkan<K, V>(p: *Peta<K, V>)
         jika s[i].status != byte(0) maka
             var j = asal<K, V>(q, s[i].kunci)
             selama tujuan[j].status != byte(0) lakukan
-                j = (j + 1) % kap
+                j = (j + 1) bit_dan (kap - 1)
             selesai
             tujuan[j] = s[i]
         selesai
@@ -150,15 +147,15 @@ ekspor fungsi hapus<K, V>(p: *Peta<K, V>, k: K)
     jika s[lubang].status == byte(0) maka
         kembalikan
     selesai
-    var i = (lubang + 1) % kap
+    var i = (lubang + 1) bit_dan (kap - 1)
     selama s[i].status != byte(0) lakukan
         # Entri digeser ke lubang bila lubang berada di lintasan probenya.
         var a = asal<K, V>(q, s[i].kunci)
-        jika (i - a + kap) % kap >= (i - lubang + kap) % kap maka
+        jika (i - a) bit_dan (kap - 1) >= (i - lubang) bit_dan (kap - 1) maka
             s[lubang] = s[i]
             lubang = i
         selesai
-        i = (i + 1) % kap
+        i = (i + 1) bit_dan (kap - 1)
     selesai
     s[lubang].status = byte(0)
     p.panjang = cacah(bulat(p.panjang) - 1)
