@@ -267,3 +267,25 @@ uji "alokasi: korban menurut baca berikutnya, bukan akhir selang"
     al.alokasi_lepas(h)
     mr.mir_fungsi_lepas(f)
 selesai
+
+uji "alokasi: petunjuk Salin melebur ke sumber dan register fisik"
+    var f = mr.mir_fungsi_baru("f")
+    mr.blok_baru(&f)
+    var a = mr.maya_baru(&f)
+    var b = mr.maya_baru(&f)
+    var c = mr.maya_baru(&f)
+    var d = mr.maya_baru(&f)
+    isi(&f, MirOp.Konstan, a, -1)
+    isi(&f, MirOp.Konstan, b, -1)
+    isi(&f, MirOp.Salin, 0, a)
+    isi(&f, MirOp.Salin, c, b)
+    isi(&f, MirOp.Salin, 0, c)
+    isi(&f, MirOp.Konstan, d, -1)
+    isi(&f, MirOp.Salin, 6, d)
+    isi(&f, MirOp.Kembalikan, -1, 0)
+    var h = al.alokasi_fungsi(&f)
+    pastikan(reg_dari(&h, c) == reg_dari(&h, b), "c mengikuti b")
+    pastikan(reg_dari(&h, d) == 6, "d di rsi")
+    al.alokasi_lepas(h)
+    mr.mir_fungsi_lepas(f)
+selesai

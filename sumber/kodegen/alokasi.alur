@@ -3,10 +3,11 @@
 # Tiap kelas (bulat, `xmm`) hanya memakai registernya sendiri.
 # Register habis: interval dengan baca berikutnya terjauh ke slot; register dipakai sampai posisi
 # pecah, selainnya pindah utuh. Beda lokasi antar blok diselesaikan salinan di tepi.
+# Petunjuk register: `Salin` MIR mengutamakan register pasangannya agar salinan lebur.
 # Slot dipakai ulang bila akhir penghuni terakhirnya sebelum `mulai` selang yang masuk.
 impor daftar sebagai dft
 impor inti_alur.fatal ambil galat_internal
-impor mir sebagai mr ambil MirFungsi, MirBlok, MirInstr, XMM_AWAL, MAYA_AWAL
+impor mir sebagai mr ambil MirFungsi, MirBlok, MirInstr, MirOp, XMM_AWAL, MAYA_AWAL
 impor hidup sebagai hd ambil Selang, Hidup
 
 tetap TANPA = -1
@@ -55,6 +56,7 @@ rekaman Keadaan
     penghuni: dft.Daftar<bulat> # register fisik -> register maya penempat
     slot_akhir: dft.Daftar<bulat> # slot tumpahan -> akhir selang penghuni terakhir
     slot_dasar: bulat # jumlah slot argumen keluar, tidak dipakai ulang
+    petunjuk: dft.Daftar<bulat> # register maya -> register pasangan `Salin`, atau -1
 selesai
 
 # Urutan pilihan: caller-saved dulu (`rcx`, `rdx`, `rsi`, `rdi`, `r8`-`r10`),
@@ -88,6 +90,41 @@ fungsi calon_ke(xmm: boolan, n: bulat): bulat
         kembalikan XMM_AWAL + n
     selesai
     kembalikan pilihan(n)
+selesai
+
+fungsi dialokasi(r: bulat, xmm: boolan): boolan
+    var banyak = JUMLAH_PILIHAN
+    jika xmm maka
+        banyak = JUMLAH_XMM
+    selesai
+    untuk n dalam 0 .. banyak lakukan
+        jika calon_ke(xmm, n) == r maka
+            kembalikan benar
+        selesai
+    selesai
+    kembalikan salah
+selesai
+
+# Register fisik yang tak dapat dialokasi tidak menimpa petunjuk dari sumber.
+fungsi susun_petunjuk(k: *Keadaan, f: *MirFungsi)
+    untuk v dalam 0 .. f.jumlah_maya lakukan
+        dft.tambah<bulat>(&k.petunjuk, TANPA)
+    selesai
+    untuk i dalam 0 .. dft.panjang<MirInstr>(f.instr) lakukan
+        var x = dft.ambil<MirInstr>(f.instr, i)
+        jika bulat(x.op) == bulat(MirOp.Salin) maka
+            jika x.tujuan >= MAYA_AWAL maka
+                dft.pasang<bulat>(k.petunjuk, x.tujuan - MAYA_AWAL, x.sumber)
+            lainnya
+                jika x.sumber >= MAYA_AWAL maka
+                    var v = x.sumber - MAYA_AWAL
+                    jika dialokasi(x.tujuan, dft.ambil<boolan>(f.kelas_xmm, v)) maka
+                        dft.pasang<bulat>(k.petunjuk, v, x.tujuan)
+                    selesai
+                selesai
+            selesai
+        selesai
+    selesai
 selesai
 
 fungsi susun_ruas(k: *Keadaan)
@@ -175,6 +212,13 @@ fungsi cari(k: *Keadaan, a: *Alokasi, f: *MirFungsi, s: Selang, xmm: boolan): bu
     var banyak = JUMLAH_PILIHAN
     jika xmm maka
         banyak = JUMLAH_XMM
+    selesai
+    var p = dft.ambil<bulat>(k.petunjuk, s.reg - MAYA_AWAL)
+    jika p != TANPA maka
+        p = lokasi(a, p, s.mulai)
+        jika dialokasi(p, xmm) dan bebas(k, p, s) maka
+            kembalikan p
+        selesai
     selesai
     untuk n dalam 0 .. banyak lakukan
         var r = calon_ke(xmm, n)
@@ -292,8 +336,10 @@ ekspor fungsi alokasi_fungsi(f: *MirFungsi): Alokasi
         penghuni: dft.baru<bulat>(),
         slot_akhir: dft.baru<bulat>(),
         slot_dasar: f.arg_tumpuk,
+        petunjuk: dft.baru<bulat>(),
     )
     susun_ruas(&k)
+    susun_petunjuk(&k, f)
     var a = Alokasi(
         reg: dft.baru<bulat>(),
         pecahan: dft.baru<Pecahan>(),
@@ -335,6 +381,7 @@ ekspor fungsi alokasi_fungsi(f: *MirFungsi): Alokasi
     dft.lepas<bulat>(k.akhir)
     dft.lepas<bulat>(k.penghuni)
     dft.lepas<bulat>(k.slot_akhir)
+    dft.lepas<bulat>(k.petunjuk)
     hd.hidup_lepas(k.h)
     kembalikan a
 selesai
