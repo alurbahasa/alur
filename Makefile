@@ -25,7 +25,9 @@ EXE := .exe
 endif
 bangun:
 	mkdir -p bangun && rm -rf bangun/pustaka && cp -R pustaka bangun/
-	$(SEED) bangun sumber/driver/utama.alur --profil rilis --pustaka-standar pustaka -o bangun/alur$(EXE)
+	# Desain Swakompilasi: seed memakai pustakanya sendiri; alur0 membangun alur dengan pustaka repo.
+	$(SEED) bangun sumber/driver/utama.alur -o bangun/alur0$(EXE)
+	bangun/alur0$(EXE) bangun sumber/driver/utama.alur --profil rilis --pustaka-standar pustaka -o bangun/alur$(EXE)
 	bangun/alur$(EXE) --versi
 	# Desain Skrip CI: versi pustaka standar wajib sama dengan kompilator.
 	grep -q "^versi = \"$$(bangun/alur$(EXE) --versi | cut -d' ' -f2)\"" pustaka/alur.paket
@@ -65,7 +67,7 @@ kemas: bangun
 # Tolok ukur (Desain Tolok Ukur); hasil TSV di stdout.
 tolok: bangun
 	mkdir -p bangun/tolok
-	$(SEED) bangun uji/tolok/ukur.alur --pustaka-standar pustaka -o bangun/tolok/ukur$(EXE)
+	bangun/alur$(EXE) bangun uji/tolok/ukur.alur --pustaka-standar pustaka -o bangun/tolok/ukur$(EXE)
 	bangun/tolok/ukur$(EXE) bangun/alur$(EXE) pustaka bangun/tolok
 
 $(UJI): %.uji: %.alur | bangun
