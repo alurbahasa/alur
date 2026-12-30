@@ -2,7 +2,7 @@
 impor daftar sebagai dft
 impor inti_alur.diagnostik sebagai dg ambil DaftarDiagnostik, Tingkat
 impor inti_alur.posisi ambil rentang_tanpa
-impor kodegen_alur.objek sebagai ob ambil JenisSimbol, ModelObjek
+impor kodegen_alur.objek sebagai ob ambil JenisSimbol, ModelObjek, Seksi
 impor teks.pembangun sebagai bgn
 
 # Urutan = urutan seksi di berkas; tiga pertama sama dengan `objek.Seksi`.
@@ -15,7 +15,7 @@ ekspor jenis SeksiPe
     SeksiXdata
 selesai
 
-# Seksi kosong: `rva`, `ofs`, `ukuran_berkas` 0.
+# `ukuran` = byte di memori; `ukuran_berkas` = byte di berkas. Seksi kosong: semua 0.
 ekspor rekaman BarisSeksi
     rva: bulat
     ofs: bulat
@@ -42,6 +42,19 @@ selesai
 
 fungsi ratakan(v: bulat, a: bulat): bulat
     kembalikan (v + a - 1) / a * a
+selesai
+
+# Awal data nol, relatif terhadap awal `.data`.
+fungsi ofs_nol(o: *ModelObjek): bulat
+    kembalikan ratakan(dft.panjang<byte>(o.data.isi), 16)
+selesai
+
+# Byte `.data` di memori, termasuk data nol.
+ekspor fungsi ukuran_data(o: *ModelObjek): bulat
+    jika o.ukuran_nol == 0 maka
+        kembalikan dft.panjang<byte>(o.data.isi)
+    selesai
+    kembalikan ofs_nol(o) + o.ukuran_nol
 selesai
 
 ekspor fungsi tata_lepas(t: Tata)
@@ -80,6 +93,9 @@ fungsi alamat_simbol(o: *ModelObjek, seksi: dft.Daftar<BarisSeksi>): dft.Daftar<
         var s = dft.ambil<ob.Simbol>(o.simbol, i)
         jika bulat(s.jenis_simbol) == bulat(JenisSimbol.Luar) maka
             dft.tambah<bulat>(&alamat, -1)
+        lainnya jika bulat(s.seksi) == bulat(Seksi.Nol) maka
+            var data = dft.ambil<BarisSeksi>(seksi, 2)
+            dft.tambah<bulat>(&alamat, data.rva + ofs_nol(o) + s.ofs)
         lainnya
             var b = dft.ambil<BarisSeksi>(seksi, bulat(s.seksi))
             dft.tambah<bulat>(&alamat, b.rva + s.ofs)
@@ -125,15 +141,23 @@ ekspor fungsi tata_bangun(
         lainnya
             n = ukuran_xdata
         selesai
-        jika n == 0 maka
+        var memori = n
+        jika i == 2 maka
+            memori = ukuran_data(o)
+        selesai
+        jika memori == 0 maka
             dft.tambah<BarisSeksi>(&seksi, BarisSeksi(rva: 0, ofs: 0, ukuran: 0, ukuran_berkas: 0))
         lainnya
             var nb = ratakan(n, 512)
+            var letak = ofs
+            jika nb == 0 maka
+                letak = 0
+            selesai
             dft.tambah<BarisSeksi>(
                 &seksi,
-                BarisSeksi(rva: rva, ofs: ofs, ukuran: n, ukuran_berkas: nb),
+                BarisSeksi(rva: rva, ofs: letak, ukuran: memori, ukuran_berkas: nb),
             )
-            rva = rva + ratakan(n, 4096)
+            rva = rva + ratakan(memori, 4096)
             ofs = ofs + nb
         selesai
     selesai
@@ -160,6 +184,7 @@ selesai
 ekspor fungsi tata_elf(o: *ModelObjek, ukuran_kepala: bulat, d: *DaftarDiagnostik): Tata
     var seksi = dft.baru<BarisSeksi>()
     var akhir = ukuran_kepala
+    var akhir_memori = ukuran_kepala
     untuk i dalam 0 .. 3 lakukan
         var n = 0
         jika i == 0 maka
@@ -169,15 +194,20 @@ ekspor fungsi tata_elf(o: *ModelObjek, ukuran_kepala: bulat, d: *DaftarDiagnosti
         lainnya
             n = dft.panjang<byte>(o.data.isi)
         selesai
-        jika n == 0 maka
+        var memori = n
+        jika i == 2 maka
+            memori = ukuran_data(o)
+        selesai
+        jika memori == 0 maka
             dft.tambah<BarisSeksi>(&seksi, BarisSeksi(rva: 0, ofs: 0, ukuran: 0, ukuran_berkas: 0))
         lainnya
             var awal = ratakan(akhir, 4096)
             dft.tambah<BarisSeksi>(
                 &seksi,
-                BarisSeksi(rva: awal, ofs: awal, ukuran: n, ukuran_berkas: n),
+                BarisSeksi(rva: awal, ofs: awal, ukuran: memori, ukuran_berkas: n),
             )
             akhir = awal + n
+            akhir_memori = awal + memori
         selesai
     selesai
     var alamat = alamat_simbol(o, seksi)
@@ -188,6 +218,6 @@ ekspor fungsi tata_elf(o: *ModelObjek, ukuran_kepala: bulat, d: *DaftarDiagnosti
         basis: basis_elf(),
         ukuran_kepala: ukuran_kepala,
         ukuran_berkas: akhir,
-        ukuran_gambar: ratakan(akhir, 4096),
+        ukuran_gambar: ratakan(akhir_memori, 4096),
     )
 selesai

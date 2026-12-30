@@ -6,6 +6,7 @@ ekspor jenis Seksi
     Kode
     DataBaca
     Data
+    Nol # ekor `.data` tanpa byte berkas (Desain Format)
 selesai
 
 ekspor jenis JenisSimbol
@@ -69,6 +70,7 @@ ekspor rekaman ModelObjek
     daftar_impor: dft.Daftar<Impor>
     runtime: dft.Daftar<bulat> # simbol terikat lewat `ikat_runtime`
     pembungkus: dft.Daftar<Pembungkus>
+    ukuran_nol: bulat
 selesai
 
 ekspor fungsi objek_baru(): ModelObjek
@@ -84,6 +86,7 @@ ekspor fungsi objek_baru(): ModelObjek
         daftar_impor: dft.baru<Impor>(),
         runtime: dft.baru<bulat>(),
         pembungkus: dft.baru<Pembungkus>(),
+        ukuran_nol: 0,
     )
 selesai
 
@@ -132,6 +135,19 @@ selesai
 ekspor fungsi tambah_simbol(o: *ModelObjek, s: Simbol): bulat
     dft.tambah<Simbol>(&o.simbol, s)
     kembalikan dft.panjang<Simbol>(o.simbol) - 1
+selesai
+
+# Simbol data nol `ukuran` byte, rata 16; hasil = indeks simbol.
+ekspor fungsi tambah_nol(o: *ModelObjek, nama: teks, ukuran: bulat): bulat
+    var ofs = (o.ukuran_nol + 15) / 16 * 16
+    o.ukuran_nol = ofs + ukuran
+    kembalikan tambah_simbol(o, Simbol(
+        nama: nama,
+        jenis_simbol: JenisSimbol.Data,
+        seksi: Seksi.Nol,
+        ofs: ofs,
+        ukuran: ukuran,
+    ))
 selesai
 
 fungsi terikat(o: *ModelObjek, s: bulat): boolan
@@ -287,7 +303,10 @@ fungsi panjang_seksi(o: *ModelObjek, s: Seksi): bulat
     jika bulat(s) == bulat(Seksi.DataBaca) maka
         kembalikan dft.panjang<byte>(o.data_baca.isi)
     selesai
-    kembalikan dft.panjang<byte>(o.data.isi)
+    jika bulat(s) == bulat(Seksi.Data) maka
+        kembalikan dft.panjang<byte>(o.data.isi)
+    selesai
+    kembalikan 0 # `Nol` tanpa byte
 selesai
 
 # Alamat data `tujuan` ditanam 8 byte pada `ofs` data `nomor`, yang sudah terdefinisi.

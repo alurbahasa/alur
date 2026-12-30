@@ -1,0 +1,102 @@
+# Uji Linux: biner ELF dengan data nol dijalankan (Desain Format).
+impor berkas sebagai bk
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.serial sebagai srl
+impor kodegen_alur.objek sebagai ob ambil JenisRelok, JenisSimbol, Relok, Seksi, Simbol
+impor proses sebagai pr
+impor target_alur.target ambil target_host
+impor teks ambil lihat
+impor teks.pembangun sebagai bgn
+impor format_alur.format sebagai fm
+
+# Menulis `o` sebagai biner, menjalankannya, lalu menghapus; -1 = gagal.
+fungsi jalankan_objek(o: ob.ModelObjek): bulat
+    var d = dg.daftar_diagnostik_awal()
+    var p = fm.format_tulis(&o, target_host(), "mulai", &d)
+    var folder = pr.folder_biner()
+    var jalur = bgn.baru()
+    bgn.tambah(&jalur, lihat(folder))
+    bgn.tambah(&jalur, "/uji_elf_keluar")
+    var nama = bgn.hasil(jalur)
+    var hasil = -1
+    jika bk.buka(nama, bk.ModeBuka.Tulis) galat _ maka
+        hasil = -1
+    lainnya b
+        jika bk.tulis_semua(b, srl.penulis_hasil(p)) galat _ maka
+            hasil = -1
+        lainnya _
+            hasil = 0
+        selesai
+        jika bk.tutup(b) galat _ maka
+            hasil = -1
+        lainnya _
+        selesai
+    selesai
+    jika hasil == 0 maka
+        var kosong_ = irisan(alokasi<teks>(1), 1)
+        var izin = ["+x", nama]
+        jika pr.jalankan("/bin/chmod", izin[0:2]) galat _ maka
+            hasil = -1
+        lainnya _
+        selesai
+        jika pr.jalankan(nama, kosong_[0:0]) galat _ maka
+            hasil = -1
+        lainnya k
+            hasil = k
+        selesai
+    selesai
+    jika bk.hapus(nama) galat _ maka
+        hasil = -1
+    lainnya _
+    selesai
+    bgn.lepas(jalur)
+    srl.penulis_lepas(p)
+    dg.daftar_diagnostik_lepas(d)
+    ob.objek_lepas(o)
+    kembalikan hasil
+selesai
+
+# `mov eax, [n]; add eax, 7; mov [n], eax; mov edi, [n]; mov eax, 60; syscall`; `n` = ujung data nol.
+fungsi jalan_nol(isi_data: bulat): bulat
+    var o = ob.objek_baru()
+    var awal = [139, 5, 0, 0, 0, 0, 131, 192, 7, 137, 5, 0, 0, 0, 0]
+    var akhir = [139, 61, 0, 0, 0, 0, 184, 60, 0, 0, 0, 15, 5]
+    untuk i dalam 0 .. 15 lakukan
+        srl.tulis_u8(&o.kode, byte(awal[i]))
+    selesai
+    untuk i dalam 0 .. 13 lakukan
+        srl.tulis_u8(&o.kode, byte(akhir[i]))
+    selesai
+    var x = ob.tambah_simbol(
+        &o,
+        Simbol(
+            nama: "mulai",
+            jenis_simbol: JenisSimbol.Fungsi,
+            seksi: Seksi.Kode,
+            ofs: 0,
+            ukuran: 28,
+        ),
+    )
+    untuk i dalam 0 .. isi_data lakukan
+        srl.tulis_u8(&o.data, byte(1))
+    selesai
+    var n = ob.tambah_nol(&o, "n", 8192)
+    var letak = [2, 11, 17]
+    untuk i dalam 0 .. 3 lakukan
+        var r = Relok(
+            seksi: Seksi.Kode,
+            ofs: letak[i],
+            jenis_relok: JenisRelok.Rel32,
+            simbol: n,
+            tambah: 8184, # 8188 - 4
+        )
+        var sah = ob.tambah_relok(&o, r)
+        pastikan(sah, "relokasi")
+    selesai
+    kembalikan jalankan_objek(o)
+selesai
+
+uji "elf: data nol terbaca nol dan dapat ditulis"
+    pastikan(jalan_nol(0) == 7, "tanpa data")
+    pastikan(jalan_nol(20) == 7, "dengan data")
+selesai

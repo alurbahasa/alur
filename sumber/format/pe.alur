@@ -18,7 +18,7 @@ fungsi ukuran_kepala(o: *ModelObjek): bulat
     jika dft.panjang<byte>(o.data_baca.isi) > 0 maka
         n = n + 1
     selesai
-    jika dft.panjang<byte>(o.data.isi) > 0 maka
+    jika tt.ukuran_data(o) > 0 maka
         n = n + 1
     selesai
     jika dft.panjang<ob.Impor>(o.daftar_impor) > 0 maka
@@ -108,7 +108,7 @@ fungsi tulis_seksi(p: *Penulis, nama: teks, b: BarisSeksi, sifat: bulat)
 selesai
 
 fungsi tulis_isi(p: *Penulis, b: BarisSeksi, isi: []byte)
-    jika b.ukuran == 0 maka
+    jika b.ukuran_berkas == 0 maka
         kembalikan
     selesai
     srl.tulis_byte(p, isi)
