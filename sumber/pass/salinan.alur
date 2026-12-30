@@ -1,0 +1,190 @@
+# Buang salinan ke slot yang hanya dibaca (Desain Optimasi bagian 11).
+impor daftar sebagai dft
+impor inti_alur.tabel ambil id_kosong_p, indeks
+impor tengah_alur.dominasi ambil Dominasi, dominasi_hitung, dominasi_lepas, mendominasi
+impor tengah_alur.ir ambil Blok, Fungsi, Instr, Op, Operan, Program, Rangkai, urutan_instr
+impor tengah_alur.ir_rakit ambil rakit_ganti_blok, rakit_saring
+
+rekaman Peta
+    pemilik: dft.Daftar<bulat> # per slot: `salin` pengisinya; -1 = tidak ada
+    letak: dft.Daftar<bulat> # urutan instruksi di fungsinya
+    ganti: dft.Daftar<bulat> # slot -> sumber; -1 = tetap
+    hidup: dft.Daftar<boolan> # salah = `salin` dilepas
+selesai
+
+# Operan ke-`k` rangkaian `r`.
+fungsi operan(p: *Program, r: Rangkai, k: bulat): bulat
+    var n = r.kepala
+    untuk _ dalam 0 .. k lakukan
+        var lewat = dft.ambil<Operan>(p.operan, indeks(n))
+        n = lewat.berikut
+    selesai
+    var o = dft.ambil<Operan>(p.operan, indeks(n))
+    kembalikan indeks(o.nilai)
+selesai
+
+# Mengubah atau membebaskan memori yang sudah ada; `salin` diperiksa terpisah.
+fungsi penulis(op: Op): boolan
+    var k = bulat(op)
+    var tulis_ = k == bulat(Op.Simpan) atau k == bulat(Op.SalinUkur)
+    var bebas = k == bulat(Op.Lepas) atau k == bulat(Op.LepasUkur)
+    var panggil_ = k == bulat(Op.Panggil) atau k == bulat(Op.PanggilTl)
+    var sistem = k == bulat(Op.PanggilanSistem) atau k == bulat(Op.UtasClone)
+    var atomik = k >= bulat(Op.MuatAtomik) dan k <= bulat(Op.TambahAtomik)
+    kembalikan tulis_ atau bebas atau panggil_ atau sistem atau atomik
+selesai
+
+# Slot asal alamat `v` (langsung atau lewat `tambah_ptr`); -1 = bukan slot.
+fungsi akar_slot(p: *Program, v: bulat): bulat
+    var w = v
+    selama benar lakukan
+        var x = dft.ambil<Instr>(p.instr, w)
+        jika bulat(x.op) == bulat(Op.Slot) maka
+            kembalikan w
+        selesai
+        jika bulat(x.op) != bulat(Op.TambahPtr) maka
+            hentikan
+        selesai
+        w = operan(p, x.arg, 0)
+    selesai
+    kembalikan -1
+selesai
+
+# Catat `salin` kandidat; `salah` = ada penulis memori lain.
+fungsi kumpul(p: *Program, m: *Peta, u: dft.Daftar<bulat>): boolan
+    untuk j dalam 0 .. dft.panjang<bulat>(u) lakukan
+        var i = dft.ambil<bulat>(u, j)
+        dft.pasang<bulat>(m.letak, i, j)
+        var x = dft.ambil<Instr>(p.instr, i)
+        jika penulis(x.op) maka
+            kembalikan salah
+        selesai
+        jika bulat(x.op) == bulat(Op.Salin) maka
+            var tujuan = operan(p, x.arg, 0)
+            var s = dft.ambil<Instr>(p.instr, tujuan)
+            jika bulat(s.op) != bulat(Op.Slot) atau s.imm != x.imm maka
+                kembalikan salah
+            selesai
+            jika dft.ambil<bulat>(m.pemilik, tujuan) >= 0 maka
+                kembalikan salah
+            selesai
+            dft.pasang<bulat>(m.pemilik, tujuan, i)
+        selesai
+    selesai
+    kembalikan benar
+selesai
+
+fungsi didahului(p: *Program, m: *Peta, d: *Dominasi, a: bulat, b: bulat): boolan
+    var x = dft.ambil<Instr>(p.instr, a)
+    var y = dft.ambil<Instr>(p.instr, b)
+    jika indeks(x.blok) == indeks(y.blok) maka
+        kembalikan dft.ambil<bulat>(m.letak, a) < dft.ambil<bulat>(m.letak, b)
+    selesai
+    kembalikan mendominasi(d, indeks(x.blok), indeks(y.blok))
+selesai
+
+# Pemakaian slot kandidat oleh instruksi `i` di rangkaian `r`; `utama` = `arg`.
+fungsi sah_pakai(p: *Program, m: *Peta, d: *Dominasi, i: bulat, r: Rangkai, utama: boolan): boolan
+    var x = dft.ambil<Instr>(p.instr, i)
+    var n = r.kepala
+    var k = 0
+    selama tidak id_kosong_p(n) lakukan
+        var o = dft.ambil<Operan>(p.operan, indeks(n))
+        var s = akar_slot(p, indeks(o.nilai))
+        var c = -1
+        jika s >= 0 maka
+            c = dft.ambil<bulat>(m.pemilik, s)
+        selesai
+        jika c >= 0 maka
+            jika tidak utama maka
+                kembalikan salah
+            selesai
+            jika i == c maka
+                jika k != 0 atau indeks(o.nilai) != s maka
+                    kembalikan salah
+                selesai
+            lainnya
+                var muat_ = bulat(x.op) == bulat(Op.Muat)
+                var alamat = bulat(x.op) == bulat(Op.TambahPtr) dan k == 0
+                jika tidak (muat_ atau alamat) maka
+                    kembalikan salah
+                selesai
+                jika tidak didahului(p, m, d, c, i) maka
+                    kembalikan salah
+                selesai
+            selesai
+        selesai
+        k = k + 1
+        n = o.berikut
+    selesai
+    kembalikan benar
+selesai
+
+fungsi layak(p: *Program, m: *Peta, d: *Dominasi, u: dft.Daftar<bulat>): boolan
+    jika tidak kumpul(p, m, u) maka
+        kembalikan salah
+    selesai
+    untuk j dalam 0 .. dft.panjang<bulat>(u) lakukan
+        var i = dft.ambil<bulat>(u, j)
+        var x = dft.ambil<Instr>(p.instr, i)
+        jika tidak sah_pakai(p, m, d, i, x.arg, benar) maka
+            kembalikan salah
+        selesai
+        jika tidak sah_pakai(p, m, d, i, x.arg1, salah) maka
+            kembalikan salah
+        selesai
+        jika tidak sah_pakai(p, m, d, i, x.arg2, salah) maka
+            kembalikan salah
+        selesai
+    selesai
+    kembalikan benar
+selesai
+
+fungsi salinan_fungsi(p: *Program, m: *Peta, d: *Dominasi, f: Fungsi)
+    var u = urutan_instr(p, f)
+    jika layak(p, m, d, u) maka
+        untuk j dalam 0 .. dft.panjang<bulat>(u) lakukan
+            var i = dft.ambil<bulat>(u, j)
+            var x = dft.ambil<Instr>(p.instr, i)
+            jika bulat(x.op) == bulat(Op.Salin) maka
+                var tujuan = operan(p, x.arg, 0)
+                var asal = operan(p, x.arg, 1)
+                dft.pasang<bulat>(m.ganti, tujuan, asal)
+                dft.pasang<boolan>(m.hidup, i, salah)
+            selesai
+        selesai
+        var b = f.masuk
+        selama tidak id_kosong_p(b) lakukan
+            rakit_saring(p, m.hidup, indeks(b))
+            rakit_ganti_blok(p, m.ganti, indeks(b))
+            var bl = dft.ambil<Blok>(p.blok, indeks(b))
+            b = bl.berikut
+        selesai
+    selesai
+    dft.lepas<bulat>(u)
+selesai
+
+ekspor fungsi buang_salinan(p: *Program)
+    var m = Peta(
+        pemilik: dft.baru<bulat>(),
+        letak: dft.baru<bulat>(),
+        ganti: dft.baru<bulat>(),
+        hidup: dft.baru<boolan>(),
+    )
+    untuk _ dalam 0 .. dft.panjang<Instr>(p.instr) lakukan
+        dft.tambah<bulat>(&m.pemilik, -1)
+        dft.tambah<bulat>(&m.letak, 0)
+        dft.tambah<bulat>(&m.ganti, -1)
+        dft.tambah<boolan>(&m.hidup, benar)
+    selesai
+    var d = dominasi_hitung(p)
+    untuk nf dalam 0 .. dft.panjang<Fungsi>(p.daftar_fungsi) lakukan
+        var f = dft.ambil<Fungsi>(p.daftar_fungsi, nf)
+        salinan_fungsi(p, &m, &d, f)
+    selesai
+    dominasi_lepas(d)
+    dft.lepas<bulat>(m.pemilik)
+    dft.lepas<bulat>(m.letak)
+    dft.lepas<bulat>(m.ganti)
+    dft.lepas<boolan>(m.hidup)
+selesai

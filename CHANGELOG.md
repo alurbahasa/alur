@@ -14,6 +14,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 - Sebagian perulangan pada program profil `rilis` lebih cepat karena urutan blok kode diperbaiki.
 - Program profil `rilis` sedikit lebih cepat karena blok kode digabung.
 - Peta dan set lebih cepat.
+- Program profil `rilis` tidak lagi menyalin data yang hanya dibaca pada sebagian fungsi.
 - Program profil `rilis` lebih cepat karena salinan antar-register berkurang.
 - Geser dengan jumlah tetap tidak lagi memakai register tambahan.
 - Program hasil kompilasi lebih kecil karena akses data berjarak tetap dihitung dalam satu instruksi.

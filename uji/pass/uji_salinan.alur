@@ -1,0 +1,37 @@
+# Uji `pass/salinan` (Desain Optimasi bagian 11).
+impor daftar sebagai dft
+impor inti_alur.tabel ambil Id, indeks
+impor tengah_alur.ir ambil Instr, Op, Operan, TipeIr
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.periksa ambil Langgar, periksa_ir
+impor pass_alur.salinan ambil buang_salinan
+
+# Alamat `muat` sesudah pass sama dengan sumber salinan; `tulis_` menambah `simpan` ke sumber.
+fungsi diteruskan(tulis_: boolan): boolan
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
+    var sumber = bg.bangun_slot(&b, 8, taktanda32(8))
+    var tujuan = bg.bangun_slot(&b, 8, taktanda32(8))
+    bg.bangun_salin(&b, tujuan, sumber, 8, taktanda32(8))
+    var nilai = bg.bangun_muat(&b, TipeIr.I64, tujuan)
+    jika tulis_ maka
+        bg.bangun_simpan(&b, sumber, nilai)
+    selesai
+    bg.bangun_kembalikan(&b, nilai)
+    bg.bangun_selesai(&b)
+    buang_salinan(&b.p)
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    var x = dft.ambil<Instr>(b.p.instr, indeks(nilai))
+    var o = dft.ambil<Operan>(b.p.operan, indeks(x.arg.kepala))
+    var hasil = indeks(o.nilai) == indeks(sumber)
+    bg.bangun_lepas(b)
+    kembalikan hasil
+selesai
+
+uji "salinan: slot hanya dibaca memakai sumber"
+    pastikan(diteruskan(salah), "diteruskan")
+selesai
+
+uji "salinan: penulis memori lain membatalkan"
+    pastikan(tidak diteruskan(benar), "tetap")
+selesai

@@ -3,7 +3,7 @@
 impor daftar sebagai dft
 impor teks ambil salin_teks
 impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
-impor ir ambil Blok, DataIr, Fungsi, Instr, Op, Program, modul_stabil, rangkai_kosong, rangkai_tambah, sama_teks
+impor ir ambil Blok, DataIr, Fungsi, Instr, Op, Operan, Program, Rangkai, modul_stabil, rangkai_kosong, rangkai_tambah, sama_teks
 
 # `f.masuk` dan `f.terakhir` diabaikan: blok ditambah lewat `rakit_blok`.
 ekspor fungsi rakit_fungsi(p: *Program, f: Fungsi): Id
@@ -113,4 +113,62 @@ ekspor fungsi rakit_modul(p: *Program, nm: teks): bulat
     var milik = salin_teks(nm)
     dft.tambah<DataIr>(&p.modul, DataIr(isi: milik))
     kembalikan dft.panjang<DataIr>(p.modul) - 1
+selesai
+
+# Nilai pengganti `v` menurut `ganti` (indeks `Id`; -1 = tetap); rantai ditelusuri sampai ujung.
+ekspor fungsi rakit_nilai(ganti: dft.Daftar<bulat>, v: bulat): bulat
+    var w = v
+    selama dft.ambil<bulat>(ganti, w) >= 0 lakukan
+        w = dft.ambil<bulat>(ganti, w)
+    selesai
+    kembalikan w
+selesai
+
+fungsi ganti_rangkai(p: *Program, ganti: dft.Daftar<bulat>, r: Rangkai)
+    var n = r.kepala
+    selama tidak id_kosong_p(n) lakukan
+        var o = dft.ambil<Operan>(p.operan, indeks(n))
+        o.nilai = id_dari_indeks(rakit_nilai(ganti, indeks(o.nilai)))
+        dft.pasang<Operan>(p.operan, indeks(n), o)
+        n = o.berikut
+    selesai
+selesai
+
+# Arahkan semua operan blok `b` ke penggantinya.
+ekspor fungsi rakit_ganti_blok(p: *Program, ganti: dft.Daftar<bulat>, b: bulat)
+    var bl = dft.ambil<Blok>(p.blok, b)
+    var i = bl.pertama
+    selama tidak id_kosong_p(i) lakukan
+        var x = dft.ambil<Instr>(p.instr, indeks(i))
+        ganti_rangkai(p, ganti, x.arg)
+        ganti_rangkai(p, ganti, x.arg1)
+        ganti_rangkai(p, ganti, x.arg2)
+        i = x.berikut
+    selesai
+selesai
+
+# Rantai blok `b` tinggal instruksi bertanda `hidup`; entri tabel `instr` tetap.
+ekspor fungsi rakit_saring(p: *Program, hidup: dft.Daftar<boolan>, b: bulat)
+    var bl = dft.ambil<Blok>(p.blok, b)
+    var i = bl.pertama
+    bl.pertama = id_kosong()
+    bl.terakhir = id_kosong()
+    selama tidak id_kosong_p(i) lakukan
+        var x = dft.ambil<Instr>(p.instr, indeks(i))
+        var berikut = x.berikut
+        jika dft.ambil<boolan>(hidup, indeks(i)) maka
+            jika id_kosong_p(bl.pertama) maka
+                bl.pertama = i
+            lainnya
+                var e = dft.ambil<Instr>(p.instr, indeks(bl.terakhir))
+                e.berikut = i
+                dft.pasang<Instr>(p.instr, indeks(bl.terakhir), e)
+            selesai
+            bl.terakhir = i
+            x.berikut = id_kosong()
+            dft.pasang<Instr>(p.instr, indeks(i), x)
+        selesai
+        i = berikut
+    selesai
+    dft.pasang<Blok>(p.blok, b, bl)
 selesai

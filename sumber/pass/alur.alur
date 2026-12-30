@@ -2,7 +2,7 @@
 impor daftar sebagai dft
 impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
 impor tengah_alur.ir ambil Blok, Fungsi, Instr, Op, Operan, Program, Rangkai, rangkai_kosong
-impor tengah_alur.ir_rakit ambil rakit_tepi
+impor tengah_alur.ir_rakit ambil rakit_ganti_blok, rakit_tepi
 impor tengah_alur.dominasi ambil Dominasi, dominasi_hitung, dominasi_lepas, mendominasi
 
 # `cabang` bersyarat konstan menjadi `lompat` ke sisi terpilih.
@@ -102,25 +102,6 @@ rekaman Ganti
     nilai: dft.Daftar<bulat> # pengganti per `Id` instruksi; -1 = tetap
 selesai
 
-# Nilai pengganti `v`; rantai parameter yang digabung ditelusuri sampai ujung.
-fungsi nilai_akhir(ganti: dft.Daftar<bulat>, v: bulat): bulat
-    var w = v
-    selama dft.ambil<bulat>(ganti, w) >= 0 lakukan
-        w = dft.ambil<bulat>(ganti, w)
-    selesai
-    kembalikan w
-selesai
-
-fungsi ganti_rangkai(p: *Program, ganti: dft.Daftar<bulat>, r: Rangkai)
-    var n = r.kepala
-    selama tidak id_kosong_p(n) lakukan
-        var o = dft.ambil<Operan>(p.operan, indeks(n))
-        o.nilai = id_dari_indeks(nilai_akhir(ganti, indeks(o.nilai)))
-        dft.pasang<Operan>(p.operan, indeks(n), o)
-        n = o.berikut
-    selesai
-selesai
-
 # Pindahkan isi sasaran `lompat` penutup `b` ke `b`; `salah` bila tak boleh digabung.
 fungsi gabung_satu(p: *Program, ganti: *Ganti, b: bulat, masuk: Id): boolan
     var bl = dft.ambil<Blok>(p.blok, b)
@@ -194,15 +175,7 @@ fungsi gabung_blok(p: *Program)
         lepas_kosong(p, nf)
     selesai
     untuk b dalam 0 .. dft.panjang<Blok>(p.blok) lakukan
-        var bl = dft.ambil<Blok>(p.blok, b)
-        var i = bl.pertama
-        selama tidak id_kosong_p(i) lakukan
-            var x = dft.ambil<Instr>(p.instr, indeks(i))
-            ganti_rangkai(p, g.nilai, x.arg)
-            ganti_rangkai(p, g.nilai, x.arg1)
-            ganti_rangkai(p, g.nilai, x.arg2)
-            i = x.berikut
-        selesai
+        rakit_ganti_blok(p, g.nilai, b)
     selesai
     dft.lepas<bulat>(g.nilai)
 selesai

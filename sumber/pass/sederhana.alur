@@ -1,7 +1,8 @@
 # Lipat instruksi beroperan konstan di tempat (Desain Optimasi bagian 7).
 impor daftar sebagai dft
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
-impor tengah_alur.ir ambil Blok, Instr, Kondisi, Op, Operan, Program, Rangkai, TipeIr, rangkai_kosong
+impor tengah_alur.ir ambil Blok, Instr, Kondisi, Op, Operan, Program, TipeIr, rangkai_kosong
+impor tengah_alur.ir_rakit ambil rakit_ganti_blok
 
 # Batas atas bertanda tipe bulat; -1 = bukan tipe bulat.
 fungsi batas(t: TipeIr): bulat
@@ -165,48 +166,28 @@ fungsi salinan(p: *Program, x: Instr): Id
     kembalikan id_kosong()
 selesai
 
-# Operan di `r` yang menunjuk salinan diarahkan ke sumbernya.
-fungsi ganti_rangkai(p: *Program, ganti: dft.Daftar<Id>, r: Rangkai)
-    var n = r.kepala
-    selama tidak id_kosong_p(n) lakukan
-        var o = dft.ambil<Operan>(p.operan, indeks(n))
-        var nilai = o.nilai
-        selama tidak id_kosong_p(dft.ambil<Id>(ganti, indeks(nilai))) lakukan
-            nilai = dft.ambil<Id>(ganti, indeks(nilai))
-        selesai
-        o.nilai = nilai
-        dft.pasang<Operan>(p.operan, indeks(n), o)
-        n = o.berikut
-    selesai
-selesai
-
 # Penerusan salinan; instruksi asalnya dibuang `mati`.
 ekspor fungsi teruskan_salinan(p: *Program)
-    var ganti = dft.baru<Id>()
+    var ganti = dft.baru<bulat>()
     untuk _ dalam 0 .. dft.panjang<Instr>(p.instr) lakukan
-        dft.tambah<Id>(&ganti, id_kosong())
+        dft.tambah<bulat>(&ganti, -1)
     selesai
     untuk b dalam 0 .. dft.panjang<Blok>(p.blok) lakukan
         var bl = dft.ambil<Blok>(p.blok, b)
         var i = bl.pertama
         selama tidak id_kosong_p(i) lakukan
             var x = dft.ambil<Instr>(p.instr, indeks(i))
-            dft.pasang<Id>(ganti, indeks(i), salinan(p, x))
+            var asal = salinan(p, x)
+            jika tidak id_kosong_p(asal) maka
+                dft.pasang<bulat>(ganti, indeks(i), indeks(asal))
+            selesai
             i = x.berikut
         selesai
     selesai
     untuk b dalam 0 .. dft.panjang<Blok>(p.blok) lakukan
-        var bl = dft.ambil<Blok>(p.blok, b)
-        var i = bl.pertama
-        selama tidak id_kosong_p(i) lakukan
-            var x = dft.ambil<Instr>(p.instr, indeks(i))
-            ganti_rangkai(p, ganti, x.arg)
-            ganti_rangkai(p, ganti, x.arg1)
-            ganti_rangkai(p, ganti, x.arg2)
-            i = x.berikut
-        selesai
+        rakit_ganti_blok(p, ganti, b)
     selesai
-    dft.lepas<Id>(ganti)
+    dft.lepas<bulat>(ganti)
 selesai
 
 # Pass `sederhana`.

@@ -2,7 +2,7 @@
 impor daftar sebagai dft
 impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
 impor tengah_alur.ir ambil Blok, Fungsi, Instr, Op, Operan, Program, Rangkai, TipeIr, rangkai_kosong, rangkai_tambah
-impor tengah_alur.ir_rakit ambil rakit_blok_sesudah, rakit_instr, rakit_tepi
+impor tengah_alur.ir_rakit ambil rakit_blok_sesudah, rakit_ganti_blok, rakit_nilai, rakit_instr, rakit_tepi
 
 tetap BATAS_BADAN = 8
 tetap BATAS_MULTI = 15
@@ -10,14 +10,6 @@ tetap BATAS_MULTI = 15
 rekaman Peta
     ganti: dft.Daftar<bulat> # hasil `panggil` yang disalin -> nilai kembalian; -1 = tetap
     lokal: dft.Daftar<bulat> # nilai sasaran -> salinannya di pemanggil
-selesai
-
-fungsi nilai_baru(m: *Peta, v: bulat): bulat
-    var w = dft.ambil<bulat>(m.ganti, v)
-    jika w < 0 maka
-        kembalikan v
-    selesai
-    kembalikan nilai_baru(m, w)
 selesai
 
 fungsi layak(p: *Program, nf: bulat, pemanggil: bulat): boolan
@@ -157,7 +149,7 @@ fungsi sisipkan_blok(p: *Program, m: *Peta, b: Id, panggil: bulat, pemanggil: bu
     selama tidak id_kosong_p(q) lakukan
         var oq = dft.ambil<Operan>(p.operan, indeks(q))
         var oa = dft.ambil<Operan>(p.operan, indeks(a))
-        var arg = nilai_baru(m, indeks(oa.nilai))
+        var arg = rakit_nilai(m.ganti, indeks(oa.nilai))
         dft.pasang<bulat>(m.lokal, indeks(oq.nilai), arg)
         q = oq.berikut
         a = oa.berikut
@@ -224,7 +216,7 @@ fungsi salin_arg(p: *Program, m: *Peta, r: Rangkai): Rangkai
     var n = r.kepala
     selama tidak id_kosong_p(n) lakukan
         var o = dft.ambil<Operan>(p.operan, indeks(n))
-        var v = nilai_baru(m, indeks(o.nilai))
+        var v = rakit_nilai(m.ganti, indeks(o.nilai))
         var w = dft.ambil<bulat>(m.lokal, v)
         hasil = rangkai_tambah(p, hasil, id_dari_indeks(w))
         n = o.berikut
@@ -242,7 +234,7 @@ fungsi sisipkan(p: *Program, m: *Peta, b: Id, panggil: bulat)
     selama tidak id_kosong_p(q) lakukan
         var oq = dft.ambil<Operan>(p.operan, indeks(q))
         var oa = dft.ambil<Operan>(p.operan, indeks(a))
-        var arg = nilai_baru(m, indeks(oa.nilai))
+        var arg = rakit_nilai(m.ganti, indeks(oa.nilai))
         dft.pasang<bulat>(m.lokal, indeks(oq.nilai), arg)
         q = oq.berikut
         a = oa.berikut
@@ -253,7 +245,7 @@ fungsi sisipkan(p: *Program, m: *Peta, b: Id, panggil: bulat)
         jika bulat(x.op) == bulat(Op.Kembalikan) maka
             jika tidak id_kosong_p(x.arg.kepala) maka
                 var o = dft.ambil<Operan>(p.operan, indeks(x.arg.kepala))
-                var v = nilai_baru(m, indeks(o.nilai))
+                var v = rakit_nilai(m.ganti, indeks(o.nilai))
                 var w = dft.ambil<bulat>(m.lokal, v)
                 dft.pasang<bulat>(m.ganti, panggil, w)
             selesai
@@ -320,16 +312,6 @@ fungsi sebaris_blok(p: *Program, m: *Peta, awal: bulat, pemanggil: bulat): bulat
     kembalikan b
 selesai
 
-fungsi ganti_rangkai(p: *Program, m: *Peta, r: Rangkai)
-    var n = r.kepala
-    selama tidak id_kosong_p(n) lakukan
-        var o = dft.ambil<Operan>(p.operan, indeks(n))
-        o.nilai = id_dari_indeks(nilai_baru(m, indeks(o.nilai)))
-        dft.pasang<Operan>(p.operan, indeks(n), o)
-        n = o.berikut
-    selesai
-selesai
-
 # Pascaurut graf panggilan (terpanggil lebih dulu), tumpukan eksplisit.
 # Isi tumpukan: `nf * 2` = kunjungi, `nf * 2 + 1` = catat.
 fungsi pascaurut(p: *Program): dft.Daftar<bulat>
@@ -379,19 +361,6 @@ fungsi pascaurut(p: *Program): dft.Daftar<bulat>
     kembalikan urut
 selesai
 
-# Arahkan operan blok `b` ke pengganti hasil `panggil`.
-fungsi ganti_blok(p: *Program, m: *Peta, b: bulat)
-    var bl = dft.ambil<Blok>(p.blok, b)
-    var i = bl.pertama
-    selama tidak id_kosong_p(i) lakukan
-        var x = dft.ambil<Instr>(p.instr, indeks(i))
-        ganti_rangkai(p, m, x.arg)
-        ganti_rangkai(p, m, x.arg1)
-        ganti_rangkai(p, m, x.arg2)
-        i = x.berikut
-    selesai
-selesai
-
 # `rapikan` menyederhanakan satu blok sesudah operannya diganti.
 ekspor fungsi sisip_panggilan(p: *Program, rapikan: fungsi(*Program, bulat))
     var m = Peta(ganti: dft.baru<bulat>(), lokal: dft.baru<bulat>())
@@ -412,7 +381,7 @@ ekspor fungsi sisip_panggilan(p: *Program, rapikan: fungsi(*Program, bulat))
         # Semua blok disalin dulu: pemakai hasil bisa berada di blok lain.
         b = f.masuk
         selama tidak id_kosong_p(b) lakukan
-            ganti_blok(p, &m, indeks(b))
+            rakit_ganti_blok(p, m.ganti, indeks(b))
             rapikan(p, indeks(b))
             var bl = dft.ambil<Blok>(p.blok, indeks(b))
             b = bl.berikut
