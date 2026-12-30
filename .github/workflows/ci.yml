@@ -36,7 +36,7 @@ jobs:
           tar -xzf "$d.tar.gz"
           echo "$PWD/$d" >> "$GITHUB_PATH"
       - run: make swakompilasi
-      - run: make uji
+      - run: make -j"$(nproc)" -Otarget uji
       - run: make periksa-format
 
   windows:
