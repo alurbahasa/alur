@@ -276,6 +276,9 @@ selesai
 # Lebar dan perluasan operan mengikuti tipe operan, bukan hasil `I1`.
 # Operan kedua `x` disandikan di instruksi (Desain Kodegen bagian 2d).
 fungsi operan_langsung(p: *ir.Program, x: ir.Instr): boolan
+    jika pangkat_bagi(p, x) > 0 maka
+        kembalikan benar
+    selesai
     jika geser_p(bulat(x.op)) maka
         var jumlah = dft.ambil<ir.Instr>(p.instr, indeks(arg_id(p, x, 1)))
         kembalikan bulat(jumlah.op) == bulat(Op.Konstan)
@@ -583,6 +586,75 @@ fungsi pilih_limpah_cabang(k: *Keadaan, p: *ir.Program, x: ir.Instr)
     keluar(k, MirOp.CabangBendera, tidak_, salah, TANPA, syarat, ya)
 selesai
 
+# Nilai `k` bila `bagi`/`sisa` berpembagi `konstan` 2^k yang sah, selain itu 0
+# (Desain Kodegen bagian 2i).
+fungsi pangkat_bagi(p: *ir.Program, x: ir.Instr): bulat
+    var op = bulat(x.op)
+    jika op != bulat(Op.Bagi) dan op != bulat(Op.Sisa) maka
+        kembalikan 0
+    selesai
+    jika pecahan_p(x.tipe) maka
+        kembalikan 0
+    selesai
+    var b = dft.ambil<ir.Instr>(p.instr, indeks(arg_id(p, x, 1)))
+    jika bulat(b.op) != bulat(Op.Konstan) atau b.imm < 2 atau (b.imm bit_dan (b.imm - 1)) != 0 maka
+        kembalikan 0
+    selesai
+    var k = 0
+    var n = b.imm
+    selama n > 1 lakukan
+        n = n / 2
+        k = k + 1
+    selesai
+    var batas = lebar_byte(x.tipe) * 8 - 1
+    jika x.imm == 1 maka
+        batas = batas - 1
+    selesai
+    jika k > batas maka
+        kembalikan 0
+    selesai
+    kembalikan k
+selesai
+
+# `bagi`/`sisa` 2^`k` tanpa `idiv`; `a` sudah diperluas, `v` = hasil.
+fungsi pilih_bagi_pangkat(k: *Keadaan, x: ir.Instr, v: bulat, a: bulat, pangkat: bulat)
+    var sisa = bulat(x.op) == bulat(Op.Sisa)
+    var lebar = 32
+    jika k.lebar64 maka
+        lebar = 64
+    selesai
+    var kanan = bulat(Geser.Kanan)
+    var kiri = bulat(Geser.Kiri)
+    var tanda_ = bulat(Geser.KananTanda)
+    jika x.imm != 1 maka
+        salin(k, v, a)
+        jika tidak sisa maka
+            keluar(k, MirOp.GeserImm, kanan, salah, v, TANPA, pangkat)
+        lainnya jika pangkat <= 31 maka
+            var masker = (1 geser_kiri pangkat) - 1
+            keluar(k, MirOp.Alu, bulat(Alu.Dan), salah, v, TANPA, masker)
+        lainnya
+            keluar(k, MirOp.GeserImm, kiri, salah, v, TANPA, lebar - pangkat)
+            keluar(k, MirOp.GeserImm, kanan, salah, v, TANPA, lebar - pangkat)
+        selesai
+        kembalikan
+    selesai
+    # t = a + (2^k - 1 bila a negatif), agar pembulatan menuju nol.
+    var t = mr.maya_baru(&k.f)
+    salin(k, t, a)
+    keluar(k, MirOp.GeserImm, tanda_, salah, t, TANPA, lebar - 1)
+    keluar(k, MirOp.GeserImm, kanan, salah, t, TANPA, lebar - pangkat)
+    keluar(k, MirOp.Alu, bulat(Alu.Tambah), salah, t, a, 0)
+    keluar(k, MirOp.GeserImm, tanda_, salah, t, TANPA, pangkat)
+    jika tidak sisa maka
+        salin(k, v, t)
+        kembalikan
+    selesai
+    keluar(k, MirOp.GeserImm, kiri, salah, t, TANPA, pangkat)
+    salin(k, v, a)
+    keluar(k, MirOp.Alu, bulat(Alu.Kurang), salah, v, t, 0)
+selesai
+
 # `Bagi`, `Sisa`, dan geser memakai register tetap; hasil selalu disalin ke maya baru.
 fungsi pilih_biner(k: *Keadaan, p: *ir.Program, x: ir.Instr, v: bulat)
     var op = bulat(x.op)
@@ -608,6 +680,11 @@ fungsi pilih_biner(k: *Keadaan, p: *ir.Program, x: ir.Instr, v: bulat)
     jika op == bulat(Op.Kali) maka
         salin(k, v, a)
         keluar(k, MirOp.Kali, 0, salah, v, b, 0)
+        kembalikan
+    selesai
+    var pangkat = pangkat_bagi(p, x)
+    jika pangkat > 0 maka
+        pilih_bagi_pangkat(k, x, v, luas(k, a, byte_, tanda), pangkat)
         kembalikan
     selesai
     jika op == bulat(Op.Bagi) atau op == bulat(Op.Sisa) maka

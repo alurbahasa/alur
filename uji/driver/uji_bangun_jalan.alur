@@ -318,6 +318,14 @@ uji "bangun: nilai fungsi"
     pastikan(bangun_jalan("uji/driver/data/biner/nilai_fungsi.alur") == 42, "nilai fungsi")
 selesai
 
+uji "bangun: bagi dan sisa pangkat dua sama dengan pembagian"
+    var kosong_ = irisan(alokasi<teks>(1), 1)
+    var a = bangun_jalan_profil("uji/driver/data/biner/bagi_pangkat.alur", kosong_[0:0], "debug")
+    pastikan(a == 0, "debug")
+    var b = bangun_jalan_profil("uji/driver/data/biner/bagi_pangkat.alur", kosong_[0:0], "rilis")
+    pastikan(b == 0, "rilis")
+selesai
+
 uji "bangun: rilis memangkas fungsi mati, fungsi terpakai tetap"
     var kosong_ = irisan(alokasi<teks>(1), 1)
     var a = bangun_jalan_profil("uji/driver/data/biner/nilai_fungsi.alur", kosong_[0:0], "rilis")

@@ -1,0 +1,69 @@
+# `bagi` dan `sisa` berpembagi 2^k (Desain Kodegen 2i): keluar 0 bila semua hasil benar.
+fungsi tanda_benar(a: bulat, q: bulat, r: bulat, d: bulat): boolan
+    jika q * d + r != a atau r >= d atau r <= 0 - d maka
+        kembalikan salah
+    selesai
+    jika a >= 0 maka
+        kembalikan r >= 0
+    selesai
+    kembalikan r <= 0
+selesai
+
+fungsi sempit(i: bulat): bulat
+    var a = bulat8(i - 128)
+    jika tidak tanda_benar(bulat(a), bulat(a / 2), bulat(a % 2), 2) maka
+        kembalikan 1
+    selesai
+    jika tidak tanda_benar(bulat(a), bulat(a / 64), bulat(a % 64), 64) maka
+        kembalikan 2
+    selesai
+    var u = taktanda8(i)
+    jika bulat(u / 128) * 128 + bulat(u % 128) != i atau bulat(u % 128) >= 128 maka
+        kembalikan 3
+    selesai
+    kembalikan 0
+selesai
+
+fungsi lebar(a: bulat): bulat
+    jika tidak tanda_benar(a, a / 2, a % 2, 2) maka
+        kembalikan 4
+    selesai
+    jika tidak tanda_benar(a, a / 8, a % 8, 8) maka
+        kembalikan 5
+    selesai
+    jika tidak tanda_benar(a, a / 4294967296, a % 4294967296, 4294967296) maka
+        kembalikan 6
+    selesai
+    var b = bulat32(a % 1000003)
+    jika tidak tanda_benar(bulat(b), bulat(b / 16), bulat(b % 16), 16) maka
+        kembalikan 7
+    selesai
+    var u = taktanda64(a)
+    jika u / 8 * 8 + u % 8 != u atau u % 8 >= 8 maka
+        kembalikan 8
+    selesai
+    var besar: taktanda64 = 4294967296
+    jika u / 4294967296 * besar + u % 4294967296 != u atau u % 4294967296 >= besar maka
+        kembalikan 9
+    selesai
+    kembalikan 0
+selesai
+
+fungsi utama(): bulat
+    untuk i dalam 0 .. 256 lakukan
+        var s = sempit(i)
+        jika s != 0 maka
+            kembalikan s
+        selesai
+    selesai
+    var maks = 9223372036854775807
+    var nilai = [0, 1, 7, 8, 9, 0 - 1, 0 - 7, 0 - 8, 0 - 9, maks, 0 - maks, 0 - maks - 1,
+        4294967295, 4294967297, 0 - 4294967297]
+    untuk i dalam 0 .. panjang(nilai[0:]) lakukan
+        var l = lebar(nilai[i])
+        jika l != 0 maka
+            kembalikan l
+        selesai
+    selesai
+    kembalikan 0
+selesai
