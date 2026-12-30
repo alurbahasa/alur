@@ -26,7 +26,7 @@ jobs:
       versi: ${{ steps.baca.outputs.versi }}
       bangun: ${{ steps.baca.outputs.bangun }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: baca
         env:
           GH_TOKEN: ${{ github.token }}
@@ -47,7 +47,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: pasang seed
         run: |
           v=$(mingw32-make -s versi-seed)
@@ -66,7 +66,7 @@ jobs:
         run: |
           v=${VERSI_RILIS:-$(bangun/alur.exe --versi | cut -d' ' -f2)}
           mingw32-make kemas VERSI="$v"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: arsip-windows
           path: |
@@ -80,7 +80,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: pasang seed
         run: |
           v=$(make -s versi-seed)
@@ -99,7 +99,7 @@ jobs:
         run: |
           v=${VERSI_RILIS:-$(bangun/alur --versi | cut -d' ' -f2)}
           make kemas VERSI="$v"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: arsip-linux
           path: |
@@ -115,8 +115,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           pattern: arsip-*
           merge-multiple: true
