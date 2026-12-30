@@ -596,7 +596,11 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata, pos: bulat
         kembalikan
     selesai
     jika op == bulat(MirOp.KaliPenuh) maka
-        x86.unari(k, Unari.Kali, x.lebar64, s)
+        var bentuk = Unari.Kali
+        jika x.tanda maka
+            bentuk = Unari.KaliTanda
+        selesai
+        x86.unari(k, bentuk, x.lebar64, s)
         kembalikan
     selesai
     var l = al.lokasi(a, x.tujuan, pos)

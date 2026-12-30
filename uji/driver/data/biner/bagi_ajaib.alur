@@ -1,0 +1,43 @@
+# `bagi` dan `sisa` berpembagi konstan (Desain Kodegen 2j): keluar 0 bila sama dengan `idiv`.
+# Pembagi pembanding dibaca dari larik sehingga bukan konstan.
+fungsi lebar(a: bulat, d: []bulat): boolan
+    var baik = a / 3 == a / d[0] dan a % 3 == a % d[0]
+    baik = baik dan a / 7 == a / d[1] dan a % 7 == a % d[1]
+    baik = baik dan a / 10 == a / d[2] dan a % 10 == a % d[2]
+    baik = baik dan a / 15 == a / d[3] dan a % 15 == a % d[3]
+    baik = baik dan a / 1000 == a / d[4] dan a % 1000 == a % d[4]
+    baik = baik dan a / 4294967297 == a / d[5] dan a % 4294967297 == a % d[5]
+    kembalikan baik
+selesai
+
+fungsi sempit(i: bulat, tiga: bulat8, tujuh: taktanda8, sepuluh: taktanda32): boolan
+    var a = bulat8(i - 128)
+    var u = taktanda8(i)
+    var w = taktanda32(4294967295 - i)
+    var baik = a / 3 == a / tiga dan a % 3 == a % tiga
+    baik = baik dan u / 7 == u / tujuh dan u % 7 == u % tujuh
+    kembalikan baik dan w / 10 == w / sepuluh dan w % 10 == w % sepuluh
+selesai
+
+fungsi utama(): bulat
+    var bagi_ = [3, 7, 10, 15, 1000, 4294967297]
+    var tiga: bulat8 = 3
+    var tujuh: taktanda8 = 7
+    var sepuluh: taktanda32 = 10
+    untuk i dalam 0 .. 256 lakukan
+        jika tidak sempit(i, tiga, tujuh, sepuluh) maka
+            kembalikan 1
+        selesai
+        jika tidak lebar(i - 128, bagi_[0:]) maka
+            kembalikan 2
+        selesai
+    selesai
+    var maks = 9223372036854775807
+    var nilai = [maks, maks - 1, 0 - maks, 0 - maks - 1, 4294967295, 0 - 4294967297]
+    untuk i dalam 0 .. panjang(nilai[0:]) lakukan
+        jika tidak lebar(nilai[i], bagi_[0:]) maka
+            kembalikan 3
+        selesai
+    selesai
+    kembalikan 0
+selesai

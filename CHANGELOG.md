@@ -18,7 +18,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 - Program hasil kompilasi lebih kecil karena akses data berjarak tetap dihitung dalam satu instruksi.
 - Program profil `rilis` tidak lagi menambah atau mengurangi dengan nol.
 - Program profil `rilis` memanggil lebih sedikit fungsi kecil karena lebih banyak yang disisipkan.
-- Pembagian dan sisa bagi dengan bilangan tetap pangkat dua lebih cepat.
+- Pembagian dan sisa bagi dengan bilangan tetap lebih cepat.
 
 ### Fixed
 

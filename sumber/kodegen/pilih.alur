@@ -11,6 +11,7 @@ impor inti_alur.fatal ambil galat_internal
 impor inti_alur.target ambil Abi
 impor tengah_alur.ir sebagai ir ambil Op, TipeIr, Kondisi, DataIr
 impor mir sebagai mr ambil MirFungsi, MirBlok, MirInstr, MirOp, Runtime, Salinan, REG_ARG, REG_ARG_XMM, XMM_AWAL
+impor ajaib ambil ajaib_bertanda
 impor x86 ambil Alu, Geser, Sse, Syarat
 
 tetap RAX = 0
@@ -276,7 +277,7 @@ selesai
 # Lebar dan perluasan operan mengikuti tipe operan, bukan hasil `I1`.
 # Operan kedua `x` disandikan di instruksi (Desain Kodegen bagian 2d).
 fungsi operan_langsung(p: *ir.Program, x: ir.Instr): boolan
-    jika pangkat_bagi(p, x) > 0 maka
+    jika pangkat_bagi(p, x) > 0 atau pembagi_ajaib(p, x) > 0 maka
         kembalikan benar
     selesai
     jika geser_p(bulat(x.op)) maka
@@ -586,9 +587,8 @@ fungsi pilih_limpah_cabang(k: *Keadaan, p: *ir.Program, x: ir.Instr)
     keluar(k, MirOp.CabangBendera, tidak_, salah, TANPA, syarat, ya)
 selesai
 
-# Nilai `k` bila `bagi`/`sisa` berpembagi `konstan` 2^k yang sah, selain itu 0
-# (Desain Kodegen bagian 2i).
-fungsi pangkat_bagi(p: *ir.Program, x: ir.Instr): bulat
+# Pembagi `konstan` minimal 2 pada `bagi`/`sisa` bulat, selain itu 0.
+fungsi pembagi_konstan(p: *ir.Program, x: ir.Instr): bulat
     var op = bulat(x.op)
     jika op != bulat(Op.Bagi) dan op != bulat(Op.Sisa) maka
         kembalikan 0
@@ -597,11 +597,32 @@ fungsi pangkat_bagi(p: *ir.Program, x: ir.Instr): bulat
         kembalikan 0
     selesai
     var b = dft.ambil<ir.Instr>(p.instr, indeks(arg_id(p, x, 1)))
-    jika bulat(b.op) != bulat(Op.Konstan) atau b.imm < 2 atau (b.imm bit_dan (b.imm - 1)) != 0 maka
+    jika bulat(b.op) != bulat(Op.Konstan) atau b.imm < 2 maka
+        kembalikan 0
+    selesai
+    kembalikan b.imm
+selesai
+
+# Pembagi yang diganti bilangan ajaib (Desain Kodegen bagian 2j), selain itu 0.
+fungsi pembagi_ajaib(p: *ir.Program, x: ir.Instr): bulat
+    var d = pembagi_konstan(p, x)
+    jika d < 3 atau d >= 4611686018427387904 atau (d bit_dan (d - 1)) == 0 maka
+        kembalikan 0
+    selesai
+    jika x.imm != 1 dan lebar_byte(x.tipe) == 8 maka
+        kembalikan 0
+    selesai
+    kembalikan d
+selesai
+
+# Nilai `k` bila pembagi `konstan` 2^k yang sah, selain itu 0 (Desain Kodegen bagian 2i).
+fungsi pangkat_bagi(p: *ir.Program, x: ir.Instr): bulat
+    var d = pembagi_konstan(p, x)
+    jika d == 0 atau (d bit_dan (d - 1)) != 0 maka
         kembalikan 0
     selesai
     var k = 0
-    var n = b.imm
+    var n = d
     selama n > 1 lakukan
         n = n / 2
         k = k + 1
@@ -655,6 +676,42 @@ fungsi pilih_bagi_pangkat(k: *Keadaan, x: ir.Instr, v: bulat, a: bulat, pangkat:
     keluar(k, MirOp.Alu, bulat(Alu.Kurang), salah, v, t, 0)
 selesai
 
+# `bagi`/`sisa` `d` tanpa `idiv`, dihitung 64 bit; `v` = hasil (Desain Kodegen bagian 2j).
+fungsi pilih_bagi_ajaib(k: *Keadaan, x: ir.Instr, v: bulat, a: bulat, byte_: bulat, d: bulat)
+    k.lebar64 = benar
+    var n = a
+    jika byte_ < 8 maka
+        n = mr.maya_baru(&k.f)
+        keluar(k, MirOp.Perluas, byte_, x.imm == 1, n, a, 0)
+    selesai
+    var j = ajaib_bertanda(d)
+    var m = mr.maya_baru(&k.f)
+    keluar(k, MirOp.Konstan, 0, salah, m, TANPA, j.pengali)
+    salin(k, RAX, m)
+    keluar(k, MirOp.KaliPenuh, 0, benar, TANPA, n, 0)
+    var q = mr.maya_baru(&k.f)
+    salin(k, q, RDX)
+    jika j.pengali < 0 maka
+        keluar(k, MirOp.Alu, bulat(Alu.Tambah), salah, q, n, 0)
+    selesai
+    jika j.geseran > 0 maka
+        keluar(k, MirOp.GeserImm, bulat(Geser.KananTanda), salah, q, TANPA, j.geseran)
+    selesai
+    var t = mr.maya_baru(&k.f)
+    salin(k, t, n)
+    keluar(k, MirOp.GeserImm, bulat(Geser.Kanan), salah, t, TANPA, 63)
+    keluar(k, MirOp.Alu, bulat(Alu.Tambah), salah, q, t, 0)
+    jika bulat(x.op) == bulat(Op.Bagi) maka
+        salin(k, v, q)
+        kembalikan
+    selesai
+    var c = mr.maya_baru(&k.f)
+    keluar(k, MirOp.Konstan, 0, salah, c, TANPA, d)
+    keluar(k, MirOp.Kali, 0, salah, q, c, 0)
+    salin(k, v, n)
+    keluar(k, MirOp.Alu, bulat(Alu.Kurang), salah, v, q, 0)
+selesai
+
 # `Bagi`, `Sisa`, dan geser memakai register tetap; hasil selalu disalin ke maya baru.
 fungsi pilih_biner(k: *Keadaan, p: *ir.Program, x: ir.Instr, v: bulat)
     var op = bulat(x.op)
@@ -685,6 +742,11 @@ fungsi pilih_biner(k: *Keadaan, p: *ir.Program, x: ir.Instr, v: bulat)
     var pangkat = pangkat_bagi(p, x)
     jika pangkat > 0 maka
         pilih_bagi_pangkat(k, x, v, luas(k, a, byte_, tanda), pangkat)
+        kembalikan
+    selesai
+    var d = pembagi_ajaib(p, x)
+    jika d > 0 maka
+        pilih_bagi_ajaib(k, x, v, a, byte_, d)
         kembalikan
     selesai
     jika op == bulat(Op.Bagi) atau op == bulat(Op.Sisa) maka

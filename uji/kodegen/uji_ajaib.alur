@@ -1,0 +1,16 @@
+# Uji `kodegen/ajaib` (Desain Kodegen bagian 2j).
+impor kodegen_alur.ajaib ambil ajaib_bertanda
+
+fungsi cocok(d: bulat, pengali: bulat, geseran: bulat): boolan
+    var a = ajaib_bertanda(d)
+    kembalikan a.pengali == pengali dan a.geseran == geseran
+selesai
+
+uji "ajaib: nilai acuan GCC dan Clang"
+    pastikan(cocok(3, 6148914691236517206, 0), "3")
+    pastikan(cocok(5, 7378697629483820647, 1), "5")
+    pastikan(cocok(7, 5270498306774157605, 1), "7")
+    pastikan(cocok(10, 7378697629483820647, 2), "10")
+    pastikan(cocok(15, 0 - 8608480567731124087, 3), "15, pengali negatif")
+    pastikan(cocok(1000, 2361183241434822607, 7), "1000")
+selesai

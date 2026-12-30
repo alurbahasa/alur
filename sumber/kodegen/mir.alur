@@ -542,6 +542,9 @@ fungsi nama_op(x: MirInstr): teks
         kembalikan "setel"
     selesai
     jika k == bulat(MirOp.KaliPenuh) maka
+        jika x.tanda maka
+            kembalikan "kali_penuh_b"
+        selesai
         kembalikan "kali_penuh"
     selesai
     jika k == bulat(MirOp.Kali) maka

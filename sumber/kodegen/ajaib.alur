@@ -1,0 +1,48 @@
+# Bilangan ajaib pembagian bertanda 64 bit (Desain Kodegen bagian 2j; Hacker's Delight bab 10).
+
+ekspor rekaman Ajaib
+    pengali: bulat # 64 bit bertanda
+    geseran: bulat
+selesai
+
+# Wajib 3 <= `d` < 2^62 dan bukan pangkat dua.
+ekspor fungsi ajaib_bertanda(d: bulat): Ajaib
+    var maks: taktanda64 = 9223372036854775807
+    var dua63 = maks + 1
+    var ad = taktanda64(d)
+    var anc = dua63 - 1 - dua63 % ad
+    var p = 63
+    var q1 = dua63 / anc
+    var r1 = dua63 - q1 * anc
+    var q2 = dua63 / ad
+    var r2 = dua63 - q2 * ad
+    var lagi = benar
+    selama lagi lakukan
+        p = p + 1
+        q1 = q1 * 2
+        r1 = r1 * 2
+        jika r1 >= anc maka
+            q1 = q1 + 1
+            r1 = r1 - anc
+        selesai
+        q2 = q2 * 2
+        r2 = r2 * 2
+        jika r2 >= ad maka
+            q2 = q2 + 1
+            r2 = r2 - ad
+        selesai
+        var delta = ad - r2
+        var sama_ = q1 == delta dan r1 == 0
+        lagi = q1 < delta atau sama_
+    selesai
+    var m = q2 + 1
+    var pengali = 0
+    jika m <= maks maka
+        pengali = bulat(m)
+    lainnya
+        # Pola bit `m` dibaca bertanda: m - 2^64.
+        var semua = maks * 2 + 1
+        pengali = 0 - bulat(semua - m) - 1
+    selesai
+    kembalikan Ajaib(pengali: pengali, geseran: p - 64)
+selesai

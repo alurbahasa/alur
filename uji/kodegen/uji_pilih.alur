@@ -25,10 +25,10 @@ uji "pilih: bagi bertanda"
     var b = bg.bangun_awal(1, 8)
     var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
     var x = bg.bangun_konstan(&b, TipeIr.I64, 7)
-    var y = bg.bangun_konstan(&b, TipeIr.I64, 3)
+    var y = bg.bangun_konstan(&b, TipeIr.I64, 0 - 3)
     var h = bg.bangun_bertanda(&b, Op.Bagi, TipeIr.I64, benar, x, y)
     bg.bangun_kembalikan(&b, h)
-    var mau = "mir f\nb0:\n  v0 = konstan q 7\n  v1 = konstan q 3\n  rax = salin q v0\n  bagi_b q v1\n  v2 = salin q rax\n  rax = salin q v2\n  kembalikan q rax\n"
+    var mau = "mir f\nb0:\n  v0 = konstan q 7\n  v1 = konstan q -3\n  rax = salin q v0\n  bagi_b q v1\n  v2 = salin q rax\n  rax = salin q v2\n  kembalikan q rax\n"
     periksa_mir(&b, f, mau)
     bg.bangun_lepas(b)
 selesai
