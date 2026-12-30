@@ -87,3 +87,56 @@ uji "rentang: sisa melewati batas dipertahankan"
     var x = sisa_batas(7)
     pastikan(bulat(x.op) == bulat(Op.Banding), "tetap")
 selesai
+
+# Limpah kali `a * a`; `a` menurut `sumber_`: 0 parameter, 1 `dan`, 2 `perluas`, 3 `perluas` lalu `bagi`.
+fungsi limpah_kali(sumber_: bulat, bertanda: boolan): Instr
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
+    var x = bg.bangun_param(&b, TipeIr.I64)
+    var sempit = bg.bangun_param(&b, TipeIr.I32)
+    var a = x
+    jika sumber_ == 1 maka
+        var topeng = bg.bangun_konstan(&b, TipeIr.I64, 255)
+        a = bg.bangun_biner(&b, Op.Dan, TipeIr.I64, x, topeng)
+    selesai
+    jika sumber_ >= 2 maka
+        a = bg.bangun_perluas(&b, sempit, salah)
+    selesai
+    jika sumber_ == 3 maka
+        var empat = bg.bangun_konstan(&b, TipeIr.I64, 4)
+        a = bg.bangun_biner(&b, Op.Bagi, TipeIr.I64, a, empat)
+    selesai
+    var cek = bg.bangun_bertanda(&b, Op.LimpahKali, TipeIr.I1, bertanda, a, a)
+    bg.bangun_kembalikan(&b, x)
+    bg.bangun_selesai(&b)
+    buang_periksa(&b.p)
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    var hasil = dft.ambil<Instr>(b.p.instr, indeks(cek))
+    bg.bangun_lepas(b)
+    kembalikan hasil
+selesai
+
+uji "rentang: limpah operan tak diketahui dipertahankan"
+    var x = limpah_kali(0, benar)
+    pastikan(bulat(x.op) == bulat(Op.LimpahKali), "tetap")
+selesai
+
+uji "rentang: limpah hasil dan dibuang"
+    var x = limpah_kali(1, benar)
+    pastikan(bulat(x.op) == bulat(Op.Konstan) dan x.imm == 0, "dibuang")
+selesai
+
+uji "rentang: limpah tak bertanda dipertahankan"
+    var x = limpah_kali(1, salah)
+    pastikan(bulat(x.op) == bulat(Op.LimpahKali), "tetap")
+selesai
+
+uji "rentang: limpah perluasan 32 bit dipertahankan"
+    var x = limpah_kali(2, benar)
+    pastikan(bulat(x.op) == bulat(Op.LimpahKali), "tetap")
+selesai
+
+uji "rentang: limpah hasil bagi dibuang"
+    var x = limpah_kali(3, benar)
+    pastikan(bulat(x.op) == bulat(Op.Konstan) dan x.imm == 0, "dibuang")
+selesai
