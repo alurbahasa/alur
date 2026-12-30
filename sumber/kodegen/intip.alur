@@ -1,0 +1,46 @@
+# Peephole MIR (Desain Optimasi bagian 12): buang salinan yang tidak mengubah nilai.
+impor daftar sebagai dft
+impor mir sebagai mr ambil MirInstr, MirBlok, MirFungsi, MirOp
+
+# Salinan 32 bit menolkan 32 bit atas, sehingga hanya 64 bit yang boleh dibuang.
+fungsi salin_penuh(x: MirInstr): boolan
+    kembalikan bulat(x.op) == bulat(MirOp.Salin) dan x.lebar64
+selesai
+
+# `salin balik`: `x` membalik salinan tepat sebelumnya.
+fungsi salin_balik(sebelum: MirInstr, x: MirInstr): boolan
+    var keduanya = salin_penuh(sebelum) dan salin_penuh(x)
+    var balik = sebelum.tujuan == x.sumber dan sebelum.sumber == x.tujuan
+    kembalikan keduanya dan balik
+selesai
+
+# Menulis ulang `instr` dan rentang tiap blok; salinan paralel tidak disentuh.
+ekspor fungsi intip(f: *MirFungsi)
+    var asal = dft.baru<MirInstr>()
+    untuk i dalam 0 .. dft.panjang<MirInstr>(f.instr) lakukan
+        dft.tambah<MirInstr>(&asal, dft.ambil<MirInstr>(f.instr, i))
+    selesai
+    dft.kosongkan<MirInstr>(&f.instr)
+    untuk b dalam 0 .. dft.panjang<MirBlok>(f.blok) lakukan
+        var bl = dft.ambil<MirBlok>(f.blok, b)
+        var awal = dft.panjang<MirInstr>(f.instr)
+        untuk k dalam 0 .. bl.jumlah lakukan
+            var x = dft.ambil<MirInstr>(asal, bl.awal + k)
+            var buang = salin_penuh(x) dan x.tujuan == x.sumber
+            var n = dft.panjang<MirInstr>(f.instr)
+            jika n > awal maka
+                var sebelum = dft.ambil<MirInstr>(f.instr, n - 1)
+                jika salin_balik(sebelum, x) maka
+                    buang = benar
+                selesai
+            selesai
+            jika tidak buang maka
+                dft.tambah<MirInstr>(&f.instr, x)
+            selesai
+        selesai
+        bl.awal = awal
+        bl.jumlah = dft.panjang<MirInstr>(f.instr) - awal
+        dft.pasang<MirBlok>(f.blok, b, bl)
+    selesai
+    dft.lepas<MirInstr>(asal)
+selesai

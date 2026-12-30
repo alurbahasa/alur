@@ -8,6 +8,7 @@ impor tengah_alur.ir sebagai ir ambil DataIr, PenunjukData
 impor mir sebagai mr ambil MirInstr, MirOp
 impor pilih sebagai pl
 impor tata_blok sebagai ur
+impor intip sebagai it
 impor alokasi sebagai al
 impor periksa sebagai pr
 impor pancar sebagai pc
@@ -44,7 +45,7 @@ fungsi pasang_data(o: *ModelObjek, p: *ir.Program, nomor: bulat)
 selesai
 
 # Hasil = indeks simbol fungsi di `o`. `p` wajib hidup selama `o` (nama dipinjam).
-ekspor fungsi kodegen_fungsi(o: *ModelObjek, p: *ir.Program, fungsi_: Id, abi: Abi): bulat
+ekspor fungsi kodegen_fungsi(o: *ModelObjek, p: *ir.Program, fungsi_: Id, abi: Abi, rilis: boolan): bulat
     var m = pl.pilih_fungsi(p, fungsi_, abi)
     untuk i dalam 0 .. dft.panjang<MirInstr>(m.instr) lakukan
         var x = dft.ambil<MirInstr>(m.instr, i)
@@ -59,6 +60,9 @@ ekspor fungsi kodegen_fungsi(o: *ModelObjek, p: *ir.Program, fungsi_: Id, abi: A
             var d = dft.ambil<DataIr>(p.pustaka, g.pustaka - 1)
             ob.definisi_luar(o, x.imm, g.nama, tk.lihat(d.isi))
         selesai
+    selesai
+    jika rilis maka
+        it.intip(&m)
     selesai
     ur.urut_blok(&m)
     var a = al.alokasi_fungsi(&m)

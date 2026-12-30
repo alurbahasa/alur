@@ -44,7 +44,7 @@ uji "memori: bingkai slot rata 16"
     var b = bg.bangun_awal(1, 8)
     var f = tulis_baca(&b)
     var o = ob.objek_baru()
-    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64)
+    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64, salah)
     pastikan(dft.panjang<Pelepasan>(o.pelepasan) == 1, "tanpa dorong")
     var x = dft.ambil<Pelepasan>(o.pelepasan, 0)
     pastikan(x.ukuran == 24, "ukuran")
@@ -69,7 +69,7 @@ fungsi pakai_rep(n: bulat): boolan
     var b = bg.bangun_awal(1, 8)
     var f = salin_slot(&b, n)
     var o = ob.objek_baru()
-    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64)
+    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64, salah)
     var ketemu = salah
     untuk i dalam 0 .. dft.panjang<byte>(o.kode.isi) - 1 lakukan
         var satu = bulat(dft.ambil<byte>(o.kode.isi, i))
@@ -115,7 +115,7 @@ uji "memori: data berpenunjuk memasang relokasi"
     bg.bangun_kembalikan(&b, x)
     bg.bangun_selesai(&b)
     var o = ob.objek_baru()
-    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64)
+    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64, salah)
     var rata = 0
     untuk i dalam 0 .. dft.panjang<Relok>(o.relok) lakukan
         var r = dft.ambil<Relok>(o.relok, i)
@@ -157,7 +157,7 @@ uji "memori: data masuk DataBaca dengan relokasi"
     var b = bg.bangun_awal(1, 8)
     var f = panik_data(&b)
     var o = ob.objek_baru()
-    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64)
+    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64, salah)
     pastikan(dft.panjang<byte>(o.data_baca.isi) == 5, "data")
     pastikan(dft.panjang<Relok>(o.relok) == 2, "relokasi")
     ob.objek_lepas(o)
@@ -169,7 +169,7 @@ fungsi relok_slot(n: bulat): bulat
     var b = bg.bangun_awal(1, 8)
     var f = salin_slot(&b, n)
     var o = ob.objek_baru()
-    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64)
+    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64, salah)
     var jumlah = dft.panjang<Relok>(o.relok)
     ob.objek_lepas(o)
     bg.bangun_lepas(b)

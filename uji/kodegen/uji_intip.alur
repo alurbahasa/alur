@@ -1,0 +1,51 @@
+# Uji peephole MIR: salinan diri dan salinan balik dibuang, rentang blok ikut bergeser.
+impor daftar sebagai dft
+impor kodegen_alur.mir sebagai mr ambil MirFungsi, MirBlok, MirInstr, MirOp
+impor kodegen_alur.intip sebagai it
+
+fungsi salin(f: *MirFungsi, tujuan: bulat, sumber: bulat, lebar64: boolan)
+    mr.mir_tambah(f, MirInstr(
+        op: MirOp.Salin,
+        varian: 0,
+        lebar64: lebar64,
+        tanda: salah,
+        tujuan: tujuan,
+        sumber: sumber,
+        imm: 0,
+    ))
+selesai
+
+fungsi jumlah(f: *MirFungsi, b: bulat): bulat
+    var bl = dft.ambil<MirBlok>(f.blok, b)
+    kembalikan bl.jumlah
+selesai
+
+uji "intip: salin diri dan salin balik dibuang"
+    var f = mr.mir_fungsi_baru("f")
+    mr.blok_baru(&f)
+    salin(&f, 32, 32, benar)
+    salin(&f, 33, 32, benar)
+    salin(&f, 32, 33, benar)
+    mr.blok_baru(&f)
+    salin(&f, 34, 35, benar)
+    it.intip(&f)
+    pastikan(jumlah(&f, 0) == 1, "blok pertama")
+    pastikan(jumlah(&f, 1) == 1, "blok kedua")
+    var bl = dft.ambil<MirBlok>(f.blok, 1)
+    pastikan(bl.awal == 1, "awal blok kedua")
+    mr.mir_fungsi_lepas(f)
+selesai
+
+uji "intip: salinan 32 bit dan lintas blok dipertahankan"
+    var f = mr.mir_fungsi_baru("f")
+    mr.blok_baru(&f)
+    salin(&f, 32, 32, salah)
+    salin(&f, 33, 32, benar)
+    salin(&f, 32, 33, salah)
+    mr.blok_baru(&f)
+    salin(&f, 33, 32, benar)
+    it.intip(&f)
+    pastikan(jumlah(&f, 0) == 3, "32 bit")
+    pastikan(jumlah(&f, 1) == 1, "lintas blok")
+    mr.mir_fungsi_lepas(f)
+selesai

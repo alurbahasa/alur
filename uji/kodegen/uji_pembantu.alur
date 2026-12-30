@@ -62,7 +62,7 @@ uji "objek: alokasi dan lepas merujuk simbol runtime"
     bg.bangun_kembalikan(&b, n)
     bg.bangun_selesai(&b)
     var o = ob.objek_baru()
-    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64)
+    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64, salah)
     var jumlah = dft.panjang<Simbol>(o.simbol)
     var a = ob.simbol_luar(&o, "jalan_alokasi")
     var l = ob.simbol_luar(&o, "jalan_lepas")
@@ -112,7 +112,7 @@ uji "pembantu: syscall dan tumpukan_awal berbagi simbol dengan _start"
     bg.bangun_kembalikan(&b, w)
     bg.bangun_selesai(&b)
     var o = ob.objek_baru()
-    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64)
+    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64, salah)
     var x = dft.ambil<Simbol>(o.simbol, s)
     var jumlah = 0
     untuk i dalam 1 .. x.ukuran lakukan
@@ -149,7 +149,7 @@ uji "pembantu: utas_clone memuat dua syscall"
     bg.bangun_kembalikan(&b, h)
     bg.bangun_selesai(&b)
     var o = ob.objek_baru()
-    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64)
+    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64, salah)
     var x = dft.ambil<Simbol>(o.simbol, s)
     var jumlah = 0
     untuk i dalam 1 .. x.ukuran lakukan
@@ -172,7 +172,7 @@ uji "pembantu: keadaan_jalan satu simbol data nol 4096 byte"
     bg.bangun_kembalikan(&b, q)
     bg.bangun_selesai(&b)
     var o = ob.objek_baru()
-    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64)
+    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64, salah)
     var rujukan = ob.simbol_luar(&o, "keadaan_jalan")
     var jumlah = dft.panjang<Simbol>(o.simbol)
     pancar_pembantu(&o)

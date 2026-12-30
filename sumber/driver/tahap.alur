@@ -285,7 +285,7 @@ fungsi binerkan(
         var f = dft.ambil<ir.Fungsi>(hasil.b.p.daftar_fungsi, i)
         var dipakai = tidak pangkas atau dft.ambil<boolan>(hidup, i)
         jika f.pustaka == 0 dan dipakai maka
-            var x = kodegen_fungsi(&o, &hasil.b.p, id_dari_indeks(i), sasaran.abi)
+            var x = kodegen_fungsi(&o, &hasil.b.p, id_dari_indeks(i), sasaran.abi, pangkas)
         selesai
     selesai
     dft.lepas<boolan>(hidup)
