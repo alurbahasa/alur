@@ -1,4 +1,4 @@
-# Pemeriksa IR (Desain Turun; aturan Riset Tengah Alur C butir 10). Melapor pelanggaran pertama;
+# Pemeriksa IR (Desain Turun). Melapor pelanggaran pertama;
 # pemanggil menjadikannya galat internal.
 impor daftar sebagai dft
 impor inti_alur.tabel ambil Id, id_kosong_p, indeks

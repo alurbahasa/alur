@@ -13,7 +13,7 @@ ekspor fungsi abs_aman(x: bulat): Opsi<bulat>
     kembalikan Opsi.Ada(x)
 selesai
 
-# Tiga fungsi di bawah memakai bawaan `*_limpah` (pemilik tunggal logika limpah; Riset Tengah butir 93).
+# Tiga fungsi di bawah memakai bawaan `*_limpah` (pemilik tunggal logika limpah).
 ekspor fungsi tambah_aman(a: bulat, b: bulat): Opsi<bulat>
     var hasil = 0
     jika tambah_limpah(a, b, &hasil) maka

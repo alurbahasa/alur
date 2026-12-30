@@ -37,7 +37,7 @@ fungsi urai_fungsi(u: *Urai): Id
     kembalikan k.n
 selesai
 
-# Atribut fungsi `sebaris` dan `jangan_sebaris` (Riset Tengah butir 56) di depan `fungsi`; bendera
+# Atribut fungsi `sebaris` dan `jangan_sebaris` di depan `fungsi`; bendera
 # disimpan di `nilai_bulat` simpul Fungsi: bit 1 = sebaris, bit 2 = jangan_sebaris.
 fungsi urai_fungsi_beratribut(u: *Urai): Id
     var awal = rentang_tok(u)
@@ -415,7 +415,7 @@ fungsi urai_pastikan(u: *Urai): Id
     kembalikan n
 selesai
 
-# uji = "uji" teks badan "selesai" (tingkat atas; Riset Tengah butir 56). a = Teks nama, b = badan.
+# uji = "uji" teks badan "selesai" (tingkat atas). a = Teks nama, b = badan.
 fungsi urai_uji(u: *Urai): Id
     var awal = rentang_tok(u)
     maju(u)

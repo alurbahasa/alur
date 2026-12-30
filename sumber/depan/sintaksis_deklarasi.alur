@@ -288,7 +288,7 @@ ekspor fungsi awal_handle(u: *Urai): boolan
     ) dan adalah_di(u, 1, JenisToken.Pengenal) dan kata_sama(u, t, "handle")
 selesai
 
-# Atribut rekaman `tata_c` dan `kemas` (Riset Tengah butir 61): kata kontekstual (pengenal) tepat di
+# Atribut rekaman `tata_c` dan `kemas`: kata kontekstual (pengenal) tepat di
 # depan `rekaman`; bendera di `nilai_bulat` simpul Rekaman: bit 1 = tata_c, bit 2 = kemas.
 fungsi bit_atribut_rekaman(u: *Urai, k: bulat): taktanda64
     var t = tok_di(u, k)
@@ -359,7 +359,7 @@ ekspor fungsi urai_impor(u: *Urai): Id
         alias = ruas.rentang
     selesai
     var kata_alias = salah
-    jika kata_sama(u, tok(u), "sebagai") maka # `impor x sebagai y` (Riset Tengah butir 60, i1)
+    jika kata_sama(u, tok(u), "sebagai") maka # `impor x sebagai y`
         maju(u)
         var a = harap(u, JenisToken.Pengenal)
         jika u.panik maka

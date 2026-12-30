@@ -70,7 +70,7 @@ ekspor jenis Op
     KeadaanJalan
 selesai
 
-# Kondisi `Banding` (Alur C); akhiran `T` = tak bertanda. Urutan dipakai pemeriksa.
+# Kondisi `Banding`; akhiran `T` = tak bertanda. Urutan dipakai pemeriksa.
 ekspor jenis Kondisi
     Sama
     TakSama

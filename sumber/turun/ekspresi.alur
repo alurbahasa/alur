@@ -692,7 +692,7 @@ fungsi iris_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai
 selesai
 
 # `panjang(x)` atas irisan atau `teks` (panjang di offset 8).
-# Bulat ke bulat: melebar menurut tanda sumber, menyempit memotong (Alur C butir 28).
+# Bulat ke bulat: melebar menurut tanda sumber, menyempit memotong.
 fungsi konversi_(
     t: *Bertipe,
     p: *Penurun,
