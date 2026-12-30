@@ -245,6 +245,21 @@ ekspor fungsi alu_imm(o: *Penulis, op: Alu, lebar64: boolan, r: bulat, imm: bula
     selesai
 selesai
 
+# `imul r, r, imm32`; bentuk `6B` untuk imm 8 bit.
+ekspor fungsi kali_imm(o: *Penulis, lebar64: boolan, r: bulat, imm: bulat)
+    rex(o, lebar64, r, 0, r, salah)
+    var pendek = imm >= -128 dan imm <= 127
+    jika pendek maka
+        b8(o, 107)
+        modrm(o, 3, r, r)
+        b8(o, imm bit_dan 255)
+    lainnya
+        b8(o, 105)
+        modrm(o, 3, r, r)
+        srl.tulis_u32(o, taktanda32(imm))
+    selesai
+selesai
+
 # `imul tujuan, sumber` (hasil dipotong selebar operan).
 ekspor fungsi kali(o: *Penulis, lebar64: boolan, tujuan: bulat, sumber: bulat)
     rex(o, lebar64, tujuan, 0, sumber, salah)

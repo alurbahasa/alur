@@ -19,6 +19,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 - Program profil `rilis` tidak lagi menambah atau mengurangi dengan nol.
 - Program profil `rilis` memanggil lebih sedikit fungsi kecil karena lebih banyak yang disisipkan.
 - Pembagian dan sisa bagi dengan bilangan tetap lebih cepat.
+- Perkalian dengan bilangan tetap tidak lagi memakai register tambahan.
 
 ### Fixed
 

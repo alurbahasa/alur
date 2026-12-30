@@ -285,7 +285,8 @@ fungsi operan_langsung(p: *ir.Program, x: ir.Instr): boolan
         kembalikan bulat(jumlah.op) == bulat(Op.Konstan)
     selesai
     var banding = bulat(x.op) == bulat(Op.Banding)
-    jika alu_dari(bulat(x.op)) == TANPA dan tidak banding maka
+    var kali_ = bulat(x.op) == bulat(Op.Kali)
+    jika alu_dari(bulat(x.op)) == TANPA dan tidak banding dan tidak kali_ maka
         kembalikan salah
     selesai
     var tipe = x_tipe(p, x)
@@ -723,6 +724,11 @@ fungsi pilih_biner(k: *Keadaan, p: *ir.Program, x: ir.Instr, v: bulat)
     jika langsung dan alu != TANPA maka
         salin(k, v, a)
         keluar(k, MirOp.Alu, alu, salah, v, TANPA, nilai_langsung(p, x))
+        kembalikan
+    selesai
+    jika langsung dan op == bulat(Op.Kali) maka
+        salin(k, v, a)
+        keluar(k, MirOp.Kali, 0, salah, v, TANPA, nilai_langsung(p, x))
         kembalikan
     selesai
     var b = TANPA # jumlah geser langsung tidak punya register

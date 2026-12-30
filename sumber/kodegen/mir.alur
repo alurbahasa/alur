@@ -645,7 +645,7 @@ fungsi tulis_instr(k: *bgn.Pembangun, x: MirInstr)
     var langsung_ = panggil_ dan bulat(x.op) != bulat(MirOp.PanggilTl)
     var geser_ = bulat(x.op) == bulat(MirOp.GeserImm)
     var imm_ = langsung_ atau arg_ atau par_ atau slot_ atau blok_ atau data_ atau geser_
-    var alu_ = bulat(x.op) == bulat(MirOp.Alu) atau pakai_varian
+    var alu_ = bulat(x.op) == bulat(MirOp.Alu) atau bulat(x.op) == bulat(MirOp.Kali) atau pakai_varian
     var operan_imm = alu_ dan x.sumber < 0
     var geseran = (muat_ atau simpan_) dan x.imm != 0
     jika imm_ atau panik atau operan_imm atau geseran atau bulat(x.op) == bulat(MirOp.Konstan) maka

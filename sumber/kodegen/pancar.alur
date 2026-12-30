@@ -415,7 +415,11 @@ fungsi hitung(k: *Penulis, x: MirInstr, t: bulat, s: bulat)
         kembalikan
     selesai
     jika op == bulat(MirOp.Kali) maka
-        x86.kali(k, x.lebar64, t, s)
+        jika s == TANPA maka
+            x86.kali_imm(k, x.lebar64, t, x.imm)
+        lainnya
+            x86.kali(k, x.lebar64, t, s)
+        selesai
         kembalikan
     selesai
     jika op == bulat(MirOp.TukarMem) maka
