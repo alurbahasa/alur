@@ -1,0 +1,249 @@
+# Urutan blok (Desain Kodegen 2l): pendahulu maju lebih dulu, blok satu putaran bersebelahan.
+impor daftar sebagai dft
+impor mir sebagai mr ambil MirFungsi, MirBlok, MirInstr, MirOp
+
+tetap BARU = 0
+tetap DILALUI = 1
+tetap SELESAI = 2
+tetap TANPA = -1
+
+rekaman Graf
+    keadaan: dft.Daftar<bulat> # per blok: BARU, DILALUI, SELESAI
+    mundur: dft.Daftar<boolan> # per tepi: blok * 2 + ke
+    kepala_pred: dft.Daftar<bulat> # per blok: tepi masuk terakhir
+    pred_asal: dft.Daftar<bulat>
+    pred_mundur: dft.Daftar<boolan>
+    pred_berikut: dft.Daftar<bulat>
+    sisa: dft.Daftar<bulat> # per blok: pendahulu maju yang belum diurutkan
+    kedalaman: dft.Daftar<bulat>
+    tanda: dft.Daftar<bulat> # per blok: kepala putaran terakhir yang mencakupnya
+    tumpukan: dft.Daftar<bulat>
+selesai
+
+fungsi isi(n: bulat, x: bulat): dft.Daftar<bulat>
+    var d = dft.baru<bulat>()
+    untuk i dalam 0 .. n lakukan
+        dft.tambah<bulat>(&d, x)
+    selesai
+    kembalikan d
+selesai
+
+fungsi cabut(g: *Graf): bulat
+    var i = dft.panjang<bulat>(g.tumpukan) - 1
+    var x = dft.ambil<bulat>(g.tumpukan, i)
+    dft.hapus_di<bulat>(&g.tumpukan, i)
+    kembalikan x
+selesai
+
+fungsi catat_tepi(g: *Graf, asal: bulat, ke: bulat, tujuan: bulat)
+    var balik = dft.ambil<bulat>(g.keadaan, tujuan) == DILALUI
+    dft.pasang<boolan>(g.mundur, asal * 2 + ke, balik)
+    var e = dft.panjang<bulat>(g.pred_asal)
+    dft.tambah<bulat>(&g.pred_asal, asal)
+    dft.tambah<boolan>(&g.pred_mundur, balik)
+    dft.tambah<bulat>(&g.pred_berikut, dft.ambil<bulat>(g.kepala_pred, tujuan))
+    dft.pasang<bulat>(g.kepala_pred, tujuan, e)
+    jika tidak balik maka
+        dft.pasang<bulat>(g.sisa, tujuan, dft.ambil<bulat>(g.sisa, tujuan) + 1)
+    selesai
+selesai
+
+# DFS dari blok masuk tanpa rekursi (CWE-674); tumpukan berisi pasangan (blok, sisi berikut).
+fungsi telusur(f: *MirFungsi, g: *Graf)
+    dft.pasang<bulat>(g.keadaan, 0, DILALUI)
+    dft.tambah<bulat>(&g.tumpukan, 0)
+    dft.tambah<bulat>(&g.tumpukan, 0)
+    selama dft.panjang<bulat>(g.tumpukan) > 0 lakukan
+        var ke = cabut(g)
+        var b = cabut(g)
+        jika ke == 2 maka
+            dft.pasang<bulat>(g.keadaan, b, SELESAI)
+        lainnya
+            dft.tambah<bulat>(&g.tumpukan, b)
+            dft.tambah<bulat>(&g.tumpukan, ke + 1)
+            var s = mr.mir_penerus(f, b, ke)
+            jika s >= 0 maka
+                var baru = dft.ambil<bulat>(g.keadaan, s) == BARU
+                catat_tepi(g, b, ke, s)
+                jika baru maka
+                    dft.pasang<bulat>(g.keadaan, s, DILALUI)
+                    dft.tambah<bulat>(&g.tumpukan, s)
+                    dft.tambah<bulat>(&g.tumpukan, 0)
+                selesai
+            selesai
+        selesai
+    selesai
+selesai
+
+fungsi kepala_putaran(g: *Graf, b: bulat): boolan
+    var e = dft.ambil<bulat>(g.kepala_pred, b)
+    selama e != TANPA lakukan
+        jika dft.ambil<boolan>(g.pred_mundur, e) maka
+            kembalikan benar
+        selesai
+        e = dft.ambil<bulat>(g.pred_berikut, e)
+    selesai
+    kembalikan salah
+selesai
+
+# Salah = `b` sudah anggota putaran `kepala`.
+fungsi tandai_anggota(g: *Graf, kepala: bulat, b: bulat): boolan
+    jika dft.ambil<bulat>(g.tanda, b) == kepala maka
+        kembalikan salah
+    selesai
+    dft.pasang<bulat>(g.tanda, b, kepala)
+    dft.pasang<bulat>(g.kedalaman, b, dft.ambil<bulat>(g.kedalaman, b) + 1)
+    kembalikan benar
+selesai
+
+# Pendahulu `b` masuk putaran `kepala`; `hanya_mundur` = hanya asal tepi mundur.
+fungsi masukkan_pred(g: *Graf, kepala: bulat, b: bulat, hanya_mundur: boolan)
+    var e = dft.ambil<bulat>(g.kepala_pred, b)
+    selama e != TANPA lakukan
+        var cocok = tidak hanya_mundur atau dft.ambil<boolan>(g.pred_mundur, e)
+        jika cocok maka
+            var asal = dft.ambil<bulat>(g.pred_asal, e)
+            jika tandai_anggota(g, kepala, asal) maka
+                dft.tambah<bulat>(&g.tumpukan, asal)
+            selesai
+        selesai
+        e = dft.ambil<bulat>(g.pred_berikut, e)
+    selesai
+selesai
+
+# Kepala ditandai lebih dulu agar penelusuran mundur berhenti di sana.
+fungsi hitung_kedalaman(g: *Graf, n: bulat)
+    untuk kepala dalam 0 .. n lakukan
+        jika kepala_putaran(g, kepala) dan tandai_anggota(g, kepala, kepala) maka
+            masukkan_pred(g, kepala, kepala, benar)
+            selama dft.panjang<bulat>(g.tumpukan) > 0 lakukan
+                var b = cabut(g)
+                masukkan_pred(g, kepala, b, salah)
+            selesai
+        selesai
+    selesai
+selesai
+
+# Indeks blok siap terdalam; seri: yang paling akhir masuk.
+fungsi pilih_siap(g: *Graf, siap: dft.Daftar<bulat>): bulat
+    var terpilih = 0
+    var terdalam = TANPA
+    untuk i dalam 0 .. dft.panjang<bulat>(siap) lakukan
+        var d = dft.ambil<bulat>(g.kedalaman, dft.ambil<bulat>(siap, i))
+        jika d >= terdalam maka
+            terpilih = i
+            terdalam = d
+        selesai
+    selesai
+    kembalikan terpilih
+selesai
+
+# Nomor blok lama menurut urutan baru.
+fungsi susun(f: *MirFungsi, g: *Graf, n: bulat): dft.Daftar<bulat>
+    var hasil = dft.baru<bulat>()
+    var siap = dft.baru<bulat>()
+    dft.tambah<bulat>(&siap, 0)
+    selama dft.panjang<bulat>(siap) > 0 lakukan
+        var i = pilih_siap(g, siap)
+        var b = dft.ambil<bulat>(siap, i)
+        dft.hapus_di<bulat>(&siap, i)
+        dft.tambah<bulat>(&hasil, b)
+        # Sisi 1 lebih dulu agar sisi 0 (cabang benar) terpilih saat seri.
+        untuk j dalam 0 .. 2 lakukan
+            var ke = 1 - j
+            var s = mr.mir_penerus(f, b, ke)
+            jika s >= 0 dan tidak dft.ambil<boolan>(g.mundur, b * 2 + ke) maka
+                var sisa = dft.ambil<bulat>(g.sisa, s) - 1
+                dft.pasang<bulat>(g.sisa, s, sisa)
+                jika sisa == 0 maka
+                    dft.tambah<bulat>(&siap, s)
+                selesai
+            selesai
+        selesai
+    selesai
+    untuk b dalam 0 .. n lakukan
+        jika dft.ambil<bulat>(g.keadaan, b) == BARU maka
+            dft.tambah<bulat>(&hasil, b)
+        selesai
+    selesai
+    dft.lepas<bulat>(siap)
+    kembalikan hasil
+selesai
+
+fungsi ganti_sasaran(x: *MirInstr, nomor: dft.Daftar<bulat>)
+    var op = bulat(x.op)
+    var cabang = op == bulat(MirOp.Cabang) atau op == bulat(MirOp.CabangBendera)
+    jika op == bulat(MirOp.Lompat) atau cabang maka
+        x.imm = dft.ambil<bulat>(nomor, x.imm)
+    selesai
+    jika cabang maka
+        x.varian = dft.ambil<bulat>(nomor, x.varian)
+    selesai
+selesai
+
+# Menulis ulang `blok` dan `instr` menurut `urutan`; salinan paralel tetap ditunjuk bloknya.
+fungsi tata_ulang(f: *MirFungsi, urutan: dft.Daftar<bulat>)
+    var n = dft.panjang<bulat>(urutan)
+    var nomor = isi(n, TANPA)
+    untuk i dalam 0 .. n lakukan
+        dft.pasang<bulat>(nomor, dft.ambil<bulat>(urutan, i), i)
+    selesai
+    var instr = dft.baru<MirInstr>()
+    untuk i dalam 0 .. dft.panjang<MirInstr>(f.instr) lakukan
+        dft.tambah<MirInstr>(&instr, dft.ambil<MirInstr>(f.instr, i))
+    selesai
+    var blok = dft.baru<MirBlok>()
+    untuk i dalam 0 .. n lakukan
+        dft.tambah<MirBlok>(&blok, dft.ambil<MirBlok>(f.blok, i))
+    selesai
+    dft.kosongkan<MirInstr>(&f.instr)
+    dft.kosongkan<MirBlok>(&f.blok)
+    untuk i dalam 0 .. n lakukan
+        var bl = dft.ambil<MirBlok>(blok, dft.ambil<bulat>(urutan, i))
+        var awal = dft.panjang<MirInstr>(f.instr)
+        untuk k dalam 0 .. bl.jumlah lakukan
+            var x = dft.ambil<MirInstr>(instr, bl.awal + k)
+            ganti_sasaran(&x, nomor)
+            dft.tambah<MirInstr>(&f.instr, x)
+        selesai
+        bl.awal = awal
+        dft.tambah<MirBlok>(&f.blok, bl)
+    selesai
+    dft.lepas<MirInstr>(instr)
+    dft.lepas<MirBlok>(blok)
+    dft.lepas<bulat>(nomor)
+selesai
+
+ekspor fungsi urut_blok(f: *MirFungsi)
+    var n = dft.panjang<MirBlok>(f.blok)
+    var g = Graf(
+        keadaan: isi(n, BARU),
+        mundur: dft.baru<boolan>(),
+        kepala_pred: isi(n, TANPA),
+        pred_asal: dft.baru<bulat>(),
+        pred_mundur: dft.baru<boolan>(),
+        pred_berikut: dft.baru<bulat>(),
+        sisa: isi(n, 0),
+        kedalaman: isi(n, 0),
+        tanda: isi(n, TANPA),
+        tumpukan: dft.baru<bulat>(),
+    )
+    untuk i dalam 0 .. n * 2 lakukan
+        dft.tambah<boolan>(&g.mundur, salah)
+    selesai
+    telusur(f, &g)
+    hitung_kedalaman(&g, n)
+    var urutan = susun(f, &g, n)
+    tata_ulang(f, urutan)
+    dft.lepas<bulat>(urutan)
+    dft.lepas<bulat>(g.keadaan)
+    dft.lepas<boolan>(g.mundur)
+    dft.lepas<bulat>(g.kepala_pred)
+    dft.lepas<bulat>(g.pred_asal)
+    dft.lepas<boolan>(g.pred_mundur)
+    dft.lepas<bulat>(g.pred_berikut)
+    dft.lepas<bulat>(g.sisa)
+    dft.lepas<bulat>(g.kedalaman)
+    dft.lepas<bulat>(g.tanda)
+    dft.lepas<bulat>(g.tumpukan)
+selesai
