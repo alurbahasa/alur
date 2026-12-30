@@ -7,6 +7,6 @@ fungsi f(a: Bentuk)
         kasus Bentuk.Bulatan(r) maka
             var s: teks = r
         kasus _ maka
-            tulis("x")
+            var x = "x"
     selesai
 selesai

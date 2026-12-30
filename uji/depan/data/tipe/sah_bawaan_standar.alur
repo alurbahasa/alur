@@ -1,6 +1,6 @@
 # standar
 fungsi kerja(a: *bulat)
-    tulis("x")
+    var x = "x"
 selesai
 fungsi f(s: []byte, p: *byte, q: *bulat32, n: bulat)
     var a: *bulat = penunjuk_ke<bulat>(p)

@@ -5,8 +5,8 @@ selesai
 fungsi f(a: Bentuk)
     cocokkan a
         kasus _ maka
-            tulis("x")
+            var x = "x"
         kasus Bentuk.Titik maka
-            tulis("t")
+            var x = "t"
     selesai
 selesai

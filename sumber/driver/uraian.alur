@@ -288,7 +288,7 @@ ekspor fungsi uraian_baris(i: bulat): BarisUraian
         kembalikan BarisUraian(
             kode: "T0002",
             arti: "tipe tidak cocok",
-            pemicu: "fungsi f()\n    tulis(1)\nselesai\n",
+            pemicu: "fungsi f()\n    var x = angka_bit(\"a\")\nselesai\n",
             sebab: "Tipe nilai berbeda dari yang diminta.",
             perbaikan: "Ubah nilai atau konversikan.",
             teruji: benar,
@@ -308,7 +308,7 @@ ekspor fungsi uraian_baris(i: bulat): BarisUraian
         kembalikan BarisUraian(
             kode: "T0004",
             arti: "jumlah atau susunan argumen salah",
-            pemicu: "fungsi f()\n    tulis(\"a\", \"b\")\nselesai\n",
+            pemicu: "fungsi f()\n    var x = panjang(\"a\", \"b\")\nselesai\n",
             sebab: "Argumen kurang, lebih, atau salah susunan.",
             perbaikan: "Cocokkan dengan deklarasi.",
             teruji: benar,
@@ -398,7 +398,7 @@ ekspor fungsi uraian_baris(i: bulat): BarisUraian
         kembalikan BarisUraian(
             kode: "T0013",
             arti: "kasus kurang",
-            pemicu: "fungsi f(a: bulat)\n    cocokkan a\n        kasus 1 maka\n            tulis(\"t\")\n    selesai\nselesai\n",
+            pemicu: "fungsi f(a: bulat)\n    cocokkan a\n        kasus 1 maka\n            var x = \"t\"\n    selesai\nselesai\n",
             sebab: "Ada nilai yang tidak tertangani.",
             perbaikan: "Tambah kasus atau `kasus _`.",
             teruji: benar,
@@ -408,7 +408,7 @@ ekspor fungsi uraian_baris(i: bulat): BarisUraian
         kembalikan BarisUraian(
             kode: "T0014",
             arti: "kasus tidak terjangkau",
-            pemicu: "jenis B\n    Titik\n    Bola(bulat)\nselesai\nfungsi f(a: B)\n    cocokkan a\n        kasus _ maka\n            tulis(\"x\")\n        kasus B.Titik maka\n            tulis(\"t\")\n    selesai\nselesai\n",
+            pemicu: "jenis B\n    Titik\n    Bola(bulat)\nselesai\nfungsi f(a: B)\n    cocokkan a\n        kasus _ maka\n            var x = \"x\"\n        kasus B.Titik maka\n            var x = \"t\"\n    selesai\nselesai\n",
             sebab: "Kasus sudah tertangkap sebelumnya.",
             perbaikan: "Hapus atau pindahkan ke atas.",
             teruji: benar,

@@ -32,7 +32,6 @@ ekspor fungsi bit_tipe_bawaan(i: bulat): bulat
 selesai
 
 tetap fungsi_bawaan = [
-    "tulis",
     "panjang",
     "irisan",
     "teks_dari",
@@ -75,7 +74,7 @@ ekspor fungsi nama_tipe_bawaan(i: bulat): teks
 selesai
 
 ekspor fungsi jumlah_fungsi_bawaan(): bulat
-    kembalikan 32
+    kembalikan 31
 selesai
 
 ekspor fungsi nama_fungsi_bawaan(i: bulat): teks

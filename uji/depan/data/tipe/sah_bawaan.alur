@@ -1,5 +1,4 @@
 fungsi utama()
-    tulis("x")
     var n: bulat = panjang("abc")
     var a: angka = akar_kuadrat(2.0)
     var b: taktanda64 = bit_angka(a)

@@ -5,6 +5,6 @@ selesai
 fungsi f(a: Bentuk)
     cocokkan a
         kasus Bentuk.Titik maka
-            tulis("t")
+            var x = "t"
     selesai
 selesai

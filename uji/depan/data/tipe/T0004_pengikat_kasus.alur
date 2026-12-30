@@ -5,8 +5,8 @@ selesai
 fungsi f(a: Bentuk)
     cocokkan a
         kasus Bentuk.Bulatan(1) maka
-            tulis("1")
+            var x = "1"
         kasus _ maka
-            tulis("x")
+            var x = "x"
     selesai
 selesai

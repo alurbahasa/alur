@@ -228,9 +228,6 @@ fungsi konteks_bawaan(
     jika i >= jumlah_bawaan(nama) maka
         kembalikan id_kosong()
     selesai
-    jika nama == "tulis" maka
-        kembalikan tipe_bawaan_ke(t, bawaan_teks)
-    selesai
     jika nama == "bit_angka" atau nama == "akar_kuadrat" maka
         kembalikan tipe_bawaan_ke(t, bawaan_angka)
     selesai
@@ -470,7 +467,7 @@ fungsi hasil_bawaan(
     id: Id,
     nama: teks,
 ): Id
-    jika nama == "tulis" atau nama == "bebaskan" atau nama == "atomik_simpan" maka
+    jika nama == "bebaskan" atau nama == "atomik_simpan" maka
         kembalikan tipe_tanpa()
     selesai
     jika nama == "panjang" atau nama == "bulat_dari_penunjuk" maka

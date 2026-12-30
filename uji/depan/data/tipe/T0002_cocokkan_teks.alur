@@ -1,6 +1,6 @@
 fungsi f(a: teks)
     cocokkan a
         kasus _ maka
-            tulis("x")
+            var x = "x"
     selesai
 selesai
