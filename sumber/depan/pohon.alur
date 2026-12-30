@@ -289,32 +289,6 @@ ekspor fungsi pohon_anak(p: Pohon, n: Simpul, i: bulat): Id
     kembalikan dft.ambil(p.daftar, bulat(n.daftar_mulai) + i)
 selesai
 
-# Membuang semua Uji dari daftar anak akar (blok `uji` hanya dibangun oleh `alur uji`); urutan anak lain tetap.
-# Mengembalikan jumlah yang dibuang.
-ekspor fungsi pohon_buang_uji(p: *Pohon): bulat
-    jika id_kosong_p(p.akar) maka
-        kembalikan 0
-    selesai
-    var akar = dft.ambil(p.simpul, indeks(p.akar))
-    var tersisa = 0
-    var jumlah = bulat(akar.daftar_jumlah)
-    var mulai = bulat(akar.daftar_mulai)
-    untuk i dalam 0 .. jumlah lakukan
-        var anak = dft.ambil(p.daftar, mulai + i)
-        var n = dft.ambil(p.simpul, indeks(anak))
-        jika bulat(n.macam) == bulat(JenisSimpul.Uji) maka
-            lanjut
-        selesai
-        jika tersisa != i maka
-            dft.pasang(p.daftar, mulai + tersisa, anak)
-        selesai
-        tersisa = tersisa + 1
-    selesai
-    akar.daftar_jumlah = taktanda32(tersisa)
-    dft.pasang(p.simpul, indeks(p.akar), akar)
-    kembalikan jumlah - tersisa
-selesai
-
 # Nama jenis simpul untuk pencetak (huruf besar).
 ekspor fungsi simpul_nama(j: JenisSimpul): teks
     kembalikan nama_simpul[bulat(j)]

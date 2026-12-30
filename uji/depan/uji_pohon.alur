@@ -12,7 +12,7 @@ fungsi simpul(p: *ph.Pohon, macam: JenisSimpul, berkas: Id, mulai: bulat, akhir:
     kembalikan ph.simpul_baru(macam, rentang_buat(berkas, taktanda32(mulai), taktanda32(akhir)))
 selesai
 
-uji "pohon: golden dan buang uji"
+uji "pohon: golden"
     var s = sb.daftar_sumber_awal()
     var h = sb.daftar_sumber_tambah(&s, "a.alur", "var a = 1 + 2\n")
     var p = ph.pohon_awal()
@@ -31,14 +31,10 @@ uji "pohon: golden dan buang uji"
 
     var program = simpul(&p, JenisSimpul.Program, h.berkas, 0, 13)
     var id_var = ph.pohon_tambah(&p, peubah)
-    var blok = simpul(&p, JenisSimpul.Uji, h.berkas, 0, 0)
-    var id_uji = ph.pohon_tambah(&p, blok)
-    program.daftar_mulai = ph.pohon_tambah_daftar(&p, id_uji)
-    var id_kedua = ph.pohon_tambah_daftar(&p, id_var)
-    program.daftar_jumlah = taktanda32(2)
+    program.daftar_mulai = ph.pohon_tambah_daftar(&p, id_var)
+    program.daftar_jumlah = taktanda32(1)
     p.akar = ph.pohon_tambah(&p, program)
 
-    pastikan(ph.pohon_buang_uji(&p) == 1, "satu blok uji dibuang")
     var b = bgn.baru()
     pohon_cetak(p, s, &b)
     pastikan(
