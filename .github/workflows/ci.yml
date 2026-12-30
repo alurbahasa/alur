@@ -25,13 +25,13 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: pasang alurc
+      - name: pasang seed
         run: |
-          v=$(make -s versi-alurc)
-          d=alurc-$v-linux-x86_64
-          sha=$(make -s sha-alurc-linux)
+          v=$(make -s versi-seed)
+          d=alur-linux-x86_64-$v
+          sha=$(make -s sha-seed-linux)
           cd "$RUNNER_TEMP"
-          curl -fsSLO "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/alurc-$v/$d.tar.gz"
+          curl -fsSLO "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v$v/$d.tar.gz"
           echo "$sha  $d.tar.gz" | sha256sum -c
           tar -xzf "$d.tar.gz"
           echo "$PWD/$d" >> "$GITHUB_PATH"
@@ -45,13 +45,13 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: pasang alurc
+      - name: pasang seed
         run: |
-          v=$(mingw32-make -s versi-alurc)
-          d=alurc-$v-windows-x86_64
-          sha=$(mingw32-make -s sha-alurc-windows)
+          v=$(mingw32-make -s versi-seed)
+          d=alur-windows-x86_64-$v
+          sha=$(mingw32-make -s sha-seed-windows)
           cd "$RUNNER_TEMP"
-          curl -fsSLO "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/alurc-$v/$d.zip"
+          curl -fsSLO "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v$v/$d.zip"
           echo "$sha  $d.zip" | sha256sum -c
           7z x -bso0 -bsp0 "$d.zip"
           cygpath -w "$PWD/$d" >> "$GITHUB_PATH"

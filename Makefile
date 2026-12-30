@@ -1,9 +1,9 @@
-# Kompilator generasi 0: biner alurc dari Release `alurc-<versi>` repo ini.
-VERSI_ALURC := 0.1.0-rc.9
-SHA_ALURC_LINUX := 3ed455c2d5b9d3549ec828bc79bc2f87da768d87e48cd5c6892f6fe2f2faa157
-SHA_ALURC_WINDOWS := 61c2c0d69ecd946da311a95f77854749b968be79524b31d5637838fd62159a8b
+# Seed: rilis alur sebelumnya, dari Release `v<versi>` repo ini.
+VERSI_SEED := 0.1.0-rc.1
+SHA_SEED_LINUX := 14f64b03414e6e3ca4c7ef65935a7231441703b7bf6ec758870de716828639df
+SHA_SEED_WINDOWS := 3104477d3f4c57835c6040b07ec912fce4f47e955292c97de061d774c0992273
 
-ALURC ?= alurc
+SEED ?= alur
 
 # Uji khusus sistem operasi lain dilewati.
 ifeq ($(OS),Windows_NT)
@@ -15,7 +15,7 @@ endif
 UJI := $(patsubst %.alur,%.uji,$(filter-out $(KECUALI),$(wildcard uji/pustaka/*.alur uji/inti/*.alur uji/target/*.alur uji/paket/*.alur uji/depan/*.alur uji/tengah/*.alur uji/turun/*.alur uji/pass/*.alur uji/kodegen/*.alur uji/format/*.alur uji/pemformat/*.alur uji/driver/*.alur)))
 FORMAT_SUMBER := $(wildcard sumber/*/*.alur pustaka/*.alur pustaka/*/*.alur uji/*/*.alur)
 
-.PHONY: bangun swakompilasi kemas tolok uji periksa-format versi-alurc sha-alurc-linux sha-alurc-windows $(UJI)
+.PHONY: bangun swakompilasi kemas tolok uji periksa-format versi-seed sha-seed-linux sha-seed-windows $(UJI)
 
 uji: $(UJI)
 
@@ -25,7 +25,7 @@ EXE := .exe
 endif
 bangun:
 	mkdir -p bangun && rm -rf bangun/pustaka && cp -R pustaka bangun/
-	$(ALURC) bangun sumber/driver/utama.alur --rilis --pustaka-standar pustaka -o bangun/alur$(EXE)
+	$(SEED) bangun sumber/driver/utama.alur --profil rilis --pustaka-standar pustaka -o bangun/alur$(EXE)
 	bangun/alur$(EXE) --versi
 	# Desain Skrip CI: versi pustaka standar wajib sama dengan kompilator.
 	grep -q "^versi = \"$$(bangun/alur$(EXE) --versi | cut -d' ' -f2)\"" pustaka/alur.paket
@@ -65,7 +65,7 @@ kemas: bangun
 # Tolok ukur (Desain Tolok Ukur); hasil TSV di stdout.
 tolok: bangun
 	mkdir -p bangun/tolok
-	$(ALURC) bangun uji/tolok/ukur.alur --pustaka-standar pustaka -o bangun/tolok/ukur$(EXE)
+	$(SEED) bangun uji/tolok/ukur.alur --pustaka-standar pustaka -o bangun/tolok/ukur$(EXE)
 	bangun/tolok/ukur$(EXE) bangun/alur$(EXE) pustaka bangun/tolok
 
 $(UJI): %.uji: %.alur | bangun
@@ -74,11 +74,11 @@ $(UJI): %.uji: %.alur | bangun
 periksa-format: bangun
 	bangun/alur$(EXE) format --periksa $(FORMAT_SUMBER)
 
-versi-alurc:
-	@echo $(VERSI_ALURC)
+versi-seed:
+	@echo $(VERSI_SEED)
 
-sha-alurc-linux:
-	@echo $(SHA_ALURC_LINUX)
+sha-seed-linux:
+	@echo $(SHA_SEED_LINUX)
 
-sha-alurc-windows:
-	@echo $(SHA_ALURC_WINDOWS)
+sha-seed-windows:
+	@echo $(SHA_SEED_WINDOWS)

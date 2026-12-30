@@ -16,13 +16,13 @@
 
 - Uji modul pustaka ada di `uji/pustaka/`.
 - Kasus kode galat tahap Tipe: satu berkas `uji/depan/data/tipe/<kode>_<ket>.alur` (`sah` = tanpa galat).
-- Alur tidak wajib sama dengan `alurc`; `alurc` hanya seed awal. Perilaku ditentukan desain dan uji Alur.
+- Seed = rilis `alur` sebelumnya (versi dan SHA-256 di `Makefile`). Perilaku ditentukan desain dan uji.
 - Biner kompilator: `make bangun` (hasil di `bangun/`).
 - Swakompilasi: `make swakompilasi` (kompilator membangun dirinya; dua hasil akhir wajib sama).
 - Tolok ukur: `make tolok` (perlu `gcc`); acuan di `uji/tolok/acuan.tsv`.
 - Semua uji dan format: `make uji periksa-format` (Windows: `mingw32-make`).
-- Satu berkas: `alurc uji --pustaka-standar pustaka uji/pustaka/<berkas>`.
-- `alurc` membangun untuk sistem tempat ia berjalan; uji Linux dijalankan di Linux x86-64.
+- Satu berkas: `bangun/alur uji --pustaka-standar pustaka uji/pustaka/<berkas>`.
+- `alur` membangun untuk sistem tempat ia berjalan; uji Linux dijalankan di Linux x86-64.
 
 ## Versi dan rilis
 
