@@ -40,7 +40,7 @@ uji "pilih: geser kanan 8 bit memperluas dulu"
     var y = bg.bangun_konstan(&b, TipeIr.I8, 1)
     var h = bg.bangun_biner(&b, Op.GeserKanan, TipeIr.I8, x, y)
     bg.bangun_kembalikan(&b, h)
-    var mau = "mir g\nb0:\n  v0 = konstan d 9\n  v1 = konstan d 1\n  v3 = perluas_t d 1 v0\n  rcx = salin d v1\n  v2 = salin d v3\n  v2 = geser_kanan_t d\n"
+    var mau = "mir g\nb0:\n  v0 = konstan d 9\n  v3 = perluas_t d 1 v0\n  v2 = salin d v3\n  v2 = geser_kanan_t d 1\n"
     var m = pl.pilih_fungsi(&b.p, f, Abi.SysvAmd64)
     var p = bgn.baru()
     mr.cetak_mir(&p, &m)

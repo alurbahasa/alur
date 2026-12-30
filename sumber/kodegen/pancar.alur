@@ -394,6 +394,10 @@ fungsi hitung(k: *Penulis, x: MirInstr, t: bulat, s: bulat)
         x86.geser(k, geser_dari(x.varian), x.lebar64, t)
         kembalikan
     selesai
+    jika op == bulat(MirOp.GeserImm) maka
+        x86.geser_imm(k, geser_dari(x.varian), x.lebar64, t, x.imm)
+        kembalikan
+    selesai
     jika op == bulat(MirOp.Salin) maka
         jika t != s maka
             x86.alu(k, Alu.Salin, x.lebar64, t, s)

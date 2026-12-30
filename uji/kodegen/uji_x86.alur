@@ -98,7 +98,7 @@ selesai
 
 uji "x86: aritmetika"
     var o = srl.penulis_baru()
-    var h = irisan(alokasi<teks>(21), 21)
+    var h = irisan(alokasi<teks>(22), 22)
     x86.alu(&o, Alu.Salin, benar, 0, 1)
     h[0] = "movrax,rcx"
     x86.alu(&o, Alu.Salin, salah, 0, 1)
@@ -141,6 +141,8 @@ uji "x86: aritmetika"
     h[19] = "cmpr12,0x3e8"
     x86.alu_imm(&o, Alu.Xor, salah, 9, 128)
     h[20] = "xorr9d,0x80"
+    x86.geser_imm(&o, Geser.Kanan, benar, 9, 33)
+    h[21] = "shrr9,0x21"
     pastikan(cocok(o, "alur_x86_aritmetika.bin", h), "aritmetika")
     srl.penulis_lepas(o)
 selesai

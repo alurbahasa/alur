@@ -14,6 +14,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 - Program profil `rilis` sedikit lebih cepat karena blok kode digabung.
 - Peta dan set lebih cepat.
 - Program profil `rilis` lebih cepat karena salinan antar-register berkurang.
+- Geser dengan jumlah tetap tidak lagi memakai register tambahan.
 - Program profil `rilis` memanggil lebih sedikit fungsi kecil karena lebih banyak yang disisipkan.
 
 ## [0.1.0-rc.2] - 2026-12-30

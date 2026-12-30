@@ -269,9 +269,17 @@ fungsi pilih_banding_pecahan(k: *Keadaan, p: *ir.Program, x: ir.Instr, v: bulat)
     keluar(k, MirOp.Setel, syarat, salah, v, TANPA, 0)
 selesai
 
+fungsi geser_p(op: bulat): boolan
+    kembalikan op == bulat(Op.GeserKiri) atau op == bulat(Op.GeserKanan)
+selesai
+
 # Lebar dan perluasan operan mengikuti tipe operan, bukan hasil `I1`.
 # Operan kedua `x` disandikan di instruksi (Desain Kodegen bagian 2d).
 fungsi operan_langsung(p: *ir.Program, x: ir.Instr): boolan
+    jika geser_p(bulat(x.op)) maka
+        var jumlah = dft.ambil<ir.Instr>(p.instr, indeks(arg_id(p, x, 1)))
+        kembalikan bulat(jumlah.op) == bulat(Op.Konstan)
+    selesai
     var banding = bulat(x.op) == bulat(Op.Banding)
     jika alu_dari(bulat(x.op)) == TANPA dan tidak banding maka
         kembalikan salah
@@ -556,12 +564,16 @@ fungsi pilih_biner(k: *Keadaan, p: *ir.Program, x: ir.Instr, v: bulat)
     var tanda = x.imm == 1
     var a = operan(k, p, arg_id(p, x, 0))
     var alu = alu_dari(op)
-    jika operan_langsung(p, x) maka
+    var langsung = operan_langsung(p, x)
+    jika langsung dan alu != TANPA maka
         salin(k, v, a)
         keluar(k, MirOp.Alu, alu, salah, v, TANPA, nilai_langsung(p, x))
         kembalikan
     selesai
-    var b = operan(k, p, arg_id(p, x, 1))
+    var b = TANPA # jumlah geser langsung tidak punya register
+    jika tidak langsung maka
+        b = operan(k, p, arg_id(p, x, 1))
+    selesai
     jika alu != TANPA maka
         salin(k, v, a)
         keluar(k, MirOp.Alu, alu, salah, v, b, 0)
@@ -591,6 +603,15 @@ fungsi pilih_biner(k: *Keadaan, p: *ir.Program, x: ir.Instr, v: bulat)
             arah = bulat(Geser.KananTanda)
         selesai
         a = luas(k, a, byte_, tanda)
+    selesai
+    jika langsung maka
+        var masker = 31
+        jika byte_ == 8 maka
+            masker = 63
+        selesai
+        salin(k, v, a)
+        keluar(k, MirOp.GeserImm, arah, salah, v, TANPA, nilai_langsung(p, x) bit_dan masker)
+        kembalikan
     selesai
     salin(k, RCX, b)
     salin(k, v, a)
@@ -992,8 +1013,7 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
         kembalikan
     selesai
     var dikenal = alu_dari(op) != TANPA atau op == bulat(Op.Kali) atau op == bulat(Op.Bagi)
-    var geser = op == bulat(Op.GeserKiri) atau op == bulat(Op.GeserKanan)
-    jika dikenal atau geser atau op == bulat(Op.Sisa) maka
+    jika dikenal atau geser_p(op) atau op == bulat(Op.Sisa) maka
         pilih_biner(k, p, x, v)
         kembalikan
     selesai

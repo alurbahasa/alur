@@ -299,6 +299,14 @@ ekspor fungsi geser(o: *Penulis, op: Geser, lebar64: boolan, r: bulat)
     modrm(o, 3, ekstensi_geser(op), r)
 selesai
 
+# `C1 ib`: jumlah geser sebagai imm8.
+ekspor fungsi geser_imm(o: *Penulis, op: Geser, lebar64: boolan, r: bulat, n: bulat)
+    rex(o, lebar64, 0, 0, r, salah)
+    b8(o, 193)
+    modrm(o, 3, ekstensi_geser(op), r)
+    b8(o, n bit_dan 255)
+selesai
+
 # `cqo` (`lebar64`) atau `cdq`: perluas tanda `rax` ke `rdx`.
 ekspor fungsi perluas_rdx(o: *Penulis, lebar64: boolan)
     rex(o, lebar64, 0, 0, 0, salah)
