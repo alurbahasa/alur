@@ -15,8 +15,7 @@ ekspor fungsi rakit_fungsi(p: *Program, f: Fungsi): Id
     kembalikan id
 selesai
 
-# Blok kosong di ekor fungsi `f`, belum tersegel.
-ekspor fungsi rakit_blok(p: *Program, f: Id): Id
+fungsi blok_baru(p: *Program, tersegel: boolan, berikut: Id): Id
     var id = id_dari_indeks(dft.panjang<Blok>(p.blok))
     dft.tambah<Blok>(
         &p.blok,
@@ -25,12 +24,32 @@ ekspor fungsi rakit_blok(p: *Program, f: Id): Id
             belum: rangkai_kosong(),
             pred: rangkai_kosong(),
             jumlah_pred: 0,
-            tersegel: salah,
+            tersegel: tersegel,
             pertama: id_kosong(),
             terakhir: id_kosong(),
-            berikut: id_kosong(),
+            berikut: berikut,
         ),
     )
+    kembalikan id
+selesai
+
+# Blok kosong tersegel tepat sesudah `sesudah` di rantai fungsi `f` (Desain Optimasi bagian 9).
+ekspor fungsi rakit_blok_sesudah(p: *Program, f: Id, sesudah: Id): Id
+    var depan_ = dft.ambil<Blok>(p.blok, indeks(sesudah))
+    var id = blok_baru(p, benar, depan_.berikut)
+    depan_.berikut = id
+    dft.pasang<Blok>(p.blok, indeks(sesudah), depan_)
+    var fn_ = dft.ambil<Fungsi>(p.daftar_fungsi, indeks(f))
+    jika indeks(fn_.terakhir) == indeks(sesudah) maka
+        fn_.terakhir = id
+        dft.pasang<Fungsi>(p.daftar_fungsi, indeks(f), fn_)
+    selesai
+    kembalikan id
+selesai
+
+# Blok kosong di ekor fungsi `f`, belum tersegel.
+ekspor fungsi rakit_blok(p: *Program, f: Id): Id
+    var id = blok_baru(p, salah, id_kosong())
     var fn_ = dft.ambil<Fungsi>(p.daftar_fungsi, indeks(f))
     jika id_kosong_p(fn_.masuk) maka
         fn_.masuk = id

@@ -1,10 +1,11 @@
-# Inline fungsi kecil satu blok (Desain Optimasi bagian 9).
+# Inline fungsi kecil (Desain Optimasi bagian 9).
 impor daftar sebagai dft
 impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
-impor tengah_alur.ir ambil Blok, Fungsi, Instr, Op, Operan, Program, Rangkai, rangkai_kosong, rangkai_tambah
-impor tengah_alur.ir_rakit ambil rakit_instr
+impor tengah_alur.ir ambil Blok, Fungsi, Instr, Op, Operan, Program, Rangkai, TipeIr, rangkai_kosong, rangkai_tambah
+impor tengah_alur.ir_rakit ambil rakit_blok_sesudah, rakit_instr, rakit_tepi
 
 tetap BATAS_BADAN = 8
+tetap BATAS_MULTI = 15
 
 rekaman Peta
     ganti: dft.Daftar<bulat> # hasil `panggil` yang disalin -> nilai kembalian; -1 = tetap
@@ -46,6 +47,175 @@ fungsi layak(p: *Program, nf: bulat, pemanggil: bulat): boolan
         i = x.berikut
     selesai
     kembalikan salah
+selesai
+
+# Sasaran multi-blok: rekursi, `slot`, `alokasi`, dan operasi terikat bingkai tidak disalin.
+fungsi layak_blok(p: *Program, nf: bulat, pemanggil: bulat): boolan
+    var f = dft.ambil<Fungsi>(p.daftar_fungsi, nf)
+    jika nf == pemanggil atau f.pustaka > 0 atau id_kosong_p(f.masuk) maka
+        kembalikan salah
+    selesai
+    var masuk = dft.ambil<Blok>(p.blok, indeks(f.masuk))
+    jika masuk.jumlah_pred > 0 atau id_kosong_p(masuk.berikut) maka
+        kembalikan salah
+    selesai
+    var n = 0
+    var kembali_ = salah
+    var b = f.masuk
+    selama tidak id_kosong_p(b) lakukan
+        var bl = dft.ambil<Blok>(p.blok, indeks(b))
+        var i = bl.pertama
+        selama tidak id_kosong_p(i) lakukan
+            var x = dft.ambil<Instr>(p.instr, indeks(i))
+            var k = bulat(x.op)
+            jika k == bulat(Op.Slot) atau k == bulat(Op.Alokasi) atau k == bulat(Op.PanggilTl) maka
+                kembalikan salah
+            selesai
+            jika k == bulat(Op.UtasClone) atau k == bulat(Op.TumpukanAwal) maka
+                kembalikan salah
+            selesai
+            jika k == bulat(Op.Panggil) dan x.imm == nf maka
+                kembalikan salah
+            selesai
+            jika k == bulat(Op.Kembalikan) maka
+                kembali_ = benar
+            lainnya jika k != bulat(Op.Konstan) maka
+                n = n + 1
+            selesai
+            i = x.berikut
+        selesai
+        b = bl.berikut
+    selesai
+    kembalikan kembali_ dan n <= BATAS_MULTI
+selesai
+
+# Instruksi baru di blok `b`; peta mengikuti tabel `instr`.
+fungsi rakit(p: *Program, m: *Peta, b: Id, x: Instr): Id
+    var id = rakit_instr(p, b, x)
+    dft.tambah<bulat>(&m.ganti, -1)
+    dft.tambah<bulat>(&m.lokal, -1)
+    kembalikan id
+selesai
+
+# Salinan blok sasaran `asal`.
+fungsi blok_salinan(asal: dft.Daftar<Id>, salinan: dft.Daftar<Id>, b: Id): Id
+    untuk i dalam 0 .. dft.panjang<Id>(asal) lakukan
+        var a = dft.ambil<Id>(asal, i)
+        jika indeks(a) == indeks(b) maka
+            kembalikan dft.ambil<Id>(salinan, i)
+        selesai
+    selesai
+    kembalikan id_kosong()
+selesai
+
+# Tulis ulang operan, sasaran, dan tepi satu instruksi salinan; `kembalikan` = `lompat` ke `lanjutan`.
+fungsi arahkan(
+    p: *Program,
+    m: *Peta,
+    i: Id,
+    asal: dft.Daftar<Id>,
+    salinan: dft.Daftar<Id>,
+    lanjutan: Id,
+)
+    var x = dft.ambil<Instr>(p.instr, indeks(i))
+    x.arg = salin_arg(p, m, x.arg)
+    x.arg1 = salin_arg(p, m, x.arg1)
+    x.arg2 = salin_arg(p, m, x.arg2)
+    jika bulat(x.op) == bulat(Op.Kembalikan) maka
+        x.op = Op.Lompat
+        x.arg1 = x.arg
+        x.arg = rangkai_kosong()
+        x.s1 = lanjutan
+    lainnya
+        jika tidak id_kosong_p(x.s1) maka
+            x.s1 = blok_salinan(asal, salinan, x.s1)
+        selesai
+        jika tidak id_kosong_p(x.s2) maka
+            x.s2 = blok_salinan(asal, salinan, x.s2)
+        selesai
+    selesai
+    dft.pasang<Instr>(p.instr, indeks(i), x)
+    jika tidak id_kosong_p(x.s1) maka
+        rakit_tepi(p, x.s1, i, 0)
+    selesai
+    jika tidak id_kosong_p(x.s2) maka
+        rakit_tepi(p, x.s2, i, 1)
+    selesai
+selesai
+
+# Salin CFG sasaran `panggil` sesudah blok `b`; hasil = blok lanjutan.
+fungsi sisipkan_blok(p: *Program, m: *Peta, b: Id, panggil: bulat, pemanggil: bulat): Id
+    var c = dft.ambil<Instr>(p.instr, panggil)
+    var f = dft.ambil<Fungsi>(p.daftar_fungsi, c.imm)
+    var fp = id_dari_indeks(pemanggil)
+    var asal = dft.baru<Id>()
+    var salinan = dft.baru<Id>()
+    var baru_ = dft.baru<Id>() # instruksi salinan yang menunggu `arahkan`
+    var masuk = dft.ambil<Blok>(p.blok, indeks(f.masuk))
+    var q = masuk.param.kepala
+    var a = c.arg.kepala
+    selama tidak id_kosong_p(q) lakukan
+        var oq = dft.ambil<Operan>(p.operan, indeks(q))
+        var oa = dft.ambil<Operan>(p.operan, indeks(a))
+        var arg = nilai_baru(m, indeks(oa.nilai))
+        dft.pasang<bulat>(m.lokal, indeks(oq.nilai), arg)
+        q = oq.berikut
+        a = oa.berikut
+    selesai
+    # Blok masuk menyatu dengan `b`; blok lain disalin berurutan.
+    var ekor = b
+    var s = f.masuk
+    selama tidak id_kosong_p(s) lakukan
+        var t = b
+        jika indeks(s) != indeks(f.masuk) maka
+            t = rakit_blok_sesudah(p, fp, ekor)
+            ekor = t
+        selesai
+        dft.tambah<Id>(&asal, s)
+        dft.tambah<Id>(&salinan, t)
+        var bl = dft.ambil<Blok>(p.blok, indeks(s))
+        s = bl.berikut
+    selesai
+    var lanjutan = rakit_blok_sesudah(p, fp, ekor)
+    # Semua nilai disalin dulu: operan boleh menunjuk blok yang lebih belakang.
+    untuk j dalam 0 .. dft.panjang<Id>(asal) lakukan
+        var sb = dft.ambil<Id>(asal, j)
+        var t = dft.ambil<Id>(salinan, j)
+        var bl = dft.ambil<Blok>(p.blok, indeks(sb))
+        jika j > 0 maka
+            var r = bl.param.kepala
+            selama tidak id_kosong_p(r) lakukan
+                var o = dft.ambil<Operan>(p.operan, indeks(r))
+                var x = dft.ambil<Instr>(p.instr, indeks(o.nilai))
+                var id = rakit(p, m, t, x)
+                dft.pasang<bulat>(m.lokal, indeks(o.nilai), indeks(id))
+                r = o.berikut
+            selesai
+        selesai
+        var i = bl.pertama
+        selama tidak id_kosong_p(i) lakukan
+            var x = dft.ambil<Instr>(p.instr, indeks(i))
+            var id = rakit(p, m, t, x)
+            dft.pasang<bulat>(m.lokal, indeks(i), indeks(id))
+            dft.tambah<Id>(&baru_, id)
+            i = x.berikut
+        selesai
+    selesai
+    jika bulat(f.hasil) != bulat(TipeIr.Nihil) maka
+        var h = c
+        h.op = Op.ParamBlok
+        h.arg = rangkai_kosong()
+        h.imm = 0
+        var id = rakit(p, m, lanjutan, h)
+        dft.pasang<bulat>(m.ganti, panggil, indeks(id))
+    selesai
+    untuk j dalam 0 .. dft.panjang<Id>(baru_) lakukan
+        arahkan(p, m, dft.ambil<Id>(baru_, j), asal, salinan, lanjutan)
+    selesai
+    dft.lepas<Id>(asal)
+    dft.lepas<Id>(salinan)
+    dft.lepas<Id>(baru_)
+    kembalikan lanjutan
 selesai
 
 # Operan `r` disalin lewat peta nilai sasaran.
@@ -107,6 +277,7 @@ fungsi sambung(p: *Program, b: bulat, i: Id)
     var bl = dft.ambil<Blok>(p.blok, b)
     var x = dft.ambil<Instr>(p.instr, indeks(i))
     x.berikut = id_kosong()
+    x.blok = id_dari_indeks(b)
     dft.pasang<Instr>(p.instr, indeks(i), x)
     jika id_kosong_p(bl.pertama) maka
         bl.pertama = i
@@ -119,7 +290,9 @@ fungsi sambung(p: *Program, b: bulat, i: Id)
     dft.pasang<Blok>(p.blok, b, bl)
 selesai
 
-fungsi sebaris_blok(p: *Program, m: *Peta, b: bulat, pemanggil: bulat)
+# Hasil = blok terakhir pecahan `b` (tempat penutupnya).
+fungsi sebaris_blok(p: *Program, m: *Peta, awal: bulat, pemanggil: bulat): bulat
+    var b = awal
     var bl = dft.ambil<Blok>(p.blok, b)
     var i = bl.pertama
     bl.pertama = id_kosong()
@@ -128,17 +301,23 @@ fungsi sebaris_blok(p: *Program, m: *Peta, b: bulat, pemanggil: bulat)
     selama tidak id_kosong_p(i) lakukan
         var x = dft.ambil<Instr>(p.instr, indeks(i))
         var berikut = x.berikut
-        var disalin = salah
+        var satu = salah
+        var multi = salah
         jika bulat(x.op) == bulat(Op.Panggil) maka
-            disalin = layak(p, x.imm, pemanggil)
+            satu = layak(p, x.imm, pemanggil)
+            multi = tidak satu dan layak_blok(p, x.imm, pemanggil)
         selesai
-        jika disalin maka
+        jika satu maka
             sisipkan(p, m, id_dari_indeks(b), indeks(i))
+        lainnya jika multi maka
+            var lanjutan = sisipkan_blok(p, m, id_dari_indeks(b), indeks(i), pemanggil)
+            b = indeks(lanjutan)
         lainnya
             sambung(p, b, i)
         selesai
         i = berikut
     selesai
+    kembalikan b
 selesai
 
 fungsi ganti_rangkai(p: *Program, m: *Peta, r: Rangkai)
@@ -226,8 +405,8 @@ ekspor fungsi sisip_panggilan(p: *Program, rapikan: fungsi(*Program, bulat))
         var f = dft.ambil<Fungsi>(p.daftar_fungsi, nf)
         var b = f.masuk
         selama tidak id_kosong_p(b) lakukan
-            sebaris_blok(p, &m, indeks(b), nf)
-            var bl = dft.ambil<Blok>(p.blok, indeks(b))
+            var akhir = sebaris_blok(p, &m, indeks(b), nf)
+            var bl = dft.ambil<Blok>(p.blok, akhir)
             b = bl.berikut
         selesai
         # Semua blok disalin dulu: pemakai hasil bisa berada di blok lain.
