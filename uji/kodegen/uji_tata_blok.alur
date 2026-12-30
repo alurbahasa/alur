@@ -1,0 +1,51 @@
+# Uji urutan blok: putaran bersebelahan dan sasaran dinomori ulang.
+impor daftar sebagai dft
+impor kodegen_alur.mir sebagai mr ambil MirFungsi, MirInstr, MirOp
+impor kodegen_alur.tata_blok sebagai ur
+
+fungsi tutup(f: *MirFungsi, op: MirOp, benar_: bulat, salah_: bulat)
+    mr.blok_baru(f)
+    mr.mir_tambah(f, MirInstr(
+        op: op,
+        varian: salah_,
+        lebar64: salah,
+        tanda: salah,
+        tujuan: -1,
+        sumber: -1,
+        imm: benar_,
+    ))
+selesai
+
+fungsi penerus(f: *MirFungsi, b: bulat, benar_: bulat, salah_: bulat): boolan
+    var a = mr.mir_penerus(f, b, 0) == benar_
+    kembalikan a dan mr.mir_penerus(f, b, 1) == salah_
+selesai
+
+uji "urut: badan putaran sebelum kode sesudah putaran"
+    var f = mr.mir_fungsi_baru("f")
+    tutup(&f, MirOp.Lompat, 1, 0)
+    tutup(&f, MirOp.Cabang, 3, 2)
+    tutup(&f, MirOp.Jebak, 0, 0)
+    tutup(&f, MirOp.Lompat, 1, 0)
+    ur.urut_blok(&f)
+    pastikan(penerus(&f, 1, 2, 3), "kepala")
+    pastikan(mr.mir_penerus(&f, 2, 0) == 1, "badan")
+    pastikan(mr.mir_penerus(&f, 3, 0) == -1, "keluar")
+    mr.mir_fungsi_lepas(f)
+selesai
+
+uji "urut: jalur henti di luar putaran"
+    var f = mr.mir_fungsi_baru("f")
+    tutup(&f, MirOp.Lompat, 1, 0)
+    tutup(&f, MirOp.Cabang, 2, 4)
+    tutup(&f, MirOp.Cabang, 5, 3)
+    tutup(&f, MirOp.Lompat, 1, 0)
+    tutup(&f, MirOp.Jebak, 0, 0)
+    tutup(&f, MirOp.Lompat, 4, 0)
+    ur.urut_blok(&f)
+    pastikan(penerus(&f, 1, 2, 5), "kepala")
+    pastikan(penerus(&f, 2, 4, 3), "badan")
+    pastikan(mr.mir_penerus(&f, 3, 0) == 1, "tepi mundur")
+    pastikan(mr.mir_penerus(&f, 4, 0) == 5, "henti")
+    mr.mir_fungsi_lepas(f)
+selesai

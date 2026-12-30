@@ -7,6 +7,7 @@ impor inti_alur.target ambil Abi
 impor tengah_alur.ir sebagai ir ambil DataIr, PenunjukData
 impor mir sebagai mr ambil MirInstr, MirOp
 impor pilih sebagai pl
+impor tata_blok sebagai ur
 impor alokasi sebagai al
 impor periksa sebagai pr
 impor pancar sebagai pc
@@ -59,6 +60,7 @@ ekspor fungsi kodegen_fungsi(o: *ModelObjek, p: *ir.Program, fungsi_: Id, abi: A
             ob.definisi_luar(o, x.imm, g.nama, tk.lihat(d.isi))
         selesai
     selesai
+    ur.urut_blok(&m)
     var a = al.alokasi_fungsi(&m)
     jika tidak pr.periksa_alokasi(&m, &a) maka
         galat_internal("kodegen", "alokasi register tidak sah")

@@ -11,6 +11,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 ### Changed
 
 - Alokasi memori di Linux lebih cepat karena memori dipakai ulang.
+- Sebagian perulangan pada program profil `rilis` lebih cepat karena urutan blok kode diperbaiki.
 - Program profil `rilis` sedikit lebih cepat karena blok kode digabung.
 - Peta dan set lebih cepat.
 - Program profil `rilis` lebih cepat karena salinan antar-register berkurang.
