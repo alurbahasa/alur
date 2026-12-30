@@ -77,7 +77,7 @@ fungsi jalankan(isi: teks, cetak: boolan): TeksMilik
     var inti = inti_awal()
     sederhanakan(md.pohon, &inti)
     tipe_deklarasi_modul(&t, &b, inti, 0, &d)
-    tipe_periksa_modul(&t, &b, sb.daftar_sumber_nilai(&s), inti, 0, salah, &d)
+    tipe_periksa_modul(&t, &b, sb.daftar_sumber_nilai(&s), inti, 0, salah, salah, &d)
     var titik = milik_periksa_modul(&t, &b, inti, 0, &d)
     var p = bgn.baru()
     jika cetak maka

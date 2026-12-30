@@ -51,7 +51,7 @@ fungsi jalankan(isi: teks, standar: boolan, asal: boolan): TeksMilik
         var inti = inti_awal()
         sederhanakan(md.pohon, &inti)
         tipe_deklarasi_modul(&t, &b, inti, mi, &d)
-        tipe_periksa_modul(&t, &b, sb.daftar_sumber_nilai(&s), inti, mi, standar, &d)
+        tipe_periksa_modul(&t, &b, sb.daftar_sumber_nilai(&s), inti, mi, standar, standar, &d)
         var titik = milik_periksa_modul(&t, &b, inti, mi, &d)
         dft.tambah<ModulTurun>(
             &modul_,

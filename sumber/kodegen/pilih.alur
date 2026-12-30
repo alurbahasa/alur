@@ -954,6 +954,10 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
         keluar(k, MirOp.TumpukanAwal, 0, salah, v, TANPA, 0)
         kembalikan
     selesai
+    jika op == bulat(Op.KeadaanJalan) maka
+        keluar(k, MirOp.AlamatKeadaan, 0, salah, v, TANPA, 0)
+        kembalikan
+    selesai
     jika op == bulat(Op.AlamatData) maka
         keluar(k, MirOp.AlamatData, 0, salah, v, TANPA, x.imm)
         kembalikan

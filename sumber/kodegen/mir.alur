@@ -50,6 +50,7 @@ ekspor jenis MirOp
     PanggilSistem # `syscall`; register yang dipakai di `varian`
     TumpukanAwal # memuat `rsp` awal proses
     UtasClone # `clone` dan jalur anak; register tetap
+    AlamatKeadaan # alamat data nol `keadaan_jalan`
 selesai
 
 # Rutin runtime yang dipanggil kode mesin lewat nama simbol.
@@ -180,7 +181,7 @@ ekspor fungsi mir_info(op: MirOp): InfoMir
         # Pakai `rdx`, `rsi`, `rdi`, `r8`, `r9`; rusak `rax`, `rcx`, `rsi`, `r8`, `r10`, `r11`.
         kembalikan info(salah, salah, salah, 964, 3395)
     selesai
-    jika k == bulat(MirOp.TumpukanAwal) maka
+    jika k == bulat(MirOp.TumpukanAwal) atau k == bulat(MirOp.AlamatKeadaan) maka
         kembalikan info(salah, benar, salah, 0, 0)
     selesai
     jika k == bulat(MirOp.BandingTukarMem) maka
@@ -508,6 +509,9 @@ fungsi nama_op(x: MirInstr): teks
     selesai
     jika k == bulat(MirOp.TumpukanAwal) maka
         kembalikan "tumpukan_awal"
+    selesai
+    jika k == bulat(MirOp.AlamatKeadaan) maka
+        kembalikan "alamat_keadaan"
     selesai
     jika k == bulat(MirOp.TukarMem) maka
         kembalikan "tukar_mem"

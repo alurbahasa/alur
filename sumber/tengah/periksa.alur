@@ -227,7 +227,7 @@ fungsi periksa_sistem(p: *Program, k: *Periksa, d: *Dominasi, x: Instr): Langgar
         jumlah = jumlah + 1
         q = o.berikut
     selesai
-    var awal = bulat(x.op) == bulat(Op.TumpukanAwal)
+    var awal = bulat(x.op) == bulat(Op.TumpukanAwal) atau bulat(x.op) == bulat(Op.KeadaanJalan)
     var sah = jumlah >= 1 dan jumlah <= 7
     var harap = TipeIr.I64
     jika bulat(x.op) == bulat(Op.UtasClone) maka

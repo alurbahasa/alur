@@ -67,6 +67,7 @@ ekspor jenis Op
     PanggilanSistem
     TumpukanAwal
     UtasClone
+    KeadaanJalan
 selesai
 
 # Kondisi `Banding` (Alur C); akhiran `T` = tak bertanda. Urutan dipakai pemeriksa.
@@ -356,6 +357,9 @@ ekspor fungsi op_info(op: Op): InfoOp
     jika k == bulat(Op.UtasClone) maka
         kembalikan info("utas_clone", 5, 0, benar, salah, AturanTipe.Sistem)
     selesai
+    jika k == bulat(Op.KeadaanJalan) maka
+        kembalikan info("keadaan_jalan", 0, 0, benar, salah, AturanTipe.Sistem)
+    selesai
     jika k == bulat(Op.PolaBit) maka
         kembalikan info("pola_bit", 1, 0, benar, salah, AturanTipe.PolaBit)
     selesai
@@ -629,7 +633,10 @@ ekspor fungsi op_dari(k: bulat): Op
     jika k == 48 maka
         kembalikan Op.TumpukanAwal
     selesai
-    kembalikan Op.UtasClone
+    jika k == 49 maka
+        kembalikan Op.UtasClone
+    selesai
+    kembalikan Op.KeadaanJalan
 selesai
 
 # `imm` instruksi berisi nomor fungsi.

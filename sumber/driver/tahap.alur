@@ -719,7 +719,8 @@ fungsi per_modul(
                 tipe_generik(s, g, &t, b, m, k, muat)
             lainnya
                 tipe_deklarasi_modul(&t, b, m.inti, m.mi, &s.diag)
-                tipe_periksa_modul(&t, b, isi, m.inti, m.mi, md.standar, &s.diag)
+                var modul_os = md.standar dan lihat(md.nama) == a.target.modul_os
+                tipe_periksa_modul(&t, b, isi, m.inti, m.mi, md.standar, modul_os, &s.diag)
             selesai
         selesai
         jika sasaran == T_TIPE maka

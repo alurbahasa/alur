@@ -35,7 +35,7 @@ fungsi ekstrak(isi: teks, x: *Antarmuka)
     var inti = inti_awal()
     sederhanakan(md.pohon, &inti)
     tipe_deklarasi_modul(&t, &b, inti, 0, &d2)
-    tipe_periksa_modul(&t, &b, sumber, inti, 0, salah, &d2)
+    tipe_periksa_modul(&t, &b, sumber, inti, 0, salah, salah, &d2)
     pastikan(dg.daftar_diagnostik_jumlah(d2) == 0, "modul bergalat")
     var simpul_ = dft.baru<Id>()
     var nomor = dft.baru<bulat>()
@@ -88,7 +88,7 @@ fungsi turunkan(antar: teks, isi: teks, jumlah: bulat): boolan
             dft.pasang(g.alp, md.alp, a)
         lainnya
             tipe_deklarasi_modul(&t, &b, inti, mi, &d)
-            tipe_periksa_modul(&t, &b, sumber, inti, mi, salah, &d)
+            tipe_periksa_modul(&t, &b, sumber, inti, mi, salah, salah, &d)
         selesai
         var titik = milik_periksa_modul(&t, &b, inti, mi, &d)
         dft.tambah<ModulTurun>(

@@ -90,6 +90,7 @@ ekspor jenis Pesan
     KonversiSasaran
     KonversiEnum
     BawaanStandar
+    BawaanModulOs
     BukanFungsi
     VarianMuatan
     PengikatKasus
@@ -318,6 +319,8 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "T0035"
         kasus Pesan.BawaanStandar maka
             kembalikan "T0029"
+        kasus Pesan.BawaanModulOs maka
+            kembalikan "T0036"
         kasus Pesan.BukanFungsi maka
             kembalikan "T0003"
         kasus Pesan.VarianMuatan maka
@@ -567,6 +570,8 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "{}, ditemukan: {}"
         kasus Pesan.BawaanStandar maka
             kembalikan "`{}` hanya sah di modul tingkat standar"
+        kasus Pesan.BawaanModulOs maka
+            kembalikan "`{}` hanya sah di modul `os` pustaka standar"
         kasus Pesan.BukanFungsi maka
             kembalikan "bukan fungsi: {}"
         kasus Pesan.VarianMuatan maka

@@ -163,3 +163,23 @@ uji "pembantu: utas_clone memuat dua syscall"
     ob.objek_lepas(o)
     bg.bangun_lepas(b)
 selesai
+
+uji "pembantu: keadaan_jalan satu simbol data nol 4096 byte"
+    var b = bg.bangun_awal(1, 8)
+    var f = bg.bangun_fungsi(&b, "a", TipeIr.Ptr)
+    var p = bg.bangun_keadaan_jalan(&b)
+    var q = bg.bangun_keadaan_jalan(&b)
+    bg.bangun_kembalikan(&b, q)
+    bg.bangun_selesai(&b)
+    var o = ob.objek_baru()
+    var s = kg.kodegen_fungsi(&o, &b.p, f, Abi.SysvAmd64)
+    var rujukan = ob.simbol_luar(&o, "keadaan_jalan")
+    var jumlah = dft.panjang<Simbol>(o.simbol)
+    pancar_pembantu(&o)
+    var x = dft.ambil<Simbol>(o.simbol, rujukan)
+    pastikan(bulat(x.jenis_simbol) == bulat(JenisSimbol.Data), "data")
+    pastikan(bulat(x.seksi) == bulat(ob.Seksi.Nol) dan x.ukuran == 4096, "nol")
+    pastikan(dft.panjang<Simbol>(o.simbol) == jumlah, "satu simbol")
+    ob.objek_lepas(o)
+    bg.bangun_lepas(b)
+selesai

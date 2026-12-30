@@ -72,7 +72,7 @@ fungsi susun(jalur: teks, muat: teks): teks
         var inti = inti_awal()
         sederhanakan(md.pohon, &inti)
         tipe_deklarasi_modul(&t, &b, inti, mi, &d)
-        tipe_periksa_modul(&t, &b, sumber, inti, mi, salah, &d)
+        tipe_periksa_modul(&t, &b, sumber, inti, mi, salah, salah, &d)
         var titik = milik_periksa_modul(&t, &b, inti, mi, &d)
         dft.tambah<ModulTurun>(
             &unit,

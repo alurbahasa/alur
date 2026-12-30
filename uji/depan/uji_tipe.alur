@@ -41,7 +41,7 @@ fungsi jalankan(isi: teks, cetak: boolan): TeksMilik
     sederhanakan(md.pohon, &inti)
     tipe_deklarasi_modul(&t, &b, inti, 0, &d)
     var standar = panjang(isi) > 9 dan isi[:9] == "# standar"
-    tipe_periksa_modul(&t, &b, sb.daftar_sumber_nilai(&s), inti, 0, standar, &d)
+    tipe_periksa_modul(&t, &b, sb.daftar_sumber_nilai(&s), inti, 0, standar, salah, &d)
     var p = bgn.baru()
     jika cetak maka
         tipe_cetak_modul(&t, &b, sb.daftar_sumber_nilai(&s), 0, &p)
@@ -143,7 +143,7 @@ uji "tipe: tipe per simpul tersimpan"
     var inti = inti_awal()
     sederhanakan(md.pohon, &inti)
     tipe_deklarasi_modul(&t, &b, inti, 0, &d)
-    tipe_periksa_modul(&t, &b, sb.daftar_sumber_nilai(&s), inti, 0, salah, &d)
+    tipe_periksa_modul(&t, &b, sb.daftar_sumber_nilai(&s), inti, 0, salah, salah, &d)
     var bertipe = 0
     untuk i dalam 0 .. dft.panjang(inti.pohon.simpul) lakukan
         var n = dft.ambil(inti.pohon.simpul, i)

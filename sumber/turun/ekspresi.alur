@@ -828,7 +828,8 @@ fungsi bawaan_(
     var nama = sb.daftar_sumber_teks(p.sumber, yang_dipanggil.nama)
     var satu = n.daftar_jumlah == 1
     var dua = n.daftar_jumlah == 2
-    var sistem = nama == "panggilan_sistem" atau nama == "tumpukan_awal" atau nama == "utas_clone"
+    var awal = nama == "tumpukan_awal" atau nama == "keadaan_jalan"
+    var sistem = awal atau nama == "panggilan_sistem" atau nama == "utas_clone"
     jika sistem maka
         sistem_(p, s, inti, f, n, nama)
         kembalikan benar
@@ -1220,7 +1221,7 @@ fungsi penunjuk_bulat_(
     hasil_skalar(p, s, f, v)
 selesai
 
-# `panggilan_sistem(nomor, ...)`, `tumpukan_awal()`, dan `utas_clone(...)`.
+# `panggilan_sistem(nomor, ...)`, `tumpukan_awal()`, `keadaan_jalan()`, dan `utas_clone(...)`.
 fungsi sistem_(
     p: *Penurun,
     s: *Tumpukan,
@@ -1249,6 +1250,8 @@ fungsi sistem_(
     var hasil = id_kosong()
     jika nama == "tumpukan_awal" maka
         hasil = bg.bangun_tumpukan_awal(&p.b)
+    lainnya jika nama == "keadaan_jalan" maka
+        hasil = bg.bangun_keadaan_jalan(&p.b)
     lainnya jika nama == "utas_clone" maka
         hasil = bg.bangun_utas_clone(&p.b, nilai)
     lainnya

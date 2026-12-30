@@ -32,6 +32,7 @@ ekspor rekaman Konteks
     sementara: dft.Daftar<Id>
     sumber: DaftarSumber
     standar: boolan # modul tingkat standar
+    modul_os: boolan # modul `os` pustaka standar
     galat_fungsi: Id # `G` fungsi yang ditelusuri; kosong = hasilnya bukan `T!G`
     antre_tunda: dft.Daftar<Id> # salinan `tunda` milik `coba`, belum ditelusuri
 selesai
@@ -66,6 +67,7 @@ ekspor fungsi konteks_awal(
         sementara: dft.baru<Id>(),
         sumber: sumber,
         standar: salah,
+        modul_os: salah,
         galat_fungsi: id_kosong(),
         antre_tunda: dft.baru<Id>(),
     )

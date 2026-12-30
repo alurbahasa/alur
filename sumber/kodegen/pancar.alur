@@ -526,7 +526,7 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata, pos: bulat
         MirOp.AlamatSlot,
     ) atau op == bulat(MirOp.AlamatData) atau op == bulat(MirOp.AlamatFungsi) atau op == bulat(
         MirOp.TumpukanAwal,
-    ) maka
+    ) atau op == bulat(MirOp.AlamatKeadaan) maka
         var l = al.lokasi(a, x.tujuan, pos)
         var t = l
         # Muat pecahan lewat `rax`; `pindah` menyalin bitnya ke `xmm`.
@@ -548,6 +548,9 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata, pos: bulat
             lainnya
                 dft.tambah<Tambalan>(&t_.rujuk, rujukan)
             selesai
+        lainnya jika op == bulat(MirOp.AlamatKeadaan) maka
+            var ofs = x86.lea_rip(k, t)
+            dft.tambah<Tambalan>(&t_.acuan_keadaan, Tambalan(ofs: ofs, blok: 0))
         lainnya jika op == bulat(MirOp.AlamatData) maka
             var ofs = x86.lea_rip(k, t)
             dft.tambah<Tambalan>(&t_.acuan_data, Tambalan(ofs: ofs, blok: x.imm))
@@ -618,6 +621,7 @@ rekaman Tata
     runtime: dft.Daftar<Tambalan> # panggilan rutin runtime; `blok` = `mr.Runtime`
     acuan_data: dft.Daftar<Tambalan> # `blok` = indeks data
     acuan_awal: dft.Daftar<Tambalan> # `tumpukan_awal`
+    acuan_keadaan: dft.Daftar<Tambalan> # `keadaan_jalan`
     bingkai: bulat
     lokal: bulat # offset area `slot` dari `rsp`
     rujuk: dft.Daftar<Tambalan> # panggilan fungsi Alur
@@ -917,6 +921,7 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
         runtime: dft.baru<Tambalan>(),
         acuan_data: dft.baru<Tambalan>(),
         acuan_awal: dft.baru<Tambalan>(),
+        acuan_keadaan: dft.baru<Tambalan>(),
         bingkai: ukuran_bingkai(f, a),
         kelas: f.kelas_xmm,
         lokal: awal_lokal(a),
@@ -1000,6 +1005,20 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
             galat_internal("kodegen", "relokasi tumpukan awal tidak sah")
         selesai
     selesai
+    untuk i dalam 0 .. dft.panjang<Tambalan>(t.acuan_keadaan) lakukan
+        var x = dft.ambil<Tambalan>(t.acuan_keadaan, i)
+        var sah = ob.tambah_relok(o, Relok(
+            seksi: Seksi.Kode,
+            ofs: x.ofs,
+            jenis_relok: JenisRelok.Rel32,
+            simbol: ob.simbol_luar(o, "keadaan_jalan"),
+            tambah: -4,
+        ))
+        jika tidak sah maka
+            galat_internal("kodegen", "relokasi keadaan jalan tidak sah")
+        selesai
+    selesai
+    dft.lepas<Tambalan>(t.acuan_keadaan)
     dft.lepas<Tambalan>(t.acuan_awal)
     dft.lepas<Tambalan>(t.acuan_data)
     dft.lepas<Tambalan>(t.rujuk)

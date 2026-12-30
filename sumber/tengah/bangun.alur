@@ -678,6 +678,10 @@ ekspor fungsi bangun_tumpukan_awal(b: *PembangunIr): Id
     kembalikan sisip(b, Op.TumpukanAwal, TipeIr.Ptr)
 selesai
 
+ekspor fungsi bangun_keadaan_jalan(b: *PembangunIr): Id
+    kembalikan sisip(b, Op.KeadaanJalan, TipeIr.Ptr)
+selesai
+
 # `terbalik` = argumen dari yang terakhir ke yang pertama.
 ekspor fungsi bangun_panggilan_sistem(b: *PembangunIr, terbalik: dft.Daftar<Id>): Id
     kembalikan sisip_terbalik(b, Op.PanggilanSistem, terbalik)

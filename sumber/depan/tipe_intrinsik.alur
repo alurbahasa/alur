@@ -87,7 +87,7 @@ selesai
 
 # Jumlah argumen terbanyak.
 fungsi jumlah_bawaan(nama: teks): bulat
-    jika nama == "ukuran" atau nama == "selaras" atau nama == "tumpukan_awal" maka
+    jika nama == "ukuran" atau nama == "selaras" atau nama == "tumpukan_awal" atau nama == "keadaan_jalan" maka
         kembalikan 0
     selesai
     jika nama == "irisan" atau nama == "teks_dari" atau nama == "bebaskan" maka
@@ -492,7 +492,7 @@ fungsi hasil_bawaan(
     jika nama == "penunjuk_dari_bulat" atau nama == "data_irisan" maka
         kembalikan penunjuk_ke_byte(t)
     selesai
-    jika nama == "tumpukan_awal" atau nama == "alamat_sistem" maka
+    jika nama == "tumpukan_awal" atau nama == "alamat_sistem" atau nama == "keadaan_jalan" maka
         kembalikan penunjuk_ke_byte(t)
     selesai
     jika nama == "bit_angka" maka
@@ -544,6 +544,9 @@ ekspor fungsi bawaan_langkah(
     jika b.tahap == 0 maka
         jika standar_p(nama) dan tidak x.standar maka
             lapor_tipe(x, dg, inti, b.simpul, Pesan.BawaanStandar, nama, "")
+        selesai
+        jika nama == "keadaan_jalan" dan tidak x.modul_os maka
+            lapor_tipe(x, dg, inti, b.simpul, Pesan.BawaanModulOs, nama, "")
         selesai
         periksa_jumlah(x, dg, inti, b.simpul, nama, jumlah)
     lainnya

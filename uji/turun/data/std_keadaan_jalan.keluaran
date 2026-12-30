@@ -1,0 +1,4 @@
+fungsi utama -> nihil
+b0:
+  v0 = keadaan_jalan ptr
+  kembalikan

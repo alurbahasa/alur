@@ -13,6 +13,7 @@ tetap RSI = 6
 tetap RDI = 7
 tetap TANPA = -1
 tetap HALAMAN = 4096
+tetap UKURAN_KEADAAN = 4096
 # 10 `xmm` 16 byte, ditambah 8 agar `rsp` rata 16 sesudah dua `push`.
 tetap BINGKAI_BUNGKUS = 168
 
@@ -139,6 +140,13 @@ ekspor fungsi pancar_pembantu(o: *ModelObjek)
                 ofs: awal,
                 ukuran: dft.panjang<byte>(o.kode.isi) - awal,
             ))
+        selesai
+        jika luar_ dan x.nama == "keadaan_jalan" maka
+            # Data nol 4096 byte, satu per program; `tambah_nol` menambah simbol baru.
+            var baru = ob.tambah_nol(o, "keadaan_jalan", UKURAN_KEADAAN)
+            var data_ = dft.ambil<Simbol>(o.simbol, baru)
+            dft.pasang<Simbol>(o.simbol, i, data_)
+            dft.hapus_di(&o.simbol, baru)
         selesai
         jika luar_ dan x.nama == "_start" maka
             var awal = ob.mulai_fungsi(o)
