@@ -64,6 +64,7 @@ tetap fungsi_bawaan = [
     "alamat_sistem",
     "utas_clone",
     "keadaan_jalan",
+    "salin_memori",
 ]
 
 ekspor fungsi jumlah_tipe_bawaan(): bulat
@@ -75,7 +76,7 @@ ekspor fungsi nama_tipe_bawaan(i: bulat): teks
 selesai
 
 ekspor fungsi jumlah_fungsi_bawaan(): bulat
-    kembalikan 32
+    kembalikan 33
 selesai
 
 ekspor fungsi nama_fungsi_bawaan(i: bulat): teks

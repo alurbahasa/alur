@@ -179,6 +179,10 @@ fungsi memori_sah(a: bulat, x: Instr, pertama: TipeIr, kedua: TipeIr): boolan
             TipeIr.Nihil,
         ) dan sama_tipe(kedua, TipeIr.I64) dan x.selaras > taktanda32(0)
     selesai
+    jika a == bulat(AturanTipe.SalinUkur) maka
+        # `kedua` = operan terakhir: jumlah byte.
+        kembalikan sama_tipe(x.tipe, TipeIr.Nihil) dan sama_tipe(kedua, TipeIr.I64)
+    selesai
     jika a == bulat(AturanTipe.Salin) maka
         kembalikan sama_tipe(x.tipe, TipeIr.Nihil) dan sama_tipe(kedua, TipeIr.Ptr) dan x.imm > 0
     selesai
@@ -350,6 +354,7 @@ fungsi periksa_operan(
     var campur = bulat(inf.aturan) == bulat(AturanTipe.TambahPtr) atau bulat(
         inf.aturan,
     ) == bulat(AturanTipe.Simpan) atau bulat(inf.aturan) == bulat(AturanTipe.LepasUkur)
+    campur = campur atau bulat(inf.aturan) == bulat(AturanTipe.SalinUkur)
     var atomik = bulat(inf.aturan) == bulat(AturanTipe.Atomik)
     campur = campur atau atomik
     var q = x.arg.kepala

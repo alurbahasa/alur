@@ -68,6 +68,7 @@ ekspor jenis Op
     TumpukanAwal
     UtasClone
     KeadaanJalan
+    SalinUkur
 selesai
 
 # Kondisi `Banding`; akhiran `T` = tak bertanda. Urutan dipakai pemeriksa.
@@ -100,6 +101,7 @@ ekspor jenis AturanTipe
     Salin
     Lepas
     LepasUkur
+    SalinUkur
     Perluas
     AlamatData
     Panik
@@ -359,6 +361,9 @@ ekspor fungsi op_info(op: Op): InfoOp
     selesai
     jika k == bulat(Op.KeadaanJalan) maka
         kembalikan info("keadaan_jalan", 0, 0, benar, salah, AturanTipe.Sistem)
+    selesai
+    jika k == bulat(Op.SalinUkur) maka
+        kembalikan info("salin_ukur", 3, 0, salah, salah, AturanTipe.SalinUkur)
     selesai
     jika k == bulat(Op.PolaBit) maka
         kembalikan info("pola_bit", 1, 0, benar, salah, AturanTipe.PolaBit)
@@ -636,7 +641,10 @@ ekspor fungsi op_dari(k: bulat): Op
     jika k == 49 maka
         kembalikan Op.UtasClone
     selesai
-    kembalikan Op.KeadaanJalan
+    jika k == 50 maka
+        kembalikan Op.KeadaanJalan
+    selesai
+    kembalikan Op.SalinUkur
 selesai
 
 # `imm` instruksi berisi nomor fungsi.

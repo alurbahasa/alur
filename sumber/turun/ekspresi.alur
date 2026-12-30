@@ -844,6 +844,8 @@ fungsi bawaan_(
         alokasi_(t, p, s, inti, f, n)
     lainnya jika nama == "bebaskan" dan dua maka
         bebaskan_(t, p, s, inti, f, n)
+    lainnya jika nama == "salin_memori" dan n.daftar_jumlah == 3 maka
+        salin_memori_(t, p, s, inti, f, n)
     lainnya jika nama == "penunjuk_geser" dan dua maka
         penunjuk_geser_(t, p, s, inti, f, n)
     lainnya jika (nama == "penunjuk_dari_bulat" atau nama == "bulat_dari_penunjuk") dan satu maka
@@ -1098,6 +1100,41 @@ fungsi bebaskan_(
     bg.bangun_lompat(&p.b, lanjutan)
     bg.bangun_segel(&p.b, lanjutan)
     bg.bangun_pilih(&p.b, lanjutan)
+selesai
+
+# `salin_memori(tujuan, sumber, n)`: `n` elemen; `n` negatif atau limpah = panik (Desain Kodegen 2k).
+fungsi salin_memori_(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+)
+    var tujuan_simpul = ph.pohon_anak(inti.pohon, n, 0)
+    var sumber_simpul = ph.pohon_anak(inti.pohon, n, 1)
+    var jumlah_simpul = ph.pohon_anak(inti.pohon, n, 2)
+    var x = tipe_ambil(t, tipe_kini(t, p, tujuan_simpul))
+    var w = tata(t, &p.letak, x.a)
+    var bulat_sah = bulat_ir(skalar_simpul(t, p, jumlah_simpul))
+    jika tidak w.sah atau w.ukuran == 0 atau tidak bulat_sah maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta(s, jumlah_simpul)
+        minta(s, sumber_simpul)
+        minta(s, tujuan_simpul)
+        kembalikan
+    selesai
+    var jumlah = lebarkan(t, p, jumlah_simpul, ambil_nilai(s))
+    var sumber = ambil_nilai(s)
+    var tujuan = ambil_nilai(s)
+    var byte_ = byte_diperiksa(p, jumlah, w.ukuran, Kondisi.Kurang)
+    bg.bangun_salin_ukur(&p.b, tujuan, sumber, byte_)
 selesai
 
 # `penunjuk_geser<T>(p, n)` = `p + n * ukuran(T)`, tanpa pemeriksaan.

@@ -518,6 +518,10 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata, pos: bulat
         pindah(k, l, r)
         kembalikan
     selesai
+    jika op == bulat(MirOp.SalinUkur) maka
+        x86.salin_ulang(k)
+        kembalikan
+    selesai
     jika op == bulat(MirOp.SalinMem) maka
         salin_mem(k, x.imm)
         kembalikan

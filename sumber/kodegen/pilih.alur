@@ -1018,6 +1018,17 @@ fungsi pilih_salin(k: *Keadaan, p: *ir.Program, x: ir.Instr)
     keluar(k, MirOp.SalinMem, 0, salah, TANPA, TANPA, x.imm)
 selesai
 
+fungsi pilih_salin_ukur(k: *Keadaan, p: *ir.Program, x: ir.Instr)
+    var tuju = operan(k, p, arg_id(p, x, 0))
+    var dari = operan(k, p, arg_id(p, x, 1))
+    var byte_ = operan(k, p, arg_id(p, x, 2))
+    k.lebar64 = benar
+    salin(k, RDI, tuju)
+    salin(k, RSI, dari)
+    salin(k, RCX, byte_)
+    keluar(k, MirOp.SalinUkur, 0, salah, TANPA, TANPA, 0)
+selesai
+
 # Pesan: alamat di `rsi`, panjang di `rdx`; `panik` tidak kembali.
 fungsi pilih_panik(k: *Keadaan, p: *ir.Program, x: ir.Instr)
     var pesan = 0
@@ -1090,6 +1101,10 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
     selesai
     jika op == bulat(Op.Salin) maka
         pilih_salin(k, p, x)
+        kembalikan
+    selesai
+    jika op == bulat(Op.SalinUkur) maka
+        pilih_salin_ukur(k, p, x)
         kembalikan
     selesai
     jika op == bulat(Op.Simpan) maka

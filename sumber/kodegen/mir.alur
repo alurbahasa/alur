@@ -32,6 +32,7 @@ ekspor jenis MirOp
     Simpan
     AlamatSlot
     SalinMem
+    SalinUkur # `rcx` byte dari `[rsi]` ke `[rdi]`
     AlamatData
     HitungPecahan
     BandingPecahan
@@ -196,6 +197,10 @@ ekspor fungsi mir_info(op: MirOp): InfoMir
     selesai
     jika k == bulat(MirOp.AlamatSlot) atau k == bulat(MirOp.AlamatData) maka
         kembalikan info(salah, benar, salah, 0, 0)
+    selesai
+    jika k == bulat(MirOp.SalinUkur) maka
+        # Pakai dan rusak `rcx`, `rsi`, `rdi`.
+        kembalikan info(salah, salah, salah, 194, 194)
     selesai
     jika k == bulat(MirOp.SalinMem) maka
         # Pakai `rsi`, `rdi`; rusak `rcx`, `rsi`, `rdi`.
@@ -528,6 +533,9 @@ fungsi nama_op(x: MirInstr): teks
     selesai
     jika k == bulat(MirOp.AlamatData) maka
         kembalikan "alamat_data"
+    selesai
+    jika k == bulat(MirOp.SalinUkur) maka
+        kembalikan "salin_ukur"
     selesai
     jika k == bulat(MirOp.SalinMem) maka
         kembalikan "salin_mem"

@@ -719,6 +719,16 @@ ekspor fungsi bangun_salin(
     instr_pasang(b, id, x)
 selesai
 
+# Menyalin `byte_` byte yang tidak bertumpang; jumlahnya nilai jalan (Desain Kodegen 2k).
+ekspor fungsi bangun_salin_ukur(b: *PembangunIr, tujuan: Id, sumber: Id, byte_: Id)
+    var id = sisip(b, Op.SalinUkur, TipeIr.Nihil)
+    var x = instr_ambil(b, id)
+    x.arg = rangkai_tambah(&b.p, x.arg, tujuan)
+    x.arg = rangkai_tambah(&b.p, x.arg, sumber)
+    x.arg = rangkai_tambah(&b.p, x.arg, byte_)
+    instr_pasang(b, id, x)
+selesai
+
 # Melepas `byte_` byte alokasi di `penunjuk` (Desain Turun 8.5d).
 ekspor fungsi bangun_bebas(b: *PembangunIr, penunjuk: Id, byte_: bulat, selaras: taktanda32)
     var id = sisip(b, Op.Lepas, TipeIr.Nihil)

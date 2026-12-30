@@ -20,6 +20,8 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 - Program profil `rilis` memanggil lebih sedikit fungsi kecil karena lebih banyak yang disisipkan.
 - Pembagian dan sisa bagi dengan bilangan tetap lebih cepat.
 - Perkalian dengan bilangan tetap tidak lagi memakai register tambahan.
+- Pembesaran daftar dan penulisan teks lebih cepat karena disalin per blok.
+- `data_irisan` menerima irisan `[]T` apa pun; bawaan baru `salin_memori`.
 
 ### Fixed
 

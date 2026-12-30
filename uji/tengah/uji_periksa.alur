@@ -295,6 +295,24 @@ uji "periksa: lepas_ukur"
     bg.bangun_lepas(b)
 selesai
 
+uji "periksa: salin_ukur"
+    var b = baru(TipeIr.Nihil)
+    var p = bg.bangun_param(&b, TipeIr.Ptr)
+    var n = bg.bangun_konstan(&b, TipeIr.I64, 8)
+    bg.bangun_salin_ukur(&b, p, p, n)
+    bg.bangun_kembalikan(&b, id_kosong())
+    bg.bangun_selesai(&b)
+    harap(&b, Langgar.Sah)
+    bg.bangun_lepas(b)
+    var c = baru(TipeIr.Nihil)
+    var q = bg.bangun_param(&c, TipeIr.Ptr)
+    bg.bangun_salin_ukur(&c, q, q, q)
+    bg.bangun_kembalikan(&c, id_kosong())
+    bg.bangun_selesai(&c)
+    harap(&c, Langgar.TipeOperan)
+    bg.bangun_lepas(c)
+selesai
+
 uji "periksa: alamat data"
     var b = baru(TipeIr.Nihil)
     var d = bg.bangun_alamat_data(&b, "a")

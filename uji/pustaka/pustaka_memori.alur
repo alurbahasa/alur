@@ -80,3 +80,25 @@ uji "arena: kosongkan memakai blok yang ada dan menolkan"
     pastikan(panjang(irisan(ar.minta<byte>(&a, 0), 0)) == 0, "nol elemen")
     ar.lepas(a)
 selesai
+
+uji "memori: salin blok panjang 0, 1, 7, 4096"
+    var p = alokasi<bulat>(4097)
+    var q = alokasi<bulat>(4097)
+    var sumber = irisan(p, 4097)
+    var tujuan = irisan(q, 4097)
+    untuk i dalam 0 .. 4097 lakukan
+        sumber[i] = i + 1
+    selesai
+    var panjang_ = [0, 1, 7, 4096]
+    untuk j dalam 0 .. 4 lakukan
+        var n = panjang_[j]
+        memori.isi(tujuan, 0)
+        pastikan(memori.salin_terpisah(tujuan, sumber[0:n]) == n, "jumlah")
+        untuk i dalam 0 .. n lakukan
+            pastikan(tujuan[i] == i + 1, "isi")
+        selesai
+        pastikan(tujuan[n] == 0, "tidak lewat batas")
+    selesai
+    bebaskan(p, 4097)
+    bebaskan(q, 4097)
+selesai

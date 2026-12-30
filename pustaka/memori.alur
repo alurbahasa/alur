@@ -11,9 +11,7 @@ selesai
 # Menyalin elemen bersama dan mengembalikan jumlahnya. Prasyarat: tidak bertumpang.
 ekspor fungsi salin_terpisah<T>(tujuan: []T, sumber: []T): bulat
     var n = terpendek<T>(tujuan, sumber)
-    untuk i dalam 0 .. n lakukan
-        tujuan[i] = sumber[i]
-    selesai
+    salin_memori(data_irisan(tujuan), data_irisan(sumber), n)
     kembalikan n
 selesai
 

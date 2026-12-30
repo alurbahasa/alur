@@ -255,12 +255,13 @@ selesai
 
 # Menyalin `s` ke `tujuan` mulai `pos`; hasil = posisi sesudahnya.
 ekspor fungsi tulis_di(tujuan: []byte, pos: bulat, s: teks): bulat
-    var i = 0
-    selama i < panjang(s) lakukan
-        tujuan[pos + i] = s[i]
-        i = i + 1
+    var n = panjang(s)
+    jika n == 0 maka
+        kembalikan pos
     selesai
-    kembalikan pos + i
+    pastikan(pos >= 0 dan n <= panjang(tujuan) - pos, "teks: di luar tujuan")
+    salin_memori(penunjuk_geser<byte>(data_irisan(tujuan), pos), data_irisan(s), n)
+    kembalikan pos + n
 selesai
 
 ekspor fungsi salin_teks(s: teks): TeksMilik

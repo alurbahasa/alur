@@ -99,7 +99,7 @@ fungsi jumlah_bawaan(nama: teks): bulat
     jika nama == "atomik_tambah" atau bungkus_p(nama) maka
         kembalikan 2
     selesai
-    jika nama == "atomik_banding_tukar" atau limpah_p(nama) maka
+    jika nama == "atomik_banding_tukar" atau limpah_p(nama) atau nama == "salin_memori" maka
         kembalikan 3
     selesai
     jika nama == "utas_clone" maka
@@ -263,6 +263,12 @@ fungsi konteks_bawaan(
         kembalikan id_kosong()
     selesai
     var awal = argumen_awal(x, inti, id)
+    jika nama == "salin_memori" maka
+        jika i == 2 maka
+            kembalikan tipe_bawaan_ke(t, bawaan_bulat)
+        selesai
+        kembalikan awal
+    selesai
     jika atomik_p(nama) maka
         var v = nilai_atomik(t, awal)
         jika rusak_p(v) maka
@@ -333,6 +339,12 @@ fungsi kurang_argumen(t: *Bertipe, nama: teks, i: bulat, ta: Id): teks
         selesai
         kembalikan ""
     selesai
+    jika nama == "salin_memori" maka
+        jika tidak penunjuk maka
+            kembalikan "`salin_memori` butuh penunjuk `*T`"
+        selesai
+        kembalikan ""
+    selesai
     jika nama == "bebaskan" maka
         jika tidak penunjuk maka
             kembalikan "`bebaskan` butuh penunjuk `*T`"
@@ -361,8 +373,8 @@ fungsi kurang_argumen(t: *Bertipe, nama: teks, i: bulat, ta: Id): teks
         jika m == bulat(MacamTipe.Teks) maka
             kembalikan ""
         selesai
-        jika m != bulat(MacamTipe.Irisan) atau tidak penunjuk_byte(t, ta) maka
-            kembalikan "`data_irisan` butuh irisan `[]byte` atau `teks`"
+        jika m != bulat(MacamTipe.Irisan) maka
+            kembalikan "`data_irisan` butuh irisan `[]T` atau `teks`"
         selesai
         kembalikan ""
     selesai
@@ -467,7 +479,7 @@ fungsi hasil_bawaan(
     id: Id,
     nama: teks,
 ): Id
-    jika nama == "bebaskan" atau nama == "atomik_simpan" maka
+    jika nama == "bebaskan" atau nama == "atomik_simpan" atau nama == "salin_memori" maka
         kembalikan tipe_tanpa()
     selesai
     jika nama == "panjang" atau nama == "bulat_dari_penunjuk" maka
@@ -489,7 +501,15 @@ fungsi hasil_bawaan(
     jika nama == "alokasi" atau nama == "penunjuk_ke" atau nama == "penunjuk_geser" maka
         kembalikan penunjuk_argumen_tipe(t, bn, x, inti, id)
     selesai
-    jika nama == "penunjuk_dari_bulat" atau nama == "data_irisan" maka
+    jika nama == "data_irisan" maka
+        var irisan_ = argumen_awal(x, inti, id)
+        jika macam_dari(t, irisan_) == bulat(MacamTipe.Irisan) maka
+            var elemen = tipe_ambil(t, irisan_).a
+            kembalikan tipe_satu(t, MacamTipe.Penunjuk, elemen, taktanda64(0))
+        selesai
+        kembalikan penunjuk_ke_byte(t)
+    selesai
+    jika nama == "penunjuk_dari_bulat" maka
         kembalikan penunjuk_ke_byte(t)
     selesai
     jika nama == "tumpukan_awal" atau nama == "alamat_sistem" atau nama == "keadaan_jalan" maka
