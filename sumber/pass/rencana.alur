@@ -4,7 +4,7 @@ impor opsi ambil Opsi
 impor tengah_alur.ir ambil Program
 impor tengah_alur.periksa ambil Langgar, periksa_ir
 impor mati ambil buang_mati
-impor sederhana ambil sederhanakan_ir
+impor sederhana ambil lipat_blok, sederhanakan_ir
 impor alur ambil rapikan_alur
 impor sisip ambil sisip_panggilan
 
@@ -35,6 +35,11 @@ ekspor rekaman HasilPass
     pelanggar: teks # nama pass yang merusak IR; kosong = tidak ada
 selesai
 
+# `sebaris` menyederhanakan tiap fungsi sebelum pemanggilnya diproses.
+fungsi sebaris_sederhana(p: *Program)
+    sisip_panggilan(p, lipat_blok)
+selesai
+
 # `debug` tanpa pass wajib. Pass `rilis` didaftarkan di sini sesudah terbukti lewat tolok ukur.
 ekspor fungsi daftar_profil(profil: Profil): dft.Daftar<Pass>
     var daftar = dft.baru<Pass>()
@@ -42,7 +47,7 @@ ekspor fungsi daftar_profil(profil: Profil): dft.Daftar<Pass>
         # Sasaran `sebaris` dirapikan dulu agar menjadi satu blok.
         dft.tambah<Pass>(&daftar, Pass(nama: "sederhana", jalan: sederhanakan_ir))
         dft.tambah<Pass>(&daftar, Pass(nama: "alur", jalan: rapikan_alur))
-        dft.tambah<Pass>(&daftar, Pass(nama: "sebaris", jalan: sisip_panggilan))
+        dft.tambah<Pass>(&daftar, Pass(nama: "sebaris", jalan: sebaris_sederhana))
         dft.tambah<Pass>(&daftar, Pass(nama: "sederhana", jalan: sederhanakan_ir))
         dft.tambah<Pass>(&daftar, Pass(nama: "alur", jalan: rapikan_alur))
         dft.tambah<Pass>(&daftar, Pass(nama: "mati", jalan: buang_mati))

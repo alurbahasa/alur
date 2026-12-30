@@ -1,11 +1,17 @@
 # Uji `pass/sisip` (Desain Optimasi bagian 9).
 impor daftar sebagai dft
-impor inti_alur.tabel ambil Id, indeks
-impor tengah_alur.ir ambil Instr, Op, TipeIr, Kondisi
+impor inti_alur.tabel ambil Id, id_dari_indeks, indeks
+impor tengah_alur.ir ambil Instr, Op, Program, TipeIr, Kondisi
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.periksa ambil Langgar, periksa_ir
 impor pass_alur.sisip ambil sisip_panggilan
-impor pass_alur.sederhana ambil lipat_konstan
+impor pass_alur.sederhana ambil lipat_blok, lipat_konstan
+
+fungsi ubah_sasaran(p: Program, i: Id, nf: bulat)
+    var x = dft.ambil<Instr>(p.instr, indeks(i))
+    x.imm = nf
+    dft.pasang<Instr>(p.instr, indeks(i), x)
+selesai
 
 uji "sebaris: fungsi satu blok disalin"
     var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
@@ -25,12 +31,67 @@ uji "sebaris: fungsi satu blok disalin"
     bg.bangun_kembalikan(&b, h)
     bg.bangun_selesai(&b)
     dft.lepas<Id>(arg)
-    sisip_panggilan(&b.p)
+    sisip_panggilan(&b.p, lipat_blok)
     pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
     lipat_konstan(&b.p)
     var n = dft.panjang<Instr>(b.p.instr)
     var akhir = dft.ambil<Instr>(b.p.instr, n - 1)
     pastikan(bulat(akhir.op) == bulat(Op.Konstan), "disalin")
     pastikan(akhir.imm == 1, "nilai")
+    bg.bangun_lepas(b)
+selesai
+
+uji "sebaris: konstan tak dihitung"
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var g = bg.bangun_fungsi(&b, "banyak", TipeIr.I64)
+    var p = bg.bangun_param(&b, TipeIr.I64)
+    var h = p
+    untuk i dalam 0 .. 8 lakukan
+        var k = bg.bangun_konstan(&b, TipeIr.I64, i + 1)
+        h = bg.bangun_biner(&b, Op.Kali, TipeIr.I64, h, k)
+    selesai
+    bg.bangun_kembalikan(&b, h)
+    bg.bangun_selesai(&b)
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
+    var x = bg.bangun_konstan(&b, TipeIr.I64, 1)
+    var arg = dft.baru<Id>()
+    dft.tambah<Id>(&arg, x)
+    var c = bg.bangun_panggil(&b, g, arg)
+    bg.bangun_kembalikan(&b, c)
+    bg.bangun_selesai(&b)
+    dft.lepas<Id>(arg)
+    sisip_panggilan(&b.p, lipat_blok)
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    var n = dft.panjang<Instr>(b.p.instr)
+    var akhir = dft.ambil<Instr>(b.p.instr, n - 1)
+    pastikan(bulat(akhir.op) == bulat(Op.Kali), "disalin")
+    bg.bangun_lepas(b)
+selesai
+
+uji "sebaris: terpanggil diproses lebih dulu"
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
+    var x = bg.bangun_konstan(&b, TipeIr.I64, 1)
+    var tanpa = dft.baru<Id>()
+    var c = bg.bangun_panggil(&b, id_dari_indeks(0), tanpa)
+    bg.bangun_kembalikan(&b, c)
+    bg.bangun_selesai(&b)
+    var g = bg.bangun_fungsi(&b, "g", TipeIr.I64)
+    var d = bg.bangun_panggil(&b, id_dari_indeks(1), tanpa)
+    bg.bangun_kembalikan(&b, d)
+    bg.bangun_selesai(&b)
+    var h = bg.bangun_fungsi(&b, "h", TipeIr.I64)
+    var y = bg.bangun_konstan(&b, TipeIr.I64, 5)
+    bg.bangun_kembalikan(&b, y)
+    bg.bangun_selesai(&b)
+    dft.lepas<Id>(tanpa)
+    # Sasaran diubah sesudah semua fungsi ada: f memanggil g, g memanggil h.
+    ubah_sasaran(b.p, c, 1)
+    ubah_sasaran(b.p, d, 2)
+    sisip_panggilan(&b.p, lipat_blok)
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    var n = dft.panjang<Instr>(b.p.instr)
+    var akhir = dft.ambil<Instr>(b.p.instr, n - 1)
+    pastikan(bulat(akhir.op) != bulat(Op.Panggil), "tanpa panggil")
     bg.bangun_lepas(b)
 selesai

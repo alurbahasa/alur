@@ -39,7 +39,10 @@ fungsi layak(p: *Program, nf: bulat, pemanggil: bulat): boolan
         jika id_kosong_p(x.berikut) maka
             kembalikan k == bulat(Op.Kembalikan) dan n <= BATAS_BADAN
         selesai
-        n = n + 1
+        # Biaya badan: `konstan` 0 (Desain Optimasi bagian 9).
+        jika k != bulat(Op.Konstan) maka
+            n = n + 1
+        selesai
         i = x.berikut
     selesai
     kembalikan salah
@@ -148,13 +151,78 @@ fungsi ganti_rangkai(p: *Program, m: *Peta, r: Rangkai)
     selesai
 selesai
 
-ekspor fungsi sisip_panggilan(p: *Program)
+# Pascaurut graf panggilan (terpanggil lebih dulu), tumpukan eksplisit.
+# Isi tumpukan: `nf * 2` = kunjungi, `nf * 2 + 1` = catat.
+fungsi pascaurut(p: *Program): dft.Daftar<bulat>
+    var urut = dft.baru<bulat>()
+    var tumpukan = dft.baru<bulat>()
+    var dilihat = dft.baru<boolan>()
+    var jumlah = dft.panjang<Fungsi>(p.daftar_fungsi)
+    untuk _ dalam 0 .. jumlah lakukan
+        dft.tambah<boolan>(&dilihat, salah)
+    selesai
+    untuk akar dalam 0 .. jumlah lakukan
+        dft.tambah<bulat>(&tumpukan, akar * 2)
+        selama dft.panjang<bulat>(tumpukan) > 0 lakukan
+            var ujung = dft.panjang<bulat>(tumpukan) - 1
+            var v = dft.ambil<bulat>(tumpukan, ujung)
+            dft.hapus_di<bulat>(&tumpukan, ujung)
+            var nf = v / 2
+            jika v % 2 == 1 maka
+                dft.tambah<bulat>(&urut, nf)
+                lanjut
+            selesai
+            jika dft.ambil<boolan>(dilihat, nf) maka
+                lanjut
+            selesai
+            dft.pasang<boolan>(dilihat, nf, benar)
+            dft.tambah<bulat>(&tumpukan, v + 1)
+            var f = dft.ambil<Fungsi>(p.daftar_fungsi, nf)
+            var b = f.masuk
+            selama tidak id_kosong_p(b) lakukan
+                var bl = dft.ambil<Blok>(p.blok, indeks(b))
+                var i = bl.pertama
+                selama tidak id_kosong_p(i) lakukan
+                    var x = dft.ambil<Instr>(p.instr, indeks(i))
+                    jika bulat(x.op) == bulat(Op.Panggil) maka
+                        jika tidak dft.ambil<boolan>(dilihat, x.imm) maka
+                            dft.tambah<bulat>(&tumpukan, x.imm * 2)
+                        selesai
+                    selesai
+                    i = x.berikut
+                selesai
+                b = bl.berikut
+            selesai
+        selesai
+    selesai
+    dft.lepas<bulat>(tumpukan)
+    dft.lepas<boolan>(dilihat)
+    kembalikan urut
+selesai
+
+# Arahkan operan blok `b` ke pengganti hasil `panggil`.
+fungsi ganti_blok(p: *Program, m: *Peta, b: bulat)
+    var bl = dft.ambil<Blok>(p.blok, b)
+    var i = bl.pertama
+    selama tidak id_kosong_p(i) lakukan
+        var x = dft.ambil<Instr>(p.instr, indeks(i))
+        ganti_rangkai(p, m, x.arg)
+        ganti_rangkai(p, m, x.arg1)
+        ganti_rangkai(p, m, x.arg2)
+        i = x.berikut
+    selesai
+selesai
+
+# `rapikan` menyederhanakan satu blok sesudah operannya diganti.
+ekspor fungsi sisip_panggilan(p: *Program, rapikan: fungsi(*Program, bulat))
     var m = Peta(ganti: dft.baru<bulat>(), lokal: dft.baru<bulat>())
     untuk i dalam 0 .. dft.panjang<Instr>(p.instr) lakukan
         dft.tambah<bulat>(&m.ganti, -1)
         dft.tambah<bulat>(&m.lokal, -1)
     selesai
-    untuk nf dalam 0 .. dft.panjang<Fungsi>(p.daftar_fungsi) lakukan
+    var urut = pascaurut(p)
+    untuk u dalam 0 .. dft.panjang<bulat>(urut) lakukan
+        var nf = dft.ambil<bulat>(urut, u)
         var f = dft.ambil<Fungsi>(p.daftar_fungsi, nf)
         var b = f.masuk
         selama tidak id_kosong_p(b) lakukan
@@ -162,18 +230,16 @@ ekspor fungsi sisip_panggilan(p: *Program)
             var bl = dft.ambil<Blok>(p.blok, indeks(b))
             b = bl.berikut
         selesai
-    selesai
-    untuk b dalam 0 .. dft.panjang<Blok>(p.blok) lakukan
-        var bl = dft.ambil<Blok>(p.blok, b)
-        var i = bl.pertama
-        selama tidak id_kosong_p(i) lakukan
-            var x = dft.ambil<Instr>(p.instr, indeks(i))
-            ganti_rangkai(p, &m, x.arg)
-            ganti_rangkai(p, &m, x.arg1)
-            ganti_rangkai(p, &m, x.arg2)
-            i = x.berikut
+        # Semua blok disalin dulu: pemakai hasil bisa berada di blok lain.
+        b = f.masuk
+        selama tidak id_kosong_p(b) lakukan
+            ganti_blok(p, &m, indeks(b))
+            rapikan(p, indeks(b))
+            var bl = dft.ambil<Blok>(p.blok, indeks(b))
+            b = bl.berikut
         selesai
     selesai
+    dft.lepas<bulat>(urut)
     dft.lepas<bulat>(m.ganti)
     dft.lepas<bulat>(m.lokal)
 selesai

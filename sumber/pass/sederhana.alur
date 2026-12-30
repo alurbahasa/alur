@@ -89,17 +89,50 @@ fungsi lipat_banding(p: *Program, i: bulat)
     selesai
 selesai
 
+# `geser_kiri` (geser 0 sampai 63) dan `atau` atas dua konstanta `i64`.
+fungsi lipat_bit(p: *Program, i: bulat)
+    var x = dft.ambil<Instr>(p.instr, i)
+    jika bulat(x.tipe) != bulat(TipeIr.I64) maka
+        kembalikan
+    selesai
+    var kiri = dft.ambil<Operan>(p.operan, indeks(x.arg.kepala))
+    var kanan = dft.ambil<Operan>(p.operan, indeks(kiri.berikut))
+    var a = dft.ambil<Instr>(p.instr, indeks(kiri.nilai))
+    var b = dft.ambil<Instr>(p.instr, indeks(kanan.nilai))
+    jika bulat(a.op) != bulat(Op.Konstan) atau bulat(b.op) != bulat(Op.Konstan) maka
+        kembalikan
+    selesai
+    var hasil = a.imm bit_atau b.imm
+    jika bulat(x.op) == bulat(Op.GeserKiri) maka
+        jika b.imm < 0 atau b.imm > 63 maka
+            kembalikan
+        selesai
+        hasil = a.imm geser_kiri b.imm
+    selesai
+    x.op = Op.Konstan
+    x.arg = rangkai_kosong()
+    x.imm = hasil
+    dft.pasang<Instr>(p.instr, i, x)
+selesai
+
+ekspor fungsi lipat_blok(p: *Program, b: bulat)
+    var bl = dft.ambil<Blok>(p.blok, b)
+    var i = bl.pertama
+    selama tidak id_kosong_p(i) lakukan
+        var x = dft.ambil<Instr>(p.instr, indeks(i))
+        jika bulat(x.op) == bulat(Op.Banding) maka
+            lipat_banding(p, indeks(i))
+        selesai
+        jika bulat(x.op) == bulat(Op.GeserKiri) atau bulat(x.op) == bulat(Op.Atau) maka
+            lipat_bit(p, indeks(i))
+        selesai
+        i = x.berikut
+    selesai
+selesai
+
 ekspor fungsi lipat_konstan(p: *Program)
     untuk b dalam 0 .. dft.panjang<Blok>(p.blok) lakukan
-        var bl = dft.ambil<Blok>(p.blok, b)
-        var i = bl.pertama
-        selama tidak id_kosong_p(i) lakukan
-            var x = dft.ambil<Instr>(p.instr, indeks(i))
-            jika bulat(x.op) == bulat(Op.Banding) maka
-                lipat_banding(p, indeks(i))
-            selesai
-            i = x.berikut
-        selesai
+        lipat_blok(p, b)
     selesai
 selesai
 

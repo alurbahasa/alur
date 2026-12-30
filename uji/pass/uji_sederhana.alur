@@ -56,3 +56,25 @@ uji "sederhana: kali satu diteruskan"
     pastikan(indeks(o.nilai) == indeks(x), "rantai diteruskan")
     bg.bangun_lepas(b)
 selesai
+
+uji "sederhana: geser dan atau konstan dilipat"
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
+    var hi = bg.bangun_konstan(&b, TipeIr.I64, 2496678331)
+    var n = bg.bangun_konstan(&b, TipeIr.I64, 32)
+    var lo = bg.bangun_konstan(&b, TipeIr.I64, 321982955)
+    var luas = bg.bangun_konstan(&b, TipeIr.I64, 64)
+    var g = bg.bangun_biner(&b, Op.GeserKiri, TipeIr.I64, hi, n)
+    var h = bg.bangun_biner(&b, Op.Atau, TipeIr.I64, g, lo)
+    var j = bg.bangun_biner(&b, Op.GeserKiri, TipeIr.I64, hi, luas)
+    bg.bangun_kembalikan(&b, h)
+    bg.bangun_selesai(&b)
+    lipat_konstan(&b.p)
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    var x = dft.ambil<Instr>(b.p.instr, indeks(h))
+    pastikan(bulat(x.op) == bulat(Op.Konstan), "konstan")
+    pastikan(x.imm == (2496678331 geser_kiri 32) bit_atau 321982955, "nilai")
+    var y = dft.ambil<Instr>(b.p.instr, indeks(j))
+    pastikan(bulat(y.op) == bulat(Op.GeserKiri), "geser 64 dibiarkan")
+    bg.bangun_lepas(b)
+selesai
