@@ -431,7 +431,7 @@ fungsi akhiran_baris(isi: teks): teks
     untuk i dalam 0 .. panjang(isi) lakukan
         jika isi[i] == 10 maka
             jika i > 0 dan isi[i - 1] == 13 maka
-                # Diiris dari sumber: `alurc` salah menerjemahkan escape CR.
+                # Diiris dari sumber: CR tidak ditulis sebagai escape.
                 kembalikan isi[i - 1:i + 1]
             selesai
             kembalikan "\n"

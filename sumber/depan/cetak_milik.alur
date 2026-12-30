@@ -1,4 +1,4 @@
-# Pencetak titik `lepas` (Desain Milik): bentuk sama dengan `alurc cetak milik`.
+# Pencetak titik `lepas` (Desain Milik): bentuk keluaran `cetak milik`.
 impor daftar sebagai dft
 impor inti_pohon ambil PohonInti
 impor milik_keadaan ambil Lepas

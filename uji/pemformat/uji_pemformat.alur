@@ -30,7 +30,7 @@ fungsi cocok(isi: teks, harapan: teks): boolan
     kembalikan sama
 selesai
 
-# `~` menjadi CR LF; `alurc` salah menerjemahkan escape CR.
+# `~` menjadi CR LF.
 fungsi crlf(isi: teks): TeksMilik
     var b = bgn.baru()
     untuk i dalam 0 .. panjang(isi) lakukan

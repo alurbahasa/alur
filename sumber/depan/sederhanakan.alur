@@ -1,6 +1,6 @@
 # Tahap 6 Sederhanakan (Desain Sederhanakan): `Pohon` satu modul menjadi `PohonInti`. Tanpa galat.
 # `Kelompok` berisi dibuang; `tunda` disalin terbalik di tiap titik keluar; `untuk` menjadi `Selama`
-# (kontrak `alurc`, `inti.h`).
+# (kontrak Desain Sederhanakan).
 # Penelusuran memakai tumpukan sendiri: tiap langkah menaruh satu id di `hasil` atau menjadwalkan langkah.
 impor daftar sebagai dft
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p

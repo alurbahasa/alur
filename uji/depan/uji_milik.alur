@@ -131,7 +131,7 @@ fungsi kasus_cocok(nama: teks): boolan
     kembalikan cocok
 selesai
 
-# Golden `data/lepas/<nama>.alur` dan `.keluaran` (dari `alurc cetak milik`).
+# Golden `data/lepas/<nama>.alur` dan `.keluaran`.
 fungsi lepas_cocok(nama: teks): boolan
     var j = bgn.baru()
     bgn.tambah(&j, "uji/depan/data/lepas/")

@@ -1,4 +1,4 @@
-# galat_jalan (lapisan 0): satu-satunya tabel kode galat waktu jalan (kode 1-11 sama dengan `alurc`).
+# galat_jalan (lapisan 0): satu-satunya tabel kode galat waktu jalan (kode 1-11).
 
 ekspor fungsi pesan_panik(kode: bulat): teks
     jika kode == 1 maka

@@ -1,4 +1,4 @@
-# Pinjaman `&x` (Desain Milik 7b.5), sama dengan `alurc`: hidup sampai pemakaian terakhir peminjam.
+# Pinjaman `&x` (Desain Milik 7b.5): hidup sampai pemakaian terakhir peminjam.
 # Semua telusur memakai tumpukan sendiri (CWE-674).
 impor daftar sebagai dft
 impor hash
