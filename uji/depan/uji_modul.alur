@@ -190,6 +190,7 @@ uji "modul: sumber depan terselesaikan"
     isi_folder(&k, std, "pustaka/memori", "memori.")
     isi_folder(&k, inti, "sumber/inti", "")
     kt.katalog_varian(&k, std, "os", "os_windows")
+    kt.katalog_varian(&k, std, "jalur_asli", "jalur_windows")
     kt.katalog_dependensi(&k, utama, "inti_alur", inti, salah)
     var s = sb.daftar_sumber_awal()
     var h = sb.daftar_sumber_muat(&s, "sumber/depan/cetak_modul.alur")

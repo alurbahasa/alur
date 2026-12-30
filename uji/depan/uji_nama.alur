@@ -204,6 +204,7 @@ fungsi paket_bersih(paket: teks): boolan
         isi_folder(&k, utama, paket, "", &isi, benar, &n)
     selesai
     kt.katalog_varian(&k, std, "os", "os_windows")
+    kt.katalog_varian(&k, std, "jalur_asli", "jalur_windows")
     kt.katalog_varian(&k, utama, "host", "host_windows")
     kt.katalog_dependensi(&k, utama, "inti_alur", inti, salah)
     var s = sb.daftar_sumber_awal()
