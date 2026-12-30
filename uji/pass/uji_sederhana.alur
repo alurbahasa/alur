@@ -39,6 +39,25 @@ uji "sederhana: konstanta negatif dibiarkan"
     pastikan(bulat(x.op) == bulat(Op.Banding), "tetap")
 selesai
 
+uji "sederhana: kurang nol diteruskan, nol dikurangi tetap"
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
+    var x = bg.bangun_konstan(&b, TipeIr.I64, 7)
+    var nol = bg.bangun_konstan(&b, TipeIr.I64, 0)
+    var h = bg.bangun_biner(&b, Op.Kurang, TipeIr.I64, x, nol)
+    var k = bg.bangun_biner(&b, Op.Kurang, TipeIr.I64, nol, h)
+    bg.bangun_kembalikan(&b, k)
+    bg.bangun_selesai(&b)
+    teruskan_salinan(&b.p)
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    var y = dft.ambil<Instr>(b.p.instr, indeks(k))
+    var kiri = dft.ambil<Operan>(b.p.operan, indeks(y.arg.kepala))
+    var kanan = dft.ambil<Operan>(b.p.operan, indeks(kiri.berikut))
+    pastikan(indeks(kiri.nilai) == indeks(nol), "kiri tetap")
+    pastikan(indeks(kanan.nilai) == indeks(x), "diteruskan")
+    bg.bangun_lepas(b)
+selesai
+
 uji "sederhana: kali satu diteruskan"
     var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
     var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)

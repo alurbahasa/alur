@@ -136,19 +136,30 @@ ekspor fungsi lipat_konstan(p: *Program)
     selesai
 selesai
 
-# Operan lain dari `kali` bulat dengan konstanta 1; `id_kosong` = bukan bentuk itu.
+# Operan yang nilainya sama dengan hasil `x`: `kali` 1, `tambah` 0, `kurang` 0, `tambah_ptr` 0.
+# `id_kosong` = bukan bentuk itu.
 fungsi salinan(p: *Program, x: Instr): Id
-    jika bulat(x.op) != bulat(Op.Kali) atau batas(x.tipe) <= 1 maka
+    var op = bulat(x.op)
+    var bulat_ = batas(x.tipe) > 1
+    var kali = bulat_ dan op == bulat(Op.Kali)
+    var tambah = bulat_ dan op == bulat(Op.Tambah)
+    var kurang = bulat_ dan op == bulat(Op.Kurang)
+    jika tidak (kali atau tambah atau kurang atau op == bulat(Op.TambahPtr)) maka
         kembalikan id_kosong()
+    selesai
+    var netral = 0
+    jika kali maka
+        netral = 1
     selesai
     var kiri = dft.ambil<Operan>(p.operan, indeks(x.arg.kepala))
     var kanan = dft.ambil<Operan>(p.operan, indeks(kiri.berikut))
     var a = dft.ambil<Instr>(p.instr, indeks(kiri.nilai))
     var b = dft.ambil<Instr>(p.instr, indeks(kanan.nilai))
-    jika bulat(b.op) == bulat(Op.Konstan) dan b.imm == 1 maka
+    jika bulat(b.op) == bulat(Op.Konstan) dan b.imm == netral maka
         kembalikan kiri.nilai
     selesai
-    jika bulat(a.op) == bulat(Op.Konstan) dan a.imm == 1 maka
+    # Hanya operasi komutatif yang netral di kiri.
+    jika (kali atau tambah) dan bulat(a.op) == bulat(Op.Konstan) dan a.imm == netral maka
         kembalikan kanan.nilai
     selesai
     kembalikan id_kosong()
@@ -169,7 +180,7 @@ fungsi ganti_rangkai(p: *Program, ganti: dft.Daftar<Id>, r: Rangkai)
     selesai
 selesai
 
-# Penerusan salinan `x * 1`; instruksi asalnya dibuang `mati`.
+# Penerusan salinan; instruksi asalnya dibuang `mati`.
 ekspor fungsi teruskan_salinan(p: *Program)
     var ganti = dft.baru<Id>()
     untuk _ dalam 0 .. dft.panjang<Instr>(p.instr) lakukan
