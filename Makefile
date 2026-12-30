@@ -7,7 +7,7 @@ SEED ?= alur
 
 # Uji khusus sistem operasi lain dilewati.
 ifeq ($(OS),Windows_NT)
-KECUALI := uji/pustaka/pustaka_proses_linux.alur uji/driver/uji_bangun_linux.alur
+KECUALI := uji/pustaka/pustaka_proses_linux.alur uji/driver/uji_bangun_linux.alur uji/format/uji_elf_jalan.alur
 else
 KECUALI := uji/pustaka/pustaka_proses.alur uji/format/uji_pe_jalan.alur uji/driver/uji_bangun_jalan.alur
 endif

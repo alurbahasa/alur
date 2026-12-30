@@ -16,7 +16,7 @@ fungsi jumlah_segmen(o: *ModelObjek): bulat
     jika dft.panjang<byte>(o.data_baca.isi) > 0 maka
         n = n + 1
     selesai
-    jika dft.panjang<byte>(o.data.isi) > 0 maka
+    jika tt.ukuran_data(o) > 0 maka
         n = n + 1
     selesai
     kembalikan n
@@ -48,6 +48,7 @@ fungsi tulis_segmen(
     ofs: bulat,
     alamat: bulat,
     ukuran: bulat,
+    memori: bulat,
     rata: bulat,
 )
     u32(p, jenis_segmen)
@@ -56,14 +57,15 @@ fungsi tulis_segmen(
     u64(p, alamat) # virtual
     u64(p, alamat) # fisik
     u64(p, ukuran) # di berkas
-    u64(p, ukuran) # di memori
+    u64(p, memori)
     u64(p, rata)
 selesai
 
 fungsi muat_seksi(p: *Penulis, t: *Tata, i: bulat, sifat: bulat)
     var b = dft.ambil<BarisSeksi>(t.seksi, i)
     jika b.ukuran > 0 maka
-        tulis_segmen(p, 1, sifat, b.ofs, t.basis + b.rva, b.ukuran, 4096)
+        var alamat = t.basis + b.rva
+        tulis_segmen(p, 1, sifat, b.ofs, alamat, b.ukuran_berkas, b.ukuran, 4096)
     selesai
 selesai
 
@@ -89,11 +91,11 @@ ekspor fungsi elf_tulis(o: *ModelObjek, masuk: teks, d: *DaftarDiagnostik): Penu
     rl.terapkan(o, &t, d)
     jika d.jumlah_galat == galat_awal maka
         tulis_kepala(&p, t.basis + dft.ambil<bulat>(t.alamat, sim), segmen)
-        tulis_segmen(&p, 1, 4, 0, t.basis, kepala, 4096) # header: baca
+        tulis_segmen(&p, 1, 4, 0, t.basis, kepala, kepala, 4096) # header: baca
         muat_seksi(&p, &t, 0, 5) # kode: baca, eksekusi
         muat_seksi(&p, &t, 1, 4) # data baca
         muat_seksi(&p, &t, 2, 6) # data: baca, tulis
-        tulis_segmen(&p, 1685382481, 6, 0, 0, 0, 16) # PT_GNU_STACK tanpa eksekusi
+        tulis_segmen(&p, 1685382481, 6, 0, 0, 0, 0, 16) # PT_GNU_STACK tanpa eksekusi
         tulis_isi(&p, &t, 0, srl.penulis_hasil(o.kode))
         tulis_isi(&p, &t, 1, srl.penulis_hasil(o.data_baca))
         tulis_isi(&p, &t, 2, srl.penulis_hasil(o.data))

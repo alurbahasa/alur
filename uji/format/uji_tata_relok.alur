@@ -81,3 +81,28 @@ uji "tata dan relok: F0001 dan F0003"
     dg.daftar_diagnostik_lepas(d)
     ob.objek_lepas(o)
 selesai
+
+uji "tata: data nol di ekor data"
+    var o = ob.objek_baru()
+    isi(&o.kode, 8)
+    isi(&o.data, 20)
+    var a = ob.tambah_nol(&o, "a", 4)
+    var b = ob.tambah_nol(&o, "b", 4096)
+    var sah = ob.tambah_relok(&o, relok(Seksi.Nol, 0, JenisRelok.Rel32, a, 0))
+    pastikan(tidak sah, "nol tak ditambal")
+    var d = dg.daftar_diagnostik_awal()
+    var t = tt.tata_bangun(&o, 400, 0, 0, 0, &d)
+    var data = dft.ambil<BarisSeksi>(t.seksi, 2)
+    pastikan(data.ukuran == 4144 dan data.ukuran_berkas == 512, "ukuran pe")
+    pastikan(t.ukuran_gambar == 16384 dan t.ukuran_berkas == 1536, "gambar pe")
+    pastikan(dft.ambil<bulat>(t.alamat, a) == data.rva + 32, "a")
+    pastikan(dft.ambil<bulat>(t.alamat, b) == data.rva + 48, "b")
+    tt.tata_lepas(t)
+    var e = tt.tata_elf(&o, 232, &d)
+    var x = dft.ambil<BarisSeksi>(e.seksi, 2)
+    pastikan(x.ukuran == 4144 dan x.ukuran_berkas == 20, "ukuran elf")
+    pastikan(e.ukuran_berkas == 8212 dan e.ukuran_gambar == 16384, "gambar elf")
+    tt.tata_lepas(e)
+    dg.daftar_diagnostik_lepas(d)
+    ob.objek_lepas(o)
+selesai

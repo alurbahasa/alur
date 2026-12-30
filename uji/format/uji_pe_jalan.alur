@@ -145,6 +145,47 @@ uji "pe: biner dengan data pelepasan"
     pastikan(jalan_lepas() == 5, "keluar")
 selesai
 
+# `mov eax, [n]; add eax, 7; mov [n], eax; mov eax, [n]; ret`; `n` = ujung data nol.
+fungsi jalan_nol(isi_data: bulat): bulat
+    var o = ob.objek_baru()
+    var isi = [139, 5, 0, 0, 0, 0, 131, 192, 7, 137, 5, 0, 0, 0, 0, 139, 5, 0, 0, 0, 0, 195]
+    untuk i dalam 0 .. 22 lakukan
+        srl.tulis_u8(&o.kode, byte(isi[i]))
+    selesai
+    var x = ob.tambah_simbol(
+        &o,
+        Simbol(
+            nama: "mulai",
+            jenis_simbol: JenisSimbol.Fungsi,
+            seksi: Seksi.Kode,
+            ofs: 0,
+            ukuran: 22,
+        ),
+    )
+    untuk i dalam 0 .. isi_data lakukan
+        srl.tulis_u8(&o.data, byte(1))
+    selesai
+    var n = ob.tambah_nol(&o, "n", 8192)
+    var letak = [2, 11, 17]
+    untuk i dalam 0 .. 3 lakukan
+        var r = Relok(
+            seksi: Seksi.Kode,
+            ofs: letak[i],
+            jenis_relok: JenisRelok.Rel32,
+            simbol: n,
+            tambah: 8184, # 8188 - 4
+        )
+        var sah = ob.tambah_relok(&o, r)
+        pastikan(sah, "relokasi")
+    selesai
+    kembalikan jalankan_objek(o)
+selesai
+
+uji "pe: data nol terbaca nol dan dapat ditulis"
+    pastikan(jalan_nol(0) == 7, "tanpa data")
+    pastikan(jalan_nol(20) == 7, "dengan data")
+selesai
+
 uji "pe: panggilan kernel32"
     pastikan(jalan_impor() == 7, "ExitProcess")
 selesai
