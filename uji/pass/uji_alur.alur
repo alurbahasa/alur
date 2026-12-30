@@ -35,6 +35,11 @@ fungsi sisa_blok(syarat: bulat): bulat
         n = n + 1
         i = bl.berikut
     selesai
+    # Instruksi yang dilepas tanpa tepi: hasil hanya berpenutup `kembalikan`.
+    untuk j dalam 0 .. dft.panjang<Instr>(b.p.instr) lakukan
+        var x = dft.ambil<Instr>(b.p.instr, j)
+        pastikan(id_kosong_p(x.s1) dan id_kosong_p(x.s2), "tanpa tepi lepas")
+    selesai
     bg.bangun_lepas(b)
     kembalikan n
 selesai

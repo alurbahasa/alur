@@ -20,6 +20,10 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 - Program profil `rilis` memanggil lebih sedikit fungsi kecil karena lebih banyak yang disisipkan.
 - Pembagian dan sisa bagi dengan bilangan tetap pangkat dua lebih cepat.
 
+### Fixed
+
+- Kompilator tidak lagi panik di profil `rilis` pada perulangan `selama benar` dengan `hentikan`.
+
 ## [0.1.0-rc.2] - 2026-12-30
 
 ### Removed

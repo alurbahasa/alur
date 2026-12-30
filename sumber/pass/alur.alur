@@ -24,6 +24,25 @@ fungsi lipat_cabang(p: *Program, i: bulat)
     dft.pasang<Instr>(p.instr, i, x)
 selesai
 
+# Instruksi yang dilepas tanpa tepi: `bangun_selesai` menelusuri seluruh tabel `instr`.
+fungsi lepas_tepi(p: *Program, i: bulat)
+    var x = dft.ambil<Instr>(p.instr, i)
+    x.s1 = id_kosong()
+    x.s2 = id_kosong()
+    x.arg1 = rangkai_kosong()
+    x.arg2 = rangkai_kosong()
+    dft.pasang<Instr>(p.instr, i, x)
+selesai
+
+# Blok yang dilepas tanpa instruksi dan parameter: pass lain menelusuri seluruh tabel `blok`.
+fungsi kosongkan_blok(p: *Program, b: bulat)
+    var bl = dft.ambil<Blok>(p.blok, b)
+    bl.pertama = id_kosong()
+    bl.terakhir = id_kosong()
+    bl.param = rangkai_kosong()
+    dft.pasang<Blok>(p.blok, b, bl)
+selesai
+
 # Blok tak terjangkau dilepas dari rantai fungsi `f`; blok masuk selalu tetap.
 fungsi lepas_blok(p: *Program, d: *Dominasi, nf: bulat)
     var f = dft.ambil<Fungsi>(p.daftar_fungsi, nf)
@@ -40,6 +59,11 @@ fungsi lepas_blok(p: *Program, d: *Dominasi, nf: bulat)
             e.berikut = i
             dft.pasang<Blok>(p.blok, indeks(f.terakhir), e)
             f.terakhir = i
+        lainnya
+            jika tidak id_kosong_p(bl.terakhir) maka
+                lepas_tepi(p, indeks(bl.terakhir))
+            selesai
+            kosongkan_blok(p, indeks(i))
         selesai
         i = bl.berikut
     selesai
@@ -141,12 +165,11 @@ fungsi gabung_satu(p: *Program, ganti: *Ganti, b: bulat, masuk: Id): boolan
         dft.pasang<Instr>(p.instr, indeks(j), y)
         j = y.berikut
     selesai
+    lepas_tepi(p, indeks(bl.terakhir))
     bl.terakhir = sasaran.terakhir
     dft.pasang<Blok>(p.blok, b, bl)
     # Sasaran kosong menandai blok yang dilepas.
-    sasaran.pertama = id_kosong()
-    sasaran.terakhir = id_kosong()
-    dft.pasang<Blok>(p.blok, s, sasaran)
+    kosongkan_blok(p, s)
     kembalikan benar
 selesai
 
