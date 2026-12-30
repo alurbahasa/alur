@@ -1,7 +1,7 @@
 # Paket utas (lapisan 4b): utas, kunci saling-kecualian, dan pembagian kerja. `os` dipilih lewat `[varian]`.
-# Kunci: 0 bebas, 1 terkunci, 2 terkunci dengan penunggu (U. Drepper, "Futexes Are Tricky").
 impor os ambil os_jumlah_inti, os_penunggu_buat, os_penunggu_tidur, os_penunggu_bangun, os_penunggu_tutup, os_utas_buat, os_utas_tunggu, Utas
 impor galat_os ambil GalatOS
+impor kunci_dasar ambil kunci_dasar_coba, kunci_dasar_coba_tunggu, kunci_dasar_lepas
 
 rekaman Tugas
     kerja: fungsi(*byte)
@@ -54,23 +54,16 @@ selesai
 
 # Tidak rekursif: utas pemegang dilarang mengambil lagi.
 ekspor fungsi kunci_ambil(k: Kunci)
-    var c = atomik_banding_tukar(k.keadaan, 0, 1)
-    jika c == 0 maka
-        kembalikan
-    selesai
-    jika c != 2 maka
-        c = atomik_tukar(k.keadaan, 2)
-    selesai
-    selama c != 0 lakukan
+    var dapat = kunci_dasar_coba(k.keadaan)
+    selama tidak dapat lakukan
         os_penunggu_tidur(k.penunggu, k.keadaan)
-        c = atomik_tukar(k.keadaan, 2)
+        dapat = kunci_dasar_coba_tunggu(k.keadaan)
     selesai
 selesai
 
 # Hanya oleh pemegang.
 ekspor fungsi kunci_lepas(k: Kunci)
-    jika atomik_tambah(k.keadaan, -1) != 1 maka
-        atomik_simpan(k.keadaan, 0)
+    jika kunci_dasar_lepas(k.keadaan) maka
         os_penunggu_bangun(k.penunggu, k.keadaan)
     selesai
 selesai

@@ -1,0 +1,28 @@
+# Algoritme kunci futex tanpa OS (lapisan di bawah 4a); tidur dan bangun milik pemanggil.
+# Keadaan: 0 bebas, 1 terkunci, 2 terkunci dengan penunggu (U. Drepper, "Futexes Are Tricky").
+
+# Percobaan pertama. `salah` = keadaan sudah 2; pemanggil wajib tidur.
+ekspor fungsi kunci_dasar_coba(keadaan: *bulat32): boolan
+    var c = atomik_banding_tukar(keadaan, 0, 1)
+    jika c == 0 maka
+        kembalikan benar
+    selesai
+    jika c != 2 maka
+        c = atomik_tukar(keadaan, 2)
+    selesai
+    kembalikan c == 0
+selesai
+
+# Sesudah bangun tidur; kunci yang didapat tetap bertanda ada penunggu.
+ekspor fungsi kunci_dasar_coba_tunggu(keadaan: *bulat32): boolan
+    kembalikan atomik_tukar(keadaan, 2) == 0
+selesai
+
+# Hanya oleh pemegang. `benar` = pemanggil wajib membangunkan satu penunggu.
+ekspor fungsi kunci_dasar_lepas(keadaan: *bulat32): boolan
+    jika atomik_tambah(keadaan, -1) == 1 maka
+        kembalikan salah
+    selesai
+    atomik_simpan(keadaan, 0)
+    kembalikan benar
+selesai
