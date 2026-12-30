@@ -4,6 +4,7 @@ impor daftar sebagai dft ambil Daftar
 impor teks sebagai tk ambil TeksMilik
 impor opsi ambil Opsi
 impor biner sebagai bn
+impor kunci_dasar ambil kunci_dasar_coba, kunci_dasar_coba_tunggu, kunci_dasar_lepas
 
 ekspor jenis Pegangan = bulat
 
@@ -942,17 +943,119 @@ selesai
 ekspor fungsi os_penunggu_tutup(penunggu: bulat)
 selesai
 
-# Memori proses untuk `memori_jalan`; hasil nol = gagal. Ukuran pemetaan disimpan di kepala
-# 16 byte agar `munmap` dapat melepasnya.
-ekspor fungsi os_memori_ambil(ukuran: bulat): *byte
-    var total = ukuran + 16
-    var dasar = panggilan_sistem(9, 0, total, 3, 34, -1, 0)
+# Memori proses untuk `memori_jalan`; hasil nol = gagal, isi nol, selaras 16.
+# Kepala 16 byte: 0 panjang blok, 8 blok bebas berikutnya. Keadaan (`keadaan_jalan`): 0 kunci,
+# 8 alamat sisa potongan, 16 panjang sisa, 24 kepala daftar bebas per kelas.
+rekaman Kelas
+    panjang: bulat
+    indeks: bulat
+selesai
+
+# `total` <= 1024: kelipatan 16 mulai 32 (63 kelas); sampai 131072: 8 kelas per kelipatan dua.
+fungsi kelas_dari(total: bulat): Kelas
+    jika total <= 1024 maka
+        var p = (total + 15) / 16 * 16
+        jika p < 32 maka
+            p = 32
+        selesai
+        kembalikan Kelas(panjang: p, indeks: p / 16 - 2)
+    selesai
+    var dasar = 1024
+    var awal = 63
+    selama total > dasar * 2 lakukan
+        dasar = dasar * 2
+        awal = awal + 8
+    selesai
+    var langkah = dasar / 8
+    var n = (total - dasar + langkah - 1) / langkah
+    kembalikan Kelas(panjang: dasar + n * langkah, indeks: awal + n - 1)
+selesai
+
+# Hasil 0 = gagal.
+fungsi petakan(panjang_peta: bulat): bulat
+    var dasar = panggilan_sistem(9, 0, panjang_peta, 3, 34, -1, 0)
     jika errno_dari(dasar) != 0 maka
+        kembalikan 0
+    selesai
+    kembalikan dasar
+selesai
+
+fungsi kata(alamat: bulat): []byte
+    kembalikan irisan(penunjuk_dari_bulat(alamat), 8)
+selesai
+
+fungsi baca_kata(s: []byte, pos: bulat): bulat
+    kembalikan bulat(bn.baca_u64_le(s, pos))
+selesai
+
+fungsi tulis_kata(s: []byte, pos: bulat, v: bulat)
+    bn.tulis_u64_le(s, pos, taktanda64(v))
+selesai
+
+fungsi kunci_ambil_memori(k: *bulat32)
+    var dapat = kunci_dasar_coba(k)
+    selama tidak dapat lakukan
+        os_penunggu_tidur(0, k)
+        dapat = kunci_dasar_coba_tunggu(k)
+    selesai
+selesai
+
+fungsi kunci_lepas_memori(k: *bulat32)
+    jika kunci_dasar_lepas(k) maka
+        os_penunggu_bangun(0, k)
+    selesai
+selesai
+
+# Blok kelas `k` dari daftar bebas atau potongan; hanya di bawah kunci. 0 = gagal.
+fungsi ambil_blok(s: []byte, k: Kelas): bulat
+    var pos = 24 + k.indeks * 8
+    var blok = baca_kata(s, pos)
+    jika blok != 0 maka
+        tulis_kata(s, pos, baca_kata(kata(blok + 8), 0))
+        kembalikan blok
+    selesai
+    jika baca_kata(s, 16) < k.panjang maka
+        var potongan = petakan(1048576)
+        jika potongan == 0 maka
+            kembalikan 0
+        selesai
+        tulis_kata(s, 8, potongan)
+        tulis_kata(s, 16, 1048576)
+    selesai
+    blok = baca_kata(s, 8)
+    tulis_kata(s, 8, blok + k.panjang)
+    tulis_kata(s, 16, baca_kata(s, 16) - k.panjang)
+    tulis_kata(kata(blok), 0, k.panjang)
+    kembalikan blok
+selesai
+
+ekspor fungsi os_memori_ambil(ukuran: bulat): *byte
+    # Batas atas menjaga `ukuran + 16` tidak limpah (ruang alamat pengguna 47 bit).
+    jika ukuran < 0 atau ukuran > 140737488355328 maka
         kembalikan penunjuk_dari_bulat(0)
     selesai
-    var kepala = irisan(penunjuk_dari_bulat(dasar), 8)
-    bn.tulis_u64_le(kepala, 0, taktanda64(total))
-    kembalikan penunjuk_dari_bulat(dasar + 16)
+    var total = ukuran + 16
+    jika total > 131072 maka
+        var besar = petakan(total)
+        jika besar == 0 maka
+            kembalikan penunjuk_dari_bulat(0)
+        selesai
+        tulis_kata(kata(besar), 0, total)
+        kembalikan penunjuk_dari_bulat(besar + 16)
+    selesai
+    var k = kelas_dari(total)
+    var keadaan = keadaan_jalan()
+    var kunci = penunjuk_ke<bulat32>(keadaan)
+    kunci_ambil_memori(kunci)
+    var blok = ambil_blok(irisan(keadaan, 4096), k)
+    kunci_lepas_memori(kunci)
+    jika blok == 0 maka
+        kembalikan penunjuk_dari_bulat(0)
+    selesai
+    # Blok pakai ulang berisi data lama.
+    var isi = penunjuk_dari_bulat(blok + 16)
+    nol(irisan(isi, ukuran))
+    kembalikan isi
 selesai
 
 ekspor fungsi os_memori_lepas(p: *byte)
@@ -960,7 +1063,18 @@ ekspor fungsi os_memori_lepas(p: *byte)
     jika alamat == 0 maka
         kembalikan
     selesai
-    var dasar = alamat - 16
-    var kepala = irisan(penunjuk_dari_bulat(dasar), 8)
-    panggilan_sistem(11, dasar, bulat(bn.baca_u64_le(kepala, 0)))
+    var blok = alamat - 16
+    var total = baca_kata(kata(blok), 0)
+    jika total > 131072 maka
+        panggilan_sistem(11, blok, total)
+        kembalikan
+    selesai
+    var pos = 24 + kelas_dari(total).indeks * 8
+    var keadaan = keadaan_jalan()
+    var kunci = penunjuk_ke<bulat32>(keadaan)
+    kunci_ambil_memori(kunci)
+    var s = irisan(keadaan, 4096)
+    tulis_kata(kata(blok + 8), 0, baca_kata(s, pos))
+    tulis_kata(s, pos, blok)
+    kunci_lepas_memori(kunci)
 selesai

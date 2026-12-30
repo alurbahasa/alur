@@ -6,6 +6,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
 Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
+## [Unreleased]
+
+### Changed
+
+- Alokasi memori di Linux lebih cepat karena memori dipakai ulang.
+
 ## [0.1.0-rc.2] - 2026-12-30
 
 ### Removed

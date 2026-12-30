@@ -1,7 +1,73 @@
 impor memori_jalan
+impor utas ambil utas_buat, utas_tunggu
 
 # Isi memori tidak dapat diperiksa di sini: bawaan penunjuk hanya sah di modul standar.
 uji "memori_jalan: ambil dan lepas tanpa keluar"
     var p = memori_jalan.jalan_alokasi(5000)
     memori_jalan.jalan_lepas(p)
+selesai
+
+# Isi, lepas, ambil lagi: blok pakai ulang wajib bernilai nol.
+fungsi pakai_ulang_nol(n: bulat): boolan
+    var bersih = benar
+    var putaran = 0
+    selama putaran < 3 lakukan
+        var p = alokasi<byte>(n)
+        var s = irisan(p, n)
+        var i = 0
+        selama i < n lakukan
+            bersih = bersih dan s[i] == byte(0)
+            s[i] = byte(255)
+            i = i + 1
+        selesai
+        bebaskan(p, n)
+        putaran = putaran + 1
+    selesai
+    kembalikan bersih
+selesai
+
+uji "memori_jalan: pakai ulang bernilai nol di batas kelas"
+    pastikan(pakai_ulang_nol(1), "terkecil")
+    pastikan(pakai_ulang_nol(1008), "total 1024")
+    pastikan(pakai_ulang_nol(1009), "total 1025")
+    pastikan(pakai_ulang_nol(131056), "total 131072")
+    pastikan(pakai_ulang_nol(131057), "total 131073")
+selesai
+
+# Menandai blok sendiri; blok yang dibagi dua utas akan tertimpa.
+fungsi sibuk(tanda: *byte)
+    var i = 0
+    selama i < 20000 lakukan
+        var n = 16 + (i bit_dan 7) * 16
+        var p = alokasi<byte>(n)
+        var s = irisan(p, n)
+        s[0] = tanda[0]
+        s[n - 1] = tanda[0]
+        jika s[0] != tanda[0] atau s[n - 1] != tanda[0] maka
+            tanda[1] = byte(1)
+        selesai
+        bebaskan(p, n)
+        i = i + 1
+    selesai
+selesai
+
+uji "memori_jalan: alokasi serentak banyak utas"
+    var a = alokasi<byte>(2)
+    var b = alokasi<byte>(2)
+    a[0] = byte(1)
+    b[0] = byte(2)
+    var jalan = salah
+    jika utas_buat(sibuk, a) galat _ maka
+        jalan = salah
+    lainnya u
+        sibuk(b)
+        jika utas_tunggu(u) galat _ maka
+            jalan = salah
+        lainnya ok
+            jalan = ok
+        selesai
+    selesai
+    pastikan(jalan dan a[1] == byte(0) dan b[1] == byte(0), "utas")
+    bebaskan(a, 2)
+    bebaskan(b, 2)
 selesai
