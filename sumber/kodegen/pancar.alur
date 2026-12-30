@@ -521,7 +521,7 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata, pos: bulat
     jika op == bulat(MirOp.Simpan) maka
         var tuju = ke_register(k, al.lokasi(a, x.tujuan, pos), RAX)
         var nilai = ke_bulat_reg(k, al.lokasi(a, x.sumber, pos))
-        x86.simpan(k, x.varian, alamat_reg(tuju, 0), nilai)
+        x86.simpan(k, x.varian, alamat_reg(tuju, x.imm), nilai)
         kembalikan
     selesai
     jika op == bulat(
@@ -539,7 +539,7 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata, pos: bulat
         selesai
         jika op == bulat(MirOp.Muat) maka
             var dari = ke_register(k, al.lokasi(a, x.sumber, pos), R11)
-            x86.muat(k, x.varian, t, alamat_reg(dari, 0))
+            x86.muat(k, x.varian, t, alamat_reg(dari, x.imm))
         lainnya jika op == bulat(MirOp.TumpukanAwal) maka
             var ofs = x86.lea_rip(k, t)
             dft.tambah<Tambalan>(&t_.acuan_awal, Tambalan(ofs: ofs, blok: 0))

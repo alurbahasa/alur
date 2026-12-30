@@ -25,7 +25,7 @@ rekaman Keadaan
     f: MirFungsi
     maya: peta.Peta<bulat, bulat> # indeks instruksi IR -> register maya
     pakai: peta.Peta<bulat, bulat> # pemakaian tiap nilai IR
-    langsung: peta.Peta<bulat, bulat> # pemakaian konstan sebagai operan langsung
+    langsung: peta.Peta<bulat, bulat> # pemakaian nilai yang disandikan di pemakainya
     lebar64: boolan # lebar instruksi IR yang sedang dipilih
     nomor_blok: peta.Peta<bulat, bulat> # indeks blok IR -> blok MIR
     tepi_sasaran: dft.Daftar<Id> # blok tepi tertunda: sasaran IR
@@ -301,6 +301,32 @@ selesai
 fungsi nilai_langsung(p: *ir.Program, x: ir.Instr): bulat
     var b = dft.ambil<ir.Instr>(p.instr, indeks(arg_id(p, x, 1)))
     kembalikan b.imm
+selesai
+
+# `tambah_ptr` berkonstanta yang dapat menjadi geseran alamat (Desain Kodegen bagian 2h).
+fungsi alamat_geser(p: *ir.Program, id: Id): boolan
+    var x = dft.ambil<ir.Instr>(p.instr, indeks(id))
+    kembalikan bulat(x.op) == bulat(Op.TambahPtr) dan operan_langsung(p, x)
+selesai
+
+# Semua pemakai nilai `i` menyandikannya sendiri, sehingga instruksinya dilewati.
+fungsi dilewati(k: *Keadaan, i: bulat): boolan
+    var langsung = baca(k.langsung, i, 0)
+    kembalikan langsung > 0 dan langsung == baca(k.pakai, i, 0)
+selesai
+
+rekaman AlamatMir
+    basis: bulat
+    geser: bulat
+selesai
+
+fungsi alamat_mir(k: *Keadaan, p: *ir.Program, id: Id): AlamatMir
+    jika dilewati(k, indeks(id)) dan alamat_geser(p, id) maka
+        var x = dft.ambil<ir.Instr>(p.instr, indeks(id))
+        var basis = operan(k, p, arg_id(p, x, 0))
+        kembalikan AlamatMir(basis: basis, geser: nilai_langsung(p, x))
+    selesai
+    kembalikan AlamatMir(basis: operan(k, p, id), geser: 0)
 selesai
 
 # Menyiapkan operan banding bulat; `k.lebar64` mengikuti lebar operan.
@@ -805,8 +831,8 @@ fungsi pilih_simpan(k: *Keadaan, p: *ir.Program, x: ir.Instr)
     var asal = dft.ambil<ir.Instr>(p.instr, indeks(id))
     var byte_ = lebar_byte(asal.tipe)
     k.lebar64 = byte_ == 8
-    var tuju = operan(k, p, arg_id(p, x, 0))
-    keluar(k, MirOp.Simpan, byte_, salah, tuju, operan(k, p, id), 0)
+    var tuju = alamat_mir(k, p, arg_id(p, x, 0))
+    keluar(k, MirOp.Simpan, byte_, salah, tuju.basis, operan(k, p, id), tuju.geser)
 selesai
 
 # `simpan` dan `tukar` = `xchg`, `tambah` = `lock xadd`, `banding_tukar` = `lock cmpxchg`.
@@ -943,12 +969,15 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
     var muat_atomik = op == bulat(Op.MuatAtomik)
     jika op == bulat(Op.Muat) atau muat_atomik maka
         k.lebar64 = lebar_byte(x.tipe) == 8
-        var dari = operan(k, p, arg_id(p, x, 0))
-        keluar(k, MirOp.Muat, lebar_byte(x.tipe), salah, reg_dari(k, p, i), dari, 0)
+        var dari = alamat_mir(k, p, arg_id(p, x, 0))
+        keluar(k, MirOp.Muat, lebar_byte(x.tipe), salah, reg_dari(k, p, i), dari.basis, dari.geser)
         kembalikan
     selesai
     jika pecahan_p(x.tipe) maka
         pilih_pecahan(k, p, x, i)
+        kembalikan
+    selesai
+    jika op == bulat(Op.TambahPtr) dan dilewati(k, i) maka
         kembalikan
     selesai
     var byte_ = lebar_byte(x.tipe)
@@ -992,8 +1021,7 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
         kembalikan
     selesai
     jika op == bulat(Op.Konstan) maka
-        var langsung = baca(k.langsung, i, 0)
-        jika langsung > 0 dan langsung == baca(k.pakai, i, 0) maka
+        jika dilewati(k, i) maka
             kembalikan
         selesai
         keluar(k, MirOp.Konstan, 0, salah, v, TANPA, x.imm)
@@ -1083,6 +1111,14 @@ fungsi hitung_pakai(k: *Keadaan, p: *ir.Program, masuk: Id)
             jika operan_langsung(p, x) maka
                 var n = indeks(arg_id(p, x, 1))
                 peta.taruh<bulat, bulat>(&k.langsung, n, baca(k.langsung, n, 0) + 1)
+            selesai
+            var op = bulat(x.op)
+            jika op == bulat(Op.Muat) atau op == bulat(Op.Simpan) maka
+                var alamat = arg_id(p, x, 0)
+                jika alamat_geser(p, alamat) maka
+                    var n = indeks(alamat)
+                    peta.taruh<bulat, bulat>(&k.langsung, n, baca(k.langsung, n, 0) + 1)
+                selesai
             selesai
             id = x.berikut
         selesai

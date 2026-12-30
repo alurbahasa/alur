@@ -180,6 +180,26 @@ uji "pilih: pecahan dimuat, disimpan, dan dikembalikan di xmm0"
     bg.bangun_lepas(b)
 selesai
 
+uji "pilih: tambah_ptr berkonstanta dilebur ke geseran muat"
+    var b = bg.bangun_awal(1, 8)
+    var f = bg.bangun_fungsi(&b, "a", TipeIr.I64)
+    var dasar = bg.bangun_slot(&b, 16, 8)
+    var geser = bg.bangun_konstan(&b, TipeIr.I64, 8)
+    var alamat = bg.bangun_biner(&b, Op.TambahPtr, TipeIr.Ptr, dasar, geser)
+    var h = bg.bangun_muat(&b, TipeIr.I64, alamat)
+    bg.bangun_kembalikan(&b, h)
+    var mau = "mir a\nb0:\n  v0 = alamat_slot q 0\n  v2 = muat q 8 8 v0\n"
+    var m = pl.pilih_fungsi(&b.p, f, Abi.SysvAmd64)
+    var p = bgn.baru()
+    mr.cetak_mir(&p, &m)
+    var dapat = bgn.ke_teks(p)
+    bgn.lepas(p)
+    pastikan(tk.mulai_dengan(tk.lihat(dapat), mau), "isi")
+    tk.lepas(dapat)
+    mr.mir_fungsi_lepas(m)
+    bg.bangun_lepas(b)
+selesai
+
 uji "pilih: limpah yang hanya dicabangkan dilebur ke jo"
     var b = bg.bangun_awal(1, 8)
     var f = bg.bangun_fungsi(&b, "j", TipeIr.I64)
