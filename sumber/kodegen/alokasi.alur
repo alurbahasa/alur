@@ -1,7 +1,7 @@
 # Alokasi register (Desain Kodegen): linear scan atas selang hidup, urut `mulai`.
 # `rsp`, `rbp` (bingkai), `rax`, `r11`, `xmm14`, dan `xmm15` (sementara) tidak dialokasi.
 # Tiap kelas (bulat, `xmm`) hanya memakai registernya sendiri.
-# Register habis: korban (Desain Kodegen 2a) ke slot; register dipakai sampai posisi
+# Register habis: interval dengan baca berikutnya terjauh ke slot; register dipakai sampai posisi
 # pecah, selainnya pindah utuh. Beda lokasi antar blok diselesaikan salinan di tepi.
 # Petunjuk register: `Salin` MIR mengutamakan register pasangannya agar salinan lebur.
 # Slot dipakai ulang bila akhir penghuni terakhirnya sebelum `mulai` selang yang masuk.
@@ -57,7 +57,6 @@ rekaman Keadaan
     slot_akhir: dft.Daftar<bulat> # slot tumpahan -> akhir selang penghuni terakhir
     slot_dasar: bulat # jumlah slot argumen keluar, tidak dipakai ulang
     petunjuk: dft.Daftar<bulat> # register maya -> register pasangan `Salin`, atau -1
-    bobot: dft.Daftar<bulat> # register maya -> kedalaman loop baca terdalam
 selesai
 
 # Urutan pilihan: caller-saved dulu (`rcx`, `rdx`, `rsi`, `rdi`, `r8`-`r10`),
@@ -208,47 +207,7 @@ fungsi jarak(k: *Keadaan, s: Selang, pos: bulat): bulat
     kembalikan p
 selesai
 
-# Kedalaman loop tiap instruksi: tepi balik ke blok `t` menutup blok `t` sampai asalnya.
-fungsi susun_bobot(k: *Keadaan, f: *MirFungsi)
-    var dalam_ = dft.baru<bulat>()
-    untuk i dalam 0 .. dft.panjang<MirInstr>(f.instr) lakukan
-        dft.tambah<bulat>(&dalam_, 0)
-    selesai
-    var n = dft.panjang<MirBlok>(f.blok)
-    untuk t dalam 0 .. n lakukan
-        # Satu loop per kepala: tepi balik terjauh.
-        var ujung = -1
-        untuk b dalam t .. n lakukan
-            untuk ke dalam 0 .. 2 lakukan
-                jika mr.mir_penerus(f, b, ke) == t maka
-                    ujung = b
-                selesai
-            selesai
-        selesai
-        jika ujung >= 0 maka
-            var awal = dft.ambil<MirBlok>(f.blok, t)
-            var akhir = dft.ambil<MirBlok>(f.blok, ujung)
-            untuk i dalam awal.awal .. akhir.awal + akhir.jumlah lakukan
-                dft.pasang<bulat>(dalam_, i, dft.ambil<bulat>(dalam_, i) + 1)
-            selesai
-        selesai
-    selesai
-    untuk v dalam 0 .. f.jumlah_maya lakukan
-        var b = 0
-        var p = hd.pakai_berikut(&k.h, MAYA_AWAL + v, 0)
-        selama p != TANPA lakukan
-            var d = dft.ambil<bulat>(dalam_, p / 2)
-            jika d > b maka
-                b = d
-            selesai
-            p = hd.pakai_berikut(&k.h, MAYA_AWAL + v, p + 1)
-        selesai
-        dft.tambah<bulat>(&k.bobot, b)
-    selesai
-    dft.lepas<bulat>(dalam_)
-selesai
-
-# Hasil = register, atau slot bila selang ini korban (Desain Kodegen 2a).
+# Hasil = register, atau slot bila baca berikutnya selang ini yang terjauh.
 fungsi cari(k: *Keadaan, a: *Alokasi, f: *MirFungsi, s: Selang, xmm: boolan): bulat
     var banyak = JUMLAH_PILIHAN
     jika xmm maka
@@ -270,18 +229,15 @@ fungsi cari(k: *Keadaan, a: *Alokasi, f: *MirFungsi, s: Selang, xmm: boolan): bu
     var potong = s.mulai - s.mulai % 2
     var calon = TANPA
     var jauh = jarak(k, s, potong)
-    var ringan = dft.ambil<bulat>(k.bobot, s.reg - MAYA_AWAL)
     untuk n dalam 0 .. banyak lakukan
         var r = calon_ke(xmm, n)
         jika dft.ambil<bulat>(k.akhir, r) >= s.mulai dan bebas_tetap(k, r, s) maka
             var v = dft.ambil<bulat>(k.penghuni, r)
             var isi = dft.ambil<Selang>(k.h.maya, v)
             var d = jarak(k, isi, potong)
-            var w = dft.ambil<bulat>(k.bobot, v)
-            jika w < ringan atau (w == ringan dan d > jauh) maka
+            jika d > jauh maka
                 calon = r
                 jauh = d
-                ringan = w
             selesai
         selesai
     selesai
@@ -381,11 +337,9 @@ ekspor fungsi alokasi_fungsi(f: *MirFungsi): Alokasi
         slot_akhir: dft.baru<bulat>(),
         slot_dasar: f.arg_tumpuk,
         petunjuk: dft.baru<bulat>(),
-        bobot: dft.baru<bulat>(),
     )
     susun_ruas(&k)
     susun_petunjuk(&k, f)
-    susun_bobot(&k, f)
     var a = Alokasi(
         reg: dft.baru<bulat>(),
         pecahan: dft.baru<Pecahan>(),
@@ -428,7 +382,6 @@ ekspor fungsi alokasi_fungsi(f: *MirFungsi): Alokasi
     dft.lepas<bulat>(k.penghuni)
     dft.lepas<bulat>(k.slot_akhir)
     dft.lepas<bulat>(k.petunjuk)
-    dft.lepas<bulat>(k.bobot)
     hd.hidup_lepas(k.h)
     kembalikan a
 selesai
