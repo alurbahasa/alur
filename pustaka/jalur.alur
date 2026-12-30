@@ -1,6 +1,7 @@
 # jalur (lapisan 2c): jalur sebagai teks, tanpa OS; pemisah `/`. Acuan POSIX `basename`, `dirname`.
 impor daftar sebagai dft ambil Daftar
 impor teks sebagai tk ambil TeksMilik
+impor jalur_asli ambil panjang_akar, asli_ke_baku
 
 ekspor jenis GalatJalur
     Absolut
@@ -9,16 +10,13 @@ ekspor jenis GalatJalur
 selesai
 
 ekspor fungsi adalah_absolut(j: teks): boolan
-    jika panjang(j) == 0 maka
-        kembalikan salah
-    selesai
-    kembalikan j[0] == byte(47)
+    kembalikan panjang_akar(j) > 0
 selesai
 
-# Panjang tanpa `/` penutup; akar tetap 1.
+# Panjang tanpa `/` penutup; akar tetap utuh.
 fungsi ujung(j: teks): bulat
     var n = panjang(j)
-    selama n > 1 dan j[n - 1] == byte(47) lakukan
+    selama n > 1 dan n > panjang_akar(j) dan j[n - 1] == byte(47) lakukan
         n = n - 1
     selesai
     kembalikan n
@@ -35,22 +33,23 @@ selesai
 
 ekspor fungsi nama_berkas(j: teks): teks
     var n = ujung(j)
-    jika n == 1 maka
-        kembalikan j[0:1]
+    jika n == 1 atau n <= panjang_akar(j) maka
+        kembalikan j[0:n]
     selesai
     kembalikan j[awal_nama(j, n):n]
 selesai
 
 ekspor fungsi induk(j: teks): teks
+    var akar = panjang_akar(j)
     var i = awal_nama(j, ujung(j))
-    jika i == 0 maka
-        jika adalah_absolut(j) maka
-            kembalikan "/"
-        selesai
-        kembalikan "."
-    selesai
-    selama i > 1 dan j[i - 1] == byte(47) lakukan
+    selama i > 1 dan i > akar dan j[i - 1] == byte(47) lakukan
         i = i - 1
+    selesai
+    jika i < akar maka
+        i = akar
+    selesai
+    jika i == 0 maka
+        kembalikan "."
     selesai
     kembalikan j[0:i]
 selesai
@@ -150,4 +149,9 @@ ekspor fungsi gabung(basis: teks, rel: teks): TeksMilik!GalatJalur
     var hasil = tk.gabung(bagian, pemisah)
     bebaskan(mem, 2)
     kembalikan hasil
+selesai
+
+# Jalur dari OS (argumen, lingkungan) ke bentuk baku ber-`/`; milik pemanggil.
+ekspor fungsi dari_asli(j: teks): TeksMilik
+    kembalikan asli_ke_baku(j)
 selesai

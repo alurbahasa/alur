@@ -1,0 +1,13 @@
+# Uji `jalur` di Linux: `\` dan `C:` bagian nama.
+impor jalur
+impor teks sebagai tk
+
+fungsi sama(a: teks, b: teks): boolan
+    kembalikan tk.banding(a, b) == 0
+selesai
+
+uji "jalur linux: tanpa drive dan pemisah asli"
+    pastikan(jalur.adalah_absolut("C:/a") == salah, "relatif")
+    pastikan(sama(jalur.nama_berkas("a\\b"), "a\\b"), "nama")
+    pastikan(sama(jalur.induk("//a"), "/"), "akar")
+selesai

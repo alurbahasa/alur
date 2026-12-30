@@ -4,7 +4,8 @@ edisi_manifes = 1
 nama = "standar"
 versi = "0.1.0-rc.2"
 stabilitas = "uji"
-dalam = ["kunci_dasar", "os_linux", "os_windows"]
+dalam = ["kunci_dasar", "os_linux", "os_windows", "jalur_linux", "jalur_windows"]
 
 [varian]
 os = { os-windows = "os_windows", os-linux = "os_linux" }
+jalur_asli = { os-windows = "jalur_windows", os-linux = "jalur_linux" }

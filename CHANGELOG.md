@@ -8,6 +8,10 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
 ## [Unreleased]
 
+### Fixed
+
+- Pustaka jalur mengenali akar drive dan jalur jaringan di Windows.
+
 ### Changed
 
 - Program profil `rilis` tidak lagi memeriksa batas indeks yang pasti aman dari nilainya.

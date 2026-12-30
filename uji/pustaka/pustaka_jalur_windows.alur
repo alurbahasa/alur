@@ -1,0 +1,35 @@
+# Uji `jalur` di Windows (Desain Lapisan Target bagian 10).
+impor jalur
+impor teks sebagai tk
+
+fungsi sama(a: teks, b: teks): boolan
+    kembalikan tk.banding(a, b) == 0
+selesai
+
+fungsi asli_sama(j: teks, harap: teks): boolan
+    var t = jalur.dari_asli(j)
+    var cocok = sama(tk.lihat(t), harap)
+    tk.lepas(t)
+    kembalikan cocok
+selesai
+
+uji "jalur windows: pemisah asli"
+    pastikan(asli_sama("uji\\pass\\a.alur", "uji/pass/a.alur"), "relatif")
+    pastikan(asli_sama("C:\\a\\", "C:/a/"), "drive")
+    pastikan(asli_sama("\\\\srv\\d\\x", "//srv/d/x"), "jaringan")
+    pastikan(asli_sama("", ""), "kosong")
+selesai
+
+uji "jalur windows: akar drive"
+    pastikan(jalur.adalah_absolut("C:/a") dan jalur.adalah_absolut("c:/"), "absolut")
+    pastikan(jalur.adalah_absolut("C:a") == salah, "relatif drive")
+    pastikan(sama(jalur.induk("C:/a"), "C:/") dan sama(jalur.induk("C:/"), "C:/"), "induk")
+    pastikan(sama(jalur.nama_berkas("C:/"), "C:/"), "nama")
+selesai
+
+uji "jalur windows: akar jaringan"
+    pastikan(sama(jalur.induk("//srv/d/x"), "//srv/d/"), "induk")
+    pastikan(sama(jalur.induk("//srv/d/"), "//srv/d/"), "akar tetap")
+    pastikan(sama(jalur.induk("//srv/d"), "//srv/d"), "tanpa garis")
+    pastikan(sama(jalur.induk("/a"), "/") dan sama(jalur.induk("a"), "."), "biasa")
+selesai

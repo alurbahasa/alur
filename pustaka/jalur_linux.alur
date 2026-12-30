@@ -1,0 +1,15 @@
+# jalur_asli Linux: akar `/`; `\` bagian nama.
+impor teks sebagai tk ambil TeksMilik
+
+# Panjang akar di awal jalur; 0 = relatif.
+ekspor fungsi panjang_akar(j: teks): bulat
+    jika panjang(j) > 0 dan j[0] == byte(47) maka
+        kembalikan 1
+    selesai
+    kembalikan 0
+selesai
+
+# Jalur dari OS ke bentuk baku; milik pemanggil.
+ekspor fungsi asli_ke_baku(j: teks): TeksMilik
+    kembalikan tk.salin_teks(j)
+selesai

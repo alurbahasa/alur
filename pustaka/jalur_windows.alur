@@ -1,0 +1,48 @@
+# jalur_asli Windows: akar `/`, `X:/`, `//server/berbagi/`; pemisah asli `\`.
+impor daftar sebagai dft
+impor teks sebagai tk ambil TeksMilik
+
+fungsi huruf(c: byte): boolan
+    var k = bulat(c) bit_atau 32
+    kembalikan k >= 97 dan k <= 122
+selesai
+
+# Offset `/` pertama mulai `i`, atau panjang `j`.
+fungsi sampai_garis(j: teks, i: bulat): bulat
+    var k = i
+    selama k < panjang(j) dan j[k] != byte(47) lakukan
+        k = k + 1
+    selesai
+    kembalikan k
+selesai
+
+# Panjang akar di awal jalur baku; 0 = relatif (termasuk `X:nama`).
+ekspor fungsi panjang_akar(j: teks): bulat
+    var n = panjang(j)
+    jika n >= 3 dan huruf(j[0]) dan j[1] == byte(58) dan j[2] == byte(47) maka
+        kembalikan 3
+    selesai
+    jika n == 0 atau j[0] != byte(47) maka
+        kembalikan 0
+    selesai
+    jika n < 3 atau j[1] != byte(47) atau j[2] == byte(47) maka
+        kembalikan 1
+    selesai
+    var server = sampai_garis(j, 2)
+    jika server == n maka
+        kembalikan n
+    selesai
+    var berbagi = sampai_garis(j, server + 1)
+    jika berbagi == n maka
+        kembalikan n
+    selesai
+    kembalikan berbagi + 1
+selesai
+
+# Jalur dari OS ke bentuk baku; milik pemanggil.
+ekspor fungsi asli_ke_baku(j: teks): TeksMilik
+    var bagian = tk.bagi(j, "\\")
+    var hasil = tk.gabung(dft.lihat(bagian), "/")
+    dft.lepas<teks>(bagian)
+    kembalikan hasil
+selesai
