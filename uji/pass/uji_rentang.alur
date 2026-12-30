@@ -1,0 +1,53 @@
+# Uji `pass/rentang` (Desain Optimasi bagian 4).
+impor daftar sebagai dft
+impor inti_alur.tabel ambil Id, indeks
+impor tengah_alur.ir ambil Instr, Op, TipeIr, Kondisi
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.periksa ambil Langgar, periksa_ir
+impor pass_alur.rentang ambil buang_periksa
+
+# Dua pemeriksaan batas berurutan; hasil = op pemeriksaan kedua sesudah pass.
+fungsi kedua(batas_dua: bulat): Instr
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
+    var i = bg.bangun_konstan(&b, TipeIr.I64, 3)
+    var n = bg.bangun_konstan(&b, TipeIr.I64, 5)
+    var m = bg.bangun_konstan(&b, TipeIr.I64, batas_dua)
+    var satu = bg.bangun_banding(&b, Kondisi.LebihSamaT, i, n)
+    var gagal = bg.bangun_blok(&b)
+    var lanjut_ = bg.bangun_blok(&b)
+    bg.bangun_cabang(&b, satu, gagal, lanjut_)
+    bg.bangun_segel(&b, gagal)
+    bg.bangun_segel(&b, lanjut_)
+    bg.bangun_pilih(&b, gagal)
+    bg.bangun_panik(&b, 7)
+    bg.bangun_pilih(&b, lanjut_)
+    var dua = bg.bangun_banding(&b, Kondisi.LebihSamaT, i, m)
+    var gagal_dua = bg.bangun_blok(&b)
+    var akhir = bg.bangun_blok(&b)
+    bg.bangun_cabang(&b, dua, gagal_dua, akhir)
+    bg.bangun_segel(&b, gagal_dua)
+    bg.bangun_segel(&b, akhir)
+    bg.bangun_pilih(&b, gagal_dua)
+    bg.bangun_panik(&b, 7)
+    bg.bangun_pilih(&b, akhir)
+    bg.bangun_kembalikan(&b, i)
+    bg.bangun_selesai(&b)
+    buang_periksa(&b.p)
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    var awal = dft.ambil<Instr>(b.p.instr, indeks(satu))
+    pastikan(bulat(awal.op) == bulat(Op.Banding), "pertama tetap")
+    var hasil = dft.ambil<Instr>(b.p.instr, indeks(dua))
+    bg.bangun_lepas(b)
+    kembalikan hasil
+selesai
+
+uji "rentang: batas berulang dibuang"
+    var x = kedua(5)
+    pastikan(bulat(x.op) == bulat(Op.Konstan) dan x.imm == 0, "dibuang")
+selesai
+
+uji "rentang: batas lain dipertahankan"
+    var x = kedua(4)
+    pastikan(bulat(x.op) == bulat(Op.Banding), "tetap")
+selesai

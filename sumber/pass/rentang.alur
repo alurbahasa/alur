@@ -1,0 +1,150 @@
+# Buang pemeriksaan limpah dan batas yang berulang (Desain Optimasi bagian 4, tahap 1).
+impor daftar sebagai dft
+impor inti_alur.tabel ambil id_kosong, id_kosong_p, indeks
+impor tengah_alur.dominasi ambil Dominasi, dominasi_hitung, dominasi_lepas, mendominasi
+impor tengah_alur.ir ambil Blok, Fungsi, Instr, Kondisi, Op, Operan, Program, rangkai_kosong
+
+# Pemeriksaan milik satu fungsi.
+rekaman Periksa
+    instr: bulat
+    blok: bulat # blok tempat instruksi berada
+    lolos: bulat # sasaran sisi salah `cabang`; -1 = bukan syarat cabang
+selesai
+
+fungsi jenis_periksa(x: Instr): boolan
+    var k = bulat(x.op)
+    jika k >= bulat(Op.LimpahTambah) dan k <= bulat(Op.LimpahKali) maka
+        kembalikan benar
+    selesai
+    kembalikan k == bulat(Op.Banding) dan x.imm == bulat(Kondisi.LebihSamaT)
+selesai
+
+fungsi nilai_sama(p: *Program, a: bulat, b: bulat): boolan
+    jika a == b maka
+        kembalikan benar
+    selesai
+    var x = dft.ambil<Instr>(p.instr, a)
+    var y = dft.ambil<Instr>(p.instr, b)
+    var konstan_ = bulat(x.op) == bulat(Op.Konstan) dan bulat(y.op) == bulat(Op.Konstan)
+    kembalikan konstan_ dan bulat(x.tipe) == bulat(y.tipe) dan x.imm == y.imm
+selesai
+
+# Dua pemeriksaan beroperan dua: jenis, tanda atau kondisi, dan operan sama.
+fungsi periksa_sama(p: *Program, a: bulat, b: bulat): boolan
+    var x = dft.ambil<Instr>(p.instr, a)
+    var y = dft.ambil<Instr>(p.instr, b)
+    jika bulat(x.op) != bulat(y.op) atau x.imm != y.imm maka
+        kembalikan salah
+    selesai
+    var xk = dft.ambil<Operan>(p.operan, indeks(x.arg.kepala))
+    var xn = dft.ambil<Operan>(p.operan, indeks(xk.berikut))
+    var yk = dft.ambil<Operan>(p.operan, indeks(y.arg.kepala))
+    var yn = dft.ambil<Operan>(p.operan, indeks(yk.berikut))
+    var kiri = nilai_sama(p, indeks(xk.nilai), indeks(yk.nilai))
+    kembalikan kiri dan nilai_sama(p, indeks(xn.nilai), indeks(yn.nilai))
+selesai
+
+# Jumlah pendahulu per blok fungsi `f`, dihitung dari penutup.
+fungsi hitung_pred(p: *Program, f: Fungsi, pred: dft.Daftar<bulat>)
+    var b = f.masuk
+    selama tidak id_kosong_p(b) lakukan
+        var bl = dft.ambil<Blok>(p.blok, indeks(b))
+        jika tidak id_kosong_p(bl.terakhir) maka
+            var t = dft.ambil<Instr>(p.instr, indeks(bl.terakhir))
+            jika tidak id_kosong_p(t.s1) maka
+                var satu = dft.ambil<bulat>(pred, indeks(t.s1))
+                dft.pasang<bulat>(pred, indeks(t.s1), satu + 1)
+            selesai
+            jika tidak id_kosong_p(t.s2) maka
+                var dua = dft.ambil<bulat>(pred, indeks(t.s2))
+                dft.pasang<bulat>(pred, indeks(t.s2), dua + 1)
+            selesai
+        selesai
+        b = bl.berikut
+    selesai
+selesai
+
+# Sisi lolos blok bila syarat cabangnya `i`: sasaran salah berpendahulu tunggal.
+fungsi sisi_lolos(p: *Program, bl: Blok, i: bulat, pred: dft.Daftar<bulat>): bulat
+    var t = dft.ambil<Instr>(p.instr, indeks(bl.terakhir))
+    jika bulat(t.op) != bulat(Op.Cabang) maka
+        kembalikan -1
+    selesai
+    var syarat = dft.ambil<Operan>(p.operan, indeks(t.arg.kepala))
+    jika indeks(syarat.nilai) != i atau dft.ambil<bulat>(pred, indeks(t.s2)) != 1 maka
+        kembalikan -1
+    selesai
+    kembalikan indeks(t.s2)
+selesai
+
+fungsi kumpul(p: *Program, f: Fungsi, pred: dft.Daftar<bulat>): dft.Daftar<Periksa>
+    var hasil = dft.baru<Periksa>()
+    var b = f.masuk
+    selama tidak id_kosong_p(b) lakukan
+        var bl = dft.ambil<Blok>(p.blok, indeks(b))
+        var i = bl.pertama
+        selama tidak id_kosong_p(i) lakukan
+            var x = dft.ambil<Instr>(p.instr, indeks(i))
+            jika jenis_periksa(x) maka
+                var sisi = sisi_lolos(p, bl, indeks(i), pred)
+                dft.tambah<Periksa>(&hasil, Periksa(instr: indeks(i), blok: indeks(b), lolos: sisi))
+            selesai
+            i = x.berikut
+        selesai
+        b = bl.berikut
+    selesai
+    kembalikan hasil
+selesai
+
+# Ada pemeriksaan sejenis yang sisi lolosnya mendominasi pemeriksaan ke-`k`.
+fungsi terbukti(p: *Program, d: *Dominasi, u: dft.Daftar<Periksa>, k: bulat): boolan
+    var kini = dft.ambil<Periksa>(u, k)
+    untuk j dalam 0 .. dft.panjang<Periksa>(u) lakukan
+        var lama = dft.ambil<Periksa>(u, j)
+        jika j != k dan lama.lolos >= 0 maka
+            jika mendominasi(d, lama.lolos, kini.blok) maka
+                jika periksa_sama(p, lama.instr, kini.instr) maka
+                    kembalikan benar
+                selesai
+            selesai
+        selesai
+    selesai
+    kembalikan salah
+selesai
+
+# Keputusan diambil atas IR asli, lalu ditulis sekaligus.
+fungsi rentang_fungsi(p: *Program, d: *Dominasi, f: Fungsi, pred: dft.Daftar<bulat>)
+    hitung_pred(p, f, pred)
+    var u = kumpul(p, f, pred)
+    var buang = dft.baru<bulat>()
+    untuk k dalam 0 .. dft.panjang<Periksa>(u) lakukan
+        jika terbukti(p, d, u, k) maka
+            var c = dft.ambil<Periksa>(u, k)
+            dft.tambah<bulat>(&buang, c.instr)
+        selesai
+    selesai
+    untuk n dalam 0 .. dft.panjang<bulat>(buang) lakukan
+        var i = dft.ambil<bulat>(buang, n)
+        var x = dft.ambil<Instr>(p.instr, i)
+        x.op = Op.Konstan
+        x.arg = rangkai_kosong()
+        x.imm = 0
+        dft.pasang<Instr>(p.instr, i, x)
+    selesai
+    dft.lepas<bulat>(buang)
+    dft.lepas<Periksa>(u)
+selesai
+
+ekspor fungsi buang_periksa(p: *Program)
+    var pred = dft.baru<bulat>()
+    untuk _ dalam 0 .. dft.panjang<Blok>(p.blok) lakukan
+        dft.tambah<bulat>(&pred, 0)
+    selesai
+    var d = dominasi_hitung(p)
+    untuk n dalam 0 .. dft.panjang<Fungsi>(p.daftar_fungsi) lakukan
+        var f = dft.ambil<Fungsi>(p.daftar_fungsi, n)
+        rentang_fungsi(p, &d, f, pred)
+    selesai
+    dominasi_lepas(d)
+    dft.lepas<bulat>(pred)
+selesai
