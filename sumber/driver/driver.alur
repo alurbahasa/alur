@@ -276,25 +276,26 @@ fungsi vendor_perlu(s: *th.Sesi, asal: teks, tujuan: teks, boleh_ada: boolan): b
         lapor_alasan(&s.diag, Pesan.PohonTerlarang, asal, "")
     lainnya jika ada_jalur(tujuan) dan tidak boleh_ada maka
         lapor_alasan(&s.diag, Pesan.VendorDitolak, tujuan, "tujuan sudah ada")
-    lainnya
+    lainnya jika ada_jalur(tujuan) maka
         var h = kc.hash_pohon(asal)
         jika pohon_sah(s, asal, h.status) maka
-            jika ada_jalur(tujuan) maka
-                var lama = kc.hash_pohon(tujuan)
-                jika lihat(lama.hash) != lihat(h.hash) maka
-                    lapor_alasan(
-                        &s.diag,
-                        Pesan.VendorDitolak,
-                        tujuan,
-                        "tujuan berisi paket lain",
-                    )
-                selesai
-                lepas(lama.hash)
-                lepas(lama.sebab)
-            lainnya
-                perlu = benar
+            var lama = kc.hash_pohon(tujuan)
+            jika lihat(lama.hash) != lihat(h.hash) maka
+                lapor_alasan(
+                    &s.diag,
+                    Pesan.VendorDitolak,
+                    tujuan,
+                    "tujuan berisi paket lain",
+                )
             selesai
+            lepas(lama.hash)
+            lepas(lama.sebab)
         selesai
+        lepas(h.hash)
+        lepas(h.sebab)
+    lainnya
+        var h = kc.periksa_pohon(asal)
+        perlu = pohon_sah(s, asal, h.status)
         lepas(h.hash)
         lepas(h.sebab)
     selesai

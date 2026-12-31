@@ -272,6 +272,14 @@ fungsi hash_ringkasan(ringkasan: teks): TeksMilik
     kembalikan t
 selesai
 
+# Memeriksa nama dan tautan pohon `folder` tanpa membaca isi berkas; `hash` kosong.
+ekspor fungsi periksa_pohon(folder: teks): HasilHash
+    var d = dft.baru<TeksMilik>()
+    var hasil = kumpul(folder, "", 0, &d)
+    nama_lepas(d)
+    kembalikan hasil
+selesai
+
 # Menghitung hash pohon `folder`.
 ekspor fungsi hash_pohon(folder: teks): HasilHash
     var d = dft.baru<TeksMilik>()
