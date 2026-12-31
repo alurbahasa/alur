@@ -2,7 +2,7 @@
 # Masukan tanpa nama biner; teks hasil meminjam dari argumen.
 impor keluar ambil GalatD, lapor_d
 impor inti_alur.diagnostik ambil DaftarDiagnostik, kode_sah
-impor inti_alur.target ambil Target
+impor inti_alur.target ambil Os, Subsistem, Target
 impor target_alur.target ambil target_cari, target_host
 impor pass_alur.rencana ambil Profil, profil_cari
 impor opsi ambil Opsi
@@ -38,6 +38,7 @@ ekspor rekaman Argumen
     pustaka_standar: teks # kosong = dari pemanggil
     waktu: boolan
     beku: boolan
+    jendela: boolan # --subsistem jendela; diterapkan ke `target`
 selesai
 
 # Tabel perintah dan opsi (Desain Bantuan CLI): satu sumber bagi pengurai dan teks bantuan.
@@ -60,7 +61,7 @@ ekspor rekaman BarisOpsi
 selesai
 
 ekspor tetap JUMLAH_PERINTAH = 11
-ekspor tetap JUMLAH_OPSI = 8
+ekspor tetap JUMLAH_OPSI = 9
 
 # `batas` perintah dengan daftar berkas.
 tetap TANPA_BATAS = 1000000
@@ -74,7 +75,7 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
             argumen: "<sumber>",
             wajib: 1,
             batas: 1,
-            opsi: 127,
+            opsi: 383,
             jalan: benar,
             arti: "Bangun aplikasi mandiri.",
         )
@@ -257,6 +258,14 @@ ekspor fungsi opsi_baris(i: bulat): BarisOpsi
             arti: "Cetak berkas yang akan berubah, tanpa menulis.",
         )
     selesai
+    jika i == 7 maka
+        kembalikan BarisOpsi(
+            nama: "--subsistem",
+            bit: 256,
+            nilai: "<jenis>",
+            arti: "Subsistem Windows: konsol (bawaan) atau jendela.",
+        )
+    selesai
     kembalikan BarisOpsi(nama: "--waktu", bit: 16, nilai: "", arti: "Tampilkan waktu per tahap.")
 selesai
 
@@ -354,6 +363,13 @@ fungsi opsi_isi(a: *Argumen, bit: bulat, nilai: teks, d: *DaftarDiagnostik): boo
     selesai
     jika bit == 32 maka
         a.pustaka_standar = nilai
+    selesai
+    jika bit == 256 maka
+        a.jendela = nilai == "jendela"
+        jika tidak a.jendela dan nilai != "konsol" maka
+            lapor_d(d, GalatD.NilaiTakSah, nilai)
+            kembalikan salah
+        selesai
     selesai
     kembalikan benar
 selesai
@@ -472,6 +488,14 @@ fungsi urai_sisa(a: *Argumen, isi: []teks, d: *DaftarDiagnostik): boolan
         lapor_d(d, GalatD.ArgumenKurang, isi[0])
         kembalikan salah
     selesai
+    # Diterapkan sesudah semua opsi: `--target` boleh ditulis belakangan.
+    jika a.jendela maka
+        jika bulat(a.target.os) != bulat(Os.Windows) maka
+            lapor_d(d, GalatD.NilaiTakSah, "jendela")
+            kembalikan salah
+        selesai
+        a.target.subsistem = Subsistem.Jendela
+    selesai
     kembalikan benar
 selesai
 
@@ -492,6 +516,7 @@ ekspor fungsi argumen_urai(isi: []teks, d: *DaftarDiagnostik): Argumen
         pustaka_standar: "",
         waktu: salah,
         beku: salah,
+        jendela: salah,
     )
     jika panjang(isi) == 0 maka
         kembalikan a

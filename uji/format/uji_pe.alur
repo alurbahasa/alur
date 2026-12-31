@@ -2,7 +2,7 @@
 impor daftar sebagai dft
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.serial sebagai srl
-impor inti_alur.target ambil Target
+impor inti_alur.target ambil Subsistem, Target
 impor kodegen_alur.objek sebagai ob ambil JenisSimbol, Seksi, Simbol
 impor opsi ambil Opsi
 impor target_alur.target ambil target_cari, target_host
@@ -52,6 +52,13 @@ uji "pe: header dan seksi"
     pastikan(u32_di(b, 148) == 512, "SizeOfHeaders")
     pastikan(u32_di(b, 340) == 4096 dan u32_di(b, 348) == 512, "seksi .text")
     pastikan(bulat(b[512]) == 195, "isi")
+    pastikan(bulat(b[156]) == 3, "subsistem konsol")
+    var jendela = sasaran("windows-x86_64")
+    jendela.subsistem = Subsistem.Jendela
+    var g = fm.format_tulis(&o, jendela, "mulai", &d)
+    var h = srl.penulis_hasil(g)
+    pastikan(bulat(h[156]) == 2, "subsistem jendela")
+    srl.penulis_lepas(g)
     var q = fm.format_tulis(&o, sasaran("windows-x86_64"), "mulai", &d)
     var c = srl.penulis_hasil(q)
     pastikan(panjang(c) == panjang(b), "panjang sama")

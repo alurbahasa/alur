@@ -93,6 +93,18 @@ uji "argumen: D0001"
     pastikan(ditolak(kode[0:], "D0001"), "kode")
 selesai
 
+uji "argumen: subsistem"
+    var d = dg.daftar_diagnostik_awal()
+    var isi = ["bangun", "a.alur", "--subsistem", "jendela", "--target", "windows-x86_64"]
+    var a = argumen_urai(isi[0:], &d)
+    pastikan(a.jendela dan dg.daftar_diagnostik_jumlah(d) == 0, "jendela")
+    dg.daftar_diagnostik_lepas(d)
+    var linux = ["bangun", "a.alur", "--subsistem", "jendela", "--target", "linux-x86_64"]
+    pastikan(ditolak(linux[0:], "D0001"), "linux")
+    var lain = ["bangun", "a.alur", "--subsistem", "gui"]
+    pastikan(ditolak(lain[0:], "D0001"), "nilai")
+selesai
+
 uji "argumen: D0005"
     var isi = ["bangun", "a.alur", "--target", "lain"]
     pastikan(ditolak(isi[0:], "D0005"), "target")

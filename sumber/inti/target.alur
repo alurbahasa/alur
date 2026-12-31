@@ -23,6 +23,12 @@ ekspor jenis Os
     Linux
 selesai
 
+# Subsistem berkas PE; format lain mengabaikannya (Desain Format bagian 2).
+ekspor jenis Subsistem
+    Konsol
+    Jendela
+selesai
+
 ekspor rekaman Target
     nama: teks
     isa: Isa
@@ -33,6 +39,7 @@ ekspor rekaman Target
     ukuran_penunjuk: taktanda32
     selaras_penunjuk: taktanda32
     ukuran_halaman: taktanda32
+    subsistem: Subsistem
 selesai
 
 # Nama baku tiap sumbu.

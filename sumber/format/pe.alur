@@ -2,6 +2,7 @@
 impor daftar sebagai dft
 impor inti_alur.diagnostik sebagai dg ambil DaftarDiagnostik
 impor inti_alur.serial sebagai srl ambil Penulis
+impor inti_alur.target ambil Subsistem
 impor kodegen_alur.objek sebagai ob ambil ModelObjek
 impor pe_impor sebagai pim ambil TabelImpor
 impor pe_lepas sebagai plp
@@ -36,6 +37,7 @@ fungsi tulis_kepala(
     imp: *TabelImpor,
     jumlah_seksi: bulat,
     rva_masuk: bulat,
+    subsistem: Subsistem,
 )
     var kode = dft.ambil<BarisSeksi>(t.seksi, 0)
     var baca = dft.ambil<BarisSeksi>(t.seksi, 1)
@@ -70,7 +72,12 @@ fungsi tulis_kepala(
     u32(p, t.ukuran_gambar)
     u32(p, t.ukuran_kepala)
     u32(p, 0) # CheckSum
-    u16(p, 3) # konsol
+    # IMAGE_SUBSYSTEM_WINDOWS_GUI = 2, _CUI = 3.
+    jika bulat(subsistem) == bulat(Subsistem.Jendela) maka
+        u16(p, 2)
+    lainnya
+        u16(p, 3)
+    selesai
     u16(p, 256) # NX_COMPAT
     u64(p, 1048576) # cadangan tumpukan
     u64(p, 4096)
@@ -116,7 +123,12 @@ fungsi tulis_isi(p: *Penulis, b: BarisSeksi, isi: []byte)
 selesai
 
 # Berkas PE dari `o` (ditambal di tempat); kosong bila ada galat. Pemanggil melepas hasil.
-ekspor fungsi pe_tulis(o: *ModelObjek, masuk: teks, d: *DaftarDiagnostik): Penulis
+ekspor fungsi pe_tulis(
+    o: *ModelObjek,
+    masuk: teks,
+    subsistem: Subsistem,
+    d: *DaftarDiagnostik,
+): Penulis
     var p = srl.penulis_baru()
     var galat_awal = d.jumlah_galat
     var sim = tt.cari_masuk(o, masuk, d)
@@ -138,7 +150,7 @@ ekspor fungsi pe_tulis(o: *ModelObjek, masuk: teks, d: *DaftarDiagnostik): Penul
     rl.terapkan(o, &t, d)
     jika d.jumlah_galat == galat_awal maka
         var rva_masuk = dft.ambil<bulat>(t.alamat, sim)
-        tulis_kepala(&p, &t, &imp, (ukuran - 328) / 40, rva_masuk)
+        tulis_kepala(&p, &t, &imp, (ukuran - 328) / 40, rva_masuk, subsistem)
         var kode = dft.ambil<BarisSeksi>(t.seksi, 0)
         var baca = dft.ambil<BarisSeksi>(t.seksi, 1)
         var data = dft.ambil<BarisSeksi>(t.seksi, 2)

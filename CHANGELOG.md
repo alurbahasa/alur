@@ -8,6 +8,10 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
 ## [Unreleased]
 
+### Added
+
+- `alur bangun --subsistem jendela`: program Windows tanpa jendela konsol (#388).
+
 ## [0.1.0-rc.5] - 2026-12-31
 
 ### Changed

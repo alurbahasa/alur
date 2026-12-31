@@ -4,7 +4,7 @@ impor inti_alur.fatal ambil galat_internal_teks
 impor inti_alur.posisi ambil Posisi, rentang_buat, rentang_tanpa
 impor inti_alur.sumber sebagai sb
 impor inti_alur.tabel ambil id_dari_indeks, indeks
-impor inti_alur.target sebagai tg ambil Abi, FormatBiner, Isa, Os, Target
+impor inti_alur.target sebagai tg ambil Abi, FormatBiner, Isa, Os, Subsistem, Target
 impor inti_alur.cetak ambil indentasi
 impor inti_alur.serial sebagai sr
 impor teks ambil lepas, lihat
@@ -51,6 +51,7 @@ uji "inti: target"
         ukuran_penunjuk: taktanda32(8),
         selaras_penunjuk: taktanda32(8),
         ukuran_halaman: taktanda32(4096),
+        subsistem: Subsistem.Konsol,
     )
     pastikan(tg.target_sah(t), "sah")
     var b = bgn.baru()
