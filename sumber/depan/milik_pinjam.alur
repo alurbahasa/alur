@@ -47,12 +47,19 @@ ekspor rekaman Pinjaman
     kepala_akar: peta.Peta<bulat, bulat>
     kepala_pem: peta.Peta<bulat, bulat>
     bingkai_: peta.Peta<bulat, bulat> # simbol -> lingkup deklarasi
+    asal_: peta.Peta<bulat, Id> # salinan penunjuk -> sumber
+    asal_versi: peta.Peta<bulat, bulat> # salinan -> versi sumber saat disalin
+    versi: peta.Peta<bulat, bulat> # simbol -> jumlah pengisian
     benih: taktanda64
     tanpa: bulat # > 0: akses tidak diperiksa (sasaran penugasan sudah dihitung)
 selesai
 
 fungsi peta_baru(benih: taktanda64): peta.Peta<bulat, bulat>
     kembalikan peta.baru<bulat, bulat>(hash.hash_bulat, hash.sama_bulat, benih)
+selesai
+
+fungsi asal_baru(benih: taktanda64): peta.Peta<bulat, Id>
+    kembalikan peta.baru<bulat, Id>(hash.hash_bulat, hash.sama_bulat, benih)
 selesai
 
 fungsi cari_angka(m: peta.Peta<bulat, bulat>, k: bulat): bulat
@@ -68,6 +75,9 @@ ekspor fungsi pinjaman_awal(benih: taktanda64): Pinjaman
         kepala_akar: peta_baru(benih),
         kepala_pem: peta_baru(benih),
         bingkai_: peta_baru(benih),
+        asal_: asal_baru(benih),
+        asal_versi: peta_baru(benih),
+        versi: peta_baru(benih),
         benih: benih,
         tanpa: 0,
     )
@@ -81,6 +91,9 @@ ekspor fungsi pinjaman_lepas(p: Pinjaman)
     peta.lepas<bulat, bulat>(p.kepala_akar)
     peta.lepas<bulat, bulat>(p.kepala_pem)
     peta.lepas<bulat, bulat>(p.bingkai_)
+    peta.lepas<bulat, Id>(p.asal_)
+    peta.lepas<bulat, bulat>(p.asal_versi)
+    peta.lepas<bulat, bulat>(p.versi)
 selesai
 
 # Akhir fungsi: keadaan dan indeks dibuang.
@@ -97,6 +110,12 @@ ekspor fungsi pinjaman_kosongkan(p: *Pinjaman)
     peta.lepas<bulat, bulat>(p.kepala_akar)
     peta.lepas<bulat, bulat>(p.kepala_pem)
     peta.lepas<bulat, bulat>(p.bingkai_)
+    peta.lepas<bulat, Id>(p.asal_)
+    peta.lepas<bulat, bulat>(p.asal_versi)
+    peta.lepas<bulat, bulat>(p.versi)
+    p.asal_ = asal_baru(p.benih)
+    p.asal_versi = peta_baru(p.benih)
+    p.versi = peta_baru(p.benih)
     p.pakai = pakai_awal(p.benih)
     p.kepala_akar = peta_baru(p.benih)
     p.kepala_pem = peta_baru(p.benih)
@@ -400,6 +419,25 @@ fungsi macam_penunjuk(t: *Bertipe, w: Id): bulat
     kembalikan 0
 selesai
 
+# Sumber salinan `sim` yang belum diisi ulang; selain itu `sim` sendiri.
+fungsi asal_salinan(p: *Pinjaman, sim: Id): Id
+    var a = nilai_atau(peta.cari<bulat, Id>(p.asal_, indeks(sim)), id_kosong())
+    jika id_kosong_p(a) maka
+        kembalikan sim
+    selesai
+    jika cari_angka(p.asal_versi, indeks(sim)) != cari_angka(p.versi, indeks(a)) maka
+        kembalikan sim
+    selesai
+    kembalikan a
+selesai
+
+# Pengisian `sim` memutus salinan dari dan ke `sim`.
+fungsi catat_isi(p: *Pinjaman, sim: Id)
+    var v = cari_angka(p.versi, indeks(sim))
+    peta.taruh<bulat, bulat>(&p.versi, indeks(sim), v + 1)
+    peta.taruh<bulat, Id>(&p.asal_, indeks(sim), id_kosong())
+selesai
+
 # `peminjam` diisi `ekspr`: `&x` mencatat pinjaman; nama penunjuk menyalin pinjamannya.
 ekspor fungsi pinjam_isi(
     p: *Pinjaman,
@@ -416,6 +454,7 @@ ekspor fungsi pinjam_isi(
     jika id_kosong_p(peminjam) atau id_kosong_p(ekspr) maka
         kembalikan
     selesai
+    catat_isi(p, peminjam)
     var mp = macam_penunjuk(t, dft.ambil<Id>(t.simbol, indeks(peminjam)))
     var bp = dekl_bingkai(p, peminjam)
     jika mp == 0 atau bp < 0 maka
@@ -435,6 +474,12 @@ ekspor fungsi pinjam_isi(
                 dft.tambah<bulat>(&daftar_, i)
             selesai
             i = l.sebelum_pem
+        selesai
+        jika dft.panjang<bulat>(daftar_) == 0 maka
+            var a = asal_salinan(p, sumber)
+            var v = cari_angka(p.versi, indeks(a))
+            peta.taruh<bulat, Id>(&p.asal_, indeks(peminjam), a)
+            peta.taruh<bulat, bulat>(&p.asal_versi, indeks(peminjam), v)
         selesai
         var j = dft.panjang<bulat>(daftar_)
         selama j > 0 lakukan
@@ -555,7 +600,8 @@ fungsi acuan_argumen(
             var mp = macam_parameter(t, fungsi_, i)
             var ms = macam_penunjuk(t, dft.ambil<Id>(t.simbol, indeks(sim)))
             jika mp != 0 dan ms != 0 maka
-                hasil = Acuan(akar: sim, tulis: mp == 2, diri: benar)
+                var a = asal_salinan(p, sim)
+                hasil = Acuan(akar: a, tulis: mp == 2, diri: benar)
             selesai
         selesai
     selesai
