@@ -1,7 +1,7 @@
-# Seed: rilis alur sebelumnya, dari Release `v<versi>` repo ini.
-VERSI_SEED := 0.1.0-rc.4
-SHA_SEED_LINUX := 601cf5015e3b2a06e2baf443118bcfec9a0acb068183835244be76772e530637
-SHA_SEED_WINDOWS := e78d81a2cc56aed943e1f1c43145d6716b039ad1ace6d798a99e1e7d60c7e254
+# Seed: rilis alur terbaru, dari Release `v<versi>` repo ini.
+VERSI_SEED := 0.1.0-rc.5
+SHA_SEED_LINUX := bc33e4bd7147ef6bcce2b6b456ddb9fb131567d4397acc5174e356ff16c2f540
+SHA_SEED_WINDOWS := eefe424ee4869d4166d0b67e1c7874364bb1d62e09d0d7df65b7f91df169213b
 
 SEED ?= alur
 
