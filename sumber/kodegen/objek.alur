@@ -50,6 +50,7 @@ selesai
 ekspor rekaman Pembungkus
     nomor: bulat
     simbol: bulat
+    hasil: boolan # sasaran bernilai: `rax` diteruskan
 selesai
 
 # Pustaka asal simbol `Luar`; `pustaka` dipinjam seperti `Simbol.nama`.
@@ -105,7 +106,7 @@ ekspor fungsi objek_lepas(o: ModelObjek)
 selesai
 
 # Simbol pembungkus fungsi IR `nomor`; didefinisikan oleh `kodegen/pembantu`.
-ekspor fungsi simbol_pembungkus(o: *ModelObjek, nomor: bulat): bulat
+ekspor fungsi simbol_pembungkus(o: *ModelObjek, nomor: bulat, hasil: boolan): bulat
     untuk i dalam 0 .. dft.panjang<Pembungkus>(o.pembungkus) lakukan
         var x = dft.ambil<Pembungkus>(o.pembungkus, i)
         jika x.nomor == nomor maka
@@ -119,7 +120,7 @@ ekspor fungsi simbol_pembungkus(o: *ModelObjek, nomor: bulat): bulat
         ofs: 0,
         ukuran: 0,
     ))
-    dft.tambah<Pembungkus>(&o.pembungkus, Pembungkus(nomor: nomor, simbol: s))
+    dft.tambah<Pembungkus>(&o.pembungkus, Pembungkus(nomor: nomor, simbol: s, hasil: hasil))
     kembalikan s
 selesai
 

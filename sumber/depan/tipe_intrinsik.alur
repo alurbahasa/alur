@@ -1,6 +1,8 @@
 # Fungsi bawaan (Desain Tipe): jumlah argumen, konteks, pemeriksaan, dan hasil menurut nama.
 impor daftar sebagai dft
-impor inti_pohon ambil PohonInti
+impor inti_pohon ambil PohonInti, inti_asal
+impor opsi ambil nilai_atau
+impor peta
 impor pesan ambil Pesan
 impor pohon sebagai ph ambil JenisSimpul
 impor simbol ambil Bernama, MacamSimbol, Simbol
@@ -84,7 +86,7 @@ fungsi standar_p(nama: teks): boolan
     jika nama == "panggilan_sistem" atau nama == "tumpukan_awal" atau nama == "utas_clone" maka
         kembalikan benar
     selesai
-    kembalikan nama == "alamat_sistem" atau atomik_p(nama)
+    kembalikan atomik_p(nama)
 selesai
 
 # Jumlah argumen terbanyak.
@@ -395,8 +397,39 @@ fungsi kurang_argumen(t: *Bertipe, nama: teks, i: bulat, ta: Id): teks
     kembalikan ""
 selesai
 
-# `alamat_sistem(f)`: `f` nama fungsi `fungsi(*T)`.
-fungsi fungsi_sistem_p(t: *Bertipe, inti: PohonInti, aid: Id, ta: Id): boolan
+# Skalar yang melintasi callback berABI C: bulat, `boolan`, atau `*T`.
+fungsi skalar_abi_p(t: *Bertipe, id: Id): boolan
+    var m = macam_dari(t, id)
+    jika m == bulat(MacamTipe.Bulat) atau m == bulat(MacamTipe.Boolan) maka
+        kembalikan benar
+    selesai
+    kembalikan m == bulat(MacamTipe.Penunjuk)
+selesai
+
+# `sim` = definisi `luar fungsi` di modul ini.
+fungsi luar_berbadan_p(x: *Konteks, inti: PohonInti, sim: Id): boolan
+    var akar = ph.pohon_simpul(inti.pohon, inti.pohon.akar)
+    untuk i dalam 0 .. bulat(akar.daftar_jumlah) lakukan
+        var id = ph.pohon_anak(inti.pohon, akar, i)
+        var n = ph.pohon_simpul(inti.pohon, id)
+        jika bulat(n.macam) == bulat(JenisSimpul.Ekspor) maka
+            id = n.a
+            n = ph.pohon_simpul(inti.pohon, id)
+        selesai
+        jika bulat(n.macam) != bulat(JenisSimpul.Fungsi) atau n.nilai_bulat != ph.fungsi_luar() maka
+            lanjut
+        selesai
+        var asal = inti_asal(inti, id)
+        var milik = nilai_atau(peta.cari<bulat, Id>(x.kerja.dekl, indeks(asal)), id_kosong())
+        jika tidak id_kosong_p(milik) dan indeks(milik) == indeks(sim) maka
+            kembalikan benar
+        selesai
+    selesai
+    kembalikan salah
+selesai
+
+# `alamat_sistem(f)`: `f` nama fungsi `fungsi(*T)` atau `luar fungsi` (Desain Kodegen 2e).
+fungsi fungsi_sistem_p(t: *Bertipe, x: *Konteks, inti: PohonInti, aid: Id, ta: Id): boolan
     var a = ph.pohon_simpul(inti.pohon, aid)
     var m = bulat(a.macam)
     jika m != bulat(JenisSimpul.Nama) dan m != bulat(JenisSimpul.Medan) maka
@@ -406,11 +439,25 @@ fungsi fungsi_sistem_p(t: *Bertipe, inti: PohonInti, aid: Id, ta: Id): boolan
         kembalikan salah
     selesai
     var f = tipe_ambil(t, ta)
-    jika f.param_jumlah != 1 maka
+    jika indeks(f.a) != indeks(tipe_tanpa()) dan tidak skalar_abi_p(t, f.a) maka
         kembalikan salah
     selesai
-    var p = dft.ambil<Id>(t.param, f.param_mulai)
-    kembalikan macam_dari(t, p) == bulat(MacamTipe.Penunjuk)
+    jika f.param_jumlah == 1 maka
+        var p = dft.ambil<Id>(t.param, f.param_mulai)
+        jika macam_dari(t, p) == bulat(MacamTipe.Penunjuk) maka
+            kembalikan benar
+        selesai
+    selesai
+    var sim = terikat(&x.kerja, inti, aid)
+    jika id_kosong_p(sim) atau f.param_jumlah > 4 maka
+        kembalikan salah
+    selesai
+    untuk i dalam 0 .. f.param_jumlah lakukan
+        jika tidak skalar_abi_p(t, dft.ambil<Id>(t.param, f.param_mulai + i)) maka
+            kembalikan salah
+        selesai
+    selesai
+    kembalikan luar_berbadan_p(x, inti, sim)
 selesai
 
 fungsi lapor_butuh(
@@ -445,7 +492,7 @@ fungsi periksa_argumen(
     var n = ph.pohon_simpul(inti.pohon, id)
     var aid = ph.pohon_anak(inti.pohon, n, i)
     jika nama == "alamat_sistem" maka
-        jika tidak fungsi_sistem_p(t, inti, aid, ta) maka
+        jika tidak fungsi_sistem_p(t, x, inti, aid, ta) maka
             lapor_butuh(
                 t,
                 bn,
@@ -453,7 +500,7 @@ fungsi periksa_argumen(
                 dg,
                 inti,
                 aid,
-                "`alamat_sistem` butuh nama fungsi `fungsi(*T)`",
+                "`alamat_sistem` butuh `fungsi(*T)` atau `luar fungsi` berABI C",
                 ta,
             )
         selesai

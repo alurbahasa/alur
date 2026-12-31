@@ -1,0 +1,18 @@
+luar "user32.dll"
+    fungsi CallWindowProcW(f: *byte, h: bulat, m: bulat32, w: bulat, l: bulat): bulat
+selesai
+
+luar fungsi proc(h: bulat, m: bulat32, w: bulat, l: bulat): bulat
+    kembalikan h * 1000 + bulat(m) * 100 + w * 10 + l
+selesai
+
+fungsi utama(): bulat
+    var hasil = 0
+    tidak_aman
+        hasil = CallWindowProcW(alamat_sistem(proc), 1, bulat32(2), 3, 4)
+    selesai
+    jika hasil == 1234 maka
+        kembalikan 0
+    selesai
+    kembalikan 1
+selesai

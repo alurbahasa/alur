@@ -376,3 +376,10 @@ uji "bangun: literal taktanda64 besar, debug dan rilis"
     pastikan(bangun_jalan(sumber) == 0, "debug")
     pastikan(bangun_jalan_profil(sumber, tanpa[0:0], "rilis") == 0, "rilis")
 selesai
+
+uji "bangun: callback luar fungsi, empat argumen dan hasil"
+    var sumber = "uji/driver/data/biner/callback.alur"
+    var tanpa = irisan(alokasi<teks>(1), 1)
+    pastikan(bangun_jalan(sumber) == 0, "debug")
+    pastikan(bangun_jalan_profil(sumber, tanpa[0:0], "rilis") == 0, "rilis")
+selesai

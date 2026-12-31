@@ -8,7 +8,7 @@ impor ir ambil DataIr, Fungsi, Instr, Op, PenunjukData, Program, Rangkai, TipeIr
 impor ir_rakit sebagai rk
 impor periksa ambil Langgar, periksa_potongan
 
-ekspor tetap TENGAH_VERSI_IR = 2
+ekspor tetap TENGAH_VERSI_IR = 3
 tetap MAKS_TEKS = 1048576
 
 # `sah` salah = data ditolak. Pemanggil selalu melepas `p` dengan `program_lepas`.
@@ -213,6 +213,9 @@ fungsi tulis_kepala(w: *Penulis, p: *Program, f: Fungsi, ikut: boolan)
     jika f.sisip > 0 maka
         bendera = bendera + f.sisip * 8
     selesai
+    jika f.abi_c maka
+        bendera = bendera + 32
+    selesai
     tulis_u8(w, byte(bendera))
     tulis_u8(w, byte(bulat(f.hasil)))
     jika f.pustaka > 0 maka
@@ -321,6 +324,7 @@ fungsi baca_kepala(r: *Pembaca, p: *Program): boolan
         tanda_awal: awal,
         tanda_jumlah: n,
         sisip: (bendera bit_dan 24) / 8,
+        abi_c: (bendera bit_dan 32) != 0,
     )
     rk.rakit_fungsi(p, f)
     kembalikan (bendera bit_dan 2) != 0

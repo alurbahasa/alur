@@ -934,7 +934,7 @@ fungsi pilih_utas(k: *Keadaan, p: *ir.Program, x: ir.Instr, i: bulat)
 selesai
 
 # Parameter fungsi: dari register argumen, sisanya dari tumpukan pemanggil.
-fungsi pilih_param(k: *Keadaan, p: *ir.Program, masuk: ir.Blok)
+fungsi pilih_param(k: *Keadaan, p: *ir.Program, masuk: ir.Blok, abi_c: boolan)
     var id = masuk.param.kepala
     var tumpuk = 0
     k.lebar64 = benar
@@ -947,7 +947,14 @@ fungsi pilih_param(k: *Keadaan, p: *ir.Program, masuk: ir.Blok)
             salin(k, v, XMM_AWAL + k.f.jumlah_param_xmm)
             k.f.jumlah_param_xmm = k.f.jumlah_param_xmm + 1
         lainnya jika tidak pecahan dan k.f.jumlah_param < REG_ARG maka
-            salin(k, v, mr.mir_reg_arg(k.f.jumlah_param))
+            var reg = mr.mir_reg_arg(k.f.jumlah_param)
+            var lebar = lebar_byte(asal.tipe)
+            # ABI C tidak menjamin bit atas argumen sempit.
+            jika abi_c dan lebar < 4 maka
+                keluar(k, MirOp.Perluas, lebar, salah, v, reg, 0)
+            lainnya
+                salin(k, v, reg)
+            selesai
             k.f.jumlah_param = k.f.jumlah_param + 1
         lainnya
             keluar(k, MirOp.ParamTumpuk, 0, salah, v, TANPA, tumpuk)
@@ -1152,10 +1159,14 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
         kembalikan
     selesai
     jika op == bulat(Op.AlamatSistem) maka
-        # `varian` 1 = pembungkus Win64; System V memakai alamat fungsinya.
+        # `varian` pembungkus Win64: 1 tanpa hasil, 2 berhasil; System V memakai alamat fungsinya.
         var bungkus = 0
         jika bulat(k.abi) == bulat(Abi.WindowsX64) maka
+            var sasaran = dft.ambil<ir.Fungsi>(p.daftar_fungsi, x.imm)
             bungkus = 1
+            jika bulat(sasaran.hasil) != bulat(TipeIr.Nihil) maka
+                bungkus = 2
+            selesai
         selesai
         keluar(k, MirOp.AlamatFungsi, bungkus, salah, v, TANPA, x.imm)
         kembalikan
@@ -1218,10 +1229,10 @@ fungsi siapkan_blok(k: *Keadaan, p: *ir.Program, masuk: Id)
     selesai
 selesai
 
-fungsi pilih_blok(k: *Keadaan, p: *ir.Program, blok: ir.Blok)
+fungsi pilih_blok(k: *Keadaan, p: *ir.Program, blok: ir.Blok, abi_c: boolan)
     mr.blok_baru(&k.f)
     jika dft.panjang<MirBlok>(k.f.blok) == 1 maka
-        pilih_param(k, p, blok)
+        pilih_param(k, p, blok, abi_c)
     selesai
     var id = blok.pertama
     var tertunda = salah
@@ -1314,7 +1325,7 @@ ekspor fungsi pilih_fungsi(p: *ir.Program, fungsi_: Id, abi: Abi): MirFungsi
     var id = g.masuk
     selama tidak id_kosong_p(id) lakukan
         var bl = dft.ambil<ir.Blok>(p.blok, indeks(id))
-        pilih_blok(&k, p, bl)
+        pilih_blok(&k, p, bl, g.abi_c)
         id = bl.berikut
     selesai
     untuk i dalam 0 .. dft.panjang<Id>(k.tepi_sasaran) lakukan

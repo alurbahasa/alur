@@ -150,6 +150,7 @@ ekspor fungsi bangun_deklarasi(b: *PembangunIr, nama: teks, hasil: TipeIr): Id
         tanda_awal: 0,
         tanda_jumlah: 0,
         sisip: 0,
+        abi_c: salah,
     )
     kembalikan rk.rakit_fungsi(&b.p, f)
 selesai
@@ -200,6 +201,13 @@ ekspor fungsi bangun_modul(b: *PembangunIr, nama: teks, standar: boolan)
     bgn.tambah(&p, nama)
     dft.tambah<DataIr>(&b.p.modul, DataIr(isi: salin_teks(bgn.hasil(p))))
     bgn.lepas(p)
+selesai
+
+# Definisi `luar fungsi`: parameternya datang dari pemanggil berABI C.
+ekspor fungsi bangun_abi_c(b: *PembangunIr, id: Id)
+    var f = dft.ambil<Fungsi>(b.p.daftar_fungsi, indeks(id))
+    f.abi_c = benar
+    dft.pasang<Fungsi>(b.p.daftar_fungsi, indeks(id), f)
 selesai
 
 # Atribut sisip dari bit simpul Fungsi.

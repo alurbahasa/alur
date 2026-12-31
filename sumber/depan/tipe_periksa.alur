@@ -42,7 +42,8 @@ fungsi periksa_tidak_aman(bn: *Bernama, x: *Konteks, dg: *DaftarDiagnostik, inti
         var s = dft.ambil<Simbol>(bn.simbol, indeks(sim))
         var asing = bulat(s.macam) == bulat(MacamSimbol.Luar)
         var bawaan_ = bulat(s.macam) == bulat(MacamSimbol.BawaanFungsi)
-        jika tidak asing dan tidak (bawaan_ dan penunjuk_p(s.nama)) maka
+        var sistem = bawaan_ dan s.nama == "alamat_sistem"
+        jika tidak asing dan tidak (bawaan_ dan penunjuk_p(s.nama)) dan tidak sistem maka
             lanjut
         selesai
         var aman = salah

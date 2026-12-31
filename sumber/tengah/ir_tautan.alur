@@ -189,6 +189,7 @@ selesai
 fungsi salin_badan(p: *Program, q: *Program, pt: *Peta, b: Fungsi, f: Id)
     var tujuan = dft.ambil(p.daftar_fungsi, indeks(f))
     tujuan.sisip = b.sisip
+    tujuan.abi_c = b.abi_c
     dft.pasang(p.daftar_fungsi, indeks(f), tujuan)
     var blok = urutan_blok(q, b)
     var urut = urutan_instr(q, b)

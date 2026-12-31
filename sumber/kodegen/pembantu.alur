@@ -11,6 +11,8 @@ tetap RSP = 4
 tetap RBP = 5
 tetap RSI = 6
 tetap RDI = 7
+tetap R8 = 8
+tetap R9 = 9
 tetap TANPA = -1
 tetap HALAMAN = 4096
 tetap UKURAN_KEADAAN = 4096
@@ -63,9 +65,9 @@ fungsi rujuk(o: *ModelObjek, ofs: bulat, simbol: bulat)
     pastikan(sah, "pembantu: relokasi tidak sah")
 selesai
 
-# Pembungkus Win64 (`extern "system"`): `rcx` = argumen, hasil 0. Menyimpan register yang
+# Pembungkus Win64 (`extern "system"`): maksimal 4 argumen; tanpa hasil = 0. Menyimpan register yang
 # wajib dipertahankan Win64 tetapi dirusak konvensi internal: `rdi`, `rsi`, `xmm6`-`xmm15`.
-fungsi pembungkus_win64(o: *ModelObjek, s: bulat, nomor: bulat, awal: bulat)
+fungsi pembungkus_win64(o: *ModelObjek, s: bulat, nomor: bulat, awal: bulat, hasil: boolan)
     simpan_reg(o, s, awal, RDI)
     simpan_reg(o, s, awal, RSI)
     x86.pesan_tumpukan(&o.kode, BINGKAI_BUNGKUS)
@@ -86,7 +88,11 @@ fungsi pembungkus_win64(o: *ModelObjek, s: bulat, nomor: bulat, awal: bulat)
             ukuran: 16 * i,
         ))
     selesai
+    # Urutan penting: tiap sumber dibaca sebelum ditimpa.
     x86.alu(&o.kode, Alu.Salin, benar, RDI, RCX)
+    x86.alu(&o.kode, Alu.Salin, benar, RSI, RDX)
+    x86.alu(&o.kode, Alu.Salin, benar, RDX, R8)
+    x86.alu(&o.kode, Alu.Salin, benar, RCX, R9)
     var sasaran = x86.panggil(&o.kode)
     rujuk(o, sasaran, ob.simbol_fungsi(o, nomor))
     untuk i dalam 0 .. 10 lakukan
@@ -95,7 +101,9 @@ fungsi pembungkus_win64(o: *ModelObjek, s: bulat, nomor: bulat, awal: bulat)
     x86.lepas_tumpukan(&o.kode, BINGKAI_BUNGKUS)
     x86.tarik(&o.kode, RSI)
     x86.tarik(&o.kode, RDI)
-    x86.alu(&o.kode, Alu.Xor, salah, RAX, RAX)
+    jika tidak hasil maka
+        x86.alu(&o.kode, Alu.Xor, salah, RAX, RAX)
+    selesai
     x86.kembali(&o.kode)
 selesai
 
@@ -163,7 +171,7 @@ ekspor fungsi pancar_pembantu(o: *ModelObjek)
     untuk i dalam 0 .. dft.panjang<Pembungkus>(o.pembungkus) lakukan
         var x = dft.ambil<Pembungkus>(o.pembungkus, i)
         var awal = ob.mulai_fungsi(o)
-        pembungkus_win64(o, x.simbol, x.nomor, awal)
+        pembungkus_win64(o, x.simbol, x.nomor, awal, x.hasil)
         dft.pasang<Simbol>(o.simbol, x.simbol, Simbol(
             nama: "",
             jenis_simbol: JenisSimbol.Fungsi,

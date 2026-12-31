@@ -184,6 +184,7 @@ ekspor rekaman Fungsi
     tanda_awal: bulat # tipe parameter deklarasi tanpa badan, di `Program.tanda`
     tanda_jumlah: bulat
     sisip: bulat # atribut: 0 tanpa, 1 `sebaris`, 2 `jangan_sebaris`
+    abi_c: boolan # definisi `luar fungsi`
 selesai
 
 # Data global baca-saja (byte tanpa NUL).

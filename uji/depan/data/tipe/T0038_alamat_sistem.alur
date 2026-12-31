@@ -1,0 +1,7 @@
+luar fungsi lihat(h: bulat): bulat32
+    kembalikan bulat32(0)
+selesai
+
+fungsi utama()
+    var p = alamat_sistem(lihat)
+selesai

@@ -555,7 +555,9 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata, pos: bulat
         lainnya jika op == bulat(MirOp.AlamatFungsi) maka
             var ofs = x86.lea_rip(k, t)
             var rujukan = Tambalan(ofs: ofs, blok: x.imm)
-            jika x.varian == 1 maka
+            jika x.varian == 2 maka
+                dft.tambah<Tambalan>(&t_.rujuk_hasil, rujukan)
+            lainnya jika x.varian == 1 maka
                 dft.tambah<Tambalan>(&t_.rujuk_sistem, rujukan)
             lainnya
                 dft.tambah<Tambalan>(&t_.rujuk, rujukan)
@@ -642,6 +644,7 @@ rekaman Tata
     lokal: bulat # offset area `slot` dari `rsp`
     rujuk: dft.Daftar<Tambalan> # panggilan fungsi Alur
     rujuk_sistem: dft.Daftar<Tambalan> # alamat pembungkus, per nomor fungsi
+    rujuk_hasil: dft.Daftar<Tambalan> # sama, sasaran berhasil
     kelas: dft.Daftar<boolan> # register maya -> kelas `xmm`
 selesai
 
@@ -943,6 +946,7 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
         lokal: awal_lokal(a),
         rujuk: dft.baru<Tambalan>(),
         rujuk_sistem: dft.baru<Tambalan>(),
+        rujuk_hasil: dft.baru<Tambalan>(),
     )
     jika t.bingkai > 0 maka
         jika t.bingkai >= HALAMAN maka
@@ -988,7 +992,20 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
             seksi: Seksi.Kode,
             ofs: x.ofs,
             jenis_relok: JenisRelok.Rel32,
-            simbol: ob.simbol_pembungkus(o, x.blok),
+            simbol: ob.simbol_pembungkus(o, x.blok, salah),
+            tambah: -4,
+        ))
+        jika tidak sah maka
+            galat_internal("kodegen", "relokasi pembungkus tidak sah")
+        selesai
+    selesai
+    untuk i dalam 0 .. dft.panjang<Tambalan>(t.rujuk_hasil) lakukan
+        var x = dft.ambil<Tambalan>(t.rujuk_hasil, i)
+        var sah = ob.tambah_relok(o, Relok(
+            seksi: Seksi.Kode,
+            ofs: x.ofs,
+            jenis_relok: JenisRelok.Rel32,
+            simbol: ob.simbol_pembungkus(o, x.blok, benar),
             tambah: -4,
         ))
         jika tidak sah maka
@@ -1039,6 +1056,7 @@ ekspor fungsi pancar_fungsi(o: *ModelObjek, f: *MirFungsi, a: *Alokasi): bulat
     dft.lepas<Tambalan>(t.acuan_data)
     dft.lepas<Tambalan>(t.rujuk)
     dft.lepas<Tambalan>(t.rujuk_sistem)
+    dft.lepas<Tambalan>(t.rujuk_hasil)
     dft.lepas<bulat>(t.awal)
     dft.lepas<Tambalan>(t.tambal)
     dft.lepas<Tambalan>(t.runtime)

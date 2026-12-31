@@ -1,5 +1,4 @@
 # Urutan penurunan (Desain Turun): semua fungsi dideklarasikan dulu, lalu badannya.
-# Keterbatasan: badan `luar fungsi` = `I0001`.
 impor inti_alur.sumber sebagai sb
 impor daftar sebagai dft
 impor hash
@@ -104,7 +103,7 @@ fungsi deklarasi_fungsi(
         peta.taruh<bulat, Id>(&p.fungsi_simpul, indeks(sim), id)
         kembalikan
     selesai
-    jika id_kosong_p(sim) atau tidak id_kosong_p(n.c) atau n.nilai_bulat == ph.fungsi_luar() maka
+    jika id_kosong_p(sim) atau tidak id_kosong_p(n.c) maka
         tandai_gagal(p, id)
         kembalikan
     selesai
@@ -126,6 +125,9 @@ fungsi deklarasi_fungsi(
     var s = sm.bernama_simbol(bn, sim)
     var tujuan = bg.bangun_deklarasi(&p.b, s.nama, hasil)
     bg.bangun_asal(&p.b, tujuan, p.mi)
+    jika n.nilai_bulat == ph.fungsi_luar() maka
+        bg.bangun_abi_c(&p.b, tujuan)
+    selesai
     peta.taruh<bulat, Id>(&p.fungsi_ir, indeks(sim), tujuan)
     peta.taruh<bulat, Id>(&p.fungsi_simpul, indeks(sim), id)
     jika tidak id_kosong_p(agregat) maka
