@@ -34,6 +34,9 @@ tata_c rekaman U24
 selesai
 
 luar "uji_abi.dll"
+    fungsi sempit(a: bulat8, b: bulat16, c: bulat32, d: bulat8, e: bulat16): bulat
+    fungsi negatif8(v: bulat8): bulat8
+    fungsi negatif16(v: bulat16): bulat16
     fungsi tambah1(v: U1): U1
     fungsi tambah2(v: U2): U2
     fungsi tambah3(v: U3): U3
@@ -71,3 +74,6 @@ fungsi utama()
     var s = jumlah(100, d, f, e, g, b)
     pastikan(s == 100 + 4 + 3 + 8 + 3 + 2, "abi")
 selesai
+pastikan(sempit(-1, -2, -3, -4, -5) == -15, "abi")
+pastikan(negatif8(5) == -5 dan negatif16(300) == -300, "abi")
+pastikan(bulat(negatif8(7)) == -7 dan bulat(negatif16(9)) == -9, "abi")

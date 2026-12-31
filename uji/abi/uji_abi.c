@@ -24,3 +24,11 @@ EKSPOR int64_t jumlah(int64_t x, U4 a, U12 b, U8 c, U24 d, U2 e)
 {
     return x + a.a + b.c + (int64_t)c.a + d.c + e.a;
 }
+
+/* Bulat sempit bertanda, termasuk lewat tumpukan, dan hasil sempit. */
+EKSPOR int64_t sempit(int8_t a, int16_t b, int32_t c, int8_t d, int16_t e)
+{
+    return (int64_t)a + b + c + d + e;
+}
+EKSPOR int8_t negatif8(int8_t v) { return (int8_t)-v; }
+EKSPOR int16_t negatif16(int16_t v) { return (int16_t)-v; }
