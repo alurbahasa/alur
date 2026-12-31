@@ -1,0 +1,80 @@
+# Uji `pass/redundansi` (Desain Optimasi bagian 14).
+impor daftar sebagai dft
+impor inti_alur.tabel ambil Id
+impor tengah_alur.ir ambil Fungsi, Instr, Op, TipeIr, urutan_instr
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.periksa ambil Langgar, periksa_ir
+impor pass_alur.redundansi ambil buang_berulang
+
+# `ragam`: 0 berulang sebaris, 1 konstan beda isi, 2 blok mendominasi, 3 blok bersaudara.
+# Hasil = jumlah `tambah` yang tersisa sesudah pass.
+fungsi sisa_tambah(ragam: bulat): bulat
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
+    var x = bg.bangun_param(&b, TipeIr.I64)
+    var syarat = bg.bangun_param(&b, TipeIr.I1)
+    var satu = bg.bangun_konstan(&b, TipeIr.I64, 1)
+    var isi = 1
+    jika ragam == 1 maka
+        isi = 2
+    selesai
+    var lain = bg.bangun_konstan(&b, TipeIr.I64, isi)
+    jika ragam < 2 maka
+        var a = bg.bangun_biner(&b, Op.Tambah, TipeIr.I64, x, satu)
+        var c = bg.bangun_biner(&b, Op.Tambah, TipeIr.I64, x, lain)
+        var hasil = bg.bangun_biner(&b, Op.Xor, TipeIr.I64, a, c)
+        bg.bangun_kembalikan(&b, hasil)
+    lainnya
+        var kiri = bg.bangun_blok(&b)
+        var kanan = bg.bangun_blok(&b)
+        jika ragam == 2 maka
+            var awal = bg.bangun_biner(&b, Op.Tambah, TipeIr.I64, x, satu)
+            bg.bangun_cabang(&b, syarat, kiri, kanan)
+            bg.bangun_segel(&b, kiri)
+            bg.bangun_segel(&b, kanan)
+            bg.bangun_pilih(&b, kanan)
+            bg.bangun_kembalikan(&b, awal)
+        lainnya
+            bg.bangun_cabang(&b, syarat, kiri, kanan)
+            bg.bangun_segel(&b, kiri)
+            bg.bangun_segel(&b, kanan)
+            bg.bangun_pilih(&b, kanan)
+            var di_kanan = bg.bangun_biner(&b, Op.Tambah, TipeIr.I64, x, satu)
+            bg.bangun_kembalikan(&b, di_kanan)
+        selesai
+        bg.bangun_pilih(&b, kiri)
+        var di_kiri = bg.bangun_biner(&b, Op.Tambah, TipeIr.I64, x, lain)
+        bg.bangun_kembalikan(&b, di_kiri)
+    selesai
+    bg.bangun_selesai(&b)
+    buang_berulang(&b.p)
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    var fn_ = dft.ambil<Fungsi>(b.p.daftar_fungsi, 0)
+    var u = urutan_instr(&b.p, fn_)
+    var n = 0
+    untuk j dalam 0 .. dft.panjang<bulat>(u) lakukan
+        var y = dft.ambil<Instr>(b.p.instr, dft.ambil<bulat>(u, j))
+        jika bulat(y.op) == bulat(Op.Tambah) maka
+            n = n + 1
+        selesai
+    selesai
+    dft.lepas<bulat>(u)
+    bg.bangun_lepas(b)
+    kembalikan n
+selesai
+
+uji "redundansi: operasi berulang digabung"
+    pastikan(sisa_tambah(0) == 1, "digabung")
+selesai
+
+uji "redundansi: konstan beda dipertahankan"
+    pastikan(sisa_tambah(1) == 2, "tetap")
+selesai
+
+uji "redundansi: blok yang didominasi digabung"
+    pastikan(sisa_tambah(2) == 1, "digabung")
+selesai
+
+uji "redundansi: blok bersaudara dipertahankan"
+    pastikan(sisa_tambah(3) == 2, "tetap")
+selesai

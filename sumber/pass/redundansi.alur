@@ -1,0 +1,153 @@
+# Operasi berulang memakai hasil yang mendominasinya (Desain Optimasi bagian 14, tahap 1).
+impor daftar sebagai dft
+impor inti_alur.tabel ambil id_kosong_p, indeks
+impor tengah_alur.dominasi ambil Dominasi, dominasi_hitung, dominasi_lepas, mendominasi
+impor tengah_alur.ir ambil Blok, Fungsi, Instr, Op, Operan, Program, Rangkai, urutan_instr
+impor tengah_alur.ir_rakit ambil rakit_ganti_blok, rakit_nilai, rakit_saring
+
+rekaman Tabel
+    kepala: dft.Daftar<bulat> # operan kunci -> kandidat terbaru; -1 = tidak ada
+    sambung: dft.Daftar<bulat> # kandidat -> kandidat sekunci sebelumnya
+    ganti: dft.Daftar<bulat> # instruksi -> pengganti; -1 = tetap
+    hidup: dft.Daftar<boolan> # salah = instruksi dilepas
+selesai
+
+# Operasi tanpa jebakan dan tanpa memori.
+fungsi murni(op: Op): boolan
+    var k = bulat(op)
+    var hitung = k == bulat(Op.Tambah) atau k == bulat(Op.Kurang) atau k == bulat(Op.Kali)
+    var logika = k == bulat(Op.Dan) atau k == bulat(Op.Atau) atau k == bulat(Op.Xor)
+    var geser = k == bulat(Op.GeserKiri) atau k == bulat(Op.GeserKanan)
+    var ubah = k == bulat(Op.Perluas) atau k == bulat(Op.Potong) atau k == bulat(Op.TambahPtr)
+    kembalikan hitung atau logika atau geser atau ubah
+selesai
+
+# Operan ke-`k` (0 atau 1) sesudah penggantian; -1 = tidak ada.
+fungsi operan(p: *Program, t: *Tabel, r: Rangkai, k: bulat): bulat
+    var n = r.kepala
+    var hasil = -1
+    untuk j dalam 0 .. k + 1 lakukan
+        jika id_kosong_p(n) maka
+            kembalikan -1
+        selesai
+        var o = dft.ambil<Operan>(p.operan, indeks(n))
+        jika j == k maka
+            hasil = rakit_nilai(t.ganti, indeks(o.nilai))
+        selesai
+        n = o.berikut
+    selesai
+    kembalikan hasil
+selesai
+
+fungsi konstan_p(p: *Program, v: bulat): boolan
+    var x = dft.ambil<Instr>(p.instr, v)
+    kembalikan bulat(x.op) == bulat(Op.Konstan)
+selesai
+
+# `konstan` disamakan menurut tipe dan isi.
+fungsi nilai_sama(p: *Program, a: bulat, b: bulat): boolan
+    jika a == b maka
+        kembalikan benar
+    selesai
+    jika a < 0 atau b < 0 maka
+        kembalikan salah
+    selesai
+    var x = dft.ambil<Instr>(p.instr, a)
+    var y = dft.ambil<Instr>(p.instr, b)
+    var tetap_ = bulat(x.op) == bulat(Op.Konstan) dan bulat(y.op) == bulat(Op.Konstan)
+    kembalikan tetap_ dan bulat(x.tipe) == bulat(y.tipe) dan x.imm == y.imm
+selesai
+
+fungsi operasi_sama(p: *Program, t: *Tabel, i: bulat, j: bulat): boolan
+    var x = dft.ambil<Instr>(p.instr, i)
+    var y = dft.ambil<Instr>(p.instr, j)
+    var jenis_sama = bulat(x.op) == bulat(y.op) dan bulat(x.tipe) == bulat(y.tipe)
+    jika tidak (jenis_sama dan x.imm == y.imm) maka
+        kembalikan salah
+    selesai
+    var kiri = nilai_sama(p, operan(p, t, x.arg, 0), operan(p, t, y.arg, 0))
+    kembalikan kiri dan nilai_sama(p, operan(p, t, x.arg, 1), operan(p, t, y.arg, 1))
+selesai
+
+# Operan bukan konstan pertama; -1 = tidak ada.
+fungsi kunci(p: *Program, t: *Tabel, x: Instr): bulat
+    var a = operan(p, t, x.arg, 0)
+    jika a >= 0 dan tidak konstan_p(p, a) maka
+        kembalikan a
+    selesai
+    var b = operan(p, t, x.arg, 1)
+    jika b >= 0 dan tidak konstan_p(p, b) maka
+        kembalikan b
+    selesai
+    kembalikan -1
+selesai
+
+# Kandidat sudah diproses lebih dulu, sehingga sebloknya pasti mendahului.
+fungsi berlaku(p: *Program, d: *Dominasi, j: bulat, i: bulat): boolan
+    var x = dft.ambil<Instr>(p.instr, j)
+    var y = dft.ambil<Instr>(p.instr, i)
+    kembalikan indeks(x.blok) == indeks(y.blok) atau mendominasi(d, indeks(x.blok), indeks(y.blok))
+selesai
+
+fungsi periksa(p: *Program, t: *Tabel, d: *Dominasi, i: bulat)
+    var x = dft.ambil<Instr>(p.instr, i)
+    jika tidak murni(x.op) maka
+        kembalikan
+    selesai
+    var k = kunci(p, t, x)
+    jika k < 0 maka
+        kembalikan
+    selesai
+    var j = dft.ambil<bulat>(t.kepala, k)
+    selama j >= 0 lakukan
+        jika operasi_sama(p, t, i, j) dan berlaku(p, d, j, i) maka
+            dft.pasang<bulat>(t.ganti, i, j)
+            dft.pasang<boolan>(t.hidup, i, salah)
+            kembalikan
+        selesai
+        j = dft.ambil<bulat>(t.sambung, j)
+    selesai
+    var lama = dft.ambil<bulat>(t.kepala, k)
+    dft.pasang<bulat>(t.sambung, i, lama)
+    dft.pasang<bulat>(t.kepala, k, i)
+selesai
+
+fungsi fungsi_bersihkan(p: *Program, t: *Tabel, d: *Dominasi, f: Fungsi)
+    var u = urutan_instr(p, f)
+    untuk j dalam 0 .. dft.panjang<bulat>(u) lakukan
+        periksa(p, t, d, dft.ambil<bulat>(u, j))
+    selesai
+    var b = f.masuk
+    selama tidak id_kosong_p(b) lakukan
+        rakit_saring(p, t.hidup, indeks(b))
+        rakit_ganti_blok(p, t.ganti, indeks(b))
+        var bl = dft.ambil<Blok>(p.blok, indeks(b))
+        b = bl.berikut
+    selesai
+    dft.lepas<bulat>(u)
+selesai
+
+ekspor fungsi buang_berulang(p: *Program)
+    var t = Tabel(
+        kepala: dft.baru<bulat>(),
+        sambung: dft.baru<bulat>(),
+        ganti: dft.baru<bulat>(),
+        hidup: dft.baru<boolan>(),
+    )
+    untuk _ dalam 0 .. dft.panjang<Instr>(p.instr) lakukan
+        dft.tambah<bulat>(&t.kepala, -1)
+        dft.tambah<bulat>(&t.sambung, -1)
+        dft.tambah<bulat>(&t.ganti, -1)
+        dft.tambah<boolan>(&t.hidup, benar)
+    selesai
+    var d = dominasi_hitung(p)
+    untuk nf dalam 0 .. dft.panjang<Fungsi>(p.daftar_fungsi) lakukan
+        var f = dft.ambil<Fungsi>(p.daftar_fungsi, nf)
+        fungsi_bersihkan(p, &t, &d, f)
+    selesai
+    dominasi_lepas(d)
+    dft.lepas<bulat>(t.kepala)
+    dft.lepas<bulat>(t.sambung)
+    dft.lepas<bulat>(t.ganti)
+    dft.lepas<boolan>(t.hidup)
+selesai
