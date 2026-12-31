@@ -9,6 +9,7 @@ impor alur ambil rapikan_alur
 impor sisip ambil sisip_panggilan
 impor salinan ambil buang_salinan
 impor rentang ambil buang_periksa
+impor pecah ambil teruskan_medan
 
 ekspor jenis Profil
     Debug
@@ -52,6 +53,7 @@ ekspor fungsi daftar_profil(profil: Profil): dft.Daftar<Pass>
         dft.tambah<Pass>(&daftar, Pass(nama: "sebaris", jalan: sebaris_sederhana))
         dft.tambah<Pass>(&daftar, Pass(nama: "sederhana", jalan: sederhanakan_ir))
         dft.tambah<Pass>(&daftar, Pass(nama: "alur", jalan: rapikan_alur))
+        dft.tambah<Pass>(&daftar, Pass(nama: "pecah", jalan: teruskan_medan))
         dft.tambah<Pass>(&daftar, Pass(nama: "rentang", jalan: buang_periksa))
         dft.tambah<Pass>(&daftar, Pass(nama: "alur", jalan: rapikan_alur))
         dft.tambah<Pass>(&daftar, Pass(nama: "salinan", jalan: buang_salinan))

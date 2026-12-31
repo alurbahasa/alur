@@ -11,6 +11,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 ### Changed
 
 - Profil `rilis` membuang cek limpah `a + 1` dan `b - 1` yang terbukti aman dari `a < b`.
+- Profil `rilis` memakai nilai medan lokal langsung, tanpa lewat memori.
 
 ### Added
 

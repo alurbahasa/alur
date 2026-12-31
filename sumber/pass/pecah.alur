@@ -1,0 +1,266 @@
+# Teruskan nilai medan slot ke pemuatnya (Desain Optimasi bagian 13, tahap 1).
+impor daftar sebagai dft
+impor inti_alur.tabel ambil id_kosong_p, indeks
+impor tengah_alur.dominasi ambil Dominasi, dominasi_hitung, dominasi_lepas, mendominasi
+impor tengah_alur.ir ambil Blok, Fungsi, Instr, Op, Operan, Program, Rangkai, urutan_instr
+impor tengah_alur.ir_rakit ambil rakit_ganti_blok, rakit_saring
+
+# Satu medan = satu slot dan satu geser.
+rekaman Medan
+    slot: bulat
+    geser: bulat
+    simpan: bulat # -1 = belum ada
+selesai
+
+rekaman Peta
+    akar: dft.Daftar<bulat> # alamat -> slot; -1 = bukan alamat slot
+    geser: dft.Daftar<bulat>
+    letak: dft.Daftar<bulat> # urutan instruksi di fungsinya
+    ganti: dft.Daftar<bulat> # muat -> nilai; -1 = tetap
+    batal: dft.Daftar<boolan> # per slot
+    hidup: dft.Daftar<boolan> # salah = instruksi dilepas
+selesai
+
+fungsi operan(p: *Program, r: Rangkai, k: bulat): bulat
+    var n = r.kepala
+    untuk _ dalam 0 .. k lakukan
+        var lewat = dft.ambil<Operan>(p.operan, indeks(n))
+        n = lewat.berikut
+    selesai
+    var o = dft.ambil<Operan>(p.operan, indeks(n))
+    kembalikan indeks(o.nilai)
+selesai
+
+# Catat slot dan alamat turunannya (`tambah_ptr` atas slot dengan geser konstan).
+fungsi catat_alamat(p: *Program, m: *Peta, u: dft.Daftar<bulat>)
+    untuk j dalam 0 .. dft.panjang<bulat>(u) lakukan
+        var i = dft.ambil<bulat>(u, j)
+        dft.pasang<bulat>(m.letak, i, j)
+        var x = dft.ambil<Instr>(p.instr, i)
+        jika bulat(x.op) == bulat(Op.Slot) maka
+            dft.pasang<bulat>(m.akar, i, i)
+        selesai
+    selesai
+    untuk j dalam 0 .. dft.panjang<bulat>(u) lakukan
+        var i = dft.ambil<bulat>(u, j)
+        var x = dft.ambil<Instr>(p.instr, i)
+        jika bulat(x.op) == bulat(Op.TambahPtr) maka
+            catat_geser(p, m, i, x)
+        selesai
+    selesai
+selesai
+
+fungsi catat_geser(p: *Program, m: *Peta, i: bulat, x: Instr)
+    var dasar = operan(p, x.arg, 0)
+    var g = dft.ambil<Instr>(p.instr, operan(p, x.arg, 1))
+    var x_dasar = dft.ambil<Instr>(p.instr, dasar)
+    jika bulat(x_dasar.op) != bulat(Op.Slot) maka
+        kembalikan
+    selesai
+    var tetap_ = bulat(g.op) == bulat(Op.Konstan) dan g.imm >= 0
+    jika tetap_ dan g.imm % 8 == 0 maka
+        dft.pasang<bulat>(m.akar, i, dasar)
+        dft.pasang<bulat>(m.geser, i, g.imm)
+    selesai
+selesai
+
+# Periksa pemakaian alamat oleh rangkaian `r`; pemakaian lain membatalkan slotnya.
+fungsi periksa_pakai(p: *Program, m: *Peta, i: bulat, r: Rangkai, utama: boolan)
+    var x = dft.ambil<Instr>(p.instr, i)
+    var n = r.kepala
+    var k = 0
+    selama tidak id_kosong_p(n) lakukan
+        var o = dft.ambil<Operan>(p.operan, indeks(n))
+        var v = indeks(o.nilai)
+        var s = dft.ambil<bulat>(m.akar, v)
+        var y = dft.ambil<Instr>(p.instr, v)
+        var turunan = bulat(y.op) == bulat(Op.TambahPtr)
+        # `tambah_ptr` atas slot yang bukan alamat medan juga membatalkan.
+        jika turunan dan s < 0 maka
+            batalkan_dasar(p, m, y)
+        selesai
+        jika s >= 0 maka
+            var akses = bulat(x.op) == bulat(Op.Muat) atau bulat(x.op) == bulat(Op.Simpan)
+            var alamat = akses dan k == 0
+            var turun_ = bulat(x.op) == bulat(Op.TambahPtr) dan k == 0 dan v == s
+            jika tidak utama atau tidak (alamat atau turun_) maka
+                dft.pasang<boolan>(m.batal, s, benar)
+            selesai
+        selesai
+        k = k + 1
+        n = o.berikut
+    selesai
+selesai
+
+fungsi batalkan_dasar(p: *Program, m: *Peta, y: Instr)
+    var dasar = operan(p, y.arg, 0)
+    var s = dft.ambil<bulat>(m.akar, dasar)
+    jika s >= 0 maka
+        dft.pasang<boolan>(m.batal, s, benar)
+    selesai
+selesai
+
+fungsi cari(medan: dft.Daftar<Medan>, slot: bulat, geser: bulat): bulat
+    untuk n dalam 0 .. dft.panjang<Medan>(medan) lakukan
+        var x = dft.ambil<Medan>(medan, n)
+        jika x.slot == slot dan x.geser == geser maka
+            kembalikan n
+        selesai
+    selesai
+    kembalikan -1
+selesai
+
+# Tepat satu `simpan` per medan.
+fungsi kumpul_simpan(p: *Program, m: *Peta, u: dft.Daftar<bulat>): dft.Daftar<Medan>
+    var medan = dft.baru<Medan>()
+    untuk j dalam 0 .. dft.panjang<bulat>(u) lakukan
+        var i = dft.ambil<bulat>(u, j)
+        var x = dft.ambil<Instr>(p.instr, i)
+        jika bulat(x.op) == bulat(Op.Simpan) maka
+            var a = operan(p, x.arg, 0)
+            var s = dft.ambil<bulat>(m.akar, a)
+            jika s >= 0 maka
+                var g = dft.ambil<bulat>(m.geser, a)
+                jika cari(medan, s, g) >= 0 maka
+                    dft.pasang<boolan>(m.batal, s, benar)
+                lainnya
+                    dft.tambah<Medan>(&medan, Medan(slot: s, geser: g, simpan: i))
+                selesai
+            selesai
+        selesai
+    selesai
+    kembalikan medan
+selesai
+
+fungsi didahului(p: *Program, m: *Peta, d: *Dominasi, a: bulat, b: bulat): boolan
+    var x = dft.ambil<Instr>(p.instr, a)
+    var y = dft.ambil<Instr>(p.instr, b)
+    jika indeks(x.blok) == indeks(y.blok) maka
+        kembalikan dft.ambil<bulat>(m.letak, a) < dft.ambil<bulat>(m.letak, b)
+    selesai
+    kembalikan mendominasi(d, indeks(x.blok), indeks(y.blok))
+selesai
+
+# Nilai yang disimpan ke medan yang dimuat `i`; -1 = tidak dapat diteruskan.
+fungsi nilai_muat(p: *Program, m: *Peta, d: *Dominasi, medan: dft.Daftar<Medan>, i: bulat): bulat
+    var x = dft.ambil<Instr>(p.instr, i)
+    var a = operan(p, x.arg, 0)
+    var n = cari(medan, dft.ambil<bulat>(m.akar, a), dft.ambil<bulat>(m.geser, a))
+    jika n < 0 maka
+        kembalikan -1
+    selesai
+    var satu = dft.ambil<Medan>(medan, n)
+    var s = dft.ambil<Instr>(p.instr, satu.simpan)
+    var v = operan(p, s.arg, 1)
+    var nilai = dft.ambil<Instr>(p.instr, v)
+    jika bulat(nilai.tipe) != bulat(x.tipe) atau tidak didahului(p, m, d, satu.simpan, i) maka
+        kembalikan -1
+    selesai
+    kembalikan v
+selesai
+
+# Batalkan slot yang salah satu pemuatnya tak dapat diteruskan.
+fungsi periksa_muat(p: *Program, m: *Peta, d: *Dominasi, u: dft.Daftar<bulat>, c: dft.Daftar<Medan>)
+    untuk j dalam 0 .. dft.panjang<bulat>(u) lakukan
+        var i = dft.ambil<bulat>(u, j)
+        var x = dft.ambil<Instr>(p.instr, i)
+        jika bulat(x.op) == bulat(Op.Muat) maka
+            var s = dft.ambil<bulat>(m.akar, operan(p, x.arg, 0))
+            jika s >= 0 maka
+                jika nilai_muat(p, m, d, c, i) < 0 maka
+                    dft.pasang<boolan>(m.batal, s, benar)
+                selesai
+            selesai
+        selesai
+    selesai
+selesai
+
+# Akhir rantai penggantian (nilai tersimpan dapat berupa `muat` yang juga diteruskan).
+fungsi ujung(m: *Peta, v: bulat): bulat
+    var w = v
+    selama dft.ambil<bulat>(m.ganti, w) >= 0 lakukan
+        w = dft.ambil<bulat>(m.ganti, w)
+    selesai
+    kembalikan w
+selesai
+
+fungsi terapkan(p: *Program, m: *Peta, d: *Dominasi, f: Fungsi, u: dft.Daftar<bulat>,
+    c: dft.Daftar<Medan>)
+    var kena = dft.baru<bulat>()
+    untuk j dalam 0 .. dft.panjang<bulat>(u) lakukan
+        var i = dft.ambil<bulat>(u, j)
+        var x = dft.ambil<Instr>(p.instr, i)
+        var muat_ = bulat(x.op) == bulat(Op.Muat)
+        jika muat_ atau bulat(x.op) == bulat(Op.Simpan) maka
+            var s = dft.ambil<bulat>(m.akar, operan(p, x.arg, 0))
+            jika s >= 0 dan tidak dft.ambil<boolan>(m.batal, s) maka
+                jika muat_ maka
+                    dft.pasang<bulat>(m.ganti, i, nilai_muat(p, m, d, c, i))
+                    dft.tambah<bulat>(&kena, i)
+                selesai
+                dft.pasang<boolan>(m.hidup, i, salah)
+            selesai
+        selesai
+    selesai
+    untuk n dalam 0 .. dft.panjang<bulat>(kena) lakukan
+        var i = dft.ambil<bulat>(kena, n)
+        var akhir = ujung(m, i)
+        dft.pasang<bulat>(m.ganti, i, akhir)
+    selesai
+    var b = f.masuk
+    selama tidak id_kosong_p(b) lakukan
+        rakit_saring(p, m.hidup, indeks(b))
+        rakit_ganti_blok(p, m.ganti, indeks(b))
+        var bl = dft.ambil<Blok>(p.blok, indeks(b))
+        b = bl.berikut
+    selesai
+    dft.lepas<bulat>(kena)
+selesai
+
+fungsi pecah_fungsi(p: *Program, m: *Peta, d: *Dominasi, f: Fungsi)
+    var u = urutan_instr(p, f)
+    catat_alamat(p, m, u)
+    untuk j dalam 0 .. dft.panjang<bulat>(u) lakukan
+        var i = dft.ambil<bulat>(u, j)
+        var x = dft.ambil<Instr>(p.instr, i)
+        periksa_pakai(p, m, i, x.arg, benar)
+        periksa_pakai(p, m, i, x.arg1, salah)
+        periksa_pakai(p, m, i, x.arg2, salah)
+    selesai
+    var medan = kumpul_simpan(p, m, u)
+    periksa_muat(p, m, d, u, medan)
+    terapkan(p, m, d, f, u, medan)
+    dft.lepas<Medan>(medan)
+    dft.lepas<bulat>(u)
+selesai
+
+ekspor fungsi teruskan_medan(p: *Program)
+    var m = Peta(
+        akar: dft.baru<bulat>(),
+        geser: dft.baru<bulat>(),
+        letak: dft.baru<bulat>(),
+        ganti: dft.baru<bulat>(),
+        batal: dft.baru<boolan>(),
+        hidup: dft.baru<boolan>(),
+    )
+    untuk _ dalam 0 .. dft.panjang<Instr>(p.instr) lakukan
+        dft.tambah<bulat>(&m.akar, -1)
+        dft.tambah<bulat>(&m.geser, 0)
+        dft.tambah<bulat>(&m.letak, 0)
+        dft.tambah<bulat>(&m.ganti, -1)
+        dft.tambah<boolan>(&m.batal, salah)
+        dft.tambah<boolan>(&m.hidup, benar)
+    selesai
+    var d = dominasi_hitung(p)
+    untuk nf dalam 0 .. dft.panjang<Fungsi>(p.daftar_fungsi) lakukan
+        var f = dft.ambil<Fungsi>(p.daftar_fungsi, nf)
+        pecah_fungsi(p, &m, &d, f)
+    selesai
+    dominasi_lepas(d)
+    dft.lepas<bulat>(m.akar)
+    dft.lepas<bulat>(m.geser)
+    dft.lepas<bulat>(m.letak)
+    dft.lepas<bulat>(m.ganti)
+    dft.lepas<boolan>(m.batal)
+    dft.lepas<boolan>(m.hidup)
+selesai

@@ -1,0 +1,67 @@
+# Uji `pass/pecah` (Desain Optimasi bagian 13).
+impor daftar sebagai dft
+impor inti_alur.tabel ambil Id, indeks
+impor tengah_alur.ir ambil Fungsi, Instr, Op, TipeIr, urutan_instr
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.periksa ambil Langgar, periksa_ir
+impor pass_alur.pecah ambil teruskan_medan
+
+# Slot dua medan; `ragam`: 0 biasa, 1 simpan ganda, 2 alamat disimpan, 3 muat lebih dulu.
+# Hasil = jumlah `muat` yang tersisa sesudah pass.
+fungsi sisa_muat(ragam: bulat): bulat
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
+    var x = bg.bangun_param(&b, TipeIr.I64)
+    var s = bg.bangun_slot(&b, 16, taktanda32(8))
+    var delapan = bg.bangun_konstan(&b, TipeIr.I64, 8)
+    var dua = bg.bangun_tambah_ptr(&b, s, delapan)
+    jika ragam == 3 maka
+        var dini = bg.bangun_muat(&b, TipeIr.I64, s)
+        bg.bangun_simpan(&b, s, x)
+        bg.bangun_simpan(&b, dua, dini)
+    lainnya
+        bg.bangun_simpan(&b, s, x)
+        bg.bangun_simpan(&b, dua, x)
+    selesai
+    jika ragam == 1 maka
+        bg.bangun_simpan(&b, s, delapan)
+    selesai
+    jika ragam == 2 maka
+        var lain = bg.bangun_slot(&b, 8, taktanda32(8))
+        bg.bangun_simpan(&b, lain, s)
+    selesai
+    var satu = bg.bangun_muat(&b, TipeIr.I64, s)
+    var hasil = bg.bangun_biner(&b, Op.Tambah, TipeIr.I64, satu, satu)
+    bg.bangun_kembalikan(&b, hasil)
+    bg.bangun_selesai(&b)
+    teruskan_medan(&b.p)
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    var fn_ = dft.ambil<Fungsi>(b.p.daftar_fungsi, 0)
+    var u = urutan_instr(&b.p, fn_)
+    var n = 0
+    untuk j dalam 0 .. dft.panjang<bulat>(u) lakukan
+        var y = dft.ambil<Instr>(b.p.instr, dft.ambil<bulat>(u, j))
+        jika bulat(y.op) == bulat(Op.Muat) maka
+            n = n + 1
+        selesai
+    selesai
+    dft.lepas<bulat>(u)
+    bg.bangun_lepas(b)
+    kembalikan n
+selesai
+
+uji "pecah: muat diteruskan"
+    pastikan(sisa_muat(0) == 0, "diteruskan")
+selesai
+
+uji "pecah: simpan ganda dipertahankan"
+    pastikan(sisa_muat(1) == 1, "tetap")
+selesai
+
+uji "pecah: alamat tersimpan dipertahankan"
+    pastikan(sisa_muat(2) == 1, "tetap")
+selesai
+
+uji "pecah: muat sebelum simpan dipertahankan"
+    pastikan(sisa_muat(3) == 2, "tetap")
+selesai
