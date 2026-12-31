@@ -62,6 +62,7 @@ ekspor jenis Pesan
     TipeTidakCocok
     OperatorTakBerlaku
     LiteralLuarRentang
+    TipeLuar
     KosongTakDisimpul
     KosongHanyaOpsional
     IndeksBukanBulat
@@ -269,6 +270,8 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "T0003"
         kasus Pesan.LiteralLuarRentang maka
             kembalikan "T0005"
+        kasus Pesan.TipeLuar maka
+            kembalikan "T0037"
         kasus Pesan.KosongTakDisimpul maka
             kembalikan "T0006"
         kasus Pesan.KosongHanyaOpsional maka
@@ -522,6 +525,8 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "operator `{}` tidak berlaku pada `{}`"
         kasus Pesan.LiteralLuarRentang maka
             kembalikan "literal di luar rentang `{}`"
+        kasus Pesan.TipeLuar maka
+            kembalikan "tipe tidak dapat melintasi `luar`; agregat hanya `rekaman tata_c`"
         kasus Pesan.KosongTakDisimpul maka
             kembalikan "tipe `kosong` tidak dapat disimpulkan"
         kasus Pesan.KosongHanyaOpsional maka

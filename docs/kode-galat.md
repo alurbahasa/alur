@@ -107,6 +107,7 @@ Kode tidak dipakai ulang. Pesan lengkap milik berkas di kolom Pemilik (dalam `su
 | T0034 | nilai varian pada `jenis` bermuatan | `depan/pesan` |
 | T0035 | konversi `jenis` tidak sah | `depan/pesan` |
 | T0036 | bawaan khusus modul `os` pustaka standar | `depan/pesan` |
+| T0037 | tipe tidak dapat melintasi `luar` | `depan/pesan` |
 
 ## Kepemilikan
 

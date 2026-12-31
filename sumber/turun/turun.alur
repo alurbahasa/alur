@@ -13,12 +13,13 @@ impor depan_alur.pohon sebagai ph ambil JenisSimpul
 impor depan_alur.simbol sebagai sm ambil Bernama, BernamaModul, MacamSimbol
 impor depan_alur.tipe ambil Bertipe, MacamTipe, tipe_ambil, tipe_tanpa
 impor depan_alur.tipe_deklarasi ambil kerja_awal, kerja_lepas, terikat, tipe_dari_simpul
+impor depan_alur.tipe_luar ambil tipe_luar_sah
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil TipeIr, Fungsi
 impor teks ambil lihat
 impor instansi ambil Antrean, instansi_awal, instansi_dasar, instansi_keluar, instansi_lepas, instansi_masuk
 impor tata_letak ambil Letak, Tata, TipeSkalar, agregat_p, tata, tipe_skalar
-impor luar_agregat ambil agregat_layak, kirim_tipe, lewat_nilai
+impor luar_agregat ambil kirim_tipe, lewat_nilai
 impor ekspresi ambil Pelepas, Penurun, Tertunda, tandai_gagal, tipe_sim
 impor pernyataan ambil ikat_nilai, turun_badan
 impor lepas ambil lepas_di, pelepas_bangun, titik_siapkan
@@ -140,12 +141,6 @@ fungsi deklarasi_fungsi(
     dft.tambah<Fungsinya>(daftar_, f)
 selesai
 
-fungsi fungsi_tipe(t: *Bertipe, w: Id): boolan
-    var x = tipe_ambil(t, w)
-    var m = bulat(x.macam)
-    kembalikan m == bulat(MacamTipe.Fungsi) atau m == bulat(MacamTipe.FungsiKosong)
-selesai
-
 # Fungsi di blok `luar`: deklarasi saja; agregat hanya `rekaman tata_c`.
 fungsi deklarasi_luar(
     t: *Bertipe,
@@ -164,12 +159,7 @@ fungsi deklarasi_luar(
     untuk i dalam 0 .. bulat(n.daftar_jumlah) lakukan
         var par = ph.pohon_simpul(inti.pohon, ph.pohon_anak(inti.pohon, n, i))
         var w = tipe_dari_simpul(t, bn, &p.kerja, inti, par.a)
-        jika agregat_p(t, &p.letak, w) maka
-            jika tidak agregat_layak(t, w) maka
-                tandai_gagal(p, id)
-                kembalikan
-            selesai
-        lainnya jika fungsi_tipe(t, w) maka
+        jika tidak tipe_luar_sah(t, w) maka
             tandai_gagal(p, id)
             kembalikan
         selesai
@@ -179,7 +169,7 @@ fungsi deklarasi_luar(
     jika tidak id_kosong_p(n.a) maka
         var w = tipe_dari_simpul(t, bn, &p.kerja, inti, n.a)
         jika agregat_p(t, &p.letak, w) maka
-            jika tidak agregat_layak(t, w) maka
+            jika tidak tipe_luar_sah(t, w) maka
                 tandai_gagal(p, id)
                 kembalikan
             selesai
@@ -190,7 +180,7 @@ fungsi deklarasi_luar(
             selesai
         lainnya
             var ts = tipe_skalar(t, w)
-            jika fungsi_tipe(t, w) atau tidak ts.sah maka
+            jika tidak tipe_luar_sah(t, w) atau tidak ts.sah maka
                 tandai_gagal(p, id)
                 kembalikan
             selesai

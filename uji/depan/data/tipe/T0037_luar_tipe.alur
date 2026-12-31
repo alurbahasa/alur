@@ -1,0 +1,10 @@
+rekaman R
+    a: bulat
+selesai
+
+luar "lain.dll"
+    fungsi f(v: R)
+selesai
+
+fungsi utama()
+selesai

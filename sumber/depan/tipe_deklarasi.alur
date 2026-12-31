@@ -10,6 +10,7 @@ impor pohon sebagai ph ambil JenisSimpul
 impor simbol ambil Bernama, BernamaModul, Ikatan, MacamSimbol, Simbol
 impor teks ambil banding, lepas, lihat
 impor tipe ambil Bertipe, MacamTipe, Medan, Tipe, tipe_ambil, tipe_bawaan_ke, tipe_bentuk, tipe_intern, tipe_kosongan, tipe_pasang, tipe_rusak, tipe_tambah, tipe_tanpa
+impor tipe_luar ambil tipe_luar_sah
 impor tipe_generik ambil generik_lapor, instansi, instansi_isi
 impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah
 impor inti_alur.posisi ambil Rentang
@@ -589,6 +590,41 @@ fungsi dekl_fungsi(t: *Bertipe, bn: *Bernama, k: *Kerja, inti: PohonInti, id: Id
     dft.lepas<Id>(arg)
 selesai
 
+# Desain Kodegen 2m: tipe parameter dan hasil di blok `luar`.
+fungsi periksa_tipe_luar(
+    t: *Bertipe,
+    bn: *Bernama,
+    dg: *DaftarDiagnostik,
+    k: *Kerja,
+    inti: PohonInti,
+    id: Id,
+)
+    jika id_kosong_p(id) maka
+        kembalikan
+    selesai
+    var w = tipe_dari_simpul(t, bn, k, inti, id)
+    jika tidak tipe_luar_sah(t, w) maka
+        var n = ph.pohon_simpul(inti.pohon, id)
+        lapor(dg, Pesan.TipeLuar, n.rentang, "", "")
+    selesai
+selesai
+
+fungsi periksa_tanda_luar(
+    t: *Bertipe,
+    bn: *Bernama,
+    dg: *DaftarDiagnostik,
+    k: *Kerja,
+    inti: PohonInti,
+    id: Id,
+)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    untuk i dalam 0 .. bulat(n.daftar_jumlah) lakukan
+        var p = ph.pohon_simpul(inti.pohon, ph.pohon_anak(inti.pohon, n, i))
+        periksa_tipe_luar(t, bn, dg, k, inti, p.a)
+    selesai
+    periksa_tipe_luar(t, bn, dg, k, inti, n.a)
+selesai
+
 # Modul ke-`mi`; modul impornya wajib sudah dianalisis (urutan graf).
 ekspor fungsi tipe_deklarasi_modul(
     t: *Bertipe,
@@ -621,6 +657,7 @@ ekspor fungsi tipe_deklarasi_modul(
         lainnya
             untuk j dalam 0 .. bulat(n.daftar_jumlah) lakukan
                 dekl_fungsi(t, bn, &k, inti, ph.pohon_anak(inti.pohon, n, j))
+                periksa_tanda_luar(t, bn, dg, &k, inti, ph.pohon_anak(inti.pohon, n, j))
             selesai
         selesai
     selesai

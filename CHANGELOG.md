@@ -11,6 +11,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 ### Added
 
 - Fungsi `luar` di Windows menerima dan mengembalikan `tata_c rekaman`.
+- Galat `T0037` untuk tipe yang tidak dapat melintasi `luar`.
 
 ### Fixed
 

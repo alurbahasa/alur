@@ -1,7 +1,6 @@
 # Agregat `rekaman tata_c` di batas `luar` Win64 (Desain Kodegen 2m).
-impor daftar sebagai dft
 impor inti_alur.tabel ambil Id
-impor depan_alur.tipe ambil Bertipe, MacamTipe, Medan, tipe_ambil
+impor depan_alur.tipe ambil Bertipe
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil TipeIr
 impor tata_letak ambil Letak, tata
@@ -22,38 +21,6 @@ ekspor fungsi kirim_tipe(ukuran: bulat): TipeIr
         kembalikan TipeIr.I32
     selesai
     kembalikan TipeIr.I64
-selesai
-
-# Benar bila `id` `rekaman tata_c` yang seluruh isinya berbentuk C.
-ekspor fungsi agregat_layak(t: *Bertipe, id: Id): boolan
-    var akar = tipe_ambil(t, id)
-    jika bulat(akar.macam) != bulat(MacamTipe.Rekaman) maka
-        kembalikan salah
-    selesai
-    var antre = dft.baru<Id>()
-    dft.tambah<Id>(&antre, id)
-    var sah = benar
-    var i = 0
-    selama sah dan i < dft.panjang<Id>(antre) lakukan
-        var x = tipe_ambil(t, dft.ambil<Id>(antre, i))
-        var m = bulat(x.macam)
-        jika m == bulat(MacamTipe.Rekaman) maka
-            sah = (x.n bit_dan taktanda64(1)) != taktanda64(0) dan x.medan_jumlah > 0
-            untuk j dalam x.medan_mulai .. x.medan_mulai + x.medan_jumlah lakukan
-                var md = dft.ambil<Medan>(t.medan, j)
-                dft.tambah<Id>(&antre, md.tipe)
-            selesai
-        lainnya jika m == bulat(MacamTipe.Larik) maka
-            dft.tambah<Id>(&antre, x.a)
-        lainnya
-            var dasar = m == bulat(MacamTipe.Bulat) atau m == bulat(MacamTipe.Boolan)
-            var tunjuk = m == bulat(MacamTipe.Penunjuk) atau m == bulat(MacamTipe.PenunjukBaca)
-            sah = dasar atau tunjuk atau m == bulat(MacamTipe.Angka)
-        selesai
-        i = i + 1
-    selesai
-    dft.lepas<Id>(antre)
-    kembalikan sah
 selesai
 
 # Operan argumen dari agregat di `alamat`: nilainya, atau alamat salinan pemanggil.
