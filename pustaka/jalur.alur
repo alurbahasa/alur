@@ -155,3 +155,43 @@ selesai
 ekspor fungsi dari_asli(j: teks): TeksMilik
     kembalikan asli_ke_baku(j)
 selesai
+# Bentuk leksikal baku: tanpa `.`, `..` dilipat, di bawah akar dibuang; kosong = `.`. Milik pemanggil.
+ekspor fungsi baku(j: teks): TeksMilik
+    var akar = panjang_akar(j)
+    var ruas = komponen(j[akar:panjang(j)])
+    var pakai = dft.baru<teks>()
+    untuk i dalam 0 .. dft.panjang<teks>(ruas) lakukan
+        var r = dft.ambil<teks>(ruas, i)
+        jika r != "." maka
+            var n = dft.panjang<teks>(pakai)
+            var naik = r == ".."
+            var lipat = salah
+            jika naik dan n > 0 maka
+                lipat = dft.ambil<teks>(pakai, n - 1) != ".."
+            selesai
+            jika lipat maka
+                var ke = n - 1
+                dft.hapus_di<teks>(&pakai, ke)
+            lainnya
+                jika tidak (naik dan akar > 0) maka
+                    dft.tambah<teks>(&pakai, r)
+                selesai
+            selesai
+        selesai
+    selesai
+    var kosong_ = akar == 0 dan dft.panjang<teks>(pakai) == 0
+    var isi = tk.gabung(dft.lihat(pakai), "/")
+    var mem = alokasi<teks>(2)
+    var bagian = irisan(mem, 2)
+    bagian[0] = j[0:akar]
+    bagian[1] = tk.lihat(isi)
+    jika kosong_ maka
+        bagian[0] = "."
+    selesai
+    var hasil = tk.gabung(bagian, "")
+    bebaskan(mem, 2)
+    tk.lepas(isi)
+    dft.lepas<teks>(ruas)
+    dft.lepas<teks>(pakai)
+    kembalikan hasil
+selesai

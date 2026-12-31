@@ -8,6 +8,10 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
 ## [Unreleased]
 
+### Added
+
+- Pustaka `jalur`: fungsi `baku`.
+
 ### Fixed
 
 - Windows: jalur ber-`\` pada argumen diterima (sebelumnya `M0001`).

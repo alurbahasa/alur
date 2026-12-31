@@ -51,3 +51,15 @@ uji "jalur: komponen dan gabung"
     pastikan(gabung_sama("", "b", "b") dan gabung_sama("a", "", "a"), "kosong")
     pastikan(ditolak("a", "/b") dan ditolak("a", "b/../../c"), "keluar basis")
 selesai
+fungsi baku_sama(j: teks, harap: teks): boolan
+    var t = jalur.baku(j)
+    var cocok = sama(tk.lihat(t), harap)
+    tk.lepas(t)
+    kembalikan cocok
+selesai
+
+uji "jalur: baku"
+    pastikan(baku_sama("a/./b//c/..", "a/b") dan baku_sama("", "."), "lipat")
+    pastikan(baku_sama("a/..", ".") dan baku_sama("../../a", "../../a"), "naik relatif")
+    pastikan(baku_sama("/..", "/") dan baku_sama("/a/../b/", "/b"), "akar")
+selesai
