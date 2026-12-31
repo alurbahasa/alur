@@ -236,17 +236,106 @@ fungsi aman_selang(p: *Program, i: bulat): boolan
     kembalikan x.imm == 1 dan kecil(kiri) dan kecil(kanan)
 selesai
 
+# Fakta `kecil < besar` bertanda (tahap 2b-1); berlaku di blok yang didominasi `blok`.
+rekaman Fakta
+    blok: bulat
+    kecil: bulat
+    besar: bulat
+selesai
+
+# Fakta dari `cabang` atas `banding` yang sasarannya berpendahulu tunggal.
+fungsi kumpul_fakta(p: *Program, f: Fungsi, pred: dft.Daftar<bulat>): dft.Daftar<Fakta>
+    var hasil = dft.baru<Fakta>()
+    var b = f.masuk
+    selama tidak id_kosong_p(b) lakukan
+        var bl = dft.ambil<Blok>(p.blok, indeks(b))
+        jika tidak id_kosong_p(bl.terakhir) maka
+            var t = dft.ambil<Instr>(p.instr, indeks(bl.terakhir))
+            jika bulat(t.op) == bulat(Op.Cabang) maka
+                tambah_fakta(p, &hasil, t, pred)
+            selesai
+        selesai
+        b = bl.berikut
+    selesai
+    kembalikan hasil
+selesai
+
+fungsi tambah_fakta(p: *Program, hasil: *dft.Daftar<Fakta>, t: Instr, pred: dft.Daftar<bulat>)
+    var syarat = operan_ke(p, t, 0)
+    var x = dft.ambil<Instr>(p.instr, syarat)
+    jika bulat(x.op) != bulat(Op.Banding) maka
+        kembalikan
+    selesai
+    var a = operan_ke(p, x, 0)
+    var c = operan_ke(p, x, 1)
+    var k = x.imm
+    # `a < c` pada sisi benar (`Kurang`) atau sisi salah (`LebihSama`), dan cerminnya.
+    var sasaran = indeks(t.s1)
+    jika k == bulat(Kondisi.LebihSama) atau k == bulat(Kondisi.KurangSama) maka
+        sasaran = indeks(t.s2)
+    selesai
+    var maju = k == bulat(Kondisi.Kurang) atau k == bulat(Kondisi.LebihSama)
+    var mundur = k == bulat(Kondisi.Lebih) atau k == bulat(Kondisi.KurangSama)
+    jika tidak (maju atau mundur) atau dft.ambil<bulat>(pred, sasaran) != 1 maka
+        kembalikan
+    selesai
+    jika maju maka
+        dft.tambah<Fakta>(hasil, Fakta(blok: sasaran, kecil: a, besar: c))
+    lainnya
+        dft.tambah<Fakta>(hasil, Fakta(blok: sasaran, kecil: c, besar: a))
+    selesai
+selesai
+
+fungsi konstan_satu(p: *Program, i: bulat): boolan
+    var x = dft.ambil<Instr>(p.instr, i)
+    kembalikan bulat(x.op) == bulat(Op.Konstan) dan x.imm == 1
+selesai
+
+# `a + 1` atau `b - 1` bertanda tak melimpah bila `a < b` berlaku di blok pemeriksaan.
+fungsi aman_fakta(p: *Program, d: *Dominasi, u: dft.Daftar<Fakta>, c: Periksa): boolan
+    var x = dft.ambil<Instr>(p.instr, c.instr)
+    var tambah_ = bulat(x.op) == bulat(Op.LimpahTambah)
+    var kurang_ = bulat(x.op) == bulat(Op.LimpahKurang)
+    jika x.imm != 1 atau tidak (tambah_ atau kurang_) maka
+        kembalikan salah
+    selesai
+    var a = operan_ke(p, x, 0)
+    var b = operan_ke(p, x, 1)
+    jika tambah_ dan konstan_satu(p, a) maka
+        var tukar = a
+        a = b
+        b = tukar
+    selesai
+    jika tidak konstan_satu(p, b) maka
+        kembalikan salah
+    selesai
+    untuk n dalam 0 .. dft.panjang<Fakta>(u) lakukan
+        var k = dft.ambil<Fakta>(u, n)
+        var cocok = k.besar == a
+        jika tambah_ maka
+            cocok = k.kecil == a
+        selesai
+        jika cocok dan mendominasi(d, k.blok, c.blok) maka
+            kembalikan benar
+        selesai
+    selesai
+    kembalikan salah
+selesai
+
 # Keputusan diambil atas IR asli, lalu ditulis sekaligus.
 fungsi rentang_fungsi(p: *Program, d: *Dominasi, f: Fungsi, pred: dft.Daftar<bulat>)
     hitung_pred(p, f, pred)
     var u = kumpul(p, f, pred)
+    var fakta = kumpul_fakta(p, f, pred)
     var buang = dft.baru<bulat>()
     untuk k dalam 0 .. dft.panjang<Periksa>(u) lakukan
         var c = dft.ambil<Periksa>(u, k)
-        jika terbukti(p, d, u, k) atau aman_selang(p, c.instr) maka
+        var aman = aman_selang(p, c.instr) atau aman_fakta(p, d, fakta, c)
+        jika terbukti(p, d, u, k) atau aman maka
             dft.tambah<bulat>(&buang, c.instr)
         selesai
     selesai
+    dft.lepas<Fakta>(fakta)
     untuk n dalam 0 .. dft.panjang<bulat>(buang) lakukan
         var i = dft.ambil<bulat>(buang, n)
         var x = dft.ambil<Instr>(p.instr, i)

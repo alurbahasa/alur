@@ -140,3 +140,55 @@ uji "rentang: limpah hasil bagi dibuang"
     var x = limpah_kali(3, benar)
     pastikan(bulat(x.op) == bulat(Op.Konstan) dan x.imm == 0, "dibuang")
 selesai
+
+# `i < n` lalu limpah `i` op `tambahan` di sisi benar (`di_dalam`) atau salah; hasil = limpah.
+fungsi limpah_fakta(jenis_: Op, tambahan: bulat, di_dalam: boolan): Instr
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
+    var i = bg.bangun_param(&b, TipeIr.I64)
+    var n = bg.bangun_param(&b, TipeIr.I64)
+    var syarat = bg.bangun_banding(&b, Kondisi.Kurang, i, n)
+    var isi = bg.bangun_blok(&b)
+    var keluar = bg.bangun_blok(&b)
+    bg.bangun_cabang(&b, syarat, isi, keluar)
+    bg.bangun_segel(&b, isi)
+    bg.bangun_segel(&b, keluar)
+    var tuju = keluar
+    var lain = isi
+    jika di_dalam maka
+        tuju = isi
+        lain = keluar
+    selesai
+    bg.bangun_pilih(&b, lain)
+    bg.bangun_kembalikan(&b, i)
+    bg.bangun_pilih(&b, tuju)
+    var c = bg.bangun_konstan(&b, TipeIr.I64, tambahan)
+    var cek = bg.bangun_bertanda(&b, jenis_, TipeIr.I1, benar, i, c)
+    bg.bangun_kembalikan(&b, i)
+    bg.bangun_selesai(&b)
+    buang_periksa(&b.p)
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    var hasil = dft.ambil<Instr>(b.p.instr, indeks(cek))
+    bg.bangun_lepas(b)
+    kembalikan hasil
+selesai
+
+uji "rentang: tambah satu di bawah batas dibuang"
+    var x = limpah_fakta(Op.LimpahTambah, 1, benar)
+    pastikan(bulat(x.op) == bulat(Op.Konstan) dan x.imm == 0, "dibuang")
+selesai
+
+uji "rentang: tambah dua di bawah batas dipertahankan"
+    var x = limpah_fakta(Op.LimpahTambah, 2, benar)
+    pastikan(bulat(x.op) == bulat(Op.LimpahTambah), "tetap")
+selesai
+
+uji "rentang: tambah satu di luar batas dipertahankan"
+    var x = limpah_fakta(Op.LimpahTambah, 1, salah)
+    pastikan(bulat(x.op) == bulat(Op.LimpahTambah), "tetap")
+selesai
+
+uji "rentang: kurang satu dari yang lebih kecil dipertahankan"
+    var x = limpah_fakta(Op.LimpahKurang, 1, benar)
+    pastikan(bulat(x.op) == bulat(Op.LimpahKurang), "tetap")
+selesai

@@ -8,6 +8,10 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
 ## [Unreleased]
 
+### Changed
+
+- Profil `rilis` membuang cek limpah `a + 1` dan `b - 1` yang terbukti aman dari `a < b`.
+
 ### Added
 
 - Pustaka `jalur`: fungsi `baku`.
