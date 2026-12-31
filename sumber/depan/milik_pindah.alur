@@ -2,7 +2,7 @@
 impor daftar sebagai dft
 impor inti_pohon ambil PohonInti
 impor milik_keadaan ambil Bingkai, DIPINDAH, JenisLepas, Keadaan, TERISI, cabang_akhir, cabang_buka, cabang_tutup, keadaan_atur, keadaan_nilai, lapor_milik, peubah_ada, peubah_potong, titik_emit, titik_lepas_hingga, ulang_periksa
-impor milik_pinjam ambil Pinjaman, lingkup_buka, lingkup_langkah, lingkup_tutup, pinjam_akses, pinjam_akses_tempat, pinjam_dekl, pinjam_ganti, pinjam_isi, pinjam_tumpang, pinjaman_kosongkan, ulang_buka, ulang_tutup
+impor milik_pinjam ambil Pinjaman, lingkup_buka, lingkup_langkah, lingkup_tutup, pinjam_akses, pinjam_akses_tempat, pinjam_dekl, pinjam_ganti, pinjam_isi, pinjam_tumpang, pinjam_ubah_medan, pinjaman_kosongkan, ulang_buka, ulang_tutup
 impor milik_sifat ambil SifatMilik, tipe_milik_p
 impor pesan ambil Pesan
 impor pohon sebagai ph ambil JenisSimpul
@@ -235,6 +235,9 @@ fungsi timpa(
     var s = ph.pohon_simpul(inti.pohon, n.a)
     var milik = milik_p(m, t, n.a)
     jika bulat(s.macam) != bulat(JenisSimpul.Nama) maka
+        jika bulat(s.macam) == bulat(JenisSimpul.Medan) maka
+            pinjam_ubah_medan(&m.pinjam, t, &m.kerja, inti, m.modul, n.a)
+        selesai
         jika milik maka
             titik_emit(&m.keadaan, JenisLepas.Timpa, id, id_kosong())
         selesai

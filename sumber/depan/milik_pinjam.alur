@@ -50,6 +50,8 @@ ekspor rekaman Pinjaman
     asal_: peta.Peta<bulat, Id> # salinan penunjuk -> sumber
     asal_versi: peta.Peta<bulat, bulat> # salinan -> versi sumber saat disalin
     versi: peta.Peta<bulat, bulat> # simbol -> jumlah pengisian
+    asal_medan: peta.Peta<bulat, Id> # salinan penunjuk -> tempat medan sumber
+    versi_medan: peta.Peta<bulat, bulat> # akar dan indeks medan -> jumlah penugasan
     benih: taktanda64
     tanpa: bulat # > 0: akses tidak diperiksa (sasaran penugasan sudah dihitung)
 selesai
@@ -78,6 +80,8 @@ ekspor fungsi pinjaman_awal(benih: taktanda64): Pinjaman
         asal_: asal_baru(benih),
         asal_versi: peta_baru(benih),
         versi: peta_baru(benih),
+        asal_medan: asal_baru(benih),
+        versi_medan: peta_baru(benih),
         benih: benih,
         tanpa: 0,
     )
@@ -94,6 +98,8 @@ ekspor fungsi pinjaman_lepas(p: Pinjaman)
     peta.lepas<bulat, Id>(p.asal_)
     peta.lepas<bulat, bulat>(p.asal_versi)
     peta.lepas<bulat, bulat>(p.versi)
+    peta.lepas<bulat, Id>(p.asal_medan)
+    peta.lepas<bulat, bulat>(p.versi_medan)
 selesai
 
 # Akhir fungsi: keadaan dan indeks dibuang.
@@ -113,6 +119,10 @@ ekspor fungsi pinjaman_kosongkan(p: *Pinjaman)
     peta.lepas<bulat, Id>(p.asal_)
     peta.lepas<bulat, bulat>(p.asal_versi)
     peta.lepas<bulat, bulat>(p.versi)
+    peta.lepas<bulat, Id>(p.asal_medan)
+    peta.lepas<bulat, bulat>(p.versi_medan)
+    p.asal_medan = asal_baru(p.benih)
+    p.versi_medan = peta_baru(p.benih)
     p.asal_ = asal_baru(p.benih)
     p.asal_versi = peta_baru(p.benih)
     p.versi = peta_baru(p.benih)
@@ -436,6 +446,111 @@ fungsi catat_isi(p: *Pinjaman, sim: Id)
     var v = cari_angka(p.versi, indeks(sim))
     peta.taruh<bulat, bulat>(&p.versi, indeks(sim), v + 1)
     peta.taruh<bulat, Id>(&p.asal_, indeks(sim), id_kosong())
+    peta.taruh<bulat, Id>(&p.asal_medan, indeks(sim), id_kosong())
+selesai
+
+# Variabel akar rantai medan `a.m.n`; kosong = akar bukan nama.
+fungsi akar_nama(kerja: *Kerja, inti: PohonInti, id: Id): Id
+    var x = id
+    selama bulat(ph.pohon_simpul(inti.pohon, x).macam) == bulat(JenisSimpul.Medan) lakukan
+        x = ph.pohon_simpul(inti.pohon, x).a
+    selesai
+    jika bulat(ph.pohon_simpul(inti.pohon, x).macam) != bulat(JenisSimpul.Nama) maka
+        kembalikan id_kosong()
+    selesai
+    kembalikan terikat(kerja, inti, x)
+selesai
+
+fungsi kunci_medan(akar_: Id, medan: bulat): bulat
+    kembalikan indeks(akar_) * 65536 + medan
+selesai
+
+# Versi akar ditambah versi tiap ruas; -1 = bukan rantai medan berakar nama.
+fungsi versi_tempat(
+    p: *Pinjaman,
+    t: *Bertipe,
+    kerja: *Kerja,
+    inti: PohonInti,
+    modul: bulat,
+    id: Id,
+): bulat
+    var akar_ = akar_nama(kerja, inti, id)
+    jika id_kosong_p(akar_) maka
+        kembalikan -1
+    selesai
+    var jumlah = cari_angka(p.versi, indeks(akar_)) + 1
+    var x = id
+    selama bulat(ph.pohon_simpul(inti.pohon, x).macam) == bulat(JenisSimpul.Medan) lakukan
+        var i = medan_simpul(t, modul, x)
+        jika i < 0 maka
+            kembalikan -1
+        selesai
+        var k = kunci_medan(akar_, i)
+        jumlah = jumlah + nilai_atau(peta.cari<bulat, bulat>(p.versi_medan, k), 0)
+        x = ph.pohon_simpul(inti.pohon, x).a
+    selesai
+    kembalikan jumlah
+selesai
+
+# Penugasan medan memutus salinan yang rantainya memuat medan itu.
+ekspor fungsi pinjam_ubah_medan(
+    p: *Pinjaman,
+    t: *Bertipe,
+    kerja: *Kerja,
+    inti: PohonInti,
+    modul: bulat,
+    id: Id,
+)
+    var akar_ = akar_nama(kerja, inti, id)
+    var i = medan_simpul(t, modul, id)
+    jika id_kosong_p(akar_) atau i < 0 maka
+        kembalikan
+    selesai
+    var k = kunci_medan(akar_, i)
+    var v = nilai_atau(peta.cari<bulat, bulat>(p.versi_medan, k), 0)
+    peta.taruh<bulat, bulat>(&p.versi_medan, k, v + 1)
+selesai
+
+# Argumen nama yang menyalin medan diganti tempat sumbernya.
+fungsi tempat_argumen(
+    p: *Pinjaman,
+    t: *Bertipe,
+    kerja: *Kerja,
+    inti: PohonInti,
+    modul: bulat,
+    arg: Id,
+): Id
+    jika bulat(ph.pohon_simpul(inti.pohon, arg).macam) != bulat(JenisSimpul.Nama) maka
+        kembalikan arg
+    selesai
+    var sim = terikat(kerja, inti, arg)
+    jika id_kosong_p(sim) maka
+        kembalikan arg
+    selesai
+    var s = asal_salinan(p, sim)
+    var e = nilai_atau(peta.cari<bulat, Id>(p.asal_medan, indeks(s)), id_kosong())
+    jika id_kosong_p(e) maka
+        kembalikan arg
+    selesai
+    jika versi_tempat(p, t, kerja, inti, modul, e) != cari_angka(p.asal_versi, indeks(s)) maka
+        kembalikan arg
+    selesai
+    kembalikan e
+selesai
+
+# Dua nama bersumber sama sudah diperiksa sebagai acuan.
+fungsi nama_sesumber(p: *Pinjaman, kerja: *Kerja, inti: PohonInti, a: Id, b: Id): boolan
+    var x = ph.pohon_simpul(inti.pohon, a)
+    var y = ph.pohon_simpul(inti.pohon, b)
+    jika bulat(x.macam) != bulat(JenisSimpul.Nama) atau bulat(y.macam) != bulat(JenisSimpul.Nama) maka
+        kembalikan salah
+    selesai
+    var s = terikat(kerja, inti, a)
+    var u = terikat(kerja, inti, b)
+    jika id_kosong_p(s) atau id_kosong_p(u) maka
+        kembalikan salah
+    selesai
+    kembalikan indeks(asal_salinan(p, s)) == indeks(asal_salinan(p, u))
 selesai
 
 # `peminjam` diisi `ekspr`: `&x` mencatat pinjaman; nama penunjuk menyalin pinjamannya.
@@ -488,6 +603,14 @@ ekspor fungsi pinjam_isi(
             pinjam_tambah(p, peminjam, l.akar, mp == 2, bp, l.akar_bingkai)
         selesai
         dft.lepas<bulat>(daftar_)
+        kembalikan
+    selesai
+    jika bulat(e.macam) == bulat(JenisSimpul.Medan) maka
+        var v = versi_tempat(p, t, kerja, inti, modul, ekspr)
+        jika v >= 0 maka
+            peta.taruh<bulat, Id>(&p.asal_medan, indeks(peminjam), ekspr)
+            peta.taruh<bulat, bulat>(&p.asal_versi, indeks(peminjam), v)
+        selesai
         kembalikan
     selesai
     jika bulat(e.macam) != bulat(JenisSimpul.Alamat) maka
@@ -636,16 +759,9 @@ fungsi medan_sama(
     kembalikan salah
 selesai
 
-fungsi akar_nama(kerja: *Kerja, inti: PohonInti, id: Id): Id
-    var x = id
-    selama bulat(ph.pohon_simpul(inti.pohon, x).macam) == bulat(JenisSimpul.Medan) lakukan
-        x = ph.pohon_simpul(inti.pohon, x).a
-    selesai
-    kembalikan terikat(kerja, inti, x)
-selesai
-
 # Dua argumen medan penunjuk ke tempat sama, salah satunya ditulisi.
 fungsi medan_ganda(
+    p: *Pinjaman,
     k: *Keadaan,
     dg: *DaftarDiagnostik,
     t: *Bertipe,
@@ -659,17 +775,22 @@ fungsi medan_ganda(
     var n = ph.pohon_simpul(inti.pohon, id)
     var jumlah = bulat(n.daftar_jumlah)
     untuk j dalam 1 .. jumlah lakukan
-        var aj = ph.pohon_anak(inti.pohon, n, j)
+        var bj = ph.pohon_anak(inti.pohon, n, j)
+        var aj = tempat_argumen(p, t, kerja, inti, modul, bj)
         var mj = macam_parameter(t, fungsi_, j)
         untuk i dalam 0 .. j lakukan
             var mi = macam_parameter(t, fungsi_, i)
             jika mi == 0 atau mj == 0 atau (mi != 2 dan mj != 2) maka
                 lanjut
             selesai
-            var ai = ph.pohon_anak(inti.pohon, n, i)
+            var bi = ph.pohon_anak(inti.pohon, n, i)
+            jika nama_sesumber(p, kerja, inti, bi, bj) maka
+                lanjut
+            selesai
+            var ai = tempat_argumen(p, t, kerja, inti, modul, bi)
             jika medan_sama(t, kerja, inti, modul, ai, aj) maka
                 var s = bernama_simbol(bn, akar_nama(kerja, inti, aj))
-                lapor_milik(k, dg, inti, aj, Pesan.PinjamGanda, s.nama, "")
+                lapor_milik(k, dg, inti, bj, Pesan.PinjamGanda, s.nama, "")
                 hentikan
             selesai
         selesai
@@ -734,7 +855,7 @@ ekspor fungsi pinjam_tumpang(
         selesai
     selesai
     dft.lepas<Acuan>(ac)
-    medan_ganda(k, dg, t, bn, kerja, inti, modul, id, fungsi_)
+    medan_ganda(p, k, dg, t, bn, kerja, inti, modul, id, fungsi_)
 selesai
 
 # Menutup lingkup: akar yang keluar selagi peminjam luar hidup = `K0010`.

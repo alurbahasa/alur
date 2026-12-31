@@ -1,0 +1,19 @@
+rekaman R
+    n: bulat
+selesai
+rekaman S
+    p: *R
+    q: *R
+selesai
+fungsi dua(a: *R, b: *R)
+    a.n = b.n
+selesai
+fungsi f(r: *S, s: *R)
+    var x = r.p
+    dua(x, r.q)
+    r.p = s
+    dua(x, r.p)
+    var y = r.q
+    y = s
+    dua(y, r.q)
+selesai
