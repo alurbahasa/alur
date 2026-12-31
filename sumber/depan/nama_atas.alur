@@ -46,7 +46,7 @@ fungsi deklarasi(
     ))
 selesai
 
-# `id` = deklarasi tingkat atas; simpul lain diabaikan.
+# `id` = simpul tingkat atas; pernyataan yang bukan deklarasi = N0009.
 fungsi angkat(
     l: *Lingkup,
     b: *Bernama,
@@ -83,6 +83,14 @@ fungsi angkat(
     lainnya jika k == bulat(JenisSimpul.Tetap) maka
         macam = MacamSimbol.Tetap
     lainnya jika k != bulat(JenisSimpul.Fungsi) maka
+        # `var` (S0008), `uji`, `Galat`, dan yang dilaporkan `depan/nama` (N0009, N0010) dilewati.
+        var lewati = k == bulat(JenisSimpul.Var) atau k == bulat(JenisSimpul.Uji)
+        lewati = lewati atau k == bulat(JenisSimpul.Galat)
+        lewati = lewati atau k == bulat(JenisSimpul.Kembalikan) atau k == bulat(JenisSimpul.Tunda)
+        lewati = lewati atau k == bulat(JenisSimpul.Hentikan) atau k == bulat(JenisSimpul.Lanjut)
+        jika tidak lewati maka
+            lapor(dg, Pesan.HanyaFungsi, n.rentang, "pernyataan", "")
+        selesai
         kembalikan
     selesai
     deklarasi(l, b, dg, s, macam, n.nama, id, id_kosong(), diekspor)

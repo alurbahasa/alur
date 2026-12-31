@@ -84,3 +84,10 @@ uji "nama atas: N0002 sampai N0005"
     pastikan(cocok("ekspor fungsi g()\nselesai\n", "", "N0005"), "ekspor di utama")
     pastikan(cocok("impor tiada ambil f\n", "", "M0001"), "tanpa galat turunan")
 selesai
+
+uji "nama atas: pernyataan di tingkat modul"
+    pastikan(cocok("fungsi g()\nselesai\npastikan(salah, \"x\")\n", "", "N0009"), "pastikan")
+    pastikan(cocok("g()\nfungsi g()\nselesai\n", "", "N0009"), "panggilan")
+    pastikan(cocok("jika benar maka\nselesai\n", "", "N0009"), "jika")
+    pastikan(cocok("tetap a = 1\nrekaman R\n    x: bulat\nselesai\n", "", ""), "deklarasi sah")
+selesai

@@ -38,6 +38,7 @@ pemisah    = NL { NL } .                          (* satu pernyataan per baris *
 
 (* ---- Pernyataan ---- *)
 pernyataanAtas = pernyataan | deklTetap | ekspor | deklLuar | deklHandle | deklUji .
+                                  (* selain deklarasi di tingkat atas = N0009 *)
 pernyataan = deklVar | penugasan | jika | selama | untuk | tidakAman | tunda
            | deklFungsi | deklRekaman | deklJenis | deklGalat | kembalikan | pastikan | hentikan | lanjut
            | cocokkan | penugasanSasaran | ekspresi .

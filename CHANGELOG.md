@@ -15,6 +15,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Fixed
 
+- Pernyataan di tingkat modul kini galat `N0009`, tidak lagi diabaikan diam-diam (#391).
 - Isi blok `tidak_aman` kini ikut diturunkan ke kode.
 
 ## [0.1.0-rc.5] - 2026-12-31
