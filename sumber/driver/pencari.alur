@@ -2,7 +2,7 @@
 # Tautan dalam jalur modul ditolak (`M0022`). Penelusuran iteratif dan berbatas (CWE-400, CWE-674).
 impor berkas ambil baca_folder, info
 impor daftar sebagai dft ambil Daftar
-impor jalur ambil adalah_absolut, dari_asli, induk, komponen
+impor jalur ambil adalah_absolut, baku, dari_asli, induk
 impor teks ambil TeksMilik, akhir_dengan, banding, huruf_kecil, lepas, lihat, salin_teks
 impor teks.pembangun sebagai bgn ambil Pembangun
 impor urut ambil urut
@@ -90,54 +90,6 @@ fungsi sambung(a: teks, pisah: teks, b: teks): TeksMilik
     bgn.tambah(&t, b)
     var hasil = bgn.ke_teks(t)
     bgn.lepas(t)
-    kembalikan hasil
-selesai
-
-fungsi garis(c: byte): boolan
-    kembalikan c == byte(47) atau c == byte(92)
-selesai
-
-# Bentuk leksikal baku: pemisah `/`, tanpa `.`, `..` dilipat; kosong = `.`. Milik pemanggil.
-fungsi baku(j: teks): TeksMilik
-    var ruas = komponen(j)
-    var pakai = dft.baru<teks>()
-    var akar = panjang(j) > 0 dan garis(j[0])
-    untuk i dalam 0 .. dft.panjang<teks>(ruas) lakukan
-        var r = dft.ambil<teks>(ruas, i)
-        jika r != "." maka
-            var n = dft.panjang<teks>(pakai)
-            var naik = r == ".."
-            var lipat = salah
-            jika naik dan n > 0 maka
-                lipat = dft.ambil<teks>(pakai, n - 1) != ".."
-            selesai
-            jika lipat maka
-                var ke = n - 1
-                dft.hapus_di<teks>(&pakai, ke)
-            lainnya
-                jika tidak (naik dan akar) maka
-                    dft.tambah<teks>(&pakai, r)
-                selesai
-            selesai
-        selesai
-    selesai
-    var t = bgn.baru()
-    jika akar maka
-        bgn.tambah(&t, "/")
-    selesai
-    untuk i dalam 0 .. dft.panjang<teks>(pakai) lakukan
-        jika i > 0 maka
-            bgn.tambah(&t, "/")
-        selesai
-        bgn.tambah(&t, dft.ambil<teks>(pakai, i))
-    selesai
-    jika dft.panjang<teks>(pakai) == 0 dan tidak akar maka
-        bgn.tambah(&t, ".")
-    selesai
-    var hasil = bgn.ke_teks(t)
-    bgn.lepas(t)
-    dft.lepas<teks>(ruas)
-    dft.lepas<teks>(pakai)
     kembalikan hasil
 selesai
 
