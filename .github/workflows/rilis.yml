@@ -1,6 +1,6 @@
 name: rilis
 
-# Release hanya bila heading teratas CHANGELOG.md berupa versi `## [x.y.z]`.
+# Release hanya bila heading versi pertama CHANGELOG.md `## [x.y.z]` belum dirilis.
 # `workflow_dispatch` hanya membuat artefak.
 on:
   push:
