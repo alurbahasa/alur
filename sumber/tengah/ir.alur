@@ -183,6 +183,7 @@ ekspor rekaman Fungsi
     modul: bulat # indeks `Program.modul` asal; 0 = utama atau runtime
     tanda_awal: bulat # tipe parameter deklarasi tanpa badan, di `Program.tanda`
     tanda_jumlah: bulat
+    sisip: bulat # atribut: 0 tanpa, 1 `sebaris`, 2 `jangan_sebaris`
 selesai
 
 # Data global baca-saja (byte tanpa NUL).

@@ -6,15 +6,26 @@ impor tengah_alur.ir_rakit ambil rakit_blok_sesudah, rakit_ganti_blok, rakit_nil
 
 tetap BATAS_BADAN = 8
 tetap BATAS_MULTI = 15
+# Batas fungsi beratribut `sebaris`; `jangan_sebaris` tidak disalin.
+tetap BATAS_SEBARIS = 70
+tetap SISIP_DIMINTA = 1
+tetap SISIP_DILARANG = 2
 
 rekaman Peta
     ganti: dft.Daftar<bulat> # hasil `panggil` yang disalin -> nilai kembalian; -1 = tetap
     lokal: dft.Daftar<bulat> # nilai sasaran -> salinannya di pemanggil
 selesai
 
+fungsi batas(f: Fungsi, biasa: bulat): bulat
+    jika f.sisip == SISIP_DIMINTA maka
+        kembalikan BATAS_SEBARIS
+    selesai
+    kembalikan biasa
+selesai
+
 fungsi layak(p: *Program, nf: bulat, pemanggil: bulat): boolan
     var f = dft.ambil<Fungsi>(p.daftar_fungsi, nf)
-    jika nf == pemanggil atau f.pustaka > 0 atau id_kosong_p(f.masuk) maka
+    jika nf == pemanggil atau f.pustaka > 0 atau id_kosong_p(f.masuk) atau f.sisip == SISIP_DILARANG maka
         kembalikan salah
     selesai
     var bl = dft.ambil<Blok>(p.blok, indeks(f.masuk))
@@ -30,7 +41,7 @@ fungsi layak(p: *Program, nf: bulat, pemanggil: bulat): boolan
             kembalikan salah
         selesai
         jika id_kosong_p(x.berikut) maka
-            kembalikan k == bulat(Op.Kembalikan) dan n <= BATAS_BADAN
+            kembalikan k == bulat(Op.Kembalikan) dan n <= batas(f, BATAS_BADAN)
         selesai
         # Biaya badan: `konstan` 0 (Desain Optimasi bagian 9).
         jika k != bulat(Op.Konstan) maka
@@ -44,7 +55,7 @@ selesai
 # Sasaran multi-blok: rekursi, `slot`, `alokasi`, dan operasi terikat bingkai tidak disalin.
 fungsi layak_blok(p: *Program, nf: bulat, pemanggil: bulat): boolan
     var f = dft.ambil<Fungsi>(p.daftar_fungsi, nf)
-    jika nf == pemanggil atau f.pustaka > 0 atau id_kosong_p(f.masuk) maka
+    jika nf == pemanggil atau f.pustaka > 0 atau id_kosong_p(f.masuk) atau f.sisip == SISIP_DILARANG maka
         kembalikan salah
     selesai
     var masuk = dft.ambil<Blok>(p.blok, indeks(f.masuk))
@@ -78,7 +89,7 @@ fungsi layak_blok(p: *Program, nf: bulat, pemanggil: bulat): boolan
         selesai
         b = bl.berikut
     selesai
-    kembalikan kembali_ dan n <= BATAS_MULTI
+    kembalikan kembali_ dan n <= batas(f, BATAS_MULTI)
 selesai
 
 # Instruksi baru di blok `b`; peta mengikuti tabel `instr`.

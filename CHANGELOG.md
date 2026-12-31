@@ -8,6 +8,10 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
 ## [Unreleased]
 
+### Changed
+
+- Atribut `sebaris` dan `jangan_sebaris` kini memengaruhi inline pada profil `rilis`.
+
 ### Added
 
 - Fungsi `luar` di Windows menerima dan mengembalikan `tata_c rekaman`.

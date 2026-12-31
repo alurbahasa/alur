@@ -125,3 +125,59 @@ uji "sebaris: terpanggil diproses lebih dulu"
     pastikan(bulat(akhir.op) != bulat(Op.Panggil), "tanpa panggil")
     bg.bangun_lepas(b)
 selesai
+
+uji "atribut sisip: `sebaris`"
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var g = bg.bangun_fungsi(&b, "g", TipeIr.I64)
+    var p = bg.bangun_param(&b, TipeIr.I64)
+    var h = p
+    untuk i dalam 0 .. 10 lakukan
+        var k = bg.bangun_konstan(&b, TipeIr.I64, i + 2)
+        h = bg.bangun_biner(&b, Op.Kali, TipeIr.I64, h, k)
+    selesai
+    bg.bangun_kembalikan(&b, h)
+    bg.bangun_selesai(&b)
+    bg.bangun_sisip(&b, g, 1)
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
+    var x = bg.bangun_konstan(&b, TipeIr.I64, 1)
+    var arg = dft.baru<Id>()
+    dft.tambah<Id>(&arg, x)
+    var c = bg.bangun_panggil(&b, g, arg)
+    bg.bangun_kembalikan(&b, c)
+    bg.bangun_selesai(&b)
+    dft.lepas<Id>(arg)
+    sisip_panggilan(&b.p, lipat_blok)
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    var n = dft.panjang<Instr>(b.p.instr)
+    var akhir = dft.ambil<Instr>(b.p.instr, n - 1)
+    pastikan(bulat(akhir.op) == bulat(Op.Kali), "sebaris")
+    bg.bangun_lepas(b)
+selesai
+
+uji "atribut sisip: `jangan_sebaris`"
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var g = bg.bangun_fungsi(&b, "g", TipeIr.I64)
+    var p = bg.bangun_param(&b, TipeIr.I64)
+    var h = p
+    untuk i dalam 0 .. 1 lakukan
+        var k = bg.bangun_konstan(&b, TipeIr.I64, i + 2)
+        h = bg.bangun_biner(&b, Op.Kali, TipeIr.I64, h, k)
+    selesai
+    bg.bangun_kembalikan(&b, h)
+    bg.bangun_selesai(&b)
+    bg.bangun_sisip(&b, g, 2)
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
+    var x = bg.bangun_konstan(&b, TipeIr.I64, 1)
+    var arg = dft.baru<Id>()
+    dft.tambah<Id>(&arg, x)
+    var c = bg.bangun_panggil(&b, g, arg)
+    bg.bangun_kembalikan(&b, c)
+    bg.bangun_selesai(&b)
+    dft.lepas<Id>(arg)
+    sisip_panggilan(&b.p, lipat_blok)
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    var n = dft.panjang<Instr>(b.p.instr)
+    var akhir = dft.ambil<Instr>(b.p.instr, n - 1)
+    pastikan(bulat(akhir.op) == bulat(Op.Kembalikan), "jangan_sebaris")
+    bg.bangun_lepas(b)
+selesai

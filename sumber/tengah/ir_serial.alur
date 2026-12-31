@@ -210,6 +210,9 @@ fungsi tulis_kepala(w: *Penulis, p: *Program, f: Fungsi, ikut: boolan)
     jika f.pustaka > 0 maka
         bendera = bendera + 4
     selesai
+    jika f.sisip > 0 maka
+        bendera = bendera + f.sisip * 8
+    selesai
     tulis_u8(w, byte(bendera))
     tulis_u8(w, byte(bulat(f.hasil)))
     jika f.pustaka > 0 maka
@@ -317,6 +320,7 @@ fungsi baca_kepala(r: *Pembaca, p: *Program): boolan
         modul: mi,
         tanda_awal: awal,
         tanda_jumlah: n,
+        sisip: (bendera bit_dan 24) / 8,
     )
     rk.rakit_fungsi(p, f)
     kembalikan (bendera bit_dan 2) != 0

@@ -187,6 +187,9 @@ fungsi salin_instr(p: *Program, q: *Program, pt: *Peta, x: Instr, dasar: bulat, 
 selesai
 
 fungsi salin_badan(p: *Program, q: *Program, pt: *Peta, b: Fungsi, f: Id)
+    var tujuan = dft.ambil(p.daftar_fungsi, indeks(f))
+    tujuan.sisip = b.sisip
+    dft.pasang(p.daftar_fungsi, indeks(f), tujuan)
     var blok = urutan_blok(q, b)
     var urut = urutan_instr(q, b)
     untuk i dalam 0 .. dft.panjang(blok) lakukan
