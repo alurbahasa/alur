@@ -172,3 +172,53 @@ ekspor fungsi rakit_saring(p: *Program, hidup: dft.Daftar<boolan>, b: bulat)
     selesai
     dft.pasang<Blok>(p.blok, b, bl)
 selesai
+
+# Pindahkan `i` dari rantai bloknya ke sebelum penutup blok `ke` (Desain Optimasi bagian 15).
+ekspor fungsi rakit_pindah(p: *Program, i: bulat, ke: bulat)
+    var x = dft.ambil<Instr>(p.instr, i)
+    var asal = dft.ambil<Blok>(p.blok, indeks(x.blok))
+    var dulu = id_kosong()
+    var n = asal.pertama
+    selama indeks(n) != i lakukan
+        dulu = n
+        var y = dft.ambil<Instr>(p.instr, indeks(n))
+        n = y.berikut
+    selesai
+    jika id_kosong_p(dulu) maka
+        asal.pertama = x.berikut
+    lainnya
+        var y = dft.ambil<Instr>(p.instr, indeks(dulu))
+        y.berikut = x.berikut
+        dft.pasang<Instr>(p.instr, indeks(dulu), y)
+    selesai
+    jika indeks(asal.terakhir) == i maka
+        asal.terakhir = dulu
+    selesai
+    dft.pasang<Blok>(p.blok, indeks(x.blok), asal)
+    rakit_sebelum_penutup(p, i, ke)
+selesai
+
+fungsi rakit_sebelum_penutup(p: *Program, i: bulat, ke: bulat)
+    var tujuan = dft.ambil<Blok>(p.blok, ke)
+    var penutup = tujuan.terakhir
+    var dulu = id_kosong()
+    var n = tujuan.pertama
+    selama indeks(n) != indeks(penutup) lakukan
+        dulu = n
+        var y = dft.ambil<Instr>(p.instr, indeks(n))
+        n = y.berikut
+    selesai
+    var x = dft.ambil<Instr>(p.instr, i)
+    x.blok = id_dari_indeks(ke)
+    x.berikut = penutup
+    dft.pasang<Instr>(p.instr, i, x)
+    var id = id_dari_indeks(i)
+    jika id_kosong_p(dulu) maka
+        tujuan.pertama = id
+        dft.pasang<Blok>(p.blok, ke, tujuan)
+    lainnya
+        var y = dft.ambil<Instr>(p.instr, indeks(dulu))
+        y.berikut = id
+        dft.pasang<Instr>(p.instr, indeks(dulu), y)
+    selesai
+selesai

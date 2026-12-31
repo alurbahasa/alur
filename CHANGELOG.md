@@ -13,6 +13,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 - Profil `rilis` membuang cek limpah `a + 1` dan `b - 1` yang terbukti aman dari `a < b`.
 - Profil `rilis` memakai nilai medan lokal langsung, tanpa lewat memori.
 - Profil `rilis` tidak menghitung ulang operasi yang hasilnya sudah ada.
+- Profil `rilis` menghitung operasi tetap di luar loop.
 
 ### Added
 

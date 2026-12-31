@@ -1,0 +1,279 @@
+# Pindah operasi invarian ke pendahulu loop (Desain Optimasi bagian 15, tahap 1).
+impor daftar sebagai dft
+impor inti_alur.tabel ambil id_kosong_p, indeks
+impor tengah_alur.dominasi ambil Dominasi, dominasi_hitung, dominasi_lepas, mendominasi
+impor tengah_alur.ir ambil Blok, Fungsi, Instr, Op, Operan, Program, Rangkai, operasi_murni, urutan_blok, urutan_instr
+impor tengah_alur.ir_rakit ambil rakit_pindah
+
+# Daftar per blok berukuran jumlah blok program.
+rekaman Graf
+    pred_kepala: dft.Daftar<bulat> # tepi pendahulu terbaru; -1 = tidak ada
+    pred_asal: dft.Daftar<bulat>
+    pred_sambung: dft.Daftar<bulat>
+    anggota: dft.Daftar<bulat> # kepala loop yang terakhir memuat blok; -1 = belum
+    urut: dft.Daftar<bulat> # waktu dominator -> blok; -1 = tidak ada
+    kembar: dft.Daftar<bulat> # instruksi `limpah_*` fungsi berjalan
+selesai
+
+fungsi penutup(p: *Program, b: bulat): Instr
+    var bl = dft.ambil<Blok>(p.blok, b)
+    kembalikan dft.ambil<Instr>(p.instr, indeks(bl.terakhir))
+selesai
+
+fungsi catat_tepi(g: *Graf, ke: bulat, asal: bulat)
+    var e = dft.panjang<bulat>(g.pred_asal)
+    var lama = dft.ambil<bulat>(g.pred_kepala, ke)
+    dft.tambah<bulat>(&g.pred_asal, asal)
+    dft.tambah<bulat>(&g.pred_sambung, lama)
+    dft.pasang<bulat>(g.pred_kepala, ke, e)
+selesai
+
+# Pendahulu dari penutup blok terjangkau; urutan waktu dominator ikut dicatat.
+fungsi catat_blok(p: *Program, g: *Graf, d: *Dominasi, blok: dft.Daftar<bulat>)
+    untuk j dalam 0 .. dft.panjang<bulat>(blok) lakukan
+        var b = dft.ambil<bulat>(blok, j)
+        var waktu = dft.ambil<bulat>(d.awal, b)
+        jika waktu >= 0 maka
+            dft.pasang<bulat>(g.urut, waktu, b)
+            var t = penutup(p, b)
+            jika tidak id_kosong_p(t.s1) maka
+                catat_tepi(g, indeks(t.s1), b)
+            selesai
+            jika tidak id_kosong_p(t.s2) maka
+                catat_tepi(g, indeks(t.s2), b)
+            selesai
+        selesai
+    selesai
+selesai
+
+# Tandai badan loop berkepala `h`; hasil = salah bila `h` tanpa tepi balik.
+fungsi tandai_loop(g: *Graf, d: *Dominasi, h: bulat): boolan
+    var antre = dft.baru<bulat>()
+    var e = dft.ambil<bulat>(g.pred_kepala, h)
+    selama e >= 0 lakukan
+        var asal = dft.ambil<bulat>(g.pred_asal, e)
+        jika mendominasi(d, h, asal) maka
+            dft.tambah<bulat>(&antre, asal)
+        selesai
+        e = dft.ambil<bulat>(g.pred_sambung, e)
+    selesai
+    var ada_balik = dft.panjang<bulat>(antre) > 0
+    jika ada_balik maka
+        dft.pasang<bulat>(g.anggota, h, h)
+    selesai
+    selama dft.panjang<bulat>(antre) > 0 lakukan
+        var akhir = dft.panjang<bulat>(antre) - 1
+        var b = dft.ambil<bulat>(antre, akhir)
+        dft.hapus_di<bulat>(&antre, akhir)
+        jika dft.ambil<bulat>(g.anggota, b) != h maka
+            dft.pasang<bulat>(g.anggota, b, h)
+            var f = dft.ambil<bulat>(g.pred_kepala, b)
+            selama f >= 0 lakukan
+                var asal = dft.ambil<bulat>(g.pred_asal, f)
+                dft.tambah<bulat>(&antre, asal)
+                f = dft.ambil<bulat>(g.pred_sambung, f)
+            selesai
+        selesai
+    selesai
+    dft.lepas<bulat>(antre)
+    kembalikan ada_balik
+selesai
+
+# Satu-satunya pendahulu luar yang berakhir `lompat`; -1 = tidak ada.
+fungsi pendahulu_luar(p: *Program, g: *Graf, h: bulat): bulat
+    var hasil = -1
+    var jumlah = 0
+    var e = dft.ambil<bulat>(g.pred_kepala, h)
+    selama e >= 0 lakukan
+        var asal = dft.ambil<bulat>(g.pred_asal, e)
+        jika dft.ambil<bulat>(g.anggota, asal) != h maka
+            hasil = asal
+            jumlah = jumlah + 1
+        selesai
+        e = dft.ambil<bulat>(g.pred_sambung, e)
+    selesai
+    jika jumlah != 1 maka
+        kembalikan -1
+    selesai
+    var t = penutup(p, hasil)
+    jika bulat(t.op) != bulat(Op.Lompat) maka
+        kembalikan -1
+    selesai
+    kembalikan hasil
+selesai
+
+fungsi operan(p: *Program, r: Rangkai): dft.Daftar<bulat>
+    var hasil = dft.baru<bulat>()
+    var n = r.kepala
+    selama tidak id_kosong_p(n) lakukan
+        var o = dft.ambil<Operan>(p.operan, indeks(n))
+        dft.tambah<bulat>(&hasil, indeks(o.nilai))
+        n = o.berikut
+    selesai
+    kembalikan hasil
+selesai
+
+fungsi di_loop(p: *Program, g: *Graf, v: bulat, h: bulat): boolan
+    var x = dft.ambil<Instr>(p.instr, v)
+    kembalikan dft.ambil<bulat>(g.anggota, indeks(x.blok)) == h
+selesai
+
+# `tambah`, `kurang`, `kali` yang dilebur kodegen dengan `limpah_*` seoperan tetap di tempat.
+fungsi punya_kembaran(p: *Program, g: *Graf, x: Instr): boolan
+    var pasangan = -1
+    jika bulat(x.op) == bulat(Op.Tambah) maka
+        pasangan = bulat(Op.LimpahTambah)
+    selesai
+    jika bulat(x.op) == bulat(Op.Kurang) maka
+        pasangan = bulat(Op.LimpahKurang)
+    selesai
+    jika bulat(x.op) == bulat(Op.Kali) maka
+        pasangan = bulat(Op.LimpahKali)
+    selesai
+    jika pasangan < 0 maka
+        kembalikan salah
+    selesai
+    var a = operan(p, x.arg)
+    var hasil = salah
+    untuk j dalam 0 .. dft.panjang<bulat>(g.kembar) lakukan
+        var y = dft.ambil<Instr>(p.instr, dft.ambil<bulat>(g.kembar, j))
+        jika bulat(y.op) == pasangan maka
+            var b = operan(p, y.arg)
+            var kiri = setara(p, dft.ambil<bulat>(a, 0), dft.ambil<bulat>(b, 0))
+            jika kiri dan setara(p, dft.ambil<bulat>(a, 1), dft.ambil<bulat>(b, 1)) maka
+                hasil = benar
+            selesai
+            dft.lepas<bulat>(b)
+        selesai
+    selesai
+    dft.lepas<bulat>(a)
+    kembalikan hasil
+selesai
+
+fungsi setara(p: *Program, a: bulat, b: bulat): boolan
+    jika a == b maka
+        kembalikan benar
+    selesai
+    var x = dft.ambil<Instr>(p.instr, a)
+    var y = dft.ambil<Instr>(p.instr, b)
+    var tetap_ = bulat(x.op) == bulat(Op.Konstan) dan bulat(y.op) == bulat(Op.Konstan)
+    kembalikan tetap_ dan bulat(x.tipe) == bulat(y.tipe) dan x.imm == y.imm
+selesai
+
+# Pindahkan `i` beserta operan `konstan` di dalam loop bila semua operan lain di luar loop.
+fungsi angkat(p: *Program, g: *Graf, i: bulat, h: bulat, ke: bulat)
+    var x = dft.ambil<Instr>(p.instr, i)
+    jika tidak operasi_murni(x.op) maka
+        kembalikan
+    selesai
+    var a = operan(p, x.arg)
+    var bisa = benar
+    untuk j dalam 0 .. dft.panjang<bulat>(a) lakukan
+        var v = dft.ambil<bulat>(a, j)
+        var y = dft.ambil<Instr>(p.instr, v)
+        jika di_loop(p, g, v, h) dan bulat(y.op) != bulat(Op.Konstan) maka
+            bisa = salah
+        selesai
+    selesai
+    jika bisa dan tidak punya_kembaran(p, g, x) maka
+        untuk j dalam 0 .. dft.panjang<bulat>(a) lakukan
+            var v = dft.ambil<bulat>(a, j)
+            jika di_loop(p, g, v, h) maka
+                rakit_pindah(p, v, ke)
+            selesai
+        selesai
+        rakit_pindah(p, i, ke)
+    selesai
+    dft.lepas<bulat>(a)
+selesai
+
+fungsi angkat_blok(p: *Program, g: *Graf, b: bulat, h: bulat, ke: bulat)
+    var bl = dft.ambil<Blok>(p.blok, b)
+    var n = bl.pertama
+    selama tidak id_kosong_p(n) lakukan
+        var x = dft.ambil<Instr>(p.instr, indeks(n))
+        var berikut = x.berikut
+        angkat(p, g, indeks(n), h, ke)
+        n = berikut
+    selesai
+selesai
+
+# Loop dalam dulu: waktu kepalanya lebih besar daripada kepala yang melingkupinya.
+fungsi angkat_fungsi(p: *Program, g: *Graf, d: *Dominasi, f: Fungsi)
+    var u = urutan_instr(p, f)
+    dft.kosongkan<bulat>(&g.kembar)
+    untuk j dalam 0 .. dft.panjang<bulat>(u) lakukan
+        var i = dft.ambil<bulat>(u, j)
+        var x = dft.ambil<Instr>(p.instr, i)
+        var k = bulat(x.op)
+        jika k >= bulat(Op.LimpahTambah) dan k <= bulat(Op.LimpahKali) maka
+            dft.tambah<bulat>(&g.kembar, i)
+        selesai
+    selesai
+    var blok = urutan_blok(p, f)
+    catat_blok(p, g, d, blok)
+    var awal = dft.ambil<bulat>(d.awal, indeks(f.masuk))
+    var akhir = dft.ambil<bulat>(d.akhir, indeks(f.masuk))
+    var w = akhir
+    selama w >= awal lakukan
+        var h = dft.ambil<bulat>(g.urut, w)
+        jika h >= 0 maka
+            jika tandai_loop(g, d, h) maka
+                angkat_loop(p, g, h, w, akhir)
+            selesai
+        selesai
+        w = w - 1
+    selesai
+    dft.lepas<bulat>(blok)
+    dft.lepas<bulat>(u)
+selesai
+
+# Blok loop didominasi kepalanya, sehingga waktunya tidak lebih kecil dari `mulai`.
+fungsi angkat_loop(p: *Program, g: *Graf, h: bulat, mulai: bulat, akhir: bulat)
+    var ke = pendahulu_luar(p, g, h)
+    jika ke < 0 maka
+        kembalikan
+    selesai
+    untuk w dalam mulai .. akhir + 1 lakukan
+        var b = dft.ambil<bulat>(g.urut, w)
+        jika b >= 0 maka
+            jika dft.ambil<bulat>(g.anggota, b) == h maka
+                angkat_blok(p, g, b, h, ke)
+            selesai
+        selesai
+    selesai
+selesai
+
+ekspor fungsi angkat_invarian(p: *Program)
+    var g = Graf(
+        pred_kepala: dft.baru<bulat>(),
+        pred_asal: dft.baru<bulat>(),
+        pred_sambung: dft.baru<bulat>(),
+        anggota: dft.baru<bulat>(),
+        urut: dft.baru<bulat>(),
+        kembar: dft.baru<bulat>(),
+    )
+    var d = dominasi_hitung(p)
+    var n = dft.panjang<Blok>(p.blok)
+    untuk _ dalam 0 .. n lakukan
+        dft.tambah<bulat>(&g.pred_kepala, -1)
+        dft.tambah<bulat>(&g.anggota, -1)
+    selesai
+    # Selang dominator memakai paling banyak dua waktu per blok.
+    untuk _ dalam 0 .. n * 2 + 1 lakukan
+        dft.tambah<bulat>(&g.urut, -1)
+    selesai
+    untuk nf dalam 0 .. dft.panjang<Fungsi>(p.daftar_fungsi) lakukan
+        var f = dft.ambil<Fungsi>(p.daftar_fungsi, nf)
+        jika tidak id_kosong_p(f.masuk) maka
+            angkat_fungsi(p, &g, &d, f)
+        selesai
+    selesai
+    dominasi_lepas(d)
+    dft.lepas<bulat>(g.pred_kepala)
+    dft.lepas<bulat>(g.pred_asal)
+    dft.lepas<bulat>(g.pred_sambung)
+    dft.lepas<bulat>(g.anggota)
+    dft.lepas<bulat>(g.urut)
+    dft.lepas<bulat>(g.kembar)
+selesai

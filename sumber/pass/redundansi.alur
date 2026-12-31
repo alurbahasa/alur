@@ -2,7 +2,7 @@
 impor daftar sebagai dft
 impor inti_alur.tabel ambil id_kosong_p, indeks
 impor tengah_alur.dominasi ambil Dominasi, dominasi_hitung, dominasi_lepas, mendominasi
-impor tengah_alur.ir ambil Blok, Fungsi, Instr, Op, Operan, Program, Rangkai, urutan_instr
+impor tengah_alur.ir ambil Blok, Fungsi, Instr, Op, Operan, Program, Rangkai, operasi_murni, urutan_instr
 impor tengah_alur.ir_rakit ambil rakit_ganti_blok, rakit_nilai, rakit_saring
 
 rekaman Tabel
@@ -10,16 +10,6 @@ rekaman Tabel
     sambung: dft.Daftar<bulat> # kandidat -> kandidat sekunci sebelumnya
     ganti: dft.Daftar<bulat> # instruksi -> pengganti; -1 = tetap
     hidup: dft.Daftar<boolan> # salah = instruksi dilepas
-selesai
-
-# Operasi tanpa jebakan dan tanpa memori.
-fungsi murni(op: Op): boolan
-    var k = bulat(op)
-    var hitung = k == bulat(Op.Tambah) atau k == bulat(Op.Kurang) atau k == bulat(Op.Kali)
-    var logika = k == bulat(Op.Dan) atau k == bulat(Op.Atau) atau k == bulat(Op.Xor)
-    var geser = k == bulat(Op.GeserKiri) atau k == bulat(Op.GeserKanan)
-    var ubah = k == bulat(Op.Perluas) atau k == bulat(Op.Potong) atau k == bulat(Op.TambahPtr)
-    kembalikan hitung atau logika atau geser atau ubah
 selesai
 
 # Operan ke-`k` (0 atau 1) sesudah penggantian; -1 = tidak ada.
@@ -91,7 +81,7 @@ selesai
 
 fungsi periksa(p: *Program, t: *Tabel, d: *Dominasi, i: bulat)
     var x = dft.ambil<Instr>(p.instr, i)
-    jika tidak murni(x.op) maka
+    jika tidak operasi_murni(x.op) maka
         kembalikan
     selesai
     var k = kunci(p, t, x)

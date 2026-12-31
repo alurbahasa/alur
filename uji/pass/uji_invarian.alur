@@ -1,0 +1,63 @@
+# Uji `pass/invarian` (Desain Optimasi bagian 15).
+impor daftar sebagai dft
+impor inti_alur.tabel ambil Id, indeks
+impor tengah_alur.ir ambil Fungsi, Instr, Op, TipeIr, urutan_instr
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.periksa ambil Langgar, periksa_ir
+impor pass_alur.invarian ambil angkat_invarian
+
+# Loop berbadan `x + 1` (invarian) dan `i + 1` (berubah). `ragam` 1: pendahulu loop berakhir `cabang`.
+# Hasil = jumlah `tambah` yang tersisa di badan loop.
+fungsi sisa_tambah(ragam: bulat): bulat
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
+    var x = bg.bangun_param(&b, TipeIr.I64)
+    var syarat = bg.bangun_param(&b, TipeIr.I1)
+    var satu = bg.bangun_konstan(&b, TipeIr.I64, 1)
+    var v = bg.bangun_var(&b, TipeIr.I64)
+    bg.bangun_def(&b, v, x)
+    var kepala = bg.bangun_blok(&b)
+    var tubuh = bg.bangun_blok(&b)
+    var keluar = bg.bangun_blok(&b)
+    jika ragam == 1 maka
+        bg.bangun_cabang(&b, syarat, kepala, keluar)
+    lainnya
+        bg.bangun_lompat(&b, kepala)
+    selesai
+    bg.bangun_pilih(&b, kepala)
+    bg.bangun_cabang(&b, syarat, tubuh, keluar)
+    bg.bangun_segel(&b, tubuh)
+    bg.bangun_segel(&b, keluar)
+    bg.bangun_pilih(&b, tubuh)
+    var tetap_ = bg.bangun_biner(&b, Op.Tambah, TipeIr.I64, x, satu)
+    var i = bg.bangun_pakai(&b, v)
+    var naik = bg.bangun_biner(&b, Op.Tambah, TipeIr.I64, i, tetap_)
+    bg.bangun_def(&b, v, naik)
+    bg.bangun_lompat(&b, kepala)
+    bg.bangun_segel(&b, kepala)
+    bg.bangun_pilih(&b, keluar)
+    bg.bangun_kembalikan(&b, x)
+    bg.bangun_selesai(&b)
+    angkat_invarian(&b.p)
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    var fn_ = dft.ambil<Fungsi>(b.p.daftar_fungsi, 0)
+    var u = urutan_instr(&b.p, fn_)
+    var n = 0
+    untuk j dalam 0 .. dft.panjang<bulat>(u) lakukan
+        var y = dft.ambil<Instr>(b.p.instr, dft.ambil<bulat>(u, j))
+        jika bulat(y.op) == bulat(Op.Tambah) dan indeks(y.blok) == indeks(tubuh) maka
+            n = n + 1
+        selesai
+    selesai
+    dft.lepas<bulat>(u)
+    bg.bangun_lepas(b)
+    kembalikan n
+selesai
+
+uji "invarian: operasi invarian dipindah"
+    pastikan(sisa_tambah(0) == 1, "dipindah")
+selesai
+
+uji "invarian: tanpa pendahulu lompat dipertahankan"
+    pastikan(sisa_tambah(1) == 2, "tetap")
+selesai

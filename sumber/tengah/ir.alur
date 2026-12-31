@@ -647,6 +647,16 @@ ekspor fungsi op_dari(k: bulat): Op
     kembalikan Op.SalinUkur
 selesai
 
+# Operasi tanpa jebakan dan tanpa memori.
+ekspor fungsi operasi_murni(op: Op): boolan
+    var k = bulat(op)
+    var hitung = k == bulat(Op.Tambah) atau k == bulat(Op.Kurang) atau k == bulat(Op.Kali)
+    var logika = k == bulat(Op.Dan) atau k == bulat(Op.Atau) atau k == bulat(Op.Xor)
+    var geser = k == bulat(Op.GeserKiri) atau k == bulat(Op.GeserKanan)
+    var ubah = k == bulat(Op.Perluas) atau k == bulat(Op.Potong) atau k == bulat(Op.TambahPtr)
+    kembalikan hitung atau logika atau geser atau ubah
+selesai
+
 # `imm` instruksi berisi nomor fungsi.
 ekspor fungsi rujuk_fungsi_p(op: Op): boolan
     var k = bulat(op)
