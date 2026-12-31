@@ -2,8 +2,9 @@
 impor daftar sebagai dft
 impor inti_alur.tabel ambil id_kosong_p, indeks
 impor tengah_alur.dominasi ambil Dominasi, dominasi_hitung, dominasi_lepas, mendominasi
-impor tengah_alur.ir ambil Blok, Fungsi, Instr, Op, Operan, Program, Rangkai, urutan_instr
+impor tengah_alur.ir ambil Blok, Fungsi, Instr, Op, Operan, Program, Rangkai, penulis_memori, urutan_instr
 impor tengah_alur.ir_rakit ambil rakit_ganti_blok, rakit_saring
+impor alias ambil alamat_dari
 
 rekaman Peta
     pemilik: dft.Daftar<bulat> # per slot: `salin` pengisinya; -1 = tidak ada
@@ -23,29 +24,12 @@ fungsi operan(p: *Program, r: Rangkai, k: bulat): bulat
     kembalikan indeks(o.nilai)
 selesai
 
-# Mengubah atau membebaskan memori yang sudah ada; `salin` diperiksa terpisah.
-fungsi penulis(op: Op): boolan
-    var k = bulat(op)
-    var tulis_ = k == bulat(Op.Simpan) atau k == bulat(Op.SalinUkur)
-    var bebas = k == bulat(Op.Lepas) atau k == bulat(Op.LepasUkur)
-    var panggil_ = k == bulat(Op.Panggil) atau k == bulat(Op.PanggilTl)
-    var sistem = k == bulat(Op.PanggilanSistem) atau k == bulat(Op.UtasClone)
-    var atomik = k >= bulat(Op.MuatAtomik) dan k <= bulat(Op.TambahAtomik)
-    kembalikan tulis_ atau bebas atau panggil_ atau sistem atau atomik
-selesai
-
 # Slot asal alamat `v` (langsung atau lewat `tambah_ptr`); -1 = bukan slot.
 fungsi akar_slot(p: *Program, v: bulat): bulat
-    var w = v
-    selama benar lakukan
-        var x = dft.ambil<Instr>(p.instr, w)
-        jika bulat(x.op) == bulat(Op.Slot) maka
-            kembalikan w
-        selesai
-        jika bulat(x.op) != bulat(Op.TambahPtr) maka
-            hentikan
-        selesai
-        w = operan(p, x.arg, 0)
+    var a = alamat_dari(p, v)
+    var x = dft.ambil<Instr>(p.instr, a.dasar)
+    jika bulat(x.op) == bulat(Op.Slot) maka
+        kembalikan a.dasar
     selesai
     kembalikan -1
 selesai
@@ -56,7 +40,7 @@ fungsi kumpul(p: *Program, m: *Peta, u: dft.Daftar<bulat>): boolan
         var i = dft.ambil<bulat>(u, j)
         dft.pasang<bulat>(m.letak, i, j)
         var x = dft.ambil<Instr>(p.instr, i)
-        jika penulis(x.op) maka
+        jika penulis_memori(x.op) maka
             kembalikan salah
         selesai
         jika bulat(x.op) == bulat(Op.Salin) maka

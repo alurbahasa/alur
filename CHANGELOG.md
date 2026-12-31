@@ -15,6 +15,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 - Profil `rilis` tidak menghitung ulang operasi yang hasilnya sudah ada.
 - Profil `rilis` menghitung operasi tetap di luar loop.
 - Profil `rilis` mengganti perkalian dengan pangkat dua menjadi geser.
+- Profil `rilis` tidak memuat ulang nilai memori yang belum berubah di blok yang sama.
 
 ### Added
 

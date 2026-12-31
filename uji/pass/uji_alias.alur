@@ -1,0 +1,74 @@
+# Uji `pass/alias` lewat `pass/redundansi` (Desain Optimasi bagian 17).
+impor daftar sebagai dft
+impor inti_alur.tabel ambil Id
+impor tengah_alur.ir ambil Fungsi, Instr, Op, TipeIr, urutan_instr
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.periksa ambil Langgar, periksa_ir
+impor pass_alur.redundansi ambil buang_berulang
+
+# Dua `muat` diselingi satu `simpan`. `ragam`: 0 slot sama, 1 slot geser terpisah,
+# 2 slot pribadi lawan penunjuk, 3 penunjuk lawan penunjuk, 4 slot lolos lawan penunjuk.
+# Hasil = jumlah `muat` tersisa.
+fungsi sisa_muat(ragam: bulat): bulat
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
+    var p = bg.bangun_param(&b, TipeIr.Ptr)
+    var q = bg.bangun_param(&b, TipeIr.Ptr)
+    var s = bg.bangun_slot(&b, 16, taktanda32(8))
+    var satu = bg.bangun_konstan(&b, TipeIr.I64, 1)
+    var delapan = bg.bangun_konstan(&b, TipeIr.I64, 8)
+    var a = s
+    jika ragam == 3 maka
+        a = p
+    selesai
+    var tujuan = q
+    jika ragam == 0 maka
+        tujuan = s
+    selesai
+    jika ragam == 1 maka
+        tujuan = bg.bangun_tambah_ptr(&b, s, delapan)
+    selesai
+    jika ragam == 4 maka
+        bg.bangun_simpan(&b, p, s)
+    selesai
+    var x = bg.bangun_muat(&b, TipeIr.I64, a)
+    bg.bangun_simpan(&b, tujuan, satu)
+    var y = bg.bangun_muat(&b, TipeIr.I64, a)
+    var hasil = bg.bangun_biner(&b, Op.Xor, TipeIr.I64, x, y)
+    bg.bangun_kembalikan(&b, hasil)
+    bg.bangun_selesai(&b)
+    buang_berulang(&b.p)
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    var fn_ = dft.ambil<Fungsi>(b.p.daftar_fungsi, 0)
+    var u = urutan_instr(&b.p, fn_)
+    var n = 0
+    untuk j dalam 0 .. dft.panjang<bulat>(u) lakukan
+        var z = dft.ambil<Instr>(b.p.instr, dft.ambil<bulat>(u, j))
+        jika bulat(z.op) == bulat(Op.Muat) maka
+            n = n + 1
+        selesai
+    selesai
+    dft.lepas<bulat>(u)
+    bg.bangun_lepas(b)
+    kembalikan n
+selesai
+
+uji "alias: simpan ke alamat sama membatalkan"
+    pastikan(sisa_muat(0) == 2, "tetap")
+selesai
+
+uji "alias: geser terpisah dipakai ulang"
+    pastikan(sisa_muat(1) == 1, "digabung")
+selesai
+
+uji "alias: slot pribadi lawan penunjuk dipakai ulang"
+    pastikan(sisa_muat(2) == 1, "digabung")
+selesai
+
+uji "alias: penunjuk lawan penunjuk membatalkan"
+    pastikan(sisa_muat(3) == 2, "tetap")
+selesai
+
+uji "alias: slot lolos membatalkan"
+    pastikan(sisa_muat(4) == 2, "tetap")
+selesai

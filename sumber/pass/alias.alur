@@ -1,0 +1,114 @@
+# Analisis alias dasar (Desain Optimasi bagian 17, tahap 1).
+impor daftar sebagai dft
+impor inti_alur.tabel ambil id_kosong_p, indeks
+impor tengah_alur.ir ambil Fungsi, Instr, Op, Operan, Program, Rangkai, operan_ke, urutan_instr
+
+ekspor rekaman Alamat
+    dasar: bulat
+    geser: bulat
+    pasti: boolan # salah = geser tidak diketahui
+selesai
+
+# Dasar dan geser alamat `v`, ditelusuri lewat `tambah_ptr`.
+ekspor fungsi alamat_dari(p: *Program, v: bulat): Alamat
+    var w = v
+    var geser_ = 0
+    var pasti = benar
+    selama benar lakukan
+        var x = dft.ambil<Instr>(p.instr, w)
+        jika bulat(x.op) != bulat(Op.TambahPtr) maka
+            hentikan
+        selesai
+        var g = dft.ambil<Instr>(p.instr, operan_ke(p, x.arg, 1))
+        jika bulat(g.op) == bulat(Op.Konstan) maka
+            geser_ = geser_ + g.imm
+        lainnya
+            pasti = salah
+        selesai
+        w = operan_ke(p, x.arg, 0)
+    selesai
+    kembalikan Alamat(dasar: w, geser: geser_, pasti: pasti)
+selesai
+
+# Pemakaian yang tidak menyimpan alamat ke tempat lain.
+fungsi pakai_aman(op: Op, k: bulat): boolan
+    var j = bulat(op)
+    jika j == bulat(Op.Muat) atau j == bulat(Op.Salin) maka
+        kembalikan benar
+    selesai
+    jika j == bulat(Op.SalinUkur) maka
+        kembalikan k < 2
+    selesai
+    var awal = j == bulat(Op.Simpan) atau j == bulat(Op.TambahPtr)
+    kembalikan awal dan k == 0
+selesai
+
+fungsi tandai(p: *Program, hasil: dft.Daftar<boolan>, op: Op, r: Rangkai, utama: boolan)
+    var n = r.kepala
+    var k = 0
+    selama tidak id_kosong_p(n) lakukan
+        var o = dft.ambil<Operan>(p.operan, indeks(n))
+        var a = alamat_dari(p, indeks(o.nilai))
+        jika tidak (utama dan pakai_aman(op, k)) maka
+            dft.pasang<boolan>(hasil, a.dasar, benar)
+        selesai
+        k = k + 1
+        n = o.berikut
+    selesai
+selesai
+
+# Per instruksi: benar = alamatnya lolos (hanya bermakna untuk `slot`).
+ekspor fungsi lolos_hitung(p: *Program): dft.Daftar<boolan>
+    var hasil = dft.baru<boolan>()
+    untuk _ dalam 0 .. dft.panjang<Instr>(p.instr) lakukan
+        dft.tambah<boolan>(&hasil, salah)
+    selesai
+    untuk nf dalam 0 .. dft.panjang<Fungsi>(p.daftar_fungsi) lakukan
+        var f = dft.ambil<Fungsi>(p.daftar_fungsi, nf)
+        var u = urutan_instr(p, f)
+        untuk j dalam 0 .. dft.panjang<bulat>(u) lakukan
+            var x = dft.ambil<Instr>(p.instr, dft.ambil<bulat>(u, j))
+            tandai(p, hasil, x.op, x.arg, benar)
+            tandai(p, hasil, x.op, x.arg1, salah)
+            tandai(p, hasil, x.op, x.arg2, salah)
+        selesai
+        dft.lepas<bulat>(u)
+    selesai
+    kembalikan hasil
+selesai
+
+fungsi jenis_dasar(p: *Program, v: bulat): bulat
+    var x = dft.ambil<Instr>(p.instr, v)
+    kembalikan bulat(x.op)
+selesai
+
+# `slot` yang alamatnya tidak lolos: hanya terjangkau lewat dasarnya sendiri.
+ekspor fungsi slot_pribadi(p: *Program, lolos: dft.Daftar<boolan>, v: bulat): boolan
+    kembalikan jenis_dasar(p, v) == bulat(Op.Slot) dan tidak dft.ambil<boolan>(lolos, v)
+selesai
+
+fungsi objek(p: *Program, v: bulat): boolan
+    var j = jenis_dasar(p, v)
+    kembalikan j == bulat(Op.Slot) atau j == bulat(Op.Alokasi)
+selesai
+
+# Rentang `na` byte di `a` dan `nb` byte di `b` pasti terpisah; ukuran -1 = tidak diketahui.
+ekspor fungsi pasti_beda(
+    p: *Program,
+    lolos: dft.Daftar<boolan>,
+    a: Alamat,
+    na: bulat,
+    b: Alamat,
+    nb: bulat,
+): boolan
+    jika a.dasar == b.dasar maka
+        jika tidak (a.pasti dan b.pasti) atau na < 0 atau nb < 0 maka
+            kembalikan salah
+        selesai
+        kembalikan a.geser + na <= b.geser atau b.geser + nb <= a.geser
+    selesai
+    jika objek(p, a.dasar) dan objek(p, b.dasar) maka
+        kembalikan benar
+    selesai
+    kembalikan slot_pribadi(p, lolos, a.dasar) atau slot_pribadi(p, lolos, b.dasar)
+selesai

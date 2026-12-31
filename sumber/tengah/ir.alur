@@ -657,6 +657,17 @@ ekspor fungsi operasi_murni(op: Op): boolan
     kembalikan hitung atau logika atau geser atau ubah
 selesai
 
+# Mengubah atau membebaskan memori yang sudah ada; `salin` diperiksa terpisah.
+ekspor fungsi penulis_memori(op: Op): boolan
+    var k = bulat(op)
+    var tulis_ = k == bulat(Op.Simpan) atau k == bulat(Op.SalinUkur)
+    var bebas = k == bulat(Op.Lepas) atau k == bulat(Op.LepasUkur)
+    var panggil_ = k == bulat(Op.Panggil) atau k == bulat(Op.PanggilTl)
+    var sistem = k == bulat(Op.PanggilanSistem) atau k == bulat(Op.UtasClone)
+    var atomik = k >= bulat(Op.MuatAtomik) dan k <= bulat(Op.TambahAtomik)
+    kembalikan tulis_ atau bebas atau panggil_ atau sistem atau atomik
+selesai
+
 # Operan ke-`k` (mulai 0); wajib ada.
 ekspor fungsi operan_ke(p: *Program, r: Rangkai, k: bulat): bulat
     var n = r.kepala
