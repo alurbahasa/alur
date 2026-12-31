@@ -8,6 +8,10 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
 ## [Unreleased]
 
+### Fixed
+
+- Penunjuk yang sama tidak lagi boleh diteruskan dua kali dalam satu panggilan bila salah satunya ditulisi (`K0009`).
+
 ## [0.1.0-rc.4] - 2026-12-31
 
 ### Changed

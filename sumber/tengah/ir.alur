@@ -820,7 +820,7 @@ ekspor fungsi fungsi_cari(p: *Program, modul: teks, nama: teks): Id
 selesai
 
 # Nama modul lintas program; modul 0 (utama atau runtime) = kosong.
-ekspor fungsi modul_stabil(p: *Program, i: bulat): teks
+ekspor fungsi modul_stabil(p: *baca Program, i: bulat): teks
     jika i <= 0 atau i >= dft.panjang<DataIr>(p.modul) maka
         kembalikan ""
     selesai

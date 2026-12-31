@@ -1,0 +1,13 @@
+rekaman R
+    n: bulat
+selesai
+fungsi isi(a: *R, b: bulat)
+    a.n = b
+selesai
+fungsi dua(a: *R, b: *R)
+    a.n = b.n
+selesai
+fungsi f(p: *R, q: *R)
+    isi(p, p.n)
+    dua(p, q)
+selesai

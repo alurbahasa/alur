@@ -34,7 +34,7 @@ fungsi nama_pustaka(p: *Program, f: Fungsi): teks
     kembalikan lihat(d.isi)
 selesai
 
-fungsi kunci_sama(p: *Program, a: Fungsi, q: *Program, b: Fungsi): boolan
+fungsi kunci_sama(p: *baca Program, a: Fungsi, q: *baca Program, b: Fungsi): boolan
     jika fungsi_lokal(a) atau fungsi_lokal(b) maka
         kembalikan salah
     selesai
@@ -76,7 +76,7 @@ fungsi periksa_pasangan(p: *Program, a: Fungsi, q: *Program, b: Fungsi): GalatTa
     kembalikan GalatTautan.Sah
 selesai
 
-fungsi cari_kunci(p: *Program, batas: bulat, q: *Program, b: Fungsi): bulat
+fungsi cari_kunci(p: *baca Program, batas: bulat, q: *baca Program, b: Fungsi): bulat
     untuk k dalam 0 .. batas lakukan
         var a = dft.ambil(p.daftar_fungsi, k)
         jika kunci_sama(p, a, q, b) maka

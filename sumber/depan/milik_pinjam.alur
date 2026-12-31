@@ -498,9 +498,22 @@ selesai
 rekaman Acuan
     akar: Id
     tulis: boolan
+    diri: boolan # nama penunjuk tanpa pinjaman tercatat
 selesai
 
-# Akar yang dipinjam argumen: `&x` menurut tipe parameter, atau nama penunjuk peminjam.
+# `macam_penunjuk` parameter ke-`i`; 0 = fungsi tidak diketahui atau bukan penunjuk.
+fungsi macam_parameter(t: *Bertipe, fungsi_: Id, i: bulat): bulat
+    jika id_kosong_p(fungsi_) maka
+        kembalikan 0
+    selesai
+    var f = tipe_ambil(t, fungsi_)
+    jika i >= bulat(f.param_jumlah) maka
+        kembalikan 0
+    selesai
+    kembalikan macam_penunjuk(t, dft.ambil<Id>(t.param, bulat(f.param_mulai) + i))
+selesai
+
+# Akar yang dipinjam argumen: `&x` menurut tipe parameter, atau nama penunjuk.
 fungsi acuan_argumen(
     p: *Pinjaman,
     t: *Bertipe,
@@ -511,7 +524,7 @@ fungsi acuan_argumen(
     i: bulat,
     arg: Id,
 ): Acuan
-    var hasil = Acuan(akar: id_kosong(), tulis: salah)
+    var hasil = Acuan(akar: id_kosong(), tulis: salah, diri: salah)
     var a = ph.pohon_simpul(inti.pohon, arg)
     jika bulat(a.macam) == bulat(JenisSimpul.Alamat) dan tidak id_kosong_p(fungsi_) maka
         var f = tipe_ambil(t, fungsi_)
@@ -536,6 +549,14 @@ fungsi acuan_argumen(
                 hentikan
             selesai
             k = l.sebelum_pem
+        selesai
+        jika id_kosong_p(hasil.akar) dan ada_id(sim) maka
+            # Jenis pinjam ulang mengikuti parameter yang dituju.
+            var mp = macam_parameter(t, fungsi_, i)
+            var ms = macam_penunjuk(t, dft.ambil<Id>(t.simbol, indeks(sim)))
+            jika mp != 0 dan ms != 0 maka
+                hasil = Acuan(akar: sim, tulis: mp == 2, diri: benar)
+            selesai
         selesai
     selesai
     kembalikan hasil
@@ -590,7 +611,9 @@ ekspor fungsi pinjam_tumpang(
             siapkan(p, kerja, inti)
             var a = pakai_awal_simpul(p.pakai, aj)
             var z = pakai_akhir_simpul(p.pakai, aj)
-            jika sama atau pakai_di(p.pakai, x.akar, a, z) maka
+            # Akar diri: medan yang disalin dari nama itu tetap sah.
+            var dipakai = tidak x.diri dan pakai_di(p.pakai, x.akar, a, z)
+            jika sama atau dipakai maka
                 var s = bernama_simbol(bn, x.akar)
                 lapor_milik(k, dg, inti, aj, Pesan.PinjamGanda, s.nama, "")
             selesai

@@ -1,0 +1,9 @@
+rekaman R
+    n: bulat
+selesai
+fungsi dua(a: *R, b: *R)
+    a.n = b.n
+selesai
+fungsi f(p: *R)
+    dua(p, p)
+selesai
