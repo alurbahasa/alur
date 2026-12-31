@@ -2,5 +2,7 @@ fungsi kerja(x: *byte)
 selesai
 
 fungsi utama()
-    var m: *byte = alamat_sistem(kerja)
+    tidak_aman
+        var m: *byte = alamat_sistem(kerja)
+    selesai
 selesai

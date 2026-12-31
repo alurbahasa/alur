@@ -1,21 +1,31 @@
 fungsi buat(p: *byte, n: bulat): *byte
-    var u = irisan(p, n)
-    kembalikan data_irisan(u)
+    tidak_aman
+        var u = irisan(p, n)
+        kembalikan data_irisan(u)
+    selesai
 selesai
 
 fungsi awal(s: teks): *byte
-    kembalikan data_irisan(s)
+    tidak_aman
+        kembalikan data_irisan(s)
+    selesai
 selesai
 
 fungsi geser(p: *bulat, n: bulat): *bulat
-    kembalikan penunjuk_geser<bulat>(p, n)
+    tidak_aman
+        kembalikan penunjuk_geser<bulat>(p, n)
+    selesai
 selesai
 
 fungsi bolak_balik(p: *byte): *byte
-    var a = bulat_dari_penunjuk(p)
-    kembalikan penunjuk_dari_bulat(a)
+    tidak_aman
+        var a = bulat_dari_penunjuk(p)
+        kembalikan penunjuk_dari_bulat(a)
+    selesai
 selesai
 
 fungsi lihat(p: *byte, n: bulat): teks
-    kembalikan teks_dari(p, n)
+    tidak_aman
+        kembalikan teks_dari(p, n)
+    selesai
 selesai
