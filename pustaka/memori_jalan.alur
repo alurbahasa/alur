@@ -5,8 +5,10 @@ impor os ambil os_memori_ambil, os_memori_lepas, os_keluar
 # Memori bernilai nol; gagal = keluar 70.
 ekspor fungsi jalan_alokasi(ukuran: bulat): *byte
     var p = os_memori_ambil(ukuran)
-    jika bulat_dari_penunjuk(p) == 0 maka
-        os_keluar(70)
+    tidak_aman
+        jika bulat_dari_penunjuk(p) == 0 maka
+            os_keluar(70)
+        selesai
     selesai
     kembalikan p
 selesai

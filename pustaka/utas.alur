@@ -22,11 +22,13 @@ ekspor fungsi utas_buat(kerja: fungsi(*byte), argumen: *byte): Utas!GalatOS
     var t = alokasi<Tugas>(1)
     t.kerja = kerja
     t.argumen = argumen
-    jika os_utas_buat(alamat_sistem(masuk), penunjuk_ke<byte>(t)) galat e maka
-        bebaskan(t, 1)
-        kembalikan e
-    lainnya u
-        kembalikan u
+    tidak_aman
+        jika os_utas_buat(alamat_sistem(masuk), penunjuk_ke<byte>(t)) galat e maka
+            bebaskan(t, 1)
+            kembalikan e
+        lainnya u
+            kembalikan u
+        selesai
     selesai
 selesai
 

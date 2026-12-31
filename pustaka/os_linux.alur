@@ -130,8 +130,10 @@ ekspor fungsi os_tulis(h: Pegangan, sumber: []byte): bulat!GalatOS
     jika panjang(sumber) == 0 maka
         kembalikan 0
     selesai
-    var r = coba pindahkan(1, bulat(h), data_irisan(sumber), panjang(sumber))
-    kembalikan r
+    tidak_aman
+        var r = coba pindahkan(1, bulat(h), data_irisan(sumber), panjang(sumber))
+        kembalikan r
+    selesai
 selesai
 
 # 0 = akhir masukan.
@@ -139,8 +141,10 @@ ekspor fungsi os_baca(h: Pegangan, tujuan: []byte): bulat!GalatOS
     jika panjang(tujuan) == 0 maka
         kembalikan 0
     selesai
-    var r = coba pindahkan(0, bulat(h), data_irisan(tujuan), panjang(tujuan))
-    kembalikan r
+    tidak_aman
+        var r = coba pindahkan(0, bulat(h), data_irisan(tujuan), panjang(tujuan))
+        kembalikan r
+    selesai
 selesai
 
 # `openat` (257) relatif folder kerja (-100), mode 0666.
@@ -397,11 +401,15 @@ fungsi baca_proc(jalur: teks): IsiProc
     var u = irisan(alokasi<byte>(kap), kap)
     var n = 0
     jika teks_c(jalur) galat _ maka
-        kembalikan IsiProc(data: data_irisan(u), kap: kap, n: 0)
+        tidak_aman
+            kembalikan IsiProc(data: data_irisan(u), kap: kap, n: 0)
+        selesai
     lainnya j
         jika buka_c(j.data, 524288) galat _ maka
             lepas_c(j)
-            kembalikan IsiProc(data: data_irisan(u), kap: kap, n: 0)
+            tidak_aman
+                kembalikan IsiProc(data: data_irisan(u), kap: kap, n: 0)
+            selesai
         lainnya h
             lepas_c(j)
             var r = 1
@@ -413,11 +421,15 @@ fungsi baca_proc(jalur: teks): IsiProc
                         baru[i] = u[i]
                         i = i + 1
                     selesai
-                    bebaskan(data_irisan(u), kap)
+                    tidak_aman
+                        bebaskan(data_irisan(u), kap)
+                    selesai
                     u = baru
                     kap = kap * 2
                 selesai
-                r = panggilan_sistem(0, h, penunjuk_geser<byte>(data_irisan(u), n), kap - n)
+                tidak_aman
+                    r = panggilan_sistem(0, h, penunjuk_geser<byte>(data_irisan(u), n), kap - n)
+                selesai
                 jika r > 0 maka
                     n = n + r
                 selesai
@@ -425,7 +437,9 @@ fungsi baca_proc(jalur: teks): IsiProc
             panggilan_sistem(3, h)
         selesai
     selesai
-    kembalikan IsiProc(data: data_irisan(u), kap: kap, n: n)
+    tidak_aman
+        kembalikan IsiProc(data: data_irisan(u), kap: kap, n: n)
+    selesai
 selesai
 
 fungsi isi_proc(f: IsiProc): []byte
@@ -435,7 +449,9 @@ selesai
 
 # Tampilan teks atas `s`, tanpa salinan.
 fungsi sebagai_teks(s: []byte): teks
-    kembalikan tk.lihat(TeksMilik(data: data_irisan(s), panjang: cacah(panjang(s))))
+    tidak_aman
+        kembalikan tk.lihat(TeksMilik(data: data_irisan(s), panjang: cacah(panjang(s))))
+    selesai
 selesai
 
 # Jumlah rekaman berakhiran NUL di `s`.
@@ -557,21 +573,25 @@ selesai
 
 # Isi `blok`: teks berakhiran NUL berurutan; `tabel` diisi alamat tiap teks dan penunjuk kosong.
 fungsi isi_tabel(blok: []byte, panjang_blok: bulat, tabel: []byte)
-    var dasar = bulat_dari_penunjuk(data_irisan(blok))
-    var pos = 0
-    var i = 0
-    selama pos < panjang_blok lakukan
-        bn.tulis_u64_le(tabel, i * 8, taktanda64(dasar + pos))
-        pos = ujung(blok, pos) + 1
-        i = i + 1
+    tidak_aman
+        var dasar = bulat_dari_penunjuk(data_irisan(blok))
+        var pos = 0
+        var i = 0
+        selama pos < panjang_blok lakukan
+            bn.tulis_u64_le(tabel, i * 8, taktanda64(dasar + pos))
+            pos = ujung(blok, pos) + 1
+            i = i + 1
+        selesai
+        bn.tulis_u64_le(tabel, i * 8, taktanda64(0))
     selesai
-    bn.tulis_u64_le(tabel, i * 8, taktanda64(0))
 selesai
 
 # Cetak errno ke pipa galat lalu keluar; hanya dipanggil di anak.
 fungsi gagal_anak(pipa: bulat, r: bulat, pesan: []byte)
     bn.tulis_u32_le(pesan, 0, taktanda32(errno_dari(r)))
-    panggilan_sistem(1, pipa, data_irisan(pesan), 4)
+    tidak_aman
+        panggilan_sistem(1, pipa, data_irisan(pesan), 4)
+    selesai
     panggilan_sistem(231, 127)
 selesai
 
@@ -724,12 +744,14 @@ ekspor fungsi os_mulai(program: teks, argumen: []teks, tangkap: boolan): Anak!Ga
             var terakhir = -2
             var tolak = salah
             selama c < akhir_calon lakukan
-                terakhir = panggilan_sistem(
-                    59,
-                    penunjuk_geser<byte>(data_irisan(calon), c),
-                    data_irisan(argv),
-                    data_irisan(envp),
-                )
+                tidak_aman
+                    terakhir = panggilan_sistem(
+                        59,
+                        penunjuk_geser<byte>(data_irisan(calon), c),
+                        data_irisan(argv),
+                        data_irisan(envp),
+                    )
+                selesai
                 # `EACCES` diingat; `ENOENT` dan `ENOTDIR` lanjut ke calon berikut.
                 jika terakhir == -13 maka
                     tolak = benar
@@ -754,25 +776,31 @@ ekspor fungsi os_mulai(program: teks, argumen: []teks, tangkap: boolan): Anak!Ga
         panggilan_sistem(3, tulis)
     selesai
     jika g == 0 maka
-        var r = panggilan_sistem(0, galat_baca, data_irisan(pesan), 4)
-        selama r == -4 lakukan
-            r = panggilan_sistem(0, galat_baca, data_irisan(pesan), 4)
-        selesai
-        jika r == 4 maka
-            g = bulat(bn.baca_u32_le(pesan, 0))
-            panggilan_sistem(61, pid, 0, 0, 0)
+        tidak_aman
+            var r = panggilan_sistem(0, galat_baca, data_irisan(pesan), 4)
+            selama r == -4 lakukan
+                r = panggilan_sistem(0, galat_baca, data_irisan(pesan), 4)
+            selesai
+            jika r == 4 maka
+                g = bulat(bn.baca_u32_le(pesan, 0))
+                panggilan_sistem(61, pid, 0, 0, 0)
+            selesai
         selesai
     selesai
     jika galat_baca != -1 maka
         panggilan_sistem(3, galat_baca)
     selesai
 
-    bebaskan(data_irisan(pesan), 4)
+    tidak_aman
+        bebaskan(data_irisan(pesan), 4)
+    selesai
     bebaskan(f.data, f.kap)
-    bebaskan(data_irisan(calon), n_calon)
-    bebaskan(data_irisan(envp), n_envp)
-    bebaskan(data_irisan(argv), n_argv)
-    bebaskan(data_irisan(blok), ukuran)
+    tidak_aman
+        bebaskan(data_irisan(calon), n_calon)
+        bebaskan(data_irisan(envp), n_envp)
+        bebaskan(data_irisan(argv), n_argv)
+        bebaskan(data_irisan(blok), ukuran)
+    selesai
     jika g != 0 maka
         jika baca != -1 maka
             panggilan_sistem(3, baca)
@@ -815,16 +843,18 @@ selesai
 # `getrandom` (318).
 ekspor fungsi os_acak(tujuan: []byte): boolan!GalatOS
     var sisa = panjang(tujuan)
-    var p = data_irisan(tujuan)
-    selama sisa > 0 lakukan
-        var r = panggilan_sistem(318, p, sisa, 0)
-        jika r != -4 maka
-            var e = errno_dari(r)
-            jika e != 0 maka
-                kembalikan peta_galat(e)
+    tidak_aman
+        var p = data_irisan(tujuan)
+        selama sisa > 0 lakukan
+            var r = panggilan_sistem(318, p, sisa, 0)
+            jika r != -4 maka
+                var e = errno_dari(r)
+                jika e != 0 maka
+                    kembalikan peta_galat(e)
+                selesai
+                p = penunjuk_geser<byte>(p, r)
+                sisa = sisa - r
             selesai
-            p = penunjuk_geser<byte>(p, r)
-            sisa = sisa - r
         selesai
     selesai
     kembalikan benar
@@ -981,7 +1011,9 @@ fungsi petakan(panjang_peta: bulat): bulat
 selesai
 
 fungsi kata(alamat: bulat): []byte
-    kembalikan irisan(penunjuk_dari_bulat(alamat), 8)
+    tidak_aman
+        kembalikan irisan(penunjuk_dari_bulat(alamat), 8)
+    selesai
 selesai
 
 fungsi baca_kata(s: []byte, pos: bulat): bulat
@@ -1032,16 +1064,22 @@ selesai
 ekspor fungsi os_memori_ambil(ukuran: bulat): *byte
     # Batas atas menjaga `ukuran + 16` tidak limpah (ruang alamat pengguna 47 bit).
     jika ukuran < 0 atau ukuran > 140737488355328 maka
-        kembalikan penunjuk_dari_bulat(0)
+        tidak_aman
+            kembalikan penunjuk_dari_bulat(0)
+        selesai
     selesai
     var total = ukuran + 16
     jika total > 131072 maka
         var besar = petakan(total)
         jika besar == 0 maka
-            kembalikan penunjuk_dari_bulat(0)
+            tidak_aman
+                kembalikan penunjuk_dari_bulat(0)
+            selesai
         selesai
         tulis_kata(kata(besar), 0, total)
-        kembalikan penunjuk_dari_bulat(besar + 16)
+        tidak_aman
+            kembalikan penunjuk_dari_bulat(besar + 16)
+        selesai
     selesai
     var k = kelas_dari(total)
     var keadaan = keadaan_jalan()
@@ -1050,31 +1088,37 @@ ekspor fungsi os_memori_ambil(ukuran: bulat): *byte
     var blok = ambil_blok(irisan(keadaan, 4096), k)
     kunci_lepas_memori(kunci)
     jika blok == 0 maka
-        kembalikan penunjuk_dari_bulat(0)
+        tidak_aman
+            kembalikan penunjuk_dari_bulat(0)
+        selesai
     selesai
     # Blok pakai ulang berisi data lama.
-    var isi = penunjuk_dari_bulat(blok + 16)
-    nol(irisan(isi, ukuran))
-    kembalikan isi
+    tidak_aman
+        var isi = penunjuk_dari_bulat(blok + 16)
+        nol(irisan(isi, ukuran))
+        kembalikan isi
+    selesai
 selesai
 
 ekspor fungsi os_memori_lepas(p: *byte)
-    var alamat = bulat_dari_penunjuk(p)
-    jika alamat == 0 maka
-        kembalikan
+    tidak_aman
+        var alamat = bulat_dari_penunjuk(p)
+        jika alamat == 0 maka
+            kembalikan
+        selesai
+        var blok = alamat - 16
+        var total = baca_kata(kata(blok), 0)
+        jika total > 131072 maka
+            panggilan_sistem(11, blok, total)
+            kembalikan
+        selesai
+        var pos = 24 + kelas_dari(total).indeks * 8
+        var keadaan = keadaan_jalan()
+        var kunci = penunjuk_ke<bulat32>(keadaan)
+        kunci_ambil_memori(kunci)
+        var s = irisan(keadaan, 4096)
+        tulis_kata(kata(blok + 8), 0, baca_kata(s, pos))
+        tulis_kata(s, pos, blok)
+        kunci_lepas_memori(kunci)
     selesai
-    var blok = alamat - 16
-    var total = baca_kata(kata(blok), 0)
-    jika total > 131072 maka
-        panggilan_sistem(11, blok, total)
-        kembalikan
-    selesai
-    var pos = 24 + kelas_dari(total).indeks * 8
-    var keadaan = keadaan_jalan()
-    var kunci = penunjuk_ke<bulat32>(keadaan)
-    kunci_ambil_memori(kunci)
-    var s = irisan(keadaan, 4096)
-    tulis_kata(kata(blok + 8), 0, baca_kata(s, pos))
-    tulis_kata(s, pos, blok)
-    kunci_lepas_memori(kunci)
 selesai

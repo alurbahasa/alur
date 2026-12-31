@@ -49,7 +49,9 @@ ekspor fungsi os_konsol(n: bulat): Pegangan
     selesai
     # STD_INPUT_HANDLE = -10, keluar = -11, galat = -12 (sebagai DWORD).
     var id = taktanda32(4294967286 - n)
-    kembalikan Pegangan(bulat_dari_penunjuk(GetStdHandle(id)))
+    tidak_aman
+        kembalikan Pegangan(bulat_dari_penunjuk(GetStdHandle(id)))
+    selesai
 selesai
 
 # Jumlah byte tertulis (boleh kurang dari `sumber`).
@@ -58,10 +60,12 @@ ekspor fungsi os_tulis(h: Pegangan, sumber: []byte): bulat!GalatOS
         kembalikan 0
     selesai
     var n = taktanda32(0)
-    var p = penunjuk_dari_bulat(bulat(h))
-    var nihil = penunjuk_dari_bulat(0)
-    jika WriteFile(p, data_irisan(sumber), taktanda32(panjang(sumber)), &n, nihil) == 0 maka
-        kembalikan peta_galat(bulat(GetLastError()))
+    tidak_aman
+        var p = penunjuk_dari_bulat(bulat(h))
+        var nihil = penunjuk_dari_bulat(0)
+        jika WriteFile(p, data_irisan(sumber), taktanda32(panjang(sumber)), &n, nihil) == 0 maka
+            kembalikan peta_galat(bulat(GetLastError()))
+        selesai
     selesai
     kembalikan bulat(n)
 selesai
@@ -72,14 +76,16 @@ ekspor fungsi os_baca(h: Pegangan, tujuan: []byte): bulat!GalatOS
         kembalikan 0
     selesai
     var n = taktanda32(0)
-    var p = penunjuk_dari_bulat(bulat(h))
-    var nihil = penunjuk_dari_bulat(0)
-    jika ReadFile(p, data_irisan(tujuan), taktanda32(panjang(tujuan)), &n, nihil) == 0 maka
-        var k = bulat(GetLastError())
-        jika k == 109 maka
-            kembalikan 0
+    tidak_aman
+        var p = penunjuk_dari_bulat(bulat(h))
+        var nihil = penunjuk_dari_bulat(0)
+        jika ReadFile(p, data_irisan(tujuan), taktanda32(panjang(tujuan)), &n, nihil) == 0 maka
+            var k = bulat(GetLastError())
+            jika k == 109 maka
+                kembalikan 0
+            selesai
+            kembalikan peta_galat(k)
         selesai
-        kembalikan peta_galat(k)
     selesai
     kembalikan bulat(n)
 selesai
@@ -133,11 +139,15 @@ rekaman Lebar
 selesai
 
 fungsi nihil(): *byte
-    kembalikan penunjuk_dari_bulat(0)
+    tidak_aman
+        kembalikan penunjuk_dari_bulat(0)
+    selesai
 selesai
 
 fungsi galat_terakhir(): GalatOS
-    kembalikan peta_galat(bulat(GetLastError()))
+    tidak_aman
+        kembalikan peta_galat(bulat(GetLastError()))
+    selesai
 selesai
 
 fungsi lepas_lebar(w: Lebar)
@@ -167,15 +177,17 @@ fungsi lebar(s: teks, akhiran: teks): Lebar!GalatOS
     selesai
     u[total - 1] = byte(0)
     # CP_UTF8 = 65001, MB_ERR_INVALID_CHARS = 8.
-    var nw = bulat(MultiByteToWideChar(65001, 8, pu, taktanda32(total), nihil(), 0))
-    jika nw == 0 maka
+    tidak_aman
+        var nw = bulat(MultiByteToWideChar(65001, 8, pu, taktanda32(total), nihil(), 0))
+        jika nw == 0 maka
+            bebaskan(pu, total)
+            kembalikan GalatOS.ParameterSalah(87)
+        selesai
+        var pw = alokasi<byte>(2 * nw)
+        MultiByteToWideChar(65001, 8, pu, taktanda32(total), pw, taktanda32(nw))
         bebaskan(pu, total)
-        kembalikan GalatOS.ParameterSalah(87)
+        kembalikan Lebar(data: pw, ukuran: 2 * nw)
     selesai
-    var pw = alokasi<byte>(2 * nw)
-    MultiByteToWideChar(65001, 8, pu, taktanda32(total), pw, taktanda32(nw))
-    bebaskan(pu, total)
-    kembalikan Lebar(data: pw, ukuran: 2 * nw)
 selesai
 
 # Mode: 0 baca, 1 tulis (potong atau buat), 2 tambah, 3 tulis baru.
@@ -200,18 +212,22 @@ ekspor fungsi os_buka(jalur: teks, mode: bulat): Pegangan!GalatOS
         buat = 1
     selesai
     var w = coba lebar(jalur, "")
-    var h = CreateFileW(w.data, taktanda32(akses), 7, nihil(), taktanda32(buat), 128, nihil())
-    var k = bulat(GetLastError())
-    lepas_lebar(w)
-    jika bulat_dari_penunjuk(h) == -1 maka
-        kembalikan peta_galat(k)
+    tidak_aman
+        var h = CreateFileW(w.data, taktanda32(akses), 7, nihil(), taktanda32(buat), 128, nihil())
+        var k = bulat(GetLastError())
+        lepas_lebar(w)
+        jika bulat_dari_penunjuk(h) == -1 maka
+            kembalikan peta_galat(k)
+        selesai
+        kembalikan Pegangan(bulat_dari_penunjuk(h))
     selesai
-    kembalikan Pegangan(bulat_dari_penunjuk(h))
 selesai
 
 ekspor fungsi os_tutup(h: Pegangan): boolan!GalatOS
-    jika CloseHandle(penunjuk_dari_bulat(bulat(h))) == 0 maka
-        kembalikan galat_terakhir()
+    tidak_aman
+        jika CloseHandle(penunjuk_dari_bulat(bulat(h))) == 0 maka
+            kembalikan galat_terakhir()
+        selesai
     selesai
     kembalikan benar
 selesai
@@ -222,14 +238,16 @@ ekspor fungsi os_posisi(h: Pegangan, ofs: bulat, asal: bulat): bulat!GalatOS
         kembalikan GalatOS.ParameterSalah(87)
     selesai
     var baru = 0
-    var p = penunjuk_dari_bulat(bulat(h))
-    jika SetFilePointerEx(p, ofs, &baru, taktanda32(asal)) == 0 maka
-        var k = bulat(GetLastError())
-        # ERROR_NEGATIVE_SEEK.
-        jika k == 131 maka
-            kembalikan GalatOS.ParameterSalah(k)
+    tidak_aman
+        var p = penunjuk_dari_bulat(bulat(h))
+        jika SetFilePointerEx(p, ofs, &baru, taktanda32(asal)) == 0 maka
+            var k = bulat(GetLastError())
+            # ERROR_NEGATIVE_SEEK.
+            jika k == 131 maka
+                kembalikan GalatOS.ParameterSalah(k)
+            selesai
+            kembalikan peta_galat(k)
         selesai
-        kembalikan peta_galat(k)
     selesai
     kembalikan baru
 selesai
@@ -256,12 +274,14 @@ selesai
 ekspor fungsi os_info(jalur: teks): InfoBerkas!GalatOS
     var w = coba lebar(jalur, "")
     var pd = alokasi<byte>(36)
-    var ok = GetFileAttributesExW(w.data, 0, pd)
-    var k = bulat(GetLastError())
-    lepas_lebar(w)
-    jika ok == 0 maka
-        bebaskan(pd, 36)
-        kembalikan peta_galat(k)
+    tidak_aman
+        var ok = GetFileAttributesExW(w.data, 0, pd)
+        var k = bulat(GetLastError())
+        lepas_lebar(w)
+        jika ok == 0 maka
+            bebaskan(pd, 36)
+            kembalikan peta_galat(k)
+        selesai
     selesai
     # WIN32_FILE_ATTRIBUTE_DATA: atribut 0, waktu tulis 20, ukuran tinggi 28, rendah 32.
     var d = irisan(pd, 36)
@@ -280,19 +300,21 @@ selesai
 # Berkas atau folder kosong.
 ekspor fungsi os_hapus(jalur: teks): boolan!GalatOS
     var w = coba lebar(jalur, "")
-    var a = bulat(GetFileAttributesW(w.data))
-    var ok = 0
-    jika a != 4294967295 maka
-        jika (a bit_dan 16) != 0 maka
-            ok = bulat(RemoveDirectoryW(w.data))
-        lainnya
-            ok = bulat(DeleteFileW(w.data))
+    tidak_aman
+        var a = bulat(GetFileAttributesW(w.data))
+        var ok = 0
+        jika a != 4294967295 maka
+            jika (a bit_dan 16) != 0 maka
+                ok = bulat(RemoveDirectoryW(w.data))
+            lainnya
+                ok = bulat(DeleteFileW(w.data))
+            selesai
         selesai
-    selesai
-    var k = bulat(GetLastError())
-    lepas_lebar(w)
-    jika ok == 0 maka
-        kembalikan peta_galat(k)
+        var k = bulat(GetLastError())
+        lepas_lebar(w)
+        jika ok == 0 maka
+            kembalikan peta_galat(k)
+        selesai
     selesai
     kembalikan benar
 selesai
@@ -309,12 +331,14 @@ fungsi pindah(lama: teks, baru: teks, bendera: taktanda32): boolan!GalatOS
         lepas_lebar(wl)
         kembalikan e
     lainnya wb
-        var ok = bulat(MoveFileExW(wl.data, wb.data, bendera))
-        var k = bulat(GetLastError())
-        lepas_lebar(wl)
-        lepas_lebar(wb)
-        jika ok == 0 maka
-            kembalikan peta_galat(k)
+        tidak_aman
+            var ok = bulat(MoveFileExW(wl.data, wb.data, bendera))
+            var k = bulat(GetLastError())
+            lepas_lebar(wl)
+            lepas_lebar(wb)
+            jika ok == 0 maka
+                kembalikan peta_galat(k)
+            selesai
         selesai
         kembalikan benar
     selesai
@@ -333,11 +357,13 @@ selesai
 
 ekspor fungsi os_buat_folder(jalur: teks): boolan!GalatOS
     var w = coba lebar(jalur, "")
-    var ok = bulat(CreateDirectoryW(w.data, nihil()))
-    var k = bulat(GetLastError())
-    lepas_lebar(w)
-    jika ok == 0 maka
-        kembalikan peta_galat(k)
+    tidak_aman
+        var ok = bulat(CreateDirectoryW(w.data, nihil()))
+        var k = bulat(GetLastError())
+        lepas_lebar(w)
+        jika ok == 0 maka
+            kembalikan peta_galat(k)
+        selesai
     selesai
     kembalikan benar
 selesai
@@ -345,21 +371,23 @@ selesai
 # UTF-16 berakhiran NUL menjadi UTF-8 berukuran tepat; `maks` = batas byte termasuk NUL.
 fungsi dari_lebar(w: *byte, maks: bulat): TeksMilik
     var pt = alokasi<byte>(maks)
-    var r = bulat(
-        WideCharToMultiByte(65001, 0, w, taktanda32(4294967295), pt, taktanda32(maks), 0, 0),
-    )
-    pastikan(r > 1, "os_windows: nama tak terkonversi")
-    var t = irisan(pt, maks)
-    var n = r - 1
-    var p = alokasi<byte>(n)
-    var s = irisan(p, n)
-    var i = 0
-    selama i < n lakukan
-        s[i] = t[i]
-        i = i + 1
+    tidak_aman
+        var r = bulat(
+            WideCharToMultiByte(65001, 0, w, taktanda32(4294967295), pt, taktanda32(maks), 0, 0),
+        )
+        pastikan(r > 1, "os_windows: nama tak terkonversi")
+        var t = irisan(pt, maks)
+        var n = r - 1
+        var p = alokasi<byte>(n)
+        var s = irisan(p, n)
+        var i = 0
+        selama i < n lakukan
+            s[i] = t[i]
+            i = i + 1
+        selesai
+        bebaskan(pt, maks)
+        kembalikan TeksMilik(data: p, panjang: cacah(n))
     selesai
-    bebaskan(pt, maks)
-    kembalikan TeksMilik(data: p, panjang: cacah(n))
 selesai
 
 fungsi adalah_titik(t: TeksMilik): boolan
@@ -372,40 +400,42 @@ ekspor fungsi os_baca_folder(jalur: teks): Daftar<TeksMilik>!GalatOS
     var w = coba lebar(jalur, "\\*")
     # WIN32_FIND_DATAW = 592 byte; `cFileName` di offset 44, 260 unit.
     var pd = alokasi<byte>(592)
-    var h = FindFirstFileW(w.data, pd)
-    var k = bulat(GetLastError())
-    lepas_lebar(w)
-    jika bulat_dari_penunjuk(h) == -1 maka
+    tidak_aman
+        var h = FindFirstFileW(w.data, pd)
+        var k = bulat(GetLastError())
+        lepas_lebar(w)
+        jika bulat_dari_penunjuk(h) == -1 maka
+            bebaskan(pd, 592)
+            kembalikan peta_galat(k)
+        selesai
+        var hasil = dft.baru<TeksMilik>()
+        var masih = benar
+        selama masih lakukan
+            var nama = dari_lebar(penunjuk_geser<byte>(pd, 44), 781)
+            jika adalah_titik(nama) maka
+                tk.lepas(nama)
+            lainnya
+                dft.tambah<TeksMilik>(&hasil, nama)
+            selesai
+            jika FindNextFileW(h, pd) == 0 maka
+                k = bulat(GetLastError())
+                masih = salah
+            selesai
+        selesai
+        FindClose(h)
         bebaskan(pd, 592)
-        kembalikan peta_galat(k)
-    selesai
-    var hasil = dft.baru<TeksMilik>()
-    var masih = benar
-    selama masih lakukan
-        var nama = dari_lebar(penunjuk_geser<byte>(pd, 44), 781)
-        jika adalah_titik(nama) maka
-            tk.lepas(nama)
-        lainnya
-            dft.tambah<TeksMilik>(&hasil, nama)
+        # ERROR_NO_MORE_FILES = 18.
+        jika k != 18 maka
+            var i = 0
+            selama i < dft.panjang<TeksMilik>(hasil) lakukan
+                tk.lepas(dft.ambil<TeksMilik>(hasil, i))
+                i = i + 1
+            selesai
+            dft.lepas<TeksMilik>(hasil)
+            kembalikan peta_galat(k)
         selesai
-        jika FindNextFileW(h, pd) == 0 maka
-            k = bulat(GetLastError())
-            masih = salah
-        selesai
+        kembalikan hasil
     selesai
-    FindClose(h)
-    bebaskan(pd, 592)
-    # ERROR_NO_MORE_FILES = 18.
-    jika k != 18 maka
-        var i = 0
-        selama i < dft.panjang<TeksMilik>(hasil) lakukan
-            tk.lepas(dft.ambil<TeksMilik>(hasil, i))
-            i = i + 1
-        selesai
-        dft.lepas<TeksMilik>(hasil)
-        kembalikan peta_galat(k)
-    selesai
-    kembalikan hasil
 selesai
 
 # Proses. Anak dijalankan tanpa shell; kutipan argumen mengikuti aturan CRT Microsoft (CWE-78).
@@ -439,103 +469,107 @@ ekspor rekaman Anak
 selesai
 
 ekspor fungsi os_keluar(kode: bulat)
-    ExitProcess(taktanda32(kode))
+    tidak_aman
+        ExitProcess(taktanda32(kode))
+    selesai
 selesai
 
 # `argv[0]`: dikutip sampai kutip berikutnya, atau sampai spasi; tanpa pelolosan. Lainnya: 2n `\` + kutip = n `\`
 # dan alih kutip; 2n+1 = n `\` dan kutip harfiah; `""` di dalam kutip = kutip harfiah. Hidup selama proses.
 ekspor fungsi os_argumen(): []teks
-    var baris = tk.lihat(dari_lebar(GetCommandLineW(), 98305))
-    var n = panjang(baris)
-    var maks = n / 2 + 2
-    var semua = irisan(alokasi<teks>(maks), maks)
-    var jumlah = 0
-    var i = 0
-    var dikutip = salah
-    jika baris[0] == byte(34) maka
-        dikutip = benar
-        i = 1
-    selesai
-    var awal = i
-    var cari = benar
-    selama cari dan i < n lakukan
-        jika dikutip dan baris[i] == byte(34) maka
-            cari = salah
-        lainnya
-            jika dikutip == salah dan spasi_arg(baris[i]) maka
+    tidak_aman
+        var baris = tk.lihat(dari_lebar(GetCommandLineW(), 98305))
+        var n = panjang(baris)
+        var maks = n / 2 + 2
+        var semua = irisan(alokasi<teks>(maks), maks)
+        var jumlah = 0
+        var i = 0
+        var dikutip = salah
+        jika baris[0] == byte(34) maka
+            dikutip = benar
+            i = 1
+        selesai
+        var awal = i
+        var cari = benar
+        selama cari dan i < n lakukan
+            jika dikutip dan baris[i] == byte(34) maka
                 cari = salah
             lainnya
-                i = i + 1
-            selesai
-        selesai
-    selesai
-    semua[0] = baris[awal:i]
-    jumlah = 1
-    i = i + 1
-    selama i < n lakukan
-        jika spasi_arg(baris[i]) maka
-            i = i + 1
-        lainnya
-            var mem = alokasi<byte>(n)
-            var u = irisan(mem, n)
-            var p = 0
-            var kutip = salah
-            var terus = benar
-            selama terus dan i < n lakukan
-                var miring = 0
-                selama i < n dan baris[i] == byte(92) lakukan
-                    miring = miring + 1
+                jika dikutip == salah dan spasi_arg(baris[i]) maka
+                    cari = salah
+                lainnya
                     i = i + 1
                 selesai
-                var sebelum_kutip = salah
-                jika i < n maka
-                    sebelum_kutip = baris[i] == byte(34)
-                selesai
-                var tulis = miring
-                jika sebelum_kutip maka
-                    tulis = miring / 2
-                selesai
-                var j = 0
-                selama j < tulis lakukan
-                    u[p] = byte(92)
-                    p = p + 1
-                    j = j + 1
-                selesai
-                jika sebelum_kutip maka
-                    jika miring % 2 == 1 maka
-                        u[p] = byte(34)
+            selesai
+        selesai
+        semua[0] = baris[awal:i]
+        jumlah = 1
+        i = i + 1
+        selama i < n lakukan
+            jika spasi_arg(baris[i]) maka
+                i = i + 1
+            lainnya
+                var mem = alokasi<byte>(n)
+                var u = irisan(mem, n)
+                var p = 0
+                var kutip = salah
+                var terus = benar
+                selama terus dan i < n lakukan
+                    var miring = 0
+                    selama i < n dan baris[i] == byte(92) lakukan
+                        miring = miring + 1
+                        i = i + 1
+                    selesai
+                    var sebelum_kutip = salah
+                    jika i < n maka
+                        sebelum_kutip = baris[i] == byte(34)
+                    selesai
+                    var tulis = miring
+                    jika sebelum_kutip maka
+                        tulis = miring / 2
+                    selesai
+                    var j = 0
+                    selama j < tulis lakukan
+                        u[p] = byte(92)
                         p = p + 1
-                    lainnya
-                        var ganda = salah
-                        jika kutip dan i + 1 < n maka
-                            ganda = baris[i + 1] == byte(34)
-                        selesai
-                        jika ganda maka
+                        j = j + 1
+                    selesai
+                    jika sebelum_kutip maka
+                        jika miring % 2 == 1 maka
                             u[p] = byte(34)
                             p = p + 1
-                            i = i + 1
                         lainnya
-                            kutip = tidak kutip
+                            var ganda = salah
+                            jika kutip dan i + 1 < n maka
+                                ganda = baris[i + 1] == byte(34)
+                            selesai
+                            jika ganda maka
+                                u[p] = byte(34)
+                                p = p + 1
+                                i = i + 1
+                            lainnya
+                                kutip = tidak kutip
+                            selesai
                         selesai
-                    selesai
-                    i = i + 1
-                lainnya
-                    jika i < n maka
-                        jika kutip == salah dan spasi_arg(baris[i]) maka
-                            terus = salah
-                        lainnya
-                            u[p] = baris[i]
-                            p = p + 1
-                            i = i + 1
+                        i = i + 1
+                    lainnya
+                        jika i < n maka
+                            jika kutip == salah dan spasi_arg(baris[i]) maka
+                                terus = salah
+                            lainnya
+                                u[p] = baris[i]
+                                p = p + 1
+                                i = i + 1
+                            selesai
                         selesai
                     selesai
                 selesai
+                semua[jumlah] = tk.lihat(TeksMilik(data: mem, panjang: cacah(p)))
+                jumlah = jumlah + 1
             selesai
-            semua[jumlah] = tk.lihat(TeksMilik(data: mem, panjang: cacah(p)))
-            jumlah = jumlah + 1
         selesai
+        kembalikan semua[0:jumlah]
     selesai
-    kembalikan semua[0:jumlah]
 selesai
 
 fungsi spasi_arg(c: byte): boolan
@@ -556,18 +590,20 @@ ekspor fungsi os_lingkungan(nama: teks): Opsi<teks>
     lainnya w
         # Batas nilai variabel Windows: 32767 unit.
         var pn = alokasi<byte>(65536)
-        var r = bulat(GetEnvironmentVariableW(w.data, pn, 32768))
-        var k = bulat(GetLastError())
-        lepas_lebar(w)
-        jika r == 0 maka
-            bebaskan(pn, 65536)
-            # ERROR_ENVVAR_NOT_FOUND = 203; selain itu nilai kosong.
-            jika k == 203 maka
-                kembalikan Opsi.Tidak
+        tidak_aman
+            var r = bulat(GetEnvironmentVariableW(w.data, pn, 32768))
+            var k = bulat(GetLastError())
+            lepas_lebar(w)
+            jika r == 0 maka
+                bebaskan(pn, 65536)
+                # ERROR_ENVVAR_NOT_FOUND = 203; selain itu nilai kosong.
+                jika k == 203 maka
+                    kembalikan Opsi.Tidak
+                selesai
+                kembalikan Opsi.Ada("")
             selesai
-            kembalikan Opsi.Ada("")
+            pastikan(r < 32768, "os_windows: nilai lingkungan terlalu panjang")
         selesai
-        pastikan(r < 32768, "os_windows: nilai lingkungan terlalu panjang")
         var nilai = tk.lihat(dari_lebar(pn, 98305))
         bebaskan(pn, 65536)
         kembalikan Opsi.Ada(nilai)
@@ -577,10 +613,12 @@ selesai
 # Teks kosong bila gagal atau terpotong.
 ekspor fungsi os_jalur_biner(): TeksMilik
     var pw = alokasi<byte>(65536)
-    var r = bulat(GetModuleFileNameW(nihil(), pw, 32768))
-    jika r == 0 atau r >= 32768 maka
-        bebaskan(pw, 65536)
-        kembalikan tk.salin_teks("")
+    tidak_aman
+        var r = bulat(GetModuleFileNameW(nihil(), pw, 32768))
+        jika r == 0 atau r >= 32768 maka
+            bebaskan(pw, 65536)
+            kembalikan tk.salin_teks("")
+        selesai
     selesai
     var hasil = dari_lebar(pw, 98305)
     bebaskan(pw, 65536)
@@ -693,7 +731,9 @@ selesai
 # Pegangan standar `n` ditandai dapat diwarisi.
 fungsi warisan(n: bulat): bulat
     var h = bulat(os_konsol(n))
-    SetHandleInformation(penunjuk_dari_bulat(h), 1, 1)
+    tidak_aman
+        SetHandleInformation(penunjuk_dari_bulat(h), 1, 1)
+    selesai
     kembalikan h
 selesai
 
@@ -718,52 +758,62 @@ fungsi mulai_baris(baris: Lebar, tangkap: boolan): Anak!GalatOS
         sa[16] = byte(1)
         var pb = alokasi<byte>(8)
         var pt = alokasi<byte>(8)
-        jika CreatePipe(pb, pt, psa, 0) == 0 maka
-            k = bulat(GetLastError())
-        lainnya
-            baca = muat_le(irisan(pb, 8), 0, 8)
-            tulis = muat_le(irisan(pt, 8), 0, 8)
-            SetHandleInformation(penunjuk_dari_bulat(baca), 1, 0)
-            # STARTF_USESTDHANDLES = 0x100.
-            si[61] = byte(1)
-            taruh_le(si, 80, warisan(0))
-            taruh_le(si, 88, tulis)
-            taruh_le(si, 96, warisan(2))
+        tidak_aman
+            jika CreatePipe(pb, pt, psa, 0) == 0 maka
+                k = bulat(GetLastError())
+            lainnya
+                baca = muat_le(irisan(pb, 8), 0, 8)
+                tulis = muat_le(irisan(pt, 8), 0, 8)
+                SetHandleInformation(penunjuk_dari_bulat(baca), 1, 0)
+                # STARTF_USESTDHANDLES = 0x100.
+                si[61] = byte(1)
+                taruh_le(si, 80, warisan(0))
+                taruh_le(si, 88, tulis)
+                taruh_le(si, 96, warisan(2))
+            selesai
         selesai
         bebaskan(psa, 24)
         bebaskan(pb, 8)
         bebaskan(pt, 8)
     selesai
     jika k == 0 maka
-        jika CreateProcessW(
-            nihil(),
-            baris.data,
-            nihil(),
-            nihil(),
-            1,
-            0,
-            nihil(),
-            nihil(),
-            psi,
-            ppi,
-        ) == 0 maka
-            k = bulat(GetLastError())
+        tidak_aman
+            jika CreateProcessW(
+                nihil(),
+                baris.data,
+                nihil(),
+                nihil(),
+                1,
+                0,
+                nihil(),
+                nihil(),
+                psi,
+                ppi,
+            ) == 0 maka
+                k = bulat(GetLastError())
+            selesai
         selesai
     selesai
     bebaskan(psi, 104)
     jika tulis != -1 maka
-        CloseHandle(penunjuk_dari_bulat(tulis))
+        tidak_aman
+            CloseHandle(penunjuk_dari_bulat(tulis))
+        selesai
     selesai
     var proses = muat_le(spi, 0, 8)
     var utas = muat_le(spi, 8, 8)
     bebaskan(ppi, 24)
     jika k != 0 maka
         jika baca != -1 maka
-            CloseHandle(penunjuk_dari_bulat(baca))
+            tidak_aman
+                CloseHandle(penunjuk_dari_bulat(baca))
+            selesai
         selesai
         kembalikan peta_galat(k)
     selesai
-    CloseHandle(penunjuk_dari_bulat(utas))
+    tidak_aman
+        CloseHandle(penunjuk_dari_bulat(utas))
+    selesai
     kembalikan Anak(proses: proses, keluaran: Pegangan(baca))
 selesai
 
@@ -829,8 +879,10 @@ fungsi puncak_anak(h: *byte): bulat
     var d = irisan(data, 9)
     d[0] = 72
     var hasil = 0
-    jika K32GetProcessMemoryInfo(h, data, 72) != 0 maka
-        hasil = d[1]
+    tidak_aman
+        jika K32GetProcessMemoryInfo(h, data, 72) != 0 maka
+            hasil = d[1]
+        selesai
     selesai
     bebaskan(data, 9)
     kembalikan hasil
@@ -838,19 +890,21 @@ selesai
 
 # Menunggu `a`, menutup pegangan proses.
 ekspor fungsi os_tunggu(a: Anak): Selesai!GalatOS
-    var h = penunjuk_dari_bulat(a.proses)
-    var kode = taktanda32(0)
-    var ok = bulat(WaitForSingleObject(h, 4294967295)) == 0
-    jika ok maka
-        ok = GetExitCodeProcess(h, &kode) != 0
+    tidak_aman
+        var h = penunjuk_dari_bulat(a.proses)
+        var kode = taktanda32(0)
+        var ok = bulat(WaitForSingleObject(h, 4294967295)) == 0
+        jika ok maka
+            ok = GetExitCodeProcess(h, &kode) != 0
+        selesai
+        var k = bulat(GetLastError())
+        var puncak = puncak_anak(h)
+        CloseHandle(h)
+        jika ok == salah maka
+            kembalikan peta_galat(k)
+        selesai
+        kembalikan Selesai(kode: bulat(kode), puncak_memori: puncak)
     selesai
-    var k = bulat(GetLastError())
-    var puncak = puncak_anak(h)
-    CloseHandle(h)
-    jika ok == salah maka
-        kembalikan peta_galat(k)
-    selesai
-    kembalikan Selesai(kode: bulat(kode), puncak_memori: puncak)
 selesai
 
 # Acak aman: `BCRYPT_USE_SYSTEM_PREFERRED_RNG` (2); dipecah per 1 GiB; `NTSTATUS` bukan 0 = `Lainnya`.
@@ -860,18 +914,20 @@ selesai
 
 ekspor fungsi os_acak(tujuan: []byte): boolan!GalatOS
     var sisa = panjang(tujuan)
-    var p = data_irisan(tujuan)
-    selama sisa > 0 lakukan
-        var n = sisa
-        jika n > 1073741824 maka
-            n = 1073741824
+    tidak_aman
+        var p = data_irisan(tujuan)
+        selama sisa > 0 lakukan
+            var n = sisa
+            jika n > 1073741824 maka
+                n = 1073741824
+            selesai
+            var s = BCryptGenRandom(nihil(), p, taktanda32(n), 2)
+            jika s != 0 maka
+                kembalikan GalatOS.Lainnya(bulat(s))
+            selesai
+            p = penunjuk_geser<byte>(p, n)
+            sisa = sisa - n
         selesai
-        var s = BCryptGenRandom(nihil(), p, taktanda32(n), 2)
-        jika s != 0 maka
-            kembalikan GalatOS.Lainnya(bulat(s))
-        selesai
-        p = penunjuk_geser<byte>(p, n)
-        sisa = sisa - n
     selesai
     kembalikan benar
 selesai
@@ -887,15 +943,19 @@ selesai
 ekspor fungsi os_jam_monoton(): bulat
     var f = 0
     var c = 0
-    QueryPerformanceFrequency(&f)
-    QueryPerformanceCounter(&c)
+    tidak_aman
+        QueryPerformanceFrequency(&f)
+        QueryPerformanceCounter(&c)
+    selesai
     pastikan(f > 0, "os_jam_monoton: frekuensi tidak sah")
     kembalikan (c / f) * 1000000000 + ((c % f) * 1000000000) / f
 selesai
 
 ekspor fungsi os_jam_dinding(): bulat
     var ft = 0
-    GetSystemTimePreciseAsFileTime(&ft)
+    tidak_aman
+        GetSystemTimePreciseAsFileTime(&ft)
+    selesai
     kembalikan (ft - 116444736000000000) * 100
 selesai
 
@@ -910,7 +970,9 @@ ekspor fungsi os_tidur(ns: bulat)
             jika potong > 2147483647 maka
                 potong = 2147483647
             selesai
-            Sleep(taktanda32(potong))
+            tidak_aman
+                Sleep(taktanda32(potong))
+            selesai
             ms = ms - potong
         selesai
     selesai
@@ -937,21 +999,25 @@ selesai
 
 # `alamat` = `alamat_sistem(f)` dengan `f`: `fungsi(*byte)`.
 ekspor fungsi os_utas_buat(alamat: *byte, argumen: *byte): Utas!GalatOS
-    var h = bulat_dari_penunjuk(CreateThread(nihil(), 0, alamat, argumen, 0, nihil()))
-    jika h == 0 maka
-        kembalikan galat_terakhir()
+    tidak_aman
+        var h = bulat_dari_penunjuk(CreateThread(nihil(), 0, alamat, argumen, 0, nihil()))
+        jika h == 0 maka
+            kembalikan galat_terakhir()
+        selesai
+        kembalikan Utas(pegangan: h)
     selesai
-    kembalikan Utas(pegangan: h)
 selesai
 
 # Menutup pegangan utas, juga bila menunggu gagal.
 ekspor fungsi os_utas_tunggu(u: Utas): boolan!GalatOS
-    var h = penunjuk_dari_bulat(u.pegangan)
-    var r = bulat(WaitForSingleObject(h, 4294967295))
-    var g = bulat(GetLastError())
-    CloseHandle(h)
-    jika r != 0 maka
-        kembalikan peta_galat(g)
+    tidak_aman
+        var h = penunjuk_dari_bulat(u.pegangan)
+        var r = bulat(WaitForSingleObject(h, 4294967295))
+        var g = bulat(GetLastError())
+        CloseHandle(h)
+        jika r != 0 maka
+            kembalikan peta_galat(g)
+        selesai
     selesai
     kembalikan benar
 selesai
@@ -961,7 +1027,9 @@ ekspor fungsi os_jumlah_inti(): bulat
     var p = alokasi<byte>(48)
     var s = irisan(p, 48)
     nol(s)
-    GetSystemInfo(p)
+    tidak_aman
+        GetSystemInfo(p)
+    selesai
     var n = muat_le(s, 32, 4)
     bebaskan(p, 48)
     jika n < 1 maka
@@ -972,23 +1040,31 @@ selesai
 
 # Penunggu = peristiwa swa-setel, awal tak bersinyal. `keadaan` hanya dipakai target Linux.
 ekspor fungsi os_penunggu_buat(): bulat!GalatOS
-    var h = bulat_dari_penunjuk(CreateEventW(nihil(), 0, 0, nihil()))
-    jika h == 0 maka
-        kembalikan galat_terakhir()
+    tidak_aman
+        var h = bulat_dari_penunjuk(CreateEventW(nihil(), 0, 0, nihil()))
+        jika h == 0 maka
+            kembalikan galat_terakhir()
+        selesai
+        kembalikan h
     selesai
-    kembalikan h
 selesai
 
 ekspor fungsi os_penunggu_tidur(penunggu: bulat, keadaan: *bulat32)
-    WaitForSingleObject(penunjuk_dari_bulat(penunggu), 4294967295)
+    tidak_aman
+        WaitForSingleObject(penunjuk_dari_bulat(penunggu), 4294967295)
+    selesai
 selesai
 
 ekspor fungsi os_penunggu_bangun(penunggu: bulat, keadaan: *bulat32)
-    SetEvent(penunjuk_dari_bulat(penunggu))
+    tidak_aman
+        SetEvent(penunjuk_dari_bulat(penunggu))
+    selesai
 selesai
 
 ekspor fungsi os_penunggu_tutup(penunggu: bulat)
-    CloseHandle(penunjuk_dari_bulat(penunggu))
+    tidak_aman
+        CloseHandle(penunjuk_dari_bulat(penunggu))
+    selesai
 selesai
 
 # Memori proses untuk `memori_jalan`; hasil nol = gagal.
@@ -1000,9 +1076,13 @@ selesai
 
 # `HEAP_ZERO_MEMORY` = 8; blok x64 selaras 16.
 ekspor fungsi os_memori_ambil(ukuran: bulat): *byte
-    kembalikan HeapAlloc(GetProcessHeap(), 8, ukuran)
+    tidak_aman
+        kembalikan HeapAlloc(GetProcessHeap(), 8, ukuran)
+    selesai
 selesai
 
 ekspor fungsi os_memori_lepas(p: *byte)
-    HeapFree(GetProcessHeap(), 0, p)
+    tidak_aman
+        HeapFree(GetProcessHeap(), 0, p)
+    selesai
 selesai

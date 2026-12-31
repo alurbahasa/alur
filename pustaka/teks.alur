@@ -248,7 +248,9 @@ selesai
 # Penyangga `n` byte; `n` = 0 tidak dialokasikan.
 fungsi ruang(n: bulat): *byte
     jika n == 0 maka
-        kembalikan penunjuk_dari_bulat(0)
+        tidak_aman
+            kembalikan penunjuk_dari_bulat(0)
+        selesai
     selesai
     kembalikan alokasi<byte>(n)
 selesai
@@ -260,7 +262,9 @@ ekspor fungsi tulis_di(tujuan: []byte, pos: bulat, s: teks): bulat
         kembalikan pos
     selesai
     pastikan(pos >= 0 dan n <= panjang(tujuan) - pos, "teks: di luar tujuan")
-    salin_memori(penunjuk_geser<byte>(data_irisan(tujuan), pos), data_irisan(s), n)
+    tidak_aman
+        salin_memori(penunjuk_geser<byte>(data_irisan(tujuan), pos), data_irisan(s), n)
+    selesai
     kembalikan pos + n
 selesai
 

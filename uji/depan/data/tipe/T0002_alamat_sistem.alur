@@ -1,4 +1,6 @@
 # standar
 fungsi f(p: *byte)
-    var a = alamat_sistem(p)
+    tidak_aman
+        var a = alamat_sistem(p)
+    selesai
 selesai

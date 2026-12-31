@@ -24,7 +24,9 @@ fungsi kepala(blok: *byte): *Kepala
 selesai
 
 fungsi terisi(blok: *byte): boolan
-    kembalikan bulat_dari_penunjuk(blok) != 0
+    tidak_aman
+        kembalikan bulat_dari_penunjuk(blok) != 0
+    selesai
 selesai
 
 fungsi blok_baru(kapasitas: bulat, berikut: *byte): *byte
@@ -39,8 +41,10 @@ selesai
 
 ekspor fungsi baru(blok: bulat): Arena
     pastikan(blok > 0, "arena: ukuran blok harus positif")
-    var b = blok_baru(blok, penunjuk_dari_bulat(0))
-    kembalikan Arena(pertama: b, aktif: b, ukuran_blok: blok)
+    tidak_aman
+        var b = blok_baru(blok, penunjuk_dari_bulat(0))
+        kembalikan Arena(pertama: b, aktif: b, ukuran_blok: blok)
+    selesai
 selesai
 
 # Pakai blok berikutnya bila muat; bila tidak, sisipkan blok baru sesudah blok aktif.

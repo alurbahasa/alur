@@ -296,10 +296,7 @@ ekspor fungsi tipe_periksa_modul(
     )
     x.standar = standar
     x.modul_os = modul_os
-    # Pustaka standar dikecualikan sementara (Desain Bahasa, Model memori).
-    jika tidak standar maka
-        periksa_tidak_aman(bn, &x, dg, inti)
-    selesai
+    periksa_tidak_aman(bn, &x, dg, inti)
     var akar = ph.pohon_simpul(inti.pohon, inti.pohon.akar)
     untuk i dalam 0 .. bulat(akar.daftar_jumlah) lakukan
         var id = ph.pohon_anak(inti.pohon, akar, i)
