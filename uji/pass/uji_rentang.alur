@@ -192,3 +192,61 @@ uji "rentang: kurang satu dari yang lebih kecil dipertahankan"
     var x = limpah_fakta(Op.LimpahKurang, 1, benar)
     pastikan(bulat(x.op) == bulat(Op.LimpahKurang), "tetap")
 selesai
+
+# Loop `p` dari `awal`, naik `langkah`, selama `p < 5`; hasil = cek batas `p >= 5`.
+fungsi batas_loop(awal: bulat, langkah: bulat): Instr
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
+    var v = bg.bangun_var(&b, TipeIr.I64)
+    var mula = bg.bangun_konstan(&b, TipeIr.I64, awal)
+    bg.bangun_def(&b, v, mula)
+    var n = bg.bangun_konstan(&b, TipeIr.I64, 5)
+    var kepala = bg.bangun_blok(&b)
+    bg.bangun_lompat(&b, kepala)
+    bg.bangun_pilih(&b, kepala)
+    var i = bg.bangun_pakai(&b, v)
+    var syarat = bg.bangun_banding(&b, Kondisi.Kurang, i, n)
+    var isi = bg.bangun_blok(&b)
+    var keluar = bg.bangun_blok(&b)
+    bg.bangun_cabang(&b, syarat, isi, keluar)
+    bg.bangun_segel(&b, isi)
+    bg.bangun_segel(&b, keluar)
+    bg.bangun_pilih(&b, keluar)
+    bg.bangun_kembalikan(&b, i)
+    bg.bangun_pilih(&b, isi)
+    var cek = bg.bangun_banding(&b, Kondisi.LebihSamaT, i, n)
+    var c = bg.bangun_konstan(&b, TipeIr.I64, langkah)
+    var lanjut_ = bg.bangun_biner(&b, Op.Tambah, TipeIr.I64, i, c)
+    bg.bangun_def(&b, v, lanjut_)
+    var gagal = bg.bangun_blok(&b)
+    var aman = bg.bangun_blok(&b)
+    bg.bangun_cabang(&b, cek, gagal, aman)
+    bg.bangun_segel(&b, gagal)
+    bg.bangun_segel(&b, aman)
+    bg.bangun_pilih(&b, gagal)
+    bg.bangun_panik(&b, 7)
+    bg.bangun_pilih(&b, aman)
+    bg.bangun_lompat(&b, kepala)
+    bg.bangun_segel(&b, kepala)
+    bg.bangun_selesai(&b)
+    buang_periksa(&b.p)
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    var hasil = dft.ambil<Instr>(b.p.instr, indeks(cek))
+    bg.bangun_lepas(b)
+    kembalikan hasil
+selesai
+
+uji "rentang: batas indeks loop naik satu dibuang"
+    var x = batas_loop(0, 1)
+    pastikan(bulat(x.op) == bulat(Op.Konstan) dan x.imm == 0, "dibuang")
+selesai
+
+uji "rentang: batas indeks loop berawal negatif dipertahankan"
+    var x = batas_loop(-1, 1)
+    pastikan(bulat(x.op) == bulat(Op.Banding), "tetap")
+selesai
+
+uji "rentang: batas indeks loop naik dua dipertahankan"
+    var x = batas_loop(0, 2)
+    pastikan(bulat(x.op) == bulat(Op.Banding), "tetap")
+selesai

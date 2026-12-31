@@ -1,7 +1,8 @@
 # Buang pemeriksaan limpah dan batas yang berulang (Desain Optimasi bagian 4, tahap 1).
 impor daftar sebagai dft
-impor inti_alur.tabel ambil id_kosong, id_kosong_p, indeks
+impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 impor tengah_alur.dominasi ambil Dominasi, dominasi_hitung, dominasi_lepas, mendominasi
+impor tengah_alur.pendahulu ambil Pendahulu, pendahulu_awal, pendahulu_catat, pendahulu_lepas
 impor tengah_alur.ir ambil Blok, Fungsi, Instr, Kondisi, Op, Operan, Program, TipeIr, rangkai_kosong
 
 # Pemeriksaan milik satu fungsi.
@@ -322,15 +323,178 @@ fungsi aman_fakta(p: *Program, d: *Dominasi, u: dft.Daftar<Fakta>, c: Periksa): 
     kembalikan salah
 selesai
 
+# Indeks satu program untuk menelusuri argumen parameter blok.
+rekaman Induksi
+    pred: Pendahulu
+    milik: dft.Daftar<bulat> # parameter blok -> blok; -1 = bukan parameter
+    masuk: bulat # blok masuk fungsi berjalan
+selesai
+
+fungsi catat_fungsi(p: *Program, g: *Induksi, d: *Dominasi, f: Fungsi)
+    var blok = dft.baru<bulat>()
+    var b = f.masuk
+    g.masuk = indeks(b)
+    selama tidak id_kosong_p(b) lakukan
+        var bl = dft.ambil<Blok>(p.blok, indeks(b))
+        dft.tambah<bulat>(&blok, indeks(b))
+        var o = bl.param.kepala
+        selama tidak id_kosong_p(o) lakukan
+            var x = dft.ambil<Operan>(p.operan, indeks(o))
+            dft.pasang<bulat>(g.milik, indeks(x.nilai), indeks(b))
+            o = x.berikut
+        selesai
+        b = bl.berikut
+    selesai
+    pendahulu_catat(p, &g.pred, d, blok)
+    dft.lepas<bulat>(blok)
+selesai
+
+# Operan ke-`n` rangkai; -1 = tidak ada.
+fungsi nilai_ke(p: *Program, awal: Id, n: bulat): bulat
+    var o = awal
+    var sisa_ = n
+    selama tidak id_kosong_p(o) lakukan
+        var x = dft.ambil<Operan>(p.operan, indeks(o))
+        jika sisa_ == 0 maka
+            kembalikan indeks(x.nilai)
+        selesai
+        sisa_ = sisa_ - 1
+        o = x.berikut
+    selesai
+    kembalikan -1
+selesai
+
+fungsi posisi_param(p: *Program, blok: bulat, i: bulat): bulat
+    var bl = dft.ambil<Blok>(p.blok, blok)
+    var n = 0
+    selama nilai_ke(p, bl.param.kepala, n) >= 0 lakukan
+        jika nilai_ke(p, bl.param.kepala, n) == i maka
+            kembalikan n
+        selesai
+        n = n + 1
+    selesai
+    kembalikan -1
+selesai
+
+fungsi konstan_tak_negatif(p: *Program, i: bulat): boolan
+    var s = konstan_i64(p, i)
+    kembalikan s.tahu dan s.bawah >= 0
+selesai
+
+# Argumen `a` dari blok `b` menjaga parameter `i` tak negatif.
+fungsi argumen_aman(
+    p: *Program,
+    d: *Dominasi,
+    u: dft.Daftar<Fakta>,
+    i: bulat,
+    a: bulat,
+    b: bulat,
+): boolan
+    jika a == i atau konstan_tak_negatif(p, a) maka
+        kembalikan benar
+    selesai
+    var x = dft.ambil<Instr>(p.instr, a)
+    jika bulat(x.op) != bulat(Op.Tambah) maka
+        kembalikan salah
+    selesai
+    var kiri = operan_ke(p, x, 0)
+    var kanan = operan_ke(p, x, 1)
+    var naik = kiri == i dan konstan_satu(p, kanan)
+    jika tidak (naik atau (kanan == i dan konstan_satu(p, kiri))) maka
+        kembalikan salah
+    selesai
+    # `i < x` sebelum naik satu: tidak melilit.
+    untuk n dalam 0 .. dft.panjang<Fakta>(u) lakukan
+        var k = dft.ambil<Fakta>(u, n)
+        jika k.kecil == i dan mendominasi(d, k.blok, b) maka
+            kembalikan benar
+        selesai
+    selesai
+    kembalikan salah
+selesai
+
+# Induksi: semua argumen masuk parameter blok `i` aman.
+fungsi tak_negatif(
+    p: *Program,
+    g: *Induksi,
+    d: *Dominasi,
+    u: dft.Daftar<Fakta>,
+    i: bulat,
+): boolan
+    jika konstan_tak_negatif(p, i) maka
+        kembalikan benar
+    selesai
+    var x = dft.ambil<Instr>(p.instr, i)
+    var h = dft.ambil<bulat>(g.milik, i)
+    jika bulat(x.tipe) != bulat(TipeIr.I64) atau h < 0 atau h == g.masuk maka
+        kembalikan salah
+    selesai
+    var n = posisi_param(p, h, i)
+    var e = dft.ambil<bulat>(g.pred.kepala, h)
+    jika n < 0 atau e < 0 maka
+        kembalikan salah
+    selesai
+    selama e >= 0 lakukan
+        var b = dft.ambil<bulat>(g.pred.asal, e)
+        var bl = dft.ambil<Blok>(p.blok, b)
+        var t = dft.ambil<Instr>(p.instr, indeks(bl.terakhir))
+        jika tidak id_kosong_p(t.s1) dan indeks(t.s1) == h maka
+            jika tidak argumen_aman(p, d, u, i, nilai_ke(p, t.arg1.kepala, n), b) maka
+                kembalikan salah
+            selesai
+        selesai
+        jika tidak id_kosong_p(t.s2) dan indeks(t.s2) == h maka
+            jika tidak argumen_aman(p, d, u, i, nilai_ke(p, t.arg2.kepala, n), b) maka
+                kembalikan salah
+            selesai
+        selesai
+        e = dft.ambil<bulat>(g.pred.sambung, e)
+    selesai
+    kembalikan benar
+selesai
+
+# Batas indeks `a >= n` mustahil bila `0 <= a` dan `a < n`.
+fungsi aman_batas(
+    p: *Program,
+    g: *Induksi,
+    d: *Dominasi,
+    u: dft.Daftar<Fakta>,
+    c: Periksa,
+): boolan
+    var x = dft.ambil<Instr>(p.instr, c.instr)
+    jika bulat(x.op) != bulat(Op.Banding) maka
+        kembalikan salah
+    selesai
+    var a = operan_ke(p, x, 0)
+    var batas = operan_ke(p, x, 1)
+    untuk n dalam 0 .. dft.panjang<Fakta>(u) lakukan
+        var k = dft.ambil<Fakta>(u, n)
+        jika k.kecil == a dan mendominasi(d, k.blok, c.blok) maka
+            jika nilai_sama(p, k.besar, batas) dan tak_negatif(p, g, d, u, a) maka
+                kembalikan benar
+            selesai
+        selesai
+    selesai
+    kembalikan salah
+selesai
+
 # Keputusan diambil atas IR asli, lalu ditulis sekaligus.
-fungsi rentang_fungsi(p: *Program, d: *Dominasi, f: Fungsi, pred: dft.Daftar<bulat>)
+fungsi rentang_fungsi(
+    p: *Program,
+    g: *Induksi,
+    d: *Dominasi,
+    f: Fungsi,
+    pred: dft.Daftar<bulat>,
+)
     hitung_pred(p, f, pred)
+    catat_fungsi(p, g, d, f)
     var u = kumpul(p, f, pred)
     var fakta = kumpul_fakta(p, f, pred)
     var buang = dft.baru<bulat>()
     untuk k dalam 0 .. dft.panjang<Periksa>(u) lakukan
         var c = dft.ambil<Periksa>(u, k)
         var aman = aman_selang(p, c.instr) atau aman_fakta(p, d, fakta, c)
+        aman = aman atau aman_batas(p, g, d, fakta, c)
         jika terbukti(p, d, u, k) atau aman maka
             dft.tambah<bulat>(&buang, c.instr)
         selesai
@@ -354,10 +518,16 @@ ekspor fungsi buang_periksa(p: *Program)
         dft.tambah<bulat>(&pred, 0)
     selesai
     var d = dominasi_hitung(p)
+    var g = Induksi(pred: pendahulu_awal(p), milik: dft.baru<bulat>(), masuk: -1)
+    untuk _ dalam 0 .. dft.panjang<Instr>(p.instr) lakukan
+        dft.tambah<bulat>(&g.milik, -1)
+    selesai
     untuk n dalam 0 .. dft.panjang<Fungsi>(p.daftar_fungsi) lakukan
         var f = dft.ambil<Fungsi>(p.daftar_fungsi, n)
-        rentang_fungsi(p, &d, f, pred)
+        rentang_fungsi(p, &g, &d, f, pred)
     selesai
+    dft.lepas<bulat>(g.milik)
+    pendahulu_lepas(g.pred)
     dominasi_lepas(d)
     dft.lepas<bulat>(pred)
 selesai
