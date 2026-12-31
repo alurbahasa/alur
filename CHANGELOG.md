@@ -8,14 +8,11 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
 ## [Unreleased]
 
+## [0.1.0-rc.4] - 2026-12-31
+
 ### Changed
 
-- Profil `rilis` membuang cek limpah `a + 1` dan `b - 1` yang terbukti aman dari `a < b`.
-- Profil `rilis` memakai nilai medan lokal langsung, tanpa lewat memori.
-- Profil `rilis` tidak menghitung ulang operasi yang hasilnya sudah ada.
-- Profil `rilis` menghitung operasi tetap di luar loop.
-- Profil `rilis` mengganti perkalian dengan pangkat dua menjadi geser.
-- Profil `rilis` tidak memuat ulang nilai memori yang belum berubah, juga lintas cabang dan loop.
+- Program profil `rilis` lebih cepat: cek, perhitungan, dan pemuatan memori berulang dibuang.
 
 ### Added
 
