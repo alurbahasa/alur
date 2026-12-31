@@ -8,6 +8,8 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
 ## [Unreleased]
 
+## [0.1.0-rc.5] - 2026-12-31
+
 ### Changed
 
 - Atribut `sebaris` dan `jangan_sebaris` kini memengaruhi inline pada profil `rilis`.
