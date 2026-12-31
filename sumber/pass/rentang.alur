@@ -336,25 +336,74 @@ rekaman Fakta
     k: bulat
 selesai
 
-# Fakta dari `cabang` atas `banding` yang sasarannya berpendahulu tunggal.
-fungsi kumpul_fakta(p: *Program, f: Fungsi, pred: dft.Daftar<bulat>): dft.Daftar<Fakta>
-    var hasil = dft.baru<Fakta>()
-    var b = f.masuk
-    selama tidak id_kosong_p(b) lakukan
-        var bl = dft.ambil<Blok>(p.blok, indeks(b))
-        jika tidak id_kosong_p(bl.terakhir) maka
-            var t = dft.ambil<Instr>(p.instr, indeks(bl.terakhir))
-            jika bulat(t.op) == bulat(Op.Cabang) maka
-                tambah_fakta(p, &hasil, t, pred)
-            selesai
-        selesai
-        b = bl.berikut
-    selesai
-    kembalikan hasil
+# Daftar fakta yang diisi lewat penunjuk.
+rekaman Kumpulan
+    fakta: dft.Daftar<Fakta>
 selesai
 
-fungsi tambah_fakta(p: *Program, hasil: *dft.Daftar<Fakta>, t: Instr, pred: dft.Daftar<bulat>)
-    var x = dft.ambil<Instr>(p.instr, operan_ke(p, t, 0))
+# Fakta dari `cabang` atas `banding` atau parameter `boolan`; sasaran berpendahulu tunggal.
+fungsi kumpul_fakta(
+    p: *Program,
+    g: *Induksi,
+    d: *Dominasi,
+    f: Fungsi,
+    pred: dft.Daftar<bulat>,
+): dft.Daftar<Fakta>
+    var hasil = Kumpulan(fakta: dft.baru<Fakta>())
+    # Fakta langsung dikumpulkan lebih dulu karena diwarisi fakta turunan.
+    untuk turunan dalam 0 .. 2 lakukan
+        var b = f.masuk
+        selama tidak id_kosong_p(b) lakukan
+            var bl = dft.ambil<Blok>(p.blok, indeks(b))
+            jika tidak id_kosong_p(bl.terakhir) maka
+                var t = dft.ambil<Instr>(p.instr, indeks(bl.terakhir))
+                jika bulat(t.op) == bulat(Op.Cabang) maka
+                    fakta_cabang(p, g, d, &hasil, t, pred, turunan == 1)
+                selesai
+            selesai
+            b = bl.berikut
+        selesai
+    selesai
+    kembalikan hasil.fakta
+selesai
+
+fungsi fakta_cabang(
+    p: *Program,
+    g: *Induksi,
+    d: *Dominasi,
+    hasil: *Kumpulan,
+    t: Instr,
+    pred: dft.Daftar<bulat>,
+    turunan: boolan,
+)
+    var syarat = operan_ke(p, t, 0)
+    var ya = indeks(t.s1)
+    var tidak_ = indeks(t.s2)
+    jika dft.ambil<bulat>(pred, ya) == 1 maka
+        jika turunan maka
+            fakta_parameter(p, g, d, hasil, syarat, benar, ya, 4)
+        lainnya
+            fakta_banding(p, hasil, syarat, benar, ya)
+        selesai
+    selesai
+    jika dft.ambil<bulat>(pred, tidak_) == 1 maka
+        jika turunan maka
+            fakta_parameter(p, g, d, hasil, syarat, salah, tidak_, 4)
+        lainnya
+            fakta_banding(p, hasil, syarat, salah, tidak_)
+        selesai
+    selesai
+selesai
+
+# Fakta di `tuju` bila `banding` `v` bernilai `nilai`.
+fungsi fakta_banding(
+    p: *Program,
+    hasil: *Kumpulan,
+    v: bulat,
+    nilai: boolan,
+    tuju: bulat,
+)
+    var x = dft.ambil<Instr>(p.instr, v)
     jika bulat(x.op) != bulat(Op.Banding) maka
         kembalikan
     selesai
@@ -377,14 +426,104 @@ fungsi tambah_fakta(p: *Program, hasil: *dft.Daftar<Fakta>, t: Instr, pred: dft.
     jika k == bulat(Kondisi.Kurang) atau k == bulat(Kondisi.Lebih) maka
         geser = 1
     selesai
-    var ya = indeks(t.s1)
-    var tidak_ = indeks(t.s2)
-    jika dft.ambil<bulat>(pred, ya) == 1 maka
-        dft.tambah<Fakta>(hasil, Fakta(blok: ya, a: a, b: c, k: 0 - geser))
+    jika nilai maka
+        dft.tambah<Fakta>(&hasil.fakta, Fakta(blok: tuju, a: a, b: c, k: 0 - geser))
+    lainnya
+        dft.tambah<Fakta>(&hasil.fakta, Fakta(blok: tuju, a: c, b: a, k: geser - 1))
     selesai
-    jika dft.ambil<bulat>(pred, tidak_) == 1 maka
-        dft.tambah<Fakta>(hasil, Fakta(blok: tidak_, a: c, b: a, k: geser - 1))
+selesai
+
+# Tepi dari penutup `t` berargumen `a` dapat membawa `nilai` ke parameter.
+fungsi tepi_layak(p: *Program, t: Instr, a: bulat, ke_benar: boolan, nilai: boolan): boolan
+    var x = dft.ambil<Instr>(p.instr, a)
+    jika bulat(x.op) == bulat(Op.Konstan) maka
+        kembalikan (x.imm != 0) == nilai
     selesai
+    jika bulat(t.op) != bulat(Op.Cabang) atau operan_ke(p, t, 0) != a maka
+        kembalikan benar
+    selesai
+    kembalikan ke_benar == nilai
+selesai
+
+# Pendahulu layak parameter: jumlahnya, blok, argumen, dan sisi tepinya.
+rekaman Layak
+    jumlah: bulat
+    asal: bulat
+    arg: bulat
+    ke_benar: boolan
+selesai
+
+fungsi cari_layak(p: *Program, g: *Induksi, h: bulat, n: bulat, nilai: boolan): Layak
+    var hasil = Layak(jumlah: 0, asal: -1, arg: -1, ke_benar: salah)
+    var e = dft.ambil<bulat>(g.pred.kepala, h)
+    selama e >= 0 lakukan
+        var b = dft.ambil<bulat>(g.pred.asal, e)
+        var bl = dft.ambil<Blok>(p.blok, b)
+        var t = dft.ambil<Instr>(p.instr, indeks(bl.terakhir))
+        jika tidak id_kosong_p(t.s1) dan indeks(t.s1) == h maka
+            var a = nilai_ke(p, t.arg1.kepala, n)
+            jika tepi_layak(p, t, a, benar, nilai) maka
+                hasil = Layak(jumlah: hasil.jumlah + 1, asal: b, arg: a, ke_benar: benar)
+            selesai
+        selesai
+        jika tidak id_kosong_p(t.s2) dan indeks(t.s2) == h maka
+            var c = nilai_ke(p, t.arg2.kepala, n)
+            jika tepi_layak(p, t, c, salah, nilai) maka
+                hasil = Layak(jumlah: hasil.jumlah + 1, asal: b, arg: c, ke_benar: salah)
+            selesai
+        selesai
+        e = dft.ambil<bulat>(g.pred.sambung, e)
+    selesai
+    kembalikan hasil
+selesai
+
+# `v` parameter `boolan` bernilai `nilai` di `tuju`: warisi fakta satu-satunya pendahulu layak.
+fungsi fakta_parameter(
+    p: *Program,
+    g: *Induksi,
+    d: *Dominasi,
+    hasil: *Kumpulan,
+    v: bulat,
+    nilai: boolan,
+    tuju: bulat,
+    sisa_dalam: bulat,
+)
+    var h = dft.ambil<bulat>(g.milik, v)
+    jika sisa_dalam == 0 atau h < 0 atau h == g.masuk maka
+        kembalikan
+    selesai
+    var l = cari_layak(p, g, h, posisi_param(p, h, v), nilai)
+    # Pendahulu yang didominasi `h` = tepi balik loop: nilainya milik putaran lalu.
+    jika l.jumlah != 1 atau mendominasi(d, h, l.asal) maka
+        kembalikan
+    selesai
+    var lama = dft.panjang<Fakta>(hasil.fakta)
+    untuk j dalam 0 .. lama lakukan
+        var k = dft.ambil<Fakta>(hasil.fakta, j)
+        jika mendominasi(d, k.blok, l.asal) dan tidak mendominasi(d, k.blok, tuju) maka
+            dft.tambah<Fakta>(&hasil.fakta, Fakta(blok: tuju, a: k.a, b: k.b, k: k.k))
+        selesai
+    selesai
+    var bl = dft.ambil<Blok>(p.blok, l.asal)
+    var t = dft.ambil<Instr>(p.instr, indeks(bl.terakhir))
+    jika bulat(t.op) == bulat(Op.Cabang) maka
+        fakta_syarat(p, g, d, hasil, operan_ke(p, t, 0), l.ke_benar, tuju, sisa_dalam - 1)
+    selesai
+    fakta_syarat(p, g, d, hasil, l.arg, nilai, tuju, sisa_dalam - 1)
+selesai
+
+fungsi fakta_syarat(
+    p: *Program,
+    g: *Induksi,
+    d: *Dominasi,
+    hasil: *Kumpulan,
+    v: bulat,
+    nilai: boolan,
+    tuju: bulat,
+    sisa_dalam: bulat,
+)
+    fakta_banding(p, hasil, v, nilai, tuju)
+    fakta_parameter(p, g, d, hasil, v, nilai, tuju, sisa_dalam)
 selesai
 
 fungsi konstan_satu(p: *Program, i: bulat): boolan
@@ -589,7 +728,7 @@ fungsi rentang_fungsi(
     hitung_pred(p, f, pred)
     catat_fungsi(p, g, d, f)
     var u = kumpul(p, f, pred)
-    var fakta = kumpul_fakta(p, f, pred)
+    var fakta = kumpul_fakta(p, g, d, f, pred)
     var buang = dft.baru<bulat>()
     untuk k dalam 0 .. dft.panjang<Periksa>(u) lakukan
         var c = dft.ambil<Periksa>(u, k)

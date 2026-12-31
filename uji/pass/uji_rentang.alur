@@ -297,3 +297,102 @@ uji "rentang: limpah berbatas satu sisi dipertahankan"
     var x = kali_berbatas(salah)
     pastikan(bulat(x.op) == bulat(Op.LimpahKali), "tetap")
 selesai
+
+# `x >= 0 dan x < 100` lewat parameter `boolan`, lalu `x * x` di sisi benar atau salah.
+fungsi kali_dan(di_benar: boolan): Instr
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
+    var x = bg.bangun_param(&b, TipeIr.I64)
+    var v = bg.bangun_var(&b, TipeIr.I1)
+    var nol = bg.bangun_konstan(&b, TipeIr.I64, 0)
+    var n = bg.bangun_konstan(&b, TipeIr.I64, 100)
+    var kiri = bg.bangun_banding(&b, Kondisi.LebihSama, x, nol)
+    bg.bangun_def(&b, v, kiri)
+    var kanan_blok = bg.bangun_blok(&b)
+    var akhir = bg.bangun_blok(&b)
+    bg.bangun_cabang(&b, kiri, kanan_blok, akhir)
+    bg.bangun_segel(&b, kanan_blok)
+    bg.bangun_pilih(&b, kanan_blok)
+    var kanan = bg.bangun_banding(&b, Kondisi.Kurang, x, n)
+    bg.bangun_def(&b, v, kanan)
+    bg.bangun_lompat(&b, akhir)
+    bg.bangun_segel(&b, akhir)
+    bg.bangun_pilih(&b, akhir)
+    var syarat = bg.bangun_pakai(&b, v)
+    var ya = bg.bangun_blok(&b)
+    var tidak_ = bg.bangun_blok(&b)
+    bg.bangun_cabang(&b, syarat, ya, tidak_)
+    bg.bangun_segel(&b, ya)
+    bg.bangun_segel(&b, tidak_)
+    var tuju = tidak_
+    var lain = ya
+    jika di_benar maka
+        tuju = ya
+        lain = tidak_
+    selesai
+    bg.bangun_pilih(&b, lain)
+    bg.bangun_kembalikan(&b, x)
+    bg.bangun_pilih(&b, tuju)
+    var cek = bg.bangun_bertanda(&b, Op.LimpahKali, TipeIr.I1, benar, x, x)
+    bg.bangun_kembalikan(&b, x)
+    bg.bangun_selesai(&b)
+    buang_periksa(&b.p)
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    var hasil = dft.ambil<Instr>(b.p.instr, indeks(cek))
+    bg.bangun_lepas(b)
+    kembalikan hasil
+selesai
+
+uji "rentang: limpah di sisi benar dan hubung singkat dibuang"
+    var x = kali_dan(benar)
+    pastikan(bulat(x.op) == bulat(Op.Konstan) dan x.imm == 0, "dibuang")
+selesai
+
+uji "rentang: limpah di sisi salah dan hubung singkat dipertahankan"
+    var x = kali_dan(salah)
+    pastikan(bulat(x.op) == bulat(Op.LimpahKali), "tetap")
+selesai
+
+# `x < 0 atau x >= 100`; di sisi salah `x` berada di `0 .. 100`.
+fungsi kali_atau(): Instr
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
+    var x = bg.bangun_param(&b, TipeIr.I64)
+    var v = bg.bangun_var(&b, TipeIr.I1)
+    var nol = bg.bangun_konstan(&b, TipeIr.I64, 0)
+    var n = bg.bangun_konstan(&b, TipeIr.I64, 100)
+    var kiri = bg.bangun_banding(&b, Kondisi.Kurang, x, nol)
+    bg.bangun_def(&b, v, kiri)
+    var kanan_blok = bg.bangun_blok(&b)
+    var akhir = bg.bangun_blok(&b)
+    bg.bangun_cabang(&b, kiri, akhir, kanan_blok)
+    bg.bangun_segel(&b, kanan_blok)
+    bg.bangun_pilih(&b, kanan_blok)
+    var kanan = bg.bangun_banding(&b, Kondisi.LebihSama, x, n)
+    bg.bangun_def(&b, v, kanan)
+    bg.bangun_lompat(&b, akhir)
+    bg.bangun_segel(&b, akhir)
+    bg.bangun_pilih(&b, akhir)
+    var syarat = bg.bangun_pakai(&b, v)
+    var luar_ = bg.bangun_blok(&b)
+    var dalam_ = bg.bangun_blok(&b)
+    bg.bangun_cabang(&b, syarat, luar_, dalam_)
+    bg.bangun_segel(&b, luar_)
+    bg.bangun_segel(&b, dalam_)
+    bg.bangun_pilih(&b, luar_)
+    bg.bangun_kembalikan(&b, x)
+    bg.bangun_pilih(&b, dalam_)
+    var cek = bg.bangun_bertanda(&b, Op.LimpahKali, TipeIr.I1, benar, x, x)
+    bg.bangun_kembalikan(&b, x)
+    bg.bangun_selesai(&b)
+    buang_periksa(&b.p)
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    var hasil = dft.ambil<Instr>(b.p.instr, indeks(cek))
+    bg.bangun_lepas(b)
+    kembalikan hasil
+selesai
+
+uji "rentang: limpah di sisi salah atau hubung singkat dibuang"
+    var x = kali_atau()
+    pastikan(bulat(x.op) == bulat(Op.Konstan) dan x.imm == 0, "dibuang")
+selesai
