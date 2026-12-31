@@ -231,10 +231,6 @@ ekspor fungsi sumber_panjang(s: Sumber): taktanda32
     kembalikan taktanda32(panjang(lihat(s.isi)))
 selesai
 
-ekspor fungsi sumber_hash(s: Sumber): taktanda64
-    kembalikan s.hash
-selesai
-
 # Jumlah baris, paling sedikit 1.
 ekspor fungsi sumber_jumlah_baris(s: Sumber): taktanda32
     kembalikan taktanda32(dft.panjang(s.awal_baris))

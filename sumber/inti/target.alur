@@ -35,16 +35,6 @@ ekspor rekaman Target
     ukuran_halaman: taktanda32
 selesai
 
-# Lebar register vektor dalam byte (0 = tanpa vektor); x86-64 = 16 (SSE2).
-ekspor fungsi target_lebar_vektor(t: Target): bulat
-    cocokkan t.isa
-        kasus Isa.X86_64 maka
-            kembalikan 16
-    selesai
-    galat_internal("inti", "target: ISA tidak dikenal")
-    kembalikan 0
-selesai
-
 # Nama baku tiap sumbu.
 ekspor fungsi isa_nama(x: Isa): teks
     cocokkan x

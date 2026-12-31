@@ -131,15 +131,6 @@ fungsi hash_ok(s: StatusHash): boolan
     selesai
 selesai
 
-fungsi hash_terlarang(s: StatusHash): boolan
-    cocokkan s
-        kasus StatusHash.Terlarang maka
-            kembalikan benar
-        kasus _ maka
-            kembalikan salah
-    selesai
-selesai
-
 fungsi hasil_hash(status: StatusHash, sebab: teks): HasilHash
     kembalikan HasilHash(status: status, hash: salin_teks(""), sebab: salin_teks(sebab))
 selesai

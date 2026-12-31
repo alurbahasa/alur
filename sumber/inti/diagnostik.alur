@@ -400,29 +400,6 @@ ekspor fungsi daftar_diagnostik_cetak_json(d: DaftarDiagnostik, sumber: DaftarSu
     dft.lepas(urutan)
 selesai
 
-# Menambahkan semua diagnostik `sumber` ke `tujuan` menurut urutan `sumber` (salinan penuh: label, catatan, saran, data);
-# `sumber` tidak berubah.
-ekspor fungsi daftar_diagnostik_gabung(tujuan: *DaftarDiagnostik, sumber: DaftarDiagnostik)
-    untuk i dalam 0 .. dft.panjang(sumber.isi) lakukan
-        var x = dft.ambil(sumber.isi, i)
-        var id = diagnostik_tambah(tujuan, x.tingkat, lihat(x.kode), x.rentang, lihat(x.pesan))
-        untuk k dalam 0 .. dft.panjang(x.label) lakukan
-            var l = dft.ambil(x.label, k)
-            diagnostik_tambah_label(tujuan, id, l.rentang, lihat(l.isi))
-        selesai
-        untuk k dalam 0 .. dft.panjang(x.catatan) lakukan
-            diagnostik_tambah_catatan(tujuan, id, lihat(dft.ambil(x.catatan, k)))
-        selesai
-        untuk k dalam 0 .. dft.panjang(x.saran) lakukan
-            var s = dft.ambil(x.saran, k)
-            diagnostik_tambah_saran(tujuan, id, s.rentang, lihat(s.pengganti), s.keyakinan)
-        selesai
-        jika dft.panjang(x.data) > 0 maka
-            diagnostik_atur_data(tujuan, id, lihat(dft.ambil(x.data, 0)))
-        selesai
-    selesai
-selesai
-
 ekspor fungsi daftar_diagnostik_lepas(d: DaftarDiagnostik)
     untuk i dalam 0 .. dft.panjang(d.isi) lakukan
         var x = dft.ambil(d.isi, i)
