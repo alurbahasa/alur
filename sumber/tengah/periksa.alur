@@ -1,7 +1,7 @@
 # Pemeriksa IR (Desain Turun). Melapor pelanggaran pertama;
 # pemanggil menjadikannya galat internal.
 impor daftar sebagai dft
-impor inti_alur.tabel ambil Id, id_kosong_p, indeks
+impor inti_alur.tabel ambil Id, id_kosong_p, indeks, daftar_isi
 impor ir ambil AturanTipe, Blok, DataIr, Fungsi, InfoOp, Instr, Kondisi, Op, Operan, Program, Rangkai, TipeIr, instr_hasil, op_info
 impor dominasi ambil Dominasi, dominasi_hitung, dominasi_lepas, mendominasi
 
@@ -24,14 +24,6 @@ rekaman Periksa
     terlihat: dft.Daftar<bulat> # per instruksi: 1 = sudah didefinisikan
     milik: dft.Daftar<bulat> # per blok: nomor fungsi
     potongan: boolan # deklarasi tanpa badan sah
-selesai
-
-fungsi isi(n: bulat, x: bulat): dft.Daftar<bulat>
-    var d = dft.baru<bulat>()
-    untuk i dalam 0 .. n lakukan
-        dft.tambah<bulat>(&d, x)
-    selesai
-    kembalikan d
 selesai
 
 fungsi instr_di(p: *Program, i: bulat): Instr
@@ -597,9 +589,9 @@ selesai
 fungsi periksa_semua(p: *Program, potongan: boolan): Langgar
     var ni = dft.panjang<Instr>(p.instr)
     var k = Periksa(
-        hadir: isi(ni, 0),
-        terlihat: isi(ni, 0),
-        milik: isi(dft.panjang<Blok>(p.blok), -1),
+        hadir: daftar_isi(ni, 0),
+        terlihat: daftar_isi(ni, 0),
+        milik: daftar_isi(dft.panjang<Blok>(p.blok), -1),
         potongan: potongan,
     )
     var hasil = Langgar.Sah

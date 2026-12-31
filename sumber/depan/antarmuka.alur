@@ -1,6 +1,6 @@
 # Model, tulis, baca bagian `ANTARMUKA` `.alp` (Desain Antarmuka). Tidak mengenal `Bertipe` dan berkas.
 impor daftar sebagai dft ambil Daftar
-impor inti_alur.serial ambil Pembaca, Penulis, baca_sleb, baca_tabel_teks, baca_u8, baca_uleb, sisa, pembaca_awal, tulis_sleb, tulis_tabel_teks, tulis_u8, tulis_uleb
+impor inti_alur.serial ambil Pembaca, Penulis, baca_sleb, baca_tabel_teks, baca_u8, baca_uleb, sisa, pembaca_awal, tulis_sleb, tulis_tabel_teks, tulis_u8, tulis_uleb, baca_angka32, baca_jumlah
 impor teks sebagai tk ambil TeksMilik
 impor teks.pembangun sebagai bgn
 impor inti_alur.posisi ambil Rentang, rentang_buat
@@ -332,46 +332,26 @@ ekspor fungsi antarmuka_tulis(x: *Antarmuka, w: *Penulis): boolan
     kembalikan benar
 selesai
 
-# Bilangan 0 .. 4294967295; lebih = pembaca gagal.
-fungsi ambil_angka(r: *Pembaca): bulat
-    var v = baca_uleb(r)
-    jika v > taktanda64(4294967295) maka
-        r.gagal = benar
-        kembalikan 0
-    selesai
-    kembalikan bulat(v)
-selesai
-
-# Jumlah entri: dibatasi `maks` dan sisa byte.
-fungsi ambil_jumlah(r: *Pembaca, maks: bulat): bulat
-    var n = ambil_angka(r)
-    jika n > maks atau n > sisa(r) maka
-        r.gagal = benar
-        kembalikan 0
-    selesai
-    kembalikan n
-selesai
-
 fungsi baca_simpul(r: *Pembaca, x: *Antarmuka)
     var macam = bulat(baca_u8(r))
     var bit = bulat(baca_u8(r))
     var bendera = bulat(baca_u8(r))
     var n = baca_uleb(r)
-    var a = ambil_angka(r)
-    var b = ambil_angka(r)
-    var modul = ambil_angka(r)
-    var nama = ambil_angka(r)
+    var a = baca_angka32(r)
+    var b = baca_angka32(r)
+    var modul = baca_angka32(r)
+    var nama = baca_angka32(r)
     var mulai = dft.panjang(x.anggota)
-    var jumlah = ambil_jumlah(r, batas_anggota - mulai)
+    var jumlah = baca_jumlah(r, batas_anggota - mulai)
     untuk k dalam 0 .. jumlah lakukan
-        var g_nama = ambil_angka(r)
-        var g_tipe = ambil_angka(r)
-        var g_tag = ambil_angka(r)
+        var g_nama = baca_angka32(r)
+        var g_tipe = baca_angka32(r)
+        var g_tag = baca_angka32(r)
         dft.tambah(&x.anggota, AntarAnggota(nama: g_nama, tipe: g_tipe, tag: g_tag))
     selesai
-    var tparam = ambil_jumlah(r, batas_anggota - dft.panjang(x.anggota))
+    var tparam = baca_jumlah(r, batas_anggota - dft.panjang(x.anggota))
     untuk k dalam 0 .. tparam lakukan
-        var p_tipe = ambil_angka(r)
+        var p_tipe = baca_angka32(r)
         dft.tambah(&x.anggota, AntarAnggota(nama: 0, tipe: p_tipe, tag: 0))
     selesai
     var t = AntarTipe(
@@ -393,29 +373,29 @@ selesai
 # `x` wajib baru (`antarmuka_baru`); `salah` = bagian rusak.
 ekspor fungsi antarmuka_baca(data: []byte, x: *Antarmuka): boolan
     var r = pembaca_awal(data)
-    jika ambil_angka(&r) != versi_antarmuka maka
+    jika baca_angka32(&r) != versi_antarmuka maka
         kembalikan salah
     selesai
     jika tidak baca_tabel_teks(&r, &x.teks, batas_str, batas_teks) maka
         kembalikan salah
     selesai
-    var nm = ambil_jumlah(&r, batas_str)
+    var nm = baca_jumlah(&r, batas_str)
     untuk i dalam 0 .. nm lakukan
-        var m = ambil_angka(&r)
+        var m = baca_angka32(&r)
         dft.tambah(&x.modul, m)
     selesai
-    var nt = ambil_jumlah(&r, batas_simpul)
+    var nt = baca_jumlah(&r, batas_simpul)
     untuk i dalam 0 .. nt lakukan
         jika tidak r.gagal maka
             baca_simpul(&r, x)
         selesai
     selesai
-    var ne = ambil_jumlah(&r, batas_ekspor)
+    var ne = baca_jumlah(&r, batas_ekspor)
     untuk i dalam 0 .. ne lakukan
-        var nama = ambil_angka(&r)
+        var nama = baca_angka32(&r)
         var macam = bulat(baca_u8(&r))
         var bendera = bulat(baca_u8(&r))
-        var tipe = ambil_angka(&r)
+        var tipe = baca_angka32(&r)
         var nilai = baca_sleb(&r)
         var e = AntarEkspor(nama: nama, macam: macam, bendera: bendera, tipe: tipe, nilai: nilai)
         dft.tambah(&x.ekspor_, e)

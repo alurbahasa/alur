@@ -259,3 +259,14 @@ ekspor fungsi rakit_instr_depan(p: *Program, i: bulat, x: Instr): bulat
     selesai
     kembalikan baru
 selesai
+
+# Nilai operan ke-`k` (mulai 0) di `r`; wajib ada.
+ekspor fungsi rakit_nilai_operan(p: *Program, r: Rangkai, k: bulat): bulat
+    var n = r.kepala
+    untuk _ dalam 0 .. k lakukan
+        var lewat = dft.ambil<Operan>(p.operan, indeks(n))
+        n = lewat.berikut
+    selesai
+    var o = dft.ambil<Operan>(p.operan, indeks(n))
+    kembalikan indeks(o.nilai)
+selesai

@@ -1,4 +1,5 @@
 # Urutan blok (Desain Kodegen 2l): pendahulu maju lebih dulu, blok satu putaran bersebelahan.
+impor inti_alur.tabel ambil daftar_isi
 impor daftar sebagai dft
 impor mir sebagai mr ambil MirFungsi, MirBlok, MirInstr, MirOp
 
@@ -18,14 +19,6 @@ rekaman Graf
     kedalaman: dft.Daftar<bulat>
     tanda: dft.Daftar<bulat> # per blok: kepala putaran terakhir yang mencakupnya
     tumpukan: dft.Daftar<bulat>
-selesai
-
-fungsi isi(n: bulat, x: bulat): dft.Daftar<bulat>
-    var d = dft.baru<bulat>()
-    untuk i dalam 0 .. n lakukan
-        dft.tambah<bulat>(&d, x)
-    selesai
-    kembalikan d
 selesai
 
 fungsi cabut(g: *Graf): bulat
@@ -184,7 +177,7 @@ selesai
 # Menulis ulang `blok` dan `instr` menurut `urutan`; salinan paralel tetap ditunjuk bloknya.
 fungsi tata_ulang(f: *MirFungsi, urutan: dft.Daftar<bulat>)
     var n = dft.panjang<bulat>(urutan)
-    var nomor = isi(n, TANPA)
+    var nomor = daftar_isi(n, TANPA)
     untuk i dalam 0 .. n lakukan
         dft.pasang<bulat>(nomor, dft.ambil<bulat>(urutan, i), i)
     selesai
@@ -217,15 +210,15 @@ selesai
 ekspor fungsi urut_blok(f: *MirFungsi)
     var n = dft.panjang<MirBlok>(f.blok)
     var g = Graf(
-        keadaan: isi(n, BARU),
+        keadaan: daftar_isi(n, BARU),
         mundur: dft.baru<boolan>(),
-        kepala_pred: isi(n, TANPA),
+        kepala_pred: daftar_isi(n, TANPA),
         pred_asal: dft.baru<bulat>(),
         pred_mundur: dft.baru<boolan>(),
         pred_berikut: dft.baru<bulat>(),
-        sisa: isi(n, 0),
-        kedalaman: isi(n, 0),
-        tanda: isi(n, TANPA),
+        sisa: daftar_isi(n, 0),
+        kedalaman: daftar_isi(n, 0),
+        tanda: daftar_isi(n, TANPA),
         tumpukan: dft.baru<bulat>(),
     )
     untuk i dalam 0 .. n * 2 lakukan

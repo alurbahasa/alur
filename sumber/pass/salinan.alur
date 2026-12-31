@@ -1,9 +1,9 @@
 # Buang salinan ke slot yang hanya dibaca (Desain Optimasi bagian 11).
 impor daftar sebagai dft
 impor inti_alur.tabel ambil id_kosong_p, indeks
-impor tengah_alur.dominasi ambil Dominasi, dominasi_hitung, dominasi_lepas, mendominasi
+impor tengah_alur.dominasi ambil Dominasi, dominasi_hitung, dominasi_lepas, mendominasi, instr_mendahului
 impor tengah_alur.ir ambil Blok, Fungsi, Instr, Op, Operan, Program, Rangkai, penulis_memori, urutan_instr
-impor tengah_alur.ir_rakit ambil rakit_ganti_blok, rakit_saring
+impor tengah_alur.ir_rakit ambil rakit_ganti_blok, rakit_saring, rakit_nilai_operan
 impor alias ambil alamat_dari
 
 rekaman Peta
@@ -11,17 +11,6 @@ rekaman Peta
     letak: dft.Daftar<bulat> # urutan instruksi di fungsinya
     ganti: dft.Daftar<bulat> # slot -> sumber; -1 = tetap
     hidup: dft.Daftar<boolan> # salah = `salin` dilepas
-selesai
-
-# Operan ke-`k` rangkaian `r`.
-fungsi operan(p: *Program, r: Rangkai, k: bulat): bulat
-    var n = r.kepala
-    untuk _ dalam 0 .. k lakukan
-        var lewat = dft.ambil<Operan>(p.operan, indeks(n))
-        n = lewat.berikut
-    selesai
-    var o = dft.ambil<Operan>(p.operan, indeks(n))
-    kembalikan indeks(o.nilai)
 selesai
 
 # Slot asal alamat `v` (langsung atau lewat `tambah_ptr`); -1 = bukan slot.
@@ -44,7 +33,7 @@ fungsi kumpul(p: *Program, m: *Peta, u: dft.Daftar<bulat>): boolan
             kembalikan salah
         selesai
         jika bulat(x.op) == bulat(Op.Salin) maka
-            var tujuan = operan(p, x.arg, 0)
+            var tujuan = rakit_nilai_operan(p, x.arg, 0)
             var s = dft.ambil<Instr>(p.instr, tujuan)
             jika bulat(s.op) != bulat(Op.Slot) atau s.imm != x.imm maka
                 kembalikan salah
@@ -56,15 +45,6 @@ fungsi kumpul(p: *Program, m: *Peta, u: dft.Daftar<bulat>): boolan
         selesai
     selesai
     kembalikan benar
-selesai
-
-fungsi didahului(p: *Program, m: *Peta, d: *Dominasi, a: bulat, b: bulat): boolan
-    var x = dft.ambil<Instr>(p.instr, a)
-    var y = dft.ambil<Instr>(p.instr, b)
-    jika indeks(x.blok) == indeks(y.blok) maka
-        kembalikan dft.ambil<bulat>(m.letak, a) < dft.ambil<bulat>(m.letak, b)
-    selesai
-    kembalikan mendominasi(d, indeks(x.blok), indeks(y.blok))
 selesai
 
 # Pemakaian slot kandidat oleh instruksi `i` di rangkaian `r`; `utama` = `arg`.
@@ -93,7 +73,7 @@ fungsi sah_pakai(p: *Program, m: *Peta, d: *Dominasi, i: bulat, r: Rangkai, utam
                 jika tidak (muat_ atau alamat) maka
                     kembalikan salah
                 selesai
-                jika tidak didahului(p, m, d, c, i) maka
+                jika tidak instr_mendahului(p, m.letak, d, c, i) maka
                     kembalikan salah
                 selesai
             selesai
@@ -131,8 +111,8 @@ fungsi salinan_fungsi(p: *Program, m: *Peta, d: *Dominasi, f: Fungsi)
             var i = dft.ambil<bulat>(u, j)
             var x = dft.ambil<Instr>(p.instr, i)
             jika bulat(x.op) == bulat(Op.Salin) maka
-                var tujuan = operan(p, x.arg, 0)
-                var asal = operan(p, x.arg, 1)
+                var tujuan = rakit_nilai_operan(p, x.arg, 0)
+                var asal = rakit_nilai_operan(p, x.arg, 1)
                 dft.pasang<bulat>(m.ganti, tujuan, asal)
                 dft.pasang<boolan>(m.hidup, i, salah)
             selesai

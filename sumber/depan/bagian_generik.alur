@@ -1,6 +1,6 @@
 # Model, tulis, baca bagian `GENERIK` `.alp` (Desain Generik bagian 6). Masukan tak tepercaya.
 impor daftar sebagai dft ambil Daftar
-impor inti_alur.serial ambil Pembaca, Penulis, baca_tabel_teks, baca_u8, baca_uleb, sisa, pembaca_awal, tulis_tabel_teks, tulis_u8, tulis_uleb
+impor inti_alur.serial ambil Pembaca, Penulis, baca_tabel_teks, baca_u8, baca_uleb, sisa, pembaca_awal, tulis_tabel_teks, tulis_u8, tulis_uleb, baca_angka32, baca_jumlah
 impor teks sebagai tk ambil TeksMilik
 
 ekspor tetap versi_generik = 1
@@ -235,56 +235,36 @@ ekspor fungsi generik_tulis(x: *Generik, jumlah_tipe: bulat, w: *Penulis): boola
     kembalikan benar
 selesai
 
-# Bilangan 0 .. 4294967295; lebih = pembaca gagal.
-fungsi ambil_angka(r: *Pembaca): bulat
-    var v = baca_uleb(r)
-    jika v > taktanda64(4294967295) maka
-        r.gagal = benar
-        kembalikan 0
-    selesai
-    kembalikan bulat(v)
-selesai
-
-# Jumlah entri: dibatasi `maks` dan sisa byte.
-fungsi ambil_jumlah(r: *Pembaca, maks: bulat): bulat
-    var n = ambil_angka(r)
-    jika n > maks atau n > sisa(r) maka
-        r.gagal = benar
-        kembalikan 0
-    selesai
-    kembalikan n
-selesai
-
 fungsi baca_simpul(r: *Pembaca, x: *Generik)
     var macam = bulat(baca_u8(r))
-    var a = ambil_angka(r)
-    var b = ambil_angka(r)
-    var c = ambil_angka(r)
+    var a = baca_angka32(r)
+    var b = baca_angka32(r)
+    var c = baca_angka32(r)
     var mulai = dft.panjang(x.daftar)
-    var jumlah = ambil_jumlah(r, batas_simpul_generik - mulai)
+    var jumlah = baca_jumlah(r, batas_simpul_generik - mulai)
     untuk k dalam 0 .. jumlah lakukan
-        dft.tambah(&x.daftar, ambil_angka(r))
+        dft.tambah(&x.daftar, baca_angka32(r))
     selesai
-    var nama = ambil_angka(r)
-    var nama2 = ambil_angka(r)
+    var nama = baca_angka32(r)
+    var nama2 = baca_angka32(r)
     var bilangan_ = baca_uleb(r)
     var bit_ = baca_uleb(r)
-    var karakter = ambil_angka(r)
+    var karakter = baca_angka32(r)
     var op = bulat(baca_u8(r))
-    var isi = ambil_angka(r)
-    var tipe = ambil_angka(r)
-    var tipe_simbol = ambil_angka(r)
+    var isi = baca_angka32(r)
+    var tipe = baca_angka32(r)
+    var tipe_simbol = baca_angka32(r)
     var ikat = bulat(baca_u8(r))
     var ikat_a = 0
     var ikat_b = 0
     jika ikat == 1 maka
-        ikat_a = ambil_angka(r)
+        ikat_a = baca_angka32(r)
     lainnya jika ikat == 2 maka
-        ikat_a = ambil_angka(r)
-        ikat_b = ambil_angka(r)
+        ikat_a = baca_angka32(r)
+        ikat_b = baca_angka32(r)
     selesai
-    var baris = ambil_angka(r)
-    var kolom = ambil_angka(r)
+    var baris = baca_angka32(r)
+    var kolom = baca_angka32(r)
     var v = GenSimpul(
         macam: macam,
         a: a,
@@ -311,20 +291,20 @@ fungsi baca_simpul(r: *Pembaca, x: *Generik)
 selesai
 
 fungsi baca_item(r: *Pembaca, x: *Generik)
-    var nama = ambil_angka(r)
+    var nama = baca_angka32(r)
     var mulai = dft.panjang(x.simpul)
-    var n = ambil_jumlah(r, batas_simpul_generik - mulai)
+    var n = baca_jumlah(r, batas_simpul_generik - mulai)
     untuk k dalam 0 .. n lakukan
         jika tidak r.gagal maka
             baca_simpul(r, x)
         selesai
     selesai
     var lepas_mulai = dft.panjang(x.lepas_)
-    var nl = ambil_jumlah(r, batas_simpul_generik - lepas_mulai)
+    var nl = baca_jumlah(r, batas_simpul_generik - lepas_mulai)
     untuk k dalam 0 .. nl lakukan
         var macam = bulat(baca_u8(r))
-        var titik = ambil_angka(r)
-        var simbol = ambil_angka(r)
+        var titik = baca_angka32(r)
+        var simbol = baca_angka32(r)
         dft.tambah(&x.lepas_, GenLepas(macam: macam, titik: titik, simbol: simbol))
     selesai
     var it = GenItem(
@@ -340,13 +320,13 @@ selesai
 # `x` wajib baru (`generik_baru`); `jumlah_tipe` = simpul tipe `ANTARMUKA`; `salah` = bagian rusak.
 ekspor fungsi generik_baca(data: []byte, jumlah_tipe: bulat, x: *Generik): boolan
     var r = pembaca_awal(data)
-    jika ambil_angka(&r) != versi_generik maka
+    jika baca_angka32(&r) != versi_generik maka
         kembalikan salah
     selesai
     jika tidak baca_tabel_teks(&r, &x.teks, batas_str_generik, batas_teks_generik) maka
         kembalikan salah
     selesai
-    var n = ambil_jumlah(&r, batas_str_generik)
+    var n = baca_jumlah(&r, batas_str_generik)
     untuk i dalam 0 .. n lakukan
         jika tidak r.gagal maka
             baca_item(&r, x)

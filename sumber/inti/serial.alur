@@ -339,3 +339,23 @@ ekspor fungsi baca_tabel_teks(
     selesai
     kembalikan benar
 selesai
+
+# Bilangan 0 .. 4294967295; lebih = pembaca gagal.
+ekspor fungsi baca_angka32(r: *Pembaca): bulat
+    var v = baca_uleb(r)
+    jika v > taktanda64(4294967295) maka
+        r.gagal = benar
+        kembalikan 0
+    selesai
+    kembalikan bulat(v)
+selesai
+
+# Jumlah entri: dibatasi `maks` dan sisa byte.
+ekspor fungsi baca_jumlah(r: *Pembaca, maks: bulat): bulat
+    var n = baca_angka32(r)
+    jika n > maks atau n > sisa(r) maka
+        r.gagal = benar
+        kembalikan 0
+    selesai
+    kembalikan n
+selesai

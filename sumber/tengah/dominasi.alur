@@ -1,7 +1,7 @@
 # Dominasi blok: Lengauer-Tarjan (seperti GCC) dengan pemampatan jalur, tanpa rekursi (CWE-674).
 # Pendahulu dihitung dari terminator, bukan dari `Blok.pred`, agar tetap benar sesudah pass.
 impor daftar sebagai dft
-impor inti_alur.tabel ambil Id, id_kosong_p, indeks
+impor inti_alur.tabel ambil Id, id_kosong_p, indeks, daftar_isi
 impor ir ambil Blok, Fungsi, Instr, Program
 
 # Per `Id` blok, seluruh program: `idom` (-1 = blok masuk atau tak terjangkau) dan selang pra/pasca
@@ -27,14 +27,6 @@ rekaman Kerja
     pred_asal: dft.Daftar<bulat>
     pred_lanjut: dft.Daftar<bulat>
     tumpukan: dft.Daftar<bulat>
-selesai
-
-fungsi isi(n: bulat, x: bulat): dft.Daftar<bulat>
-    var d = dft.baru<bulat>()
-    untuk i dalam 0 .. n lakukan
-        dft.tambah<bulat>(&d, x)
-    selesai
-    kembalikan d
 selesai
 
 fungsi a(d: dft.Daftar<bulat>, i: bulat): bulat
@@ -174,8 +166,8 @@ selesai
 # Selang pra/pasca pohon dominator; `waktu` berlanjut antarfungsi.
 fungsi beri_selang(k: *Kerja, d: *Dominasi, waktu: bulat): bulat
     var n = dft.panjang<bulat>(k.simpul)
-    var anak = isi(n, -1)
-    var saudara = isi(n, -1)
+    var anak = daftar_isi(n, -1)
+    var saudara = daftar_isi(n, -1)
     var i = n - 1
     selama i > 0 lakukan
         var ind = a(k.idom, i)
@@ -208,7 +200,7 @@ selesai
 
 fungsi kerja_awal(jumlah_blok: bulat): Kerja
     kembalikan Kerja(
-        nomor: isi(jumlah_blok, -1),
+        nomor: daftar_isi(jumlah_blok, -1),
         simpul: dft.baru<bulat>(),
         induk: dft.baru<bulat>(),
         semi: dft.baru<bulat>(),
@@ -258,7 +250,7 @@ selesai
 # Sasaran terminator wajib blok fungsi yang sama.
 ekspor fungsi dominasi_hitung(p: *Program): Dominasi
     var n = dft.panjang<Blok>(p.blok)
-    var d = Dominasi(idom: isi(n, -1), awal: isi(n, -1), akhir: isi(n, -1))
+    var d = Dominasi(idom: daftar_isi(n, -1), awal: daftar_isi(n, -1), akhir: daftar_isi(n, -1))
     var k = kerja_awal(n)
     var waktu = 0
     untuk i dalam 0 .. dft.panjang<Fungsi>(p.daftar_fungsi) lakukan
@@ -285,4 +277,20 @@ ekspor fungsi mendominasi(d: *Dominasi, x: bulat, y: bulat): boolan
     var ax = a(d.awal, x)
     var ay = a(d.awal, y)
     kembalikan ax >= 0 dan ay >= 0 dan ax <= ay dan a(d.akhir, y) <= a(d.akhir, x)
+selesai
+
+# `a` selalu dijalankan sebelum `b`; `letak` = urutan instruksi di bloknya.
+ekspor fungsi instr_mendahului(
+    p: *Program,
+    letak: dft.Daftar<bulat>,
+    d: *Dominasi,
+    a: bulat,
+    b: bulat,
+): boolan
+    var x = dft.ambil<Instr>(p.instr, a)
+    var y = dft.ambil<Instr>(p.instr, b)
+    jika indeks(x.blok) == indeks(y.blok) maka
+        kembalikan dft.ambil<bulat>(letak, a) < dft.ambil<bulat>(letak, b)
+    selesai
+    kembalikan mendominasi(d, indeks(x.blok), indeks(y.blok))
 selesai

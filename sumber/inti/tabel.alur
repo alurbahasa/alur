@@ -1,5 +1,6 @@
 # Id elemen tabel. Tabel itu sendiri = `Daftar<T>` pustaka standar
 # (satu pemilik); modul ini hanya memiliki tipe `Id` dan batasnya.
+impor daftar sebagai dft
 impor fatal ambil galat_internal
 
 # Indeks 32 bit; tidak tercampur dengan `bulat` polos.
@@ -28,4 +29,13 @@ selesai
 
 ekspor fungsi indeks(id: Id): bulat
     kembalikan bulat(taktanda32(id))
+selesai
+
+# Daftar berisi `n` salinan `x`.
+ekspor fungsi daftar_isi(n: bulat, x: bulat): dft.Daftar<bulat>
+    var d = dft.baru<bulat>()
+    untuk i dalam 0 .. n lakukan
+        dft.tambah<bulat>(&d, x)
+    selesai
+    kembalikan d
 selesai
