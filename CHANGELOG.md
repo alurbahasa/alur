@@ -11,6 +11,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 ### Fixed
 
 - Penunjuk yang sama tidak lagi boleh diteruskan dua kali dalam satu panggilan bila salah satunya ditulisi (`K0009`).
+- Medan penunjuk yang sama (`dua(w.p, w.p)`) juga ditolak bila ditulisi (`K0009`).
 
 ## [0.1.0-rc.4] - 2026-12-31
 

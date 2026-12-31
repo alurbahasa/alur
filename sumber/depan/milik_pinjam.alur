@@ -10,7 +10,7 @@ impor milik_keadaan ambil Keadaan, lapor_milik
 impor pesan ambil Pesan
 impor pohon sebagai ph ambil JenisSimpul
 impor simbol ambil Bernama, bernama_simbol
-impor tipe ambil Bertipe, MacamTipe, tipe_ambil, tipe_simpul
+impor tipe ambil Bertipe, MacamTipe, tipe_ambil, tipe_simpul, medan_simpul
 impor tipe_deklarasi ambil Kerja, terikat
 impor inti_alur.diagnostik ambil DaftarDiagnostik
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
@@ -608,6 +608,74 @@ fungsi acuan_argumen(
     kembalikan hasil
 selesai
 
+# Tempat `a.m.n` yang sama: akar nama dan rantai medan sama.
+fungsi medan_sama(
+    t: *Bertipe,
+    kerja: *Kerja,
+    inti: PohonInti,
+    modul: bulat,
+    a: Id,
+    b: Id,
+): boolan
+    var x = a
+    var y = b
+    selama ada_id(x) dan ada_id(y) lakukan
+        var i = medan_simpul(t, modul, x)
+        jika i < 0 atau i != medan_simpul(t, modul, y) maka
+            kembalikan salah
+        selesai
+        x = ph.pohon_simpul(inti.pohon, x).a
+        y = ph.pohon_simpul(inti.pohon, y).a
+        var n = ph.pohon_simpul(inti.pohon, x)
+        jika bulat(n.macam) == bulat(JenisSimpul.Nama) maka
+            var s = terikat(kerja, inti, x)
+            var u = terikat(kerja, inti, y)
+            kembalikan ada_id(s) dan ada_id(u) dan indeks(s) == indeks(u)
+        selesai
+    selesai
+    kembalikan salah
+selesai
+
+fungsi akar_nama(kerja: *Kerja, inti: PohonInti, id: Id): Id
+    var x = id
+    selama bulat(ph.pohon_simpul(inti.pohon, x).macam) == bulat(JenisSimpul.Medan) lakukan
+        x = ph.pohon_simpul(inti.pohon, x).a
+    selesai
+    kembalikan terikat(kerja, inti, x)
+selesai
+
+# Dua argumen medan penunjuk ke tempat sama, salah satunya ditulisi.
+fungsi medan_ganda(
+    k: *Keadaan,
+    dg: *DaftarDiagnostik,
+    t: *Bertipe,
+    bn: *Bernama,
+    kerja: *Kerja,
+    inti: PohonInti,
+    modul: bulat,
+    id: Id,
+    fungsi_: Id,
+)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    var jumlah = bulat(n.daftar_jumlah)
+    untuk j dalam 1 .. jumlah lakukan
+        var aj = ph.pohon_anak(inti.pohon, n, j)
+        var mj = macam_parameter(t, fungsi_, j)
+        untuk i dalam 0 .. j lakukan
+            var mi = macam_parameter(t, fungsi_, i)
+            jika mi == 0 atau mj == 0 atau (mi != 2 dan mj != 2) maka
+                lanjut
+            selesai
+            var ai = ph.pohon_anak(inti.pohon, n, i)
+            jika medan_sama(t, kerja, inti, modul, ai, aj) maka
+                var s = bernama_simbol(bn, akar_nama(kerja, inti, aj))
+                lapor_milik(k, dg, inti, aj, Pesan.PinjamGanda, s.nama, "")
+                hentikan
+            selesai
+        selesai
+    selesai
+selesai
+
 fungsi ada_id(id: Id): boolan
     kembalikan tidak id_kosong_p(id)
 selesai
@@ -666,6 +734,7 @@ ekspor fungsi pinjam_tumpang(
         selesai
     selesai
     dft.lepas<Acuan>(ac)
+    medan_ganda(k, dg, t, bn, kerja, inti, modul, id, fungsi_)
 selesai
 
 # Menutup lingkup: akar yang keluar selagi peminjam luar hidup = `K0010`.

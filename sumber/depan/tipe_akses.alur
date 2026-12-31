@@ -6,7 +6,7 @@ impor pesan ambil Pesan
 impor pohon sebagai ph ambil JenisSimpul
 impor simbol ambil Bernama, MacamSimbol, Simbol
 impor teks ambil lepas, lihat
-impor tipe ambil Bertipe, MacamTipe, Medan, Tipe, tipe_ambil, tipe_bawaan_ke, tipe_rusak, tipe_satu
+impor tipe ambil Bertipe, MacamTipe, Medan, Tipe, tipe_ambil, tipe_bawaan_ke, tipe_rusak, tipe_satu, medan_simpul_simpan
 impor tipe_deklarasi ambil terikat
 impor tipe_generik ambil Ganti, fungsi_generik_p, ikatan_awal, ikatan_instansi, ikatan_konteks, ikatan_kurang, ikatan_lepas
 impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, bisa_ke, jadi, lapor_operator, lapor_tidak_cocok, lapor_tipe, macam_dari, minta, rusak_p
@@ -501,6 +501,7 @@ fungsi hasil_medan(
         lapor_pada(t, bn, x, dg, inti, id, Pesan.MedanTiada, rt, nama)
         kembalikan tipe_rusak()
     selesai
+    medan_simpul_simpan(t, x.kerja.modul, id, i)
     var md = dft.ambil<Medan>(t.medan, i)
     kembalikan md.tipe
 selesai

@@ -1,0 +1,14 @@
+rekaman R
+    n: bulat
+selesai
+rekaman W
+    p: *R
+    q: *R
+selesai
+fungsi dua(a: *R, b: *R)
+    a.n = b.n
+selesai
+fungsi f(w: *W, x: *W)
+    dua(w.p, w.q)
+    dua(w.p, x.p)
+selesai

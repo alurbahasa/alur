@@ -137,6 +137,7 @@ ekspor rekaman Bertipe
     medan: dft.Daftar<Medan>
     simbol: dft.Daftar<Id>
     simpul: dft.Daftar<Id> # tipe per simpul inti, semua modul berurutan
+    medan_simpul: peta.Peta<bulat, bulat> # simpul `Medan` ke indeks `medan`
     simpul_mulai: peta.Peta<bulat, bulat> # modul ke awal potongannya di `simpul`
     intern: peta.Peta<bulat, Id>
     antre: dft.Daftar<Id> # instansi generik yang medannya belum diisi
@@ -316,6 +317,20 @@ ekspor fungsi tipe_simpul(p: *Bertipe, mi: bulat, id: Id): Id
     kembalikan dft.ambil<Id>(p.simpul, mulai + indeks(id))
 selesai
 
+fungsi kunci_simpul(mi: bulat, id: Id): bulat
+    kembalikan mi * 4294967296 + indeks(id)
+selesai
+
+ekspor fungsi medan_simpul_simpan(p: *Bertipe, mi: bulat, id: Id, i: bulat)
+    peta.taruh<bulat, bulat>(&p.medan_simpul, kunci_simpul(mi, id), i)
+selesai
+
+# Indeks `medan` simpul `Medan`; -1 = bukan medan rekaman.
+ekspor fungsi medan_simpul(p: *Bertipe, mi: bulat, id: Id): bulat
+    var k = kunci_simpul(mi, id)
+    kembalikan nilai_atau(peta.cari<bulat, bulat>(p.medan_simpul, k), -1)
+selesai
+
 # `benih` wajib acak (CWE-407).
 ekspor fungsi bertipe_awal(jumlah_simbol: bulat, benih: taktanda64): Bertipe
     var p = Bertipe(
@@ -325,6 +340,8 @@ ekspor fungsi bertipe_awal(jumlah_simbol: bulat, benih: taktanda64): Bertipe
         simbol: dft.baru<Id>(),
         simpul: dft.baru<Id>(),
         simpul_mulai: peta.baru<bulat,
+        bulat>(hash.hash_bulat, hash.sama_bulat, benih),
+        medan_simpul: peta.baru<bulat,
         bulat>(hash.hash_bulat, hash.sama_bulat, benih),
         antre: dft.baru<Id>(),
         antre_dalam: dft.baru<bulat>(),
@@ -354,6 +371,7 @@ ekspor fungsi bertipe_lepas(p: Bertipe)
     dft.lepas<Id>(p.simbol)
     dft.lepas<Id>(p.simpul)
     peta.lepas<bulat, bulat>(p.simpul_mulai)
+    peta.lepas<bulat, bulat>(p.medan_simpul)
     dft.lepas<Id>(p.antre)
     dft.lepas<bulat>(p.antre_dalam)
     peta.lepas<bulat, Id>(p.intern)
