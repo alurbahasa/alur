@@ -1,0 +1,272 @@
+# `muat` tersedia di semua jalur dipakai ulang, seblok dan antarblok (Desain Optimasi bagian 17).
+impor daftar sebagai dft
+impor inti_alur.tabel ambil id_kosong_p, indeks
+impor tengah_alur.dominasi ambil Dominasi, dominasi_hitung, dominasi_lepas
+impor tengah_alur.ir ambil Blok, Fungsi, Instr, Op, Program, operan_ke, penulis_memori, urutan_blok
+impor tengah_alur.ir_rakit ambil rakit_ganti_blok, rakit_nilai, rakit_saring
+impor tengah_alur.pendahulu ambil Pendahulu, pendahulu_awal, pendahulu_catat, pendahulu_lepas
+impor alias ambil Alamat, alamat_dari, lolos_hitung, pasti_beda, slot_pribadi
+
+rekaman Kerja
+    ganti: dft.Daftar<bulat> # instruksi -> pengganti; -1 = tetap
+    hidup: dft.Daftar<boolan> # salah = instruksi dilepas
+    lolos: dft.Daftar<boolan>
+    nomor: dft.Daftar<bulat> # blok program -> urutan di `blok`
+    blok: dft.Daftar<bulat> # blok fungsi aktif, pra-pohon dominator
+    muat: dft.Daftar<bulat> # `muat` fungsi aktif menurut urutan `blok`
+    # Matriks blok x muat.
+    dimuat: dft.Daftar<boolan> # dimuat di blok dan bertahan sampai akhirnya
+    mati: dft.Daftar<boolan> # dibatalkan penulis di blok
+    keluar: dft.Daftar<boolan> # tersedia di akhir blok
+    kini: dft.Daftar<boolan> # tersedia di titik yang sedang ditelusuri
+selesai
+
+fungsi operasi(p: *Program, i: bulat): bulat
+    var x = dft.ambil<Instr>(p.instr, i)
+    kembalikan bulat(x.op)
+selesai
+
+# Apakah penulis `x` mungkin mengubah hasil `muat` `j`.
+fungsi membunuh(p: *Program, k: *Kerja, x: Instr, j: bulat): boolan
+    var op = bulat(x.op)
+    var salin_ = op == bulat(Op.Salin)
+    var tulis_ = salin_ atau op == bulat(Op.Simpan) atau op == bulat(Op.SalinUkur)
+    jika tidak (tulis_ atau penulis_memori(x.op)) maka
+        kembalikan salah
+    selesai
+    var y = dft.ambil<Instr>(p.instr, j)
+    var a = alamat_dari(p, operan_ke(p, y.arg, 0))
+    jika tidak tulis_ maka
+        kembalikan tidak slot_pribadi(p, k.lolos, a.dasar)
+    selesai
+    var tujuan = alamat_dari(p, operan_ke(p, x.arg, 0))
+    var n = -1
+    jika salin_ maka
+        n = x.imm
+    selesai
+    jika op == bulat(Op.Simpan) maka
+        var nilai = dft.ambil<Instr>(p.instr, operan_ke(p, x.arg, 1))
+        n = bulat(nilai.ukuran)
+    selesai
+    kembalikan tidak pasti_beda(p, k.lolos, a, bulat(y.ukuran), tujuan, n)
+selesai
+
+# Instruksi blok ke-`b` menurut urutan.
+fungsi isi_blok(p: *Program, id: bulat): dft.Daftar<bulat>
+    var hasil = dft.baru<bulat>()
+    var bl = dft.ambil<Blok>(p.blok, id)
+    var n = bl.pertama
+    selama tidak id_kosong_p(n) lakukan
+        dft.tambah<bulat>(&hasil, indeks(n))
+        var x = dft.ambil<Instr>(p.instr, indeks(n))
+        n = x.berikut
+    selesai
+    kembalikan hasil
+selesai
+
+fungsi isi_ulang(d: *dft.Daftar<boolan>, n: bulat, nilai: boolan)
+    dft.kosongkan<boolan>(d)
+    untuk _ dalam 0 .. n lakukan
+        dft.tambah<boolan>(d, nilai)
+    selesai
+selesai
+
+# Ringkas tiap blok menjadi `dimuat` dan `mati`.
+fungsi ringkas(p: *Program, k: *Kerja)
+    var m = dft.panjang<bulat>(k.muat)
+    var urutan = 0
+    untuk b dalam 0 .. dft.panjang<bulat>(k.blok) lakukan
+        var u = isi_blok(p, dft.ambil<bulat>(k.blok, b))
+        untuk j dalam 0 .. dft.panjang<bulat>(u) lakukan
+            var i = dft.ambil<bulat>(u, j)
+            jika operasi(p, i) == bulat(Op.Muat) maka
+                dft.pasang<boolan>(k.dimuat, b * m + urutan, benar)
+                urutan = urutan + 1
+            lainnya
+                var x = dft.ambil<Instr>(p.instr, i)
+                untuk c dalam 0 .. m lakukan
+                    jika membunuh(p, k, x, dft.ambil<bulat>(k.muat, c)) maka
+                        dft.pasang<boolan>(k.dimuat, b * m + c, salah)
+                        dft.pasang<boolan>(k.mati, b * m + c, benar)
+                    selesai
+                selesai
+            selesai
+        selesai
+        dft.lepas<bulat>(u)
+    selesai
+selesai
+
+# `kini` = irisan `keluar` semua pendahulu; kosong di blok masuk (urutan 0).
+fungsi masuk_blok(k: *Kerja, g: *Pendahulu, b: bulat)
+    var m = dft.panjang<bulat>(k.muat)
+    untuk c dalam 0 .. m lakukan
+        var tersedia_ = b > 0
+        var e = dft.ambil<bulat>(g.kepala, dft.ambil<bulat>(k.blok, b))
+        selama tersedia_ dan e >= 0 lakukan
+            var asal = dft.ambil<bulat>(k.nomor, dft.ambil<bulat>(g.asal, e))
+            tersedia_ = dft.ambil<boolan>(k.keluar, asal * m + c)
+            e = dft.ambil<bulat>(g.sambung, e)
+        selesai
+        dft.pasang<boolan>(k.kini, c, tersedia_)
+    selesai
+selesai
+
+# Aliran maju sampai titik tetap; awalnya optimistis (semua tersedia).
+fungsi alirkan(k: *Kerja, g: *Pendahulu)
+    var m = dft.panjang<bulat>(k.muat)
+    var berubah = benar
+    selama berubah lakukan
+        berubah = salah
+        untuk b dalam 0 .. dft.panjang<bulat>(k.blok) lakukan
+            masuk_blok(k, g, b)
+            untuk c dalam 0 .. m lakukan
+                var s = b * m + c
+                var lolos_ = dft.ambil<boolan>(k.kini, c) dan tidak dft.ambil<boolan>(k.mati, s)
+                var baru_ = dft.ambil<boolan>(k.dimuat, s) atau lolos_
+                jika baru_ != dft.ambil<boolan>(k.keluar, s) maka
+                    dft.pasang<boolan>(k.keluar, s, baru_)
+                    berubah = benar
+                selesai
+            selesai
+        selesai
+    selesai
+selesai
+
+fungsi alamat_kini(p: *Program, k: *Kerja, i: bulat): bulat
+    var x = dft.ambil<Instr>(p.instr, i)
+    kembalikan rakit_nilai(k.ganti, operan_ke(p, x.arg, 0))
+selesai
+
+# `muat` ke-`urutan` diganti `muat` tersedia pertama beralamat dan bertipe sama.
+fungsi pakai_ulang(p: *Program, k: *Kerja, i: bulat, urutan: bulat)
+    var x = dft.ambil<Instr>(p.instr, i)
+    var v = alamat_kini(p, k, i)
+    var a = alamat_dari(p, v)
+    untuk c dalam 0 .. urutan lakukan
+        var j = dft.ambil<bulat>(k.muat, c)
+        jika dft.ambil<boolan>(k.kini, c) dan dft.ambil<boolan>(k.hidup, j) maka
+            var y = dft.ambil<Instr>(p.instr, j)
+            var w = alamat_kini(p, k, j)
+            var z = alamat_dari(p, w)
+            var letak = a.pasti dan z.pasti dan a.dasar == z.dasar dan a.geser == z.geser
+            jika (v == w atau letak) dan bulat(x.tipe) == bulat(y.tipe) maka
+                dft.pasang<bulat>(k.ganti, i, j)
+                dft.pasang<boolan>(k.hidup, i, salah)
+                kembalikan
+            selesai
+        selesai
+    selesai
+selesai
+
+fungsi ganti_muat(p: *Program, k: *Kerja, g: *Pendahulu)
+    var m = dft.panjang<bulat>(k.muat)
+    var urutan = 0
+    untuk b dalam 0 .. dft.panjang<bulat>(k.blok) lakukan
+        masuk_blok(k, g, b)
+        var u = isi_blok(p, dft.ambil<bulat>(k.blok, b))
+        untuk j dalam 0 .. dft.panjang<bulat>(u) lakukan
+            var i = dft.ambil<bulat>(u, j)
+            jika operasi(p, i) == bulat(Op.Muat) maka
+                pakai_ulang(p, k, i, urutan)
+                dft.pasang<boolan>(k.kini, urutan, benar)
+                urutan = urutan + 1
+            lainnya
+                var x = dft.ambil<Instr>(p.instr, i)
+                untuk c dalam 0 .. m lakukan
+                    jika membunuh(p, k, x, dft.ambil<bulat>(k.muat, c)) maka
+                        dft.pasang<boolan>(k.kini, c, salah)
+                    selesai
+                selesai
+            selesai
+        selesai
+        dft.lepas<bulat>(u)
+    selesai
+selesai
+
+# Blok terjangkau menurut waktu dominator dan `muat` di dalamnya.
+fungsi kumpulkan(p: *Program, k: *Kerja, g: *Pendahulu, d: *Dominasi, f: Fungsi)
+    dft.kosongkan<bulat>(&k.blok)
+    dft.kosongkan<bulat>(&k.muat)
+    var awal = dft.ambil<bulat>(d.awal, indeks(f.masuk))
+    var akhir = dft.ambil<bulat>(d.akhir, indeks(f.masuk))
+    untuk w dalam awal .. akhir + 1 lakukan
+        var b = dft.ambil<bulat>(g.urut, w)
+        jika b >= 0 maka
+            dft.pasang<bulat>(k.nomor, b, dft.panjang<bulat>(k.blok))
+            dft.tambah<bulat>(&k.blok, b)
+            var u = isi_blok(p, b)
+            untuk j dalam 0 .. dft.panjang<bulat>(u) lakukan
+                var i = dft.ambil<bulat>(u, j)
+                jika operasi(p, i) == bulat(Op.Muat) maka
+                    dft.tambah<bulat>(&k.muat, i)
+                selesai
+            selesai
+            dft.lepas<bulat>(u)
+        selesai
+    selesai
+selesai
+
+fungsi fungsi_tersedia(p: *Program, k: *Kerja, g: *Pendahulu, d: *Dominasi, f: Fungsi)
+    var semua = urutan_blok(p, f)
+    pendahulu_catat(p, g, d, semua)
+    dft.lepas<bulat>(semua)
+    kumpulkan(p, k, g, d, f)
+    var m = dft.panjang<bulat>(k.muat)
+    var n = dft.panjang<bulat>(k.blok) * m
+    isi_ulang(&k.dimuat, n, salah)
+    isi_ulang(&k.mati, n, salah)
+    isi_ulang(&k.keluar, n, benar)
+    isi_ulang(&k.kini, m, salah)
+    ringkas(p, k)
+    alirkan(k, g)
+    ganti_muat(p, k, g)
+    var b = f.masuk
+    selama tidak id_kosong_p(b) lakukan
+        rakit_saring(p, k.hidup, indeks(b))
+        rakit_ganti_blok(p, k.ganti, indeks(b))
+        var bl = dft.ambil<Blok>(p.blok, indeks(b))
+        b = bl.berikut
+    selesai
+selesai
+
+ekspor fungsi pakai_tersedia(p: *Program)
+    var k = Kerja(
+        ganti: dft.baru<bulat>(),
+        hidup: dft.baru<boolan>(),
+        lolos: lolos_hitung(p),
+        nomor: dft.baru<bulat>(),
+        blok: dft.baru<bulat>(),
+        muat: dft.baru<bulat>(),
+        dimuat: dft.baru<boolan>(),
+        mati: dft.baru<boolan>(),
+        keluar: dft.baru<boolan>(),
+        kini: dft.baru<boolan>(),
+    )
+    untuk _ dalam 0 .. dft.panjang<Instr>(p.instr) lakukan
+        dft.tambah<bulat>(&k.ganti, -1)
+        dft.tambah<boolan>(&k.hidup, benar)
+    selesai
+    untuk _ dalam 0 .. dft.panjang<Blok>(p.blok) lakukan
+        dft.tambah<bulat>(&k.nomor, -1)
+    selesai
+    var d = dominasi_hitung(p)
+    var g = pendahulu_awal(p)
+    untuk nf dalam 0 .. dft.panjang<Fungsi>(p.daftar_fungsi) lakukan
+        var f = dft.ambil<Fungsi>(p.daftar_fungsi, nf)
+        jika tidak id_kosong_p(f.masuk) maka
+            fungsi_tersedia(p, &k, &g, &d, f)
+        selesai
+    selesai
+    dominasi_lepas(d)
+    pendahulu_lepas(g)
+    dft.lepas<bulat>(k.ganti)
+    dft.lepas<boolan>(k.hidup)
+    dft.lepas<boolan>(k.lolos)
+    dft.lepas<bulat>(k.nomor)
+    dft.lepas<bulat>(k.blok)
+    dft.lepas<bulat>(k.muat)
+    dft.lepas<boolan>(k.dimuat)
+    dft.lepas<boolan>(k.mati)
+    dft.lepas<boolan>(k.keluar)
+    dft.lepas<boolan>(k.kini)
+selesai

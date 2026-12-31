@@ -1,0 +1,112 @@
+# Uji `pass/tersedia` antarblok (Desain Optimasi bagian 17, tahap 1b).
+impor daftar sebagai dft
+impor inti_alur.tabel ambil Id
+impor tengah_alur.ir ambil Fungsi, Instr, Op, TipeIr, urutan_instr
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.periksa ambil Langgar, periksa_ir
+impor pass_alur.tersedia ambil pakai_tersedia
+
+# Hitung `muat` tersisa sesudah pass.
+fungsi sisa(b: *bg.PembangunIr): bulat
+    pakai_tersedia(&b.p)
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    var fn_ = dft.ambil<Fungsi>(b.p.daftar_fungsi, 0)
+    var u = urutan_instr(&b.p, fn_)
+    var n = 0
+    untuk j dalam 0 .. dft.panjang<bulat>(u) lakukan
+        var z = dft.ambil<Instr>(b.p.instr, dft.ambil<bulat>(u, j))
+        jika bulat(z.op) == bulat(Op.Muat) maka
+            n = n + 1
+        selesai
+    selesai
+    dft.lepas<bulat>(u)
+    kembalikan n
+selesai
+
+# Belah ketupat. `ragam`: 0 tanpa penulis, 1 satu lengan menyimpan,
+# 2 `muat` awal hanya di satu lengan. Hasil = jumlah `muat` tersisa.
+fungsi belah(ragam: bulat): bulat
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
+    var p = bg.bangun_param(&b, TipeIr.Ptr)
+    var syarat = bg.bangun_param(&b, TipeIr.I1)
+    var satu = bg.bangun_konstan(&b, TipeIr.I64, 1)
+    var kiri = bg.bangun_blok(&b)
+    var kanan = bg.bangun_blok(&b)
+    var temu = bg.bangun_blok(&b)
+    jika ragam != 2 maka
+        var x = bg.bangun_muat(&b, TipeIr.I64, p)
+    selesai
+    bg.bangun_cabang(&b, syarat, kiri, kanan)
+    bg.bangun_segel(&b, kiri)
+    bg.bangun_segel(&b, kanan)
+    bg.bangun_pilih(&b, kiri)
+    jika ragam == 1 maka
+        bg.bangun_simpan(&b, p, satu)
+    selesai
+    jika ragam == 2 maka
+        var w = bg.bangun_muat(&b, TipeIr.I64, p)
+    selesai
+    bg.bangun_lompat(&b, temu)
+    bg.bangun_pilih(&b, kanan)
+    bg.bangun_lompat(&b, temu)
+    bg.bangun_segel(&b, temu)
+    bg.bangun_pilih(&b, temu)
+    var y = bg.bangun_muat(&b, TipeIr.I64, p)
+    bg.bangun_kembalikan(&b, y)
+    bg.bangun_selesai(&b)
+    var n = sisa(&b)
+    bg.bangun_lepas(b)
+    kembalikan n
+selesai
+
+# `muat` sebelum dan di dalam loop. `tulis` = badan loop menyimpan sesudah `muat`.
+fungsi putar(tulis: boolan): bulat
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
+    var p = bg.bangun_param(&b, TipeIr.Ptr)
+    var syarat = bg.bangun_param(&b, TipeIr.I1)
+    var satu = bg.bangun_konstan(&b, TipeIr.I64, 1)
+    var kepala = bg.bangun_blok(&b)
+    var tubuh = bg.bangun_blok(&b)
+    var keluar = bg.bangun_blok(&b)
+    var x = bg.bangun_muat(&b, TipeIr.I64, p)
+    bg.bangun_lompat(&b, kepala)
+    bg.bangun_pilih(&b, kepala)
+    bg.bangun_cabang(&b, syarat, tubuh, keluar)
+    bg.bangun_segel(&b, tubuh)
+    bg.bangun_segel(&b, keluar)
+    bg.bangun_pilih(&b, tubuh)
+    var y = bg.bangun_muat(&b, TipeIr.I64, p)
+    jika tulis maka
+        bg.bangun_simpan(&b, p, satu)
+    selesai
+    bg.bangun_lompat(&b, kepala)
+    bg.bangun_segel(&b, kepala)
+    bg.bangun_pilih(&b, keluar)
+    bg.bangun_kembalikan(&b, x)
+    bg.bangun_selesai(&b)
+    var n = sisa(&b)
+    bg.bangun_lepas(b)
+    kembalikan n
+selesai
+
+uji "tersedia: dipakai ulang sesudah titik temu"
+    pastikan(belah(0) == 1, "digabung")
+selesai
+
+uji "tersedia: penulis di satu lengan membatalkan"
+    pastikan(belah(1) == 2, "tetap")
+selesai
+
+uji "tersedia: muat di satu lengan saja tidak tersedia"
+    pastikan(belah(2) == 2, "tetap")
+selesai
+
+uji "tersedia: muat di loop memakai muat sebelumnya"
+    pastikan(putar(salah) == 1, "digabung")
+selesai
+
+uji "tersedia: penulis di tepi balik membatalkan"
+    pastikan(putar(benar) == 2, "tetap")
+selesai

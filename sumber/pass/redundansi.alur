@@ -1,21 +1,15 @@
 # Operasi berulang memakai hasil yang mendominasinya (Desain Optimasi bagian 14, tahap 1).
-# `muat` berulang seblok tanpa penulis beralias dipakai ulang (bagian 17, tahap 1).
 impor daftar sebagai dft
 impor inti_alur.tabel ambil id_kosong_p, indeks
 impor tengah_alur.dominasi ambil Dominasi, dominasi_hitung, dominasi_lepas, mendominasi
-impor tengah_alur.ir ambil Blok, Fungsi, Instr, Op, Operan, Program, Rangkai, operasi_murni, penulis_memori, urutan_instr
+impor tengah_alur.ir ambil Blok, Fungsi, Instr, Op, Operan, Program, Rangkai, operasi_murni, urutan_instr
 impor tengah_alur.ir_rakit ambil rakit_ganti_blok, rakit_nilai, rakit_saring
-impor alias ambil Alamat, alamat_dari, lolos_hitung, pasti_beda, slot_pribadi
 
 rekaman Tabel
     kepala: dft.Daftar<bulat> # operan kunci -> kandidat terbaru; -1 = tidak ada
     sambung: dft.Daftar<bulat> # kandidat -> kandidat sekunci sebelumnya
     ganti: dft.Daftar<bulat> # instruksi -> pengganti; -1 = tetap
     hidup: dft.Daftar<boolan> # salah = instruksi dilepas
-    muat: dft.Daftar<bulat> # `muat` yang dapat dipakai ulang; -1 = batal
-    mulai: bulat # indeks `muat` pertama milik blok aktif
-    blok: bulat
-    lolos: dft.Daftar<boolan>
 selesai
 
 # Operan ke-`k` (0 atau 1) sesudah penggantian; -1 = tidak ada.
@@ -85,76 +79,9 @@ fungsi berlaku(p: *Program, d: *Dominasi, j: bulat, i: bulat): boolan
     kembalikan indeks(x.blok) == indeks(y.blok) atau mendominasi(d, indeks(x.blok), indeks(y.blok))
 selesai
 
-fungsi muat_ulang(p: *Program, t: *Tabel, i: bulat, x: Instr)
-    jika indeks(x.blok) != t.blok maka
-        t.blok = indeks(x.blok)
-        t.mulai = dft.panjang<bulat>(t.muat)
-    selesai
-    var v = operan(p, t, x.arg, 0)
-    var a = alamat_dari(p, v)
-    untuk k dalam t.mulai .. dft.panjang<bulat>(t.muat) lakukan
-        var j = dft.ambil<bulat>(t.muat, k)
-        jika j >= 0 maka
-            var y = dft.ambil<Instr>(p.instr, j)
-            var w = operan(p, t, y.arg, 0)
-            var c = alamat_dari(p, w)
-            var letak = a.pasti dan c.pasti dan a.dasar == c.dasar dan a.geser == c.geser
-            jika (v == w atau letak) dan bulat(x.tipe) == bulat(y.tipe) maka
-                dft.pasang<bulat>(t.ganti, i, j)
-                dft.pasang<boolan>(t.hidup, i, salah)
-                kembalikan
-            selesai
-        selesai
-    selesai
-    dft.tambah<bulat>(&t.muat, i)
-selesai
-
-# Batalkan `muat` yang mungkin diubah instruksi `x`.
-fungsi batal(p: *Program, t: *Tabel, x: Instr)
-    var op = bulat(x.op)
-    var salin_ = op == bulat(Op.Salin)
-    var tulis_ = salin_ atau op == bulat(Op.Simpan) atau op == bulat(Op.SalinUkur)
-    jika tidak (tulis_ atau penulis_memori(x.op)) maka
-        kembalikan
-    selesai
-    var tujuan = Alamat(dasar: -1, geser: 0, pasti: salah)
-    var n = -1
-    jika tulis_ maka
-        tujuan = alamat_dari(p, operan(p, t, x.arg, 0))
-    selesai
-    jika salin_ maka
-        n = x.imm
-    selesai
-    jika op == bulat(Op.Simpan) maka
-        var nilai = dft.ambil<Instr>(p.instr, operan(p, t, x.arg, 1))
-        n = bulat(nilai.ukuran)
-    selesai
-    untuk k dalam t.mulai .. dft.panjang<bulat>(t.muat) lakukan
-        var j = dft.ambil<bulat>(t.muat, k)
-        jika j >= 0 maka
-            var y = dft.ambil<Instr>(p.instr, j)
-            var a = alamat_dari(p, operan(p, t, y.arg, 0))
-            var aman = salah
-            jika tulis_ maka
-                aman = pasti_beda(p, t.lolos, a, bulat(y.ukuran), tujuan, n)
-            lainnya
-                aman = slot_pribadi(p, t.lolos, a.dasar)
-            selesai
-            jika tidak aman maka
-                dft.pasang<bulat>(t.muat, k, -1)
-            selesai
-        selesai
-    selesai
-selesai
-
 fungsi periksa(p: *Program, t: *Tabel, d: *Dominasi, i: bulat)
     var x = dft.ambil<Instr>(p.instr, i)
-    jika bulat(x.op) == bulat(Op.Muat) maka
-        muat_ulang(p, t, i, x)
-        kembalikan
-    selesai
     jika tidak operasi_murni(x.op) maka
-        batal(p, t, x)
         kembalikan
     selesai
     var k = kunci(p, t, x)
@@ -196,10 +123,6 @@ ekspor fungsi buang_berulang(p: *Program)
         sambung: dft.baru<bulat>(),
         ganti: dft.baru<bulat>(),
         hidup: dft.baru<boolan>(),
-        muat: dft.baru<bulat>(),
-        mulai: 0,
-        blok: -1,
-        lolos: lolos_hitung(p),
     )
     untuk _ dalam 0 .. dft.panjang<Instr>(p.instr) lakukan
         dft.tambah<bulat>(&t.kepala, -1)
@@ -217,6 +140,4 @@ ekspor fungsi buang_berulang(p: *Program)
     dft.lepas<bulat>(t.sambung)
     dft.lepas<bulat>(t.ganti)
     dft.lepas<boolan>(t.hidup)
-    dft.lepas<bulat>(t.muat)
-    dft.lepas<boolan>(t.lolos)
 selesai

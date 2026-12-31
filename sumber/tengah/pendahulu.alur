@@ -1,0 +1,65 @@
+# Pendahulu blok dari penutup dan urutan pra-pohon dominator (Desain Optimasi bagian 17).
+impor daftar sebagai dft
+impor inti_alur.tabel ambil id_kosong_p, indeks
+impor dominasi ambil Dominasi
+impor ir ambil Blok, Instr, Program
+
+# Daftar per blok berukuran jumlah blok program; hanya tepi dari blok terjangkau.
+ekspor rekaman Pendahulu
+    kepala: dft.Daftar<bulat> # tepi pendahulu terbaru; -1 = tidak ada
+    asal: dft.Daftar<bulat>
+    sambung: dft.Daftar<bulat>
+    urut: dft.Daftar<bulat> # waktu dominator -> blok; -1 = tidak ada
+selesai
+
+ekspor fungsi pendahulu_awal(p: *Program): Pendahulu
+    var g = Pendahulu(
+        kepala: dft.baru<bulat>(),
+        asal: dft.baru<bulat>(),
+        sambung: dft.baru<bulat>(),
+        urut: dft.baru<bulat>(),
+    )
+    var n = dft.panjang<Blok>(p.blok)
+    untuk _ dalam 0 .. n lakukan
+        dft.tambah<bulat>(&g.kepala, -1)
+    selesai
+    # Selang dominator memakai paling banyak dua waktu per blok.
+    untuk _ dalam 0 .. n * 2 + 1 lakukan
+        dft.tambah<bulat>(&g.urut, -1)
+    selesai
+    kembalikan g
+selesai
+
+fungsi catat_tepi(g: *Pendahulu, ke: bulat, asal: bulat)
+    var e = dft.panjang<bulat>(g.asal)
+    var lama = dft.ambil<bulat>(g.kepala, ke)
+    dft.tambah<bulat>(&g.asal, asal)
+    dft.tambah<bulat>(&g.sambung, lama)
+    dft.pasang<bulat>(g.kepala, ke, e)
+selesai
+
+# Catat blok satu fungsi.
+ekspor fungsi pendahulu_catat(p: *Program, g: *Pendahulu, d: *Dominasi, blok: dft.Daftar<bulat>)
+    untuk j dalam 0 .. dft.panjang<bulat>(blok) lakukan
+        var b = dft.ambil<bulat>(blok, j)
+        var waktu = dft.ambil<bulat>(d.awal, b)
+        jika waktu >= 0 maka
+            dft.pasang<bulat>(g.urut, waktu, b)
+            var bl = dft.ambil<Blok>(p.blok, b)
+            var t = dft.ambil<Instr>(p.instr, indeks(bl.terakhir))
+            jika tidak id_kosong_p(t.s1) maka
+                catat_tepi(g, indeks(t.s1), b)
+            selesai
+            jika tidak id_kosong_p(t.s2) maka
+                catat_tepi(g, indeks(t.s2), b)
+            selesai
+        selesai
+    selesai
+selesai
+
+ekspor fungsi pendahulu_lepas(g: Pendahulu)
+    dft.lepas<bulat>(g.kepala)
+    dft.lepas<bulat>(g.asal)
+    dft.lepas<bulat>(g.sambung)
+    dft.lepas<bulat>(g.urut)
+selesai

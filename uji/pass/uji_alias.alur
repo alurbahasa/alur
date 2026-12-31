@@ -1,10 +1,10 @@
-# Uji `pass/alias` lewat `pass/redundansi` (Desain Optimasi bagian 17).
+# Uji `pass/alias` lewat `pass/tersedia` (Desain Optimasi bagian 17).
 impor daftar sebagai dft
 impor inti_alur.tabel ambil Id
 impor tengah_alur.ir ambil Fungsi, Instr, Op, TipeIr, urutan_instr
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.periksa ambil Langgar, periksa_ir
-impor pass_alur.redundansi ambil buang_berulang
+impor pass_alur.tersedia ambil pakai_tersedia
 
 # Dua `muat` diselingi satu `simpan`. `ragam`: 0 slot sama, 1 slot geser terpisah,
 # 2 slot pribadi lawan penunjuk, 3 penunjuk lawan penunjuk, 4 slot lolos lawan penunjuk.
@@ -37,7 +37,7 @@ fungsi sisa_muat(ragam: bulat): bulat
     var hasil = bg.bangun_biner(&b, Op.Xor, TipeIr.I64, x, y)
     bg.bangun_kembalikan(&b, hasil)
     bg.bangun_selesai(&b)
-    buang_berulang(&b.p)
+    pakai_tersedia(&b.p)
     pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
     var fn_ = dft.ambil<Fungsi>(b.p.daftar_fungsi, 0)
     var u = urutan_instr(&b.p, fn_)
