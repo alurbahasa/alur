@@ -3,19 +3,56 @@ impor daftar sebagai dft
 impor inti_pohon ambil PohonInti
 impor konstan ambil konstan_modul
 impor pohon sebagai ph ambil JenisSimpul
-impor simbol ambil Bernama
+impor simbol ambil Bernama, MacamSimbol, Simbol
 impor tipe ambil Bertipe, tipe_rusak, tipe_simpul_simpan
 impor tipe_akses ambil akses_langkah, akses_p, literal_bulat_p
 impor tipe_deklarasi ambil terikat
 impor tipe_generik ambil generik_lapor
 impor tipe_hasil ambil hasil_langkah, hasil_p, jika_galat_selesai, tanda_periksa
-impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, ekspresi_langkah, konteks_awal, konteks_lepas
+impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, ekspresi_langkah, konteks_awal, konteks_lepas, lapor_tipe
 impor tipe_panggilan ambil panggilan_langkah, pembuatan_langkah
 impor tipe_varian ambil angka_pola_p, cocokkan_periksa, pola_ekspresi_p
 impor tipe_pernyataan ambil TandaFungsi, fungsi_tanda, irisan_selesai, jika_ada_selesai, jalur_hitung, jalur_selesai, kembalikan_awal, kembalikan_selesai, kondisi_selesai, penugasan_selesai, rentang_selesai, sasaran_periksa, sementara_isi, sementara_naik, tanda_blok_uji, tanda_luar, tipe_boolan, var_anotasi, var_selesai
 impor inti_alur.diagnostik ambil DaftarDiagnostik
 impor inti_alur.sumber ambil DaftarSumber
-impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
+impor pesan ambil Pesan
+impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
+
+# Pemakaian fungsi `luar` wajib di dalam blok `tidak_aman` (T0038).
+fungsi periksa_tidak_aman(bn: *Bernama, x: *Konteks, dg: *DaftarDiagnostik, inti: PohonInti)
+    var blok = dft.baru<Id>()
+    untuk i dalam 0 .. dft.panjang(inti.pohon.simpul) lakukan
+        var id = id_dari_indeks(i)
+        jika bulat(ph.pohon_simpul(inti.pohon, id).macam) == bulat(JenisSimpul.TidakAman) maka
+            dft.tambah<Id>(&blok, id)
+        selesai
+    selesai
+    untuk i dalam 0 .. dft.panjang(inti.pohon.simpul) lakukan
+        var id = id_dari_indeks(i)
+        var n = ph.pohon_simpul(inti.pohon, id)
+        var m = bulat(n.macam)
+        jika m != bulat(JenisSimpul.Nama) dan m != bulat(JenisSimpul.Medan) maka
+            lanjut
+        selesai
+        var sim = terikat(&x.kerja, inti, id)
+        jika id_kosong_p(sim) maka
+            lanjut
+        selesai
+        var s = dft.ambil<Simbol>(bn.simbol, indeks(sim))
+        jika bulat(s.macam) != bulat(MacamSimbol.Luar) maka
+            lanjut
+        selesai
+        var aman = salah
+        untuk j dalam 0 .. dft.panjang<Id>(blok) lakukan
+            var b = ph.pohon_simpul(inti.pohon, dft.ambil<Id>(blok, j)).rentang
+            aman = aman atau (n.rentang.mulai >= b.mulai dan n.rentang.akhir <= b.akhir)
+        selesai
+        jika tidak aman maka
+            lapor_tipe(x, dg, inti, id, Pesan.LuarTanpaTidakAman, "", "")
+        selesai
+    selesai
+    dft.lepas(blok)
+selesai
 
 fungsi pembuatan_p(m: bulat): boolan
     kembalikan m == bulat(JenisSimpul.Pembuatan) atau m == bulat(JenisSimpul.PembuatanMilik)
@@ -255,6 +292,10 @@ ekspor fungsi tipe_periksa_modul(
     )
     x.standar = standar
     x.modul_os = modul_os
+    # Pustaka standar dikecualikan sementara (Desain Bahasa, Model memori).
+    jika tidak standar maka
+        periksa_tidak_aman(bn, &x, dg, inti)
+    selesai
     var akar = ph.pohon_simpul(inti.pohon, inti.pohon.akar)
     untuk i dalam 0 .. bulat(akar.daftar_jumlah) lakukan
         var id = ph.pohon_anak(inti.pohon, akar, i)

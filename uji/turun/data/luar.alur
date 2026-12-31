@@ -4,7 +4,9 @@ luar "kernel32.dll"
 selesai
 
 fungsi utama()
-    Sleep(1)
-    var t = GetTickCount()
-    Sleep(t)
+    tidak_aman
+        Sleep(1)
+        var t = GetTickCount()
+        Sleep(t)
+    selesai
 selesai

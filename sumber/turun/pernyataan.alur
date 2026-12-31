@@ -546,6 +546,8 @@ fungsi satu(t: *Bertipe, bn: *Bernama, p: *Penurun, k: *Keadaan, inti: PohonInti
             i = i - 1
             badan(k, ph.pohon_anak(inti.pohon, n, i))
         selesai
+    lainnya jika m == bulat(JenisSimpul.TidakAman) maka
+        badan(k, n.a)
     lainnya jika m == bulat(JenisSimpul.Var) atau m == bulat(JenisSimpul.Tetap) maka
         deklarasi(t, bn, p, inti, id, n)
     lainnya jika m == bulat(JenisSimpul.Penugasan) maka

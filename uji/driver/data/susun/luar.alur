@@ -3,5 +3,7 @@ luar "kernel32.dll"
 selesai
 
 ekspor fungsi f()
-    Sleep(taktanda32(1))
+    tidak_aman
+        Sleep(taktanda32(1))
+    selesai
 selesai

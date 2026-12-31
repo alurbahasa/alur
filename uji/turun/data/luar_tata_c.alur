@@ -13,6 +13,8 @@ luar "lain.dll"
 selesai
 
 fungsi utama()
-    var k = kecil(K(a: 1))
-    var b = besar(B(a: 1, b: 2))
+    tidak_aman
+        var k = kecil(K(a: 1))
+        var b = besar(B(a: 1, b: 2))
+    selesai
 selesai

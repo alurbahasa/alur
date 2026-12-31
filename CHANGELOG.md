@@ -10,7 +10,12 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Galat `T0038`: fungsi `luar` di paket pengguna wajib dipakai di blok `tidak_aman`.
 - `alur bangun --subsistem jendela`: program Windows tanpa jendela konsol (#388).
+
+### Fixed
+
+- Isi blok `tidak_aman` kini ikut diturunkan ke kode.
 
 ## [0.1.0-rc.5] - 2026-12-31
 

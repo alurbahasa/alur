@@ -10,7 +10,7 @@ ekspor rekaman BarisUraian
     teruji: boolan # salah = `pemicu` berupa keterangan
 selesai
 
-ekspor tetap JUMLAH_URAIAN = 102
+ekspor tetap JUMLAH_URAIAN = 103
 
 # `i` di bawah `JUMLAH_URAIAN`.
 ekspor fungsi uraian_baris(i: bulat): BarisUraian
@@ -1022,6 +1022,16 @@ ekspor fungsi uraian_baris(i: bulat): BarisUraian
             sebab: "Bentuk `utama` tidak didukung.",
             perbaikan: "Pakai `utama()` atau bentuk yang didokumentasikan.",
             teruji: salah,
+        )
+    selesai
+    jika i == 101 maka
+        kembalikan BarisUraian(
+            kode: "T0038",
+            arti: "`luar` di luar blok `tidak_aman`",
+            pemicu: "luar \"kernel32.dll\"\n    fungsi GetTickCount(): bulat32\nselesai\nfungsi f()\n    var a = GetTickCount()\nselesai\n",
+            sebab: "Kompilator tidak dapat menjamin keamanan fungsi asing.",
+            perbaikan: "Panggil di dalam blok `tidak_aman`.",
+            teruji: benar,
         )
     selesai
     kembalikan BarisUraian(

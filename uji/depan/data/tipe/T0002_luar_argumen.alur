@@ -3,5 +3,7 @@ luar "kernel32.dll"
 selesai
 
 fungsi utama()
-    Sleep("a")
+    tidak_aman
+        Sleep("a")
+    selesai
 selesai
