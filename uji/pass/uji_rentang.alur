@@ -250,3 +250,50 @@ uji "rentang: batas indeks loop naik dua dipertahankan"
     var x = batas_loop(0, 2)
     pastikan(bulat(x.op) == bulat(Op.Banding), "tetap")
 selesai
+
+# `bawah <= x` dan `x < 100` (bila `dua_sisi`), lalu `x * x`; hasil = limpah kali.
+fungsi kali_berbatas(dua_sisi: boolan): Instr
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
+    var x = bg.bangun_param(&b, TipeIr.I64)
+    var n = bg.bangun_konstan(&b, TipeIr.I64, 100)
+    var nol = bg.bangun_konstan(&b, TipeIr.I64, 0)
+    var lebih = bg.bangun_banding(&b, Kondisi.LebihSama, x, n)
+    var luar_atas = bg.bangun_blok(&b)
+    var bawah_n = bg.bangun_blok(&b)
+    bg.bangun_cabang(&b, lebih, luar_atas, bawah_n)
+    bg.bangun_segel(&b, luar_atas)
+    bg.bangun_segel(&b, bawah_n)
+    bg.bangun_pilih(&b, luar_atas)
+    bg.bangun_kembalikan(&b, x)
+    bg.bangun_pilih(&b, bawah_n)
+    jika dua_sisi maka
+        var negatif = bg.bangun_banding(&b, Kondisi.Kurang, x, nol)
+        var luar_bawah = bg.bangun_blok(&b)
+        var dalam_ = bg.bangun_blok(&b)
+        bg.bangun_cabang(&b, negatif, luar_bawah, dalam_)
+        bg.bangun_segel(&b, luar_bawah)
+        bg.bangun_segel(&b, dalam_)
+        bg.bangun_pilih(&b, luar_bawah)
+        bg.bangun_kembalikan(&b, x)
+        bg.bangun_pilih(&b, dalam_)
+    selesai
+    var cek = bg.bangun_bertanda(&b, Op.LimpahKali, TipeIr.I1, benar, x, x)
+    bg.bangun_kembalikan(&b, x)
+    bg.bangun_selesai(&b)
+    buang_periksa(&b.p)
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    var hasil = dft.ambil<Instr>(b.p.instr, indeks(cek))
+    bg.bangun_lepas(b)
+    kembalikan hasil
+selesai
+
+uji "rentang: limpah berbatas fakta dua sisi dibuang"
+    var x = kali_berbatas(benar)
+    pastikan(bulat(x.op) == bulat(Op.Konstan) dan x.imm == 0, "dibuang")
+selesai
+
+uji "rentang: limpah berbatas satu sisi dipertahankan"
+    var x = kali_berbatas(salah)
+    pastikan(bulat(x.op) == bulat(Op.LimpahKali), "tetap")
+selesai

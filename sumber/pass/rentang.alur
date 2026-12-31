@@ -223,11 +223,102 @@ fungsi kecil(s: Selang): boolan
     kembalikan s.tahu dan s.bawah >= -2147483648 dan s.atas <= 2147483648
 selesai
 
-# Pemeriksaan `i` terbukti tak pernah gagal menurut selang operannya.
-fungsi aman_selang(p: *Program, i: bulat): boolan
-    var x = dft.ambil<Instr>(p.instr, i)
-    var kiri = selang_nilai(p, operan_ke(p, x, 0), 4)
-    var kanan = selang_nilai(p, operan_ke(p, x, 1), 4)
+# Satu ujung selang.
+rekaman Ujung
+    tahu: boolan
+    nilai: bulat
+selesai
+
+fungsi muat_kecil(u: Ujung): boolan
+    kembalikan u.tahu dan u.nilai >= -2147483648 dan u.nilai <= 2147483648
+selesai
+
+# Batas atas `i` di `blok`: selang dan fakta `i <= b + k`.
+fungsi batas_atas(
+    p: *Program,
+    d: *Dominasi,
+    u: dft.Daftar<Fakta>,
+    i: bulat,
+    blok: bulat,
+    sisa_dalam: bulat,
+): Ujung
+    var s = selang_nilai(p, i, 4)
+    var hasil = Ujung(tahu: s.tahu, nilai: s.atas)
+    jika sisa_dalam == 0 maka
+        kembalikan hasil
+    selesai
+    untuk n dalam 0 .. dft.panjang<Fakta>(u) lakukan
+        var k = dft.ambil<Fakta>(u, n)
+        jika k.a == i dan mendominasi(d, k.blok, blok) maka
+            var h = batas_atas(p, d, u, k.b, blok, sisa_dalam - 1)
+            jika muat_kecil(h) maka
+                var calon = h.nilai + k.k
+                jika tidak hasil.tahu atau calon < hasil.nilai maka
+                    hasil = Ujung(tahu: benar, nilai: calon)
+                selesai
+            selesai
+        selesai
+    selesai
+    kembalikan hasil
+selesai
+
+# Batas bawah `i` di `blok`: selang dan fakta `a <= i + k`.
+fungsi batas_bawah(
+    p: *Program,
+    d: *Dominasi,
+    u: dft.Daftar<Fakta>,
+    i: bulat,
+    blok: bulat,
+    sisa_dalam: bulat,
+): Ujung
+    var s = selang_nilai(p, i, 4)
+    var hasil = Ujung(tahu: s.tahu, nilai: s.bawah)
+    jika sisa_dalam == 0 maka
+        kembalikan hasil
+    selesai
+    untuk n dalam 0 .. dft.panjang<Fakta>(u) lakukan
+        var k = dft.ambil<Fakta>(u, n)
+        jika k.b == i dan mendominasi(d, k.blok, blok) maka
+            var l = batas_bawah(p, d, u, k.a, blok, sisa_dalam - 1)
+            jika muat_kecil(l) maka
+                var calon = l.nilai - k.k
+                jika tidak hasil.tahu atau calon > hasil.nilai maka
+                    hasil = Ujung(tahu: benar, nilai: calon)
+                selesai
+            selesai
+        selesai
+    selesai
+    kembalikan hasil
+selesai
+
+# Selang `i` di `blok`; parameter induksi tak negatif berbatas bawah 0.
+fungsi selang_di(
+    p: *Program,
+    g: *Induksi,
+    d: *Dominasi,
+    u: dft.Daftar<Fakta>,
+    i: bulat,
+    blok: bulat,
+): Selang
+    var bawah = batas_bawah(p, d, u, i, blok, 2)
+    var atas = batas_atas(p, d, u, i, blok, 2)
+    jika (tidak bawah.tahu atau bawah.nilai < 0) dan tak_negatif(p, g, d, u, i) maka
+        bawah = Ujung(tahu: benar, nilai: 0)
+    selesai
+    kembalikan Selang(tahu: bawah.tahu dan atas.tahu, bawah: bawah.nilai, atas: atas.nilai)
+selesai
+
+# Pemeriksaan `c` terbukti tak pernah gagal menurut selang operannya di bloknya.
+fungsi aman_selang(
+    p: *Program,
+    g: *Induksi,
+    d: *Dominasi,
+    u: dft.Daftar<Fakta>,
+    c: Periksa,
+): boolan
+    var x = dft.ambil<Instr>(p.instr, c.instr)
+    var kiri = selang_di(p, g, d, u, operan_ke(p, x, 0), c.blok)
+    var kanan = selang_di(p, g, d, u, operan_ke(p, x, 1), c.blok)
     jika bulat(x.op) == bulat(Op.Banding) maka
         jika tidak kiri.tahu atau tidak kanan.tahu maka
             kembalikan salah
@@ -237,11 +328,12 @@ fungsi aman_selang(p: *Program, i: bulat): boolan
     kembalikan x.imm == 1 dan kecil(kiri) dan kecil(kanan)
 selesai
 
-# Fakta `kecil < besar` bertanda (tahap 2b-1); berlaku di blok yang didominasi `blok`.
+# Fakta `a <= b + k` bertanda (tahap 2b); berlaku di blok yang didominasi `blok`.
 rekaman Fakta
     blok: bulat
-    kecil: bulat
-    besar: bulat
+    a: bulat
+    b: bulat
+    k: bulat
 selesai
 
 # Fakta dari `cabang` atas `banding` yang sasarannya berpendahulu tunggal.
@@ -262,28 +354,36 @@ fungsi kumpul_fakta(p: *Program, f: Fungsi, pred: dft.Daftar<bulat>): dft.Daftar
 selesai
 
 fungsi tambah_fakta(p: *Program, hasil: *dft.Daftar<Fakta>, t: Instr, pred: dft.Daftar<bulat>)
-    var syarat = operan_ke(p, t, 0)
-    var x = dft.ambil<Instr>(p.instr, syarat)
+    var x = dft.ambil<Instr>(p.instr, operan_ke(p, t, 0))
     jika bulat(x.op) != bulat(Op.Banding) maka
         kembalikan
     selesai
     var a = operan_ke(p, x, 0)
     var c = operan_ke(p, x, 1)
+    var kiri = dft.ambil<Instr>(p.instr, a)
     var k = x.imm
-    # `a < c` pada sisi benar (`Kurang`) atau sisi salah (`LebihSama`), dan cerminnya.
-    var sasaran = indeks(t.s1)
-    jika k == bulat(Kondisi.LebihSama) atau k == bulat(Kondisi.KurangSama) maka
-        sasaran = indeks(t.s2)
-    selesai
-    var maju = k == bulat(Kondisi.Kurang) atau k == bulat(Kondisi.LebihSama)
-    var mundur = k == bulat(Kondisi.Lebih) atau k == bulat(Kondisi.KurangSama)
-    jika tidak (maju atau mundur) atau dft.ambil<bulat>(pred, sasaran) != 1 maka
+    var kecil_ = k == bulat(Kondisi.Kurang) atau k == bulat(Kondisi.KurangSama)
+    var besar_ = k == bulat(Kondisi.Lebih) atau k == bulat(Kondisi.LebihSama)
+    jika bulat(kiri.tipe) != bulat(TipeIr.I64) atau tidak (kecil_ atau besar_) maka
         kembalikan
     selesai
-    jika maju maka
-        dft.tambah<Fakta>(hasil, Fakta(blok: sasaran, kecil: a, besar: c))
-    lainnya
-        dft.tambah<Fakta>(hasil, Fakta(blok: sasaran, kecil: c, besar: a))
+    # `a > c` = `c < a`.
+    jika besar_ maka
+        var tukar = a
+        a = c
+        c = tukar
+    selesai
+    var geser = 0
+    jika k == bulat(Kondisi.Kurang) atau k == bulat(Kondisi.Lebih) maka
+        geser = 1
+    selesai
+    var ya = indeks(t.s1)
+    var tidak_ = indeks(t.s2)
+    jika dft.ambil<bulat>(pred, ya) == 1 maka
+        dft.tambah<Fakta>(hasil, Fakta(blok: ya, a: a, b: c, k: 0 - geser))
+    selesai
+    jika dft.ambil<bulat>(pred, tidak_) == 1 maka
+        dft.tambah<Fakta>(hasil, Fakta(blok: tidak_, a: c, b: a, k: geser - 1))
     selesai
 selesai
 
@@ -312,11 +412,11 @@ fungsi aman_fakta(p: *Program, d: *Dominasi, u: dft.Daftar<Fakta>, c: Periksa): 
     selesai
     untuk n dalam 0 .. dft.panjang<Fakta>(u) lakukan
         var k = dft.ambil<Fakta>(u, n)
-        var cocok = k.besar == a
+        var cocok = k.b == a
         jika tambah_ maka
-            cocok = k.kecil == a
+            cocok = k.a == a
         selesai
-        jika cocok dan mendominasi(d, k.blok, c.blok) maka
+        jika cocok dan k.k == -1 dan mendominasi(d, k.blok, c.blok) maka
             kembalikan benar
         selesai
     selesai
@@ -406,7 +506,7 @@ fungsi argumen_aman(
     # `i < x` sebelum naik satu: tidak melilit.
     untuk n dalam 0 .. dft.panjang<Fakta>(u) lakukan
         var k = dft.ambil<Fakta>(u, n)
-        jika k.kecil == i dan mendominasi(d, k.blok, b) maka
+        jika k.a == i dan k.k == -1 dan mendominasi(d, k.blok, b) maka
             kembalikan benar
         selesai
     selesai
@@ -469,8 +569,8 @@ fungsi aman_batas(
     var batas = operan_ke(p, x, 1)
     untuk n dalam 0 .. dft.panjang<Fakta>(u) lakukan
         var k = dft.ambil<Fakta>(u, n)
-        jika k.kecil == a dan mendominasi(d, k.blok, c.blok) maka
-            jika nilai_sama(p, k.besar, batas) dan tak_negatif(p, g, d, u, a) maka
+        jika k.a == a dan k.k == -1 dan mendominasi(d, k.blok, c.blok) maka
+            jika nilai_sama(p, k.b, batas) dan tak_negatif(p, g, d, u, a) maka
                 kembalikan benar
             selesai
         selesai
@@ -493,7 +593,7 @@ fungsi rentang_fungsi(
     var buang = dft.baru<bulat>()
     untuk k dalam 0 .. dft.panjang<Periksa>(u) lakukan
         var c = dft.ambil<Periksa>(u, k)
-        var aman = aman_selang(p, c.instr) atau aman_fakta(p, d, fakta, c)
+        var aman = aman_selang(p, g, d, fakta, c) atau aman_fakta(p, d, fakta, c)
         aman = aman atau aman_batas(p, g, d, fakta, c)
         jika terbukti(p, d, u, k) atau aman maka
             dft.tambah<bulat>(&buang, c.instr)
