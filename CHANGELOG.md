@@ -8,6 +8,10 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
 ## [Unreleased]
 
+### Fixed
+
+- Windows: jalur ber-`\` pada argumen diterima (sebelumnya `M0001`).
+
 ## [0.1.0-rc.3] - 2026-12-31
 
 ### Changed

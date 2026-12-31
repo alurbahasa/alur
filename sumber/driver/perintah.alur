@@ -1,7 +1,7 @@
 # Pemilahan perintah (Desain Driver bagian 6): tanpa konsol; hasil di dua penampung dan kode keluar.
 impor teks.pembangun sebagai bgn ambil Pembangun
 impor teks ambil lepas, lihat
-impor argumen ambil Argumen, Perintah, argumen_urai
+impor argumen ambil Argumen, Perintah, argumen_bakukan, argumen_jalur_lepas, argumen_urai
 impor bantuan ambil bantuan_susun, versi_susun
 impor keluar ambil kode_keluar_hasil, KELUAR_LINGKUNGAN, KELUAR_SUKSES, KELUAR_SUMBER
 impor pencari ambil pencari_standar_bawaan
@@ -44,6 +44,7 @@ selesai
 ekspor fungsi perintah_jalankan(isi: []teks, keluaran: *Pembangun, kesalahan: *Pembangun): bulat
     var s = th.sesi_awal()
     var a = argumen_urai(isi, &s.diag)
+    var jalur_ = argumen_bakukan(&a)
     jalankan_sesi(&s, a)
     bgn.tambah(keluaran, bgn.hasil(s.keluaran))
     th.sesi_pancarkan(&s, kesalahan)
@@ -61,5 +62,6 @@ ekspor fungsi perintah_jalankan(isi: []teks, keluaran: *Pembangun, kesalahan: *P
         kode = KELUAR_LINGKUNGAN
     selesai
     th.sesi_lepas(s)
+    argumen_jalur_lepas(jalur_)
     kembalikan kode
 selesai

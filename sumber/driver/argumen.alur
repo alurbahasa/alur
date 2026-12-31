@@ -6,6 +6,8 @@ impor inti_alur.target ambil Target
 impor target_alur.target ambil target_cari, target_host
 impor pass_alur.rencana ambil Profil, profil_cari
 impor opsi ambil Opsi
+impor jalur ambil dari_asli
+impor teks ambil TeksMilik, lepas, lihat
 
 ekspor jenis Perintah
     TakSah
@@ -503,4 +505,37 @@ ekspor fungsi argumen_urai(isi: []teks, d: *DaftarDiagnostik): Argumen
         a.perintah = Perintah.TakSah
     selesai
     kembalikan a
+selesai
+
+# Jalur pada Argumen dalam bentuk baku; pemilik teks yang dipinjam Argumen.
+ekspor rekaman JalurArgumen
+    masukan: TeksMilik
+    keluaran: TeksMilik
+    folder: TeksMilik
+    pustaka: TeksMilik
+    pustaka_standar: TeksMilik
+selesai
+
+ekspor fungsi argumen_bakukan(a: *Argumen): JalurArgumen
+    var j = JalurArgumen(
+        masukan: dari_asli(a.masukan),
+        keluaran: dari_asli(a.keluaran),
+        folder: dari_asli(a.folder),
+        pustaka: dari_asli(a.pustaka),
+        pustaka_standar: dari_asli(a.pustaka_standar),
+    )
+    a.masukan = lihat(j.masukan)
+    a.keluaran = lihat(j.keluaran)
+    a.folder = lihat(j.folder)
+    a.pustaka = lihat(j.pustaka)
+    a.pustaka_standar = lihat(j.pustaka_standar)
+    kembalikan j
+selesai
+
+ekspor fungsi argumen_jalur_lepas(j: JalurArgumen)
+    lepas(j.masukan)
+    lepas(j.keluaran)
+    lepas(j.folder)
+    lepas(j.pustaka)
+    lepas(j.pustaka_standar)
 selesai

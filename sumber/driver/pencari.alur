@@ -2,7 +2,7 @@
 # Tautan dalam jalur modul ditolak (`M0022`). Penelusuran iteratif dan berbatas (CWE-400, CWE-674).
 impor berkas ambil baca_folder, info
 impor daftar sebagai dft ambil Daftar
-impor jalur ambil adalah_absolut, induk, komponen
+impor jalur ambil adalah_absolut, dari_asli, induk, komponen
 impor teks ambil TeksMilik, akhir_dengan, banding, huruf_kecil, lepas, lihat, salin_teks
 impor teks.pembangun sebagai bgn ambil Pembangun
 impor urut ambil urut
@@ -476,7 +476,9 @@ selesai
 # Folder `pustaka` di folder biner kompilator. Milik pemanggil.
 ekspor fungsi pencari_standar_bawaan(): TeksMilik
     var f = folder_biner()
-    var hasil = sambung(lihat(f), "/", "pustaka")
+    var b = dari_asli(lihat(f))
+    var hasil = sambung(lihat(b), "/", "pustaka")
+    lepas(b)
     lepas(f)
     kembalikan hasil
 selesai
