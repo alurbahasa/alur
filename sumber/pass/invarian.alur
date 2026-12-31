@@ -2,7 +2,7 @@
 impor daftar sebagai dft
 impor inti_alur.tabel ambil id_kosong_p, indeks
 impor tengah_alur.dominasi ambil Dominasi, dominasi_hitung, dominasi_lepas, mendominasi
-impor tengah_alur.ir ambil Blok, Fungsi, Instr, Op, Operan, Program, Rangkai, operasi_murni, urutan_blok, urutan_instr
+impor tengah_alur.ir ambil Blok, Fungsi, Instr, Op, Operan, Program, Rangkai, operasi_murni, punya_kembaran, urutan_blok, urutan_instr
 impor tengah_alur.ir_rakit ambil rakit_pindah
 
 # Daftar per blok berukuran jumlah blok program.
@@ -118,48 +118,6 @@ fungsi di_loop(p: *Program, g: *Graf, v: bulat, h: bulat): boolan
     kembalikan dft.ambil<bulat>(g.anggota, indeks(x.blok)) == h
 selesai
 
-# `tambah`, `kurang`, `kali` yang dilebur kodegen dengan `limpah_*` seoperan tetap di tempat.
-fungsi punya_kembaran(p: *Program, g: *Graf, x: Instr): boolan
-    var pasangan = -1
-    jika bulat(x.op) == bulat(Op.Tambah) maka
-        pasangan = bulat(Op.LimpahTambah)
-    selesai
-    jika bulat(x.op) == bulat(Op.Kurang) maka
-        pasangan = bulat(Op.LimpahKurang)
-    selesai
-    jika bulat(x.op) == bulat(Op.Kali) maka
-        pasangan = bulat(Op.LimpahKali)
-    selesai
-    jika pasangan < 0 maka
-        kembalikan salah
-    selesai
-    var a = operan(p, x.arg)
-    var hasil = salah
-    untuk j dalam 0 .. dft.panjang<bulat>(g.kembar) lakukan
-        var y = dft.ambil<Instr>(p.instr, dft.ambil<bulat>(g.kembar, j))
-        jika bulat(y.op) == pasangan maka
-            var b = operan(p, y.arg)
-            var kiri = setara(p, dft.ambil<bulat>(a, 0), dft.ambil<bulat>(b, 0))
-            jika kiri dan setara(p, dft.ambil<bulat>(a, 1), dft.ambil<bulat>(b, 1)) maka
-                hasil = benar
-            selesai
-            dft.lepas<bulat>(b)
-        selesai
-    selesai
-    dft.lepas<bulat>(a)
-    kembalikan hasil
-selesai
-
-fungsi setara(p: *Program, a: bulat, b: bulat): boolan
-    jika a == b maka
-        kembalikan benar
-    selesai
-    var x = dft.ambil<Instr>(p.instr, a)
-    var y = dft.ambil<Instr>(p.instr, b)
-    var tetap_ = bulat(x.op) == bulat(Op.Konstan) dan bulat(y.op) == bulat(Op.Konstan)
-    kembalikan tetap_ dan bulat(x.tipe) == bulat(y.tipe) dan x.imm == y.imm
-selesai
-
 # Pindahkan `i` beserta operan `konstan` di dalam loop bila semua operan lain di luar loop.
 fungsi angkat(p: *Program, g: *Graf, i: bulat, h: bulat, ke: bulat)
     var x = dft.ambil<Instr>(p.instr, i)
@@ -175,7 +133,7 @@ fungsi angkat(p: *Program, g: *Graf, i: bulat, h: bulat, ke: bulat)
             bisa = salah
         selesai
     selesai
-    jika bisa dan tidak punya_kembaran(p, g, x) maka
+    jika bisa dan tidak punya_kembaran(p, g.kembar, x) maka
         untuk j dalam 0 .. dft.panjang<bulat>(a) lakukan
             var v = dft.ambil<bulat>(a, j)
             jika di_loop(p, g, v, h) maka

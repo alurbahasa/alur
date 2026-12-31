@@ -12,6 +12,7 @@ impor rentang ambil buang_periksa
 impor pecah ambil teruskan_medan
 impor redundansi ambil buang_berulang
 impor invarian ambil angkat_invarian
+impor kekuatan ambil kurangi_kekuatan
 
 ekspor jenis Profil
     Debug
@@ -58,6 +59,7 @@ ekspor fungsi daftar_profil(profil: Profil): dft.Daftar<Pass>
         dft.tambah<Pass>(&daftar, Pass(nama: "pecah", jalan: teruskan_medan))
         dft.tambah<Pass>(&daftar, Pass(nama: "rentang", jalan: buang_periksa))
         dft.tambah<Pass>(&daftar, Pass(nama: "alur", jalan: rapikan_alur))
+        dft.tambah<Pass>(&daftar, Pass(nama: "kekuatan", jalan: kurangi_kekuatan))
         dft.tambah<Pass>(&daftar, Pass(nama: "redundansi", jalan: buang_berulang))
         dft.tambah<Pass>(&daftar, Pass(nama: "invarian", jalan: angkat_invarian))
         dft.tambah<Pass>(&daftar, Pass(nama: "salinan", jalan: buang_salinan))

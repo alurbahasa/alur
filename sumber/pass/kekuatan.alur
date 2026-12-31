@@ -1,0 +1,73 @@
+# Pengurangan kekuatan (Desain Optimasi bagian 16, tahap 1).
+impor daftar sebagai dft
+impor inti_alur.tabel ambil id_kosong_p, indeks
+impor tengah_alur.ir ambil Fungsi, Instr, Op, Program, operan_ke, punya_kembaran, urutan_instr
+impor tengah_alur.ir_rakit ambil rakit_instr_depan, rakit_operan
+
+# Pangkat k bila `n` = 2^k dengan k >= 1; selain itu 0.
+fungsi pangkat_dua(n: bulat): bulat
+    jika n < 2 atau (n bit_dan (n - 1)) != 0 maka
+        kembalikan 0
+    selesai
+    var k = 0
+    var sisa_ = n
+    selama sisa_ > 1 lakukan
+        sisa_ = sisa_ geser_kanan 1
+        k = k + 1
+    selesai
+    kembalikan k
+selesai
+
+# Sisi (0 atau 1) operan konstan 2^k; -1 = tidak ada.
+fungsi sisi_pangkat(p: *Program, x: Instr): bulat
+    untuk s dalam 0 .. 2 lakukan
+        var y = dft.ambil<Instr>(p.instr, operan_ke(p, x.arg, 1 - s))
+        jika bulat(y.op) == bulat(Op.Konstan) dan pangkat_dua(y.imm) > 0 maka
+            kembalikan 1 - s
+        selesai
+    selesai
+    kembalikan -1
+selesai
+
+fungsi geser(p: *Program, limpah: dft.Daftar<bulat>, i: bulat)
+    var x = dft.ambil<Instr>(p.instr, i)
+    jika bulat(x.op) != bulat(Op.Kali) maka
+        kembalikan
+    selesai
+    var s = sisi_pangkat(p, x)
+    jika s < 0 atau punya_kembaran(p, limpah, x) maka
+        kembalikan
+    selesai
+    var lain = operan_ke(p, x.arg, 1 - s)
+    var k = dft.ambil<Instr>(p.instr, operan_ke(p, x.arg, s))
+    k.imm = pangkat_dua(k.imm)
+    var baru = rakit_instr_depan(p, i, k)
+    rakit_operan(p, x.arg, 0, lain)
+    rakit_operan(p, x.arg, 1, baru)
+    x = dft.ambil<Instr>(p.instr, i)
+    x.op = Op.GeserKiri
+    dft.pasang<Instr>(p.instr, i, x)
+selesai
+
+ekspor fungsi kurangi_kekuatan(p: *Program)
+    untuk nf dalam 0 .. dft.panjang<Fungsi>(p.daftar_fungsi) lakukan
+        var f = dft.ambil<Fungsi>(p.daftar_fungsi, nf)
+        jika tidak id_kosong_p(f.masuk) maka
+            var u = urutan_instr(p, f)
+            var limpah = dft.baru<bulat>()
+            untuk j dalam 0 .. dft.panjang<bulat>(u) lakukan
+                var i = dft.ambil<bulat>(u, j)
+                var x = dft.ambil<Instr>(p.instr, i)
+                var op = bulat(x.op)
+                jika op >= bulat(Op.LimpahTambah) dan op <= bulat(Op.LimpahKali) maka
+                    dft.tambah<bulat>(&limpah, i)
+                selesai
+            selesai
+            untuk j dalam 0 .. dft.panjang<bulat>(u) lakukan
+                geser(p, limpah, dft.ambil<bulat>(u, j))
+            selesai
+            dft.lepas<bulat>(limpah)
+            dft.lepas<bulat>(u)
+        selesai
+    selesai
+selesai

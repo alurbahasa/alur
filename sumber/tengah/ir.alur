@@ -657,6 +657,55 @@ ekspor fungsi operasi_murni(op: Op): boolan
     kembalikan hitung atau logika atau geser atau ubah
 selesai
 
+# Operan ke-`k` (mulai 0); wajib ada.
+ekspor fungsi operan_ke(p: *Program, r: Rangkai, k: bulat): bulat
+    var n = r.kepala
+    untuk _ dalam 0 .. k lakukan
+        var o = dft.ambil<Operan>(p.operan, indeks(n))
+        n = o.berikut
+    selesai
+    var o = dft.ambil<Operan>(p.operan, indeks(n))
+    kembalikan indeks(o.nilai)
+selesai
+
+fungsi setara(p: *Program, a: bulat, b: bulat): boolan
+    jika a == b maka
+        kembalikan benar
+    selesai
+    var x = dft.ambil<Instr>(p.instr, a)
+    var y = dft.ambil<Instr>(p.instr, b)
+    var tetap_ = bulat(x.op) == bulat(Op.Konstan) dan bulat(y.op) == bulat(Op.Konstan)
+    kembalikan tetap_ dan bulat(x.tipe) == bulat(y.tipe) dan x.imm == y.imm
+selesai
+
+# `tambah`, `kurang`, `kali` yang dilebur kodegen dengan `limpah_*` seoperan.
+# `limpah` = instruksi `limpah_*` fungsi yang sama.
+ekspor fungsi punya_kembaran(p: *Program, limpah: dft.Daftar<bulat>, x: Instr): boolan
+    var pasangan = -1
+    jika bulat(x.op) == bulat(Op.Tambah) maka
+        pasangan = bulat(Op.LimpahTambah)
+    selesai
+    jika bulat(x.op) == bulat(Op.Kurang) maka
+        pasangan = bulat(Op.LimpahKurang)
+    selesai
+    jika bulat(x.op) == bulat(Op.Kali) maka
+        pasangan = bulat(Op.LimpahKali)
+    selesai
+    jika pasangan < 0 maka
+        kembalikan salah
+    selesai
+    untuk j dalam 0 .. dft.panjang<bulat>(limpah) lakukan
+        var y = dft.ambil<Instr>(p.instr, dft.ambil<bulat>(limpah, j))
+        jika bulat(y.op) == pasangan maka
+            var kiri = setara(p, operan_ke(p, x.arg, 0), operan_ke(p, y.arg, 0))
+            jika kiri dan setara(p, operan_ke(p, x.arg, 1), operan_ke(p, y.arg, 1)) maka
+                kembalikan benar
+            selesai
+        selesai
+    selesai
+    kembalikan salah
+selesai
+
 # `imm` instruksi berisi nomor fungsi.
 ekspor fungsi rujuk_fungsi_p(op: Op): boolan
     var k = bulat(op)

@@ -1,0 +1,47 @@
+# Uji `pass/kekuatan` (Desain Optimasi bagian 16).
+impor daftar sebagai dft
+impor tengah_alur.ir ambil Fungsi, Instr, Op, TipeIr, urutan_instr
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.periksa ambil Langgar, periksa_ir
+impor pass_alur.kekuatan ambil kurangi_kekuatan
+
+# `n * x` (`balik`) atau `x * n`. Hasil = jumlah `geser_kiri` sesudah pass.
+fungsi jumlah_geser(n: bulat, balik: boolan): bulat
+    var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
+    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
+    var x = bg.bangun_param(&b, TipeIr.I64)
+    var c = bg.bangun_konstan(&b, TipeIr.I64, n)
+    var kiri = x
+    var kanan = c
+    jika balik maka
+        kiri = c
+        kanan = x
+    selesai
+    var h = bg.bangun_biner(&b, Op.Kali, TipeIr.I64, kiri, kanan)
+    bg.bangun_kembalikan(&b, h)
+    bg.bangun_selesai(&b)
+    kurangi_kekuatan(&b.p)
+    pastikan(bulat(periksa_ir(&b.p)) == bulat(Langgar.Sah), "sah")
+    var fn_ = dft.ambil<Fungsi>(b.p.daftar_fungsi, 0)
+    var u = urutan_instr(&b.p, fn_)
+    var jumlah = 0
+    untuk j dalam 0 .. dft.panjang<bulat>(u) lakukan
+        var y = dft.ambil<Instr>(b.p.instr, dft.ambil<bulat>(u, j))
+        jika bulat(y.op) == bulat(Op.GeserKiri) maka
+            jumlah = jumlah + 1
+        selesai
+    selesai
+    dft.lepas<bulat>(u)
+    bg.bangun_lepas(b)
+    kembalikan jumlah
+selesai
+
+uji "kekuatan: kali pangkat dua menjadi geser"
+    pastikan(jumlah_geser(8, salah) == 1, "kanan")
+    pastikan(jumlah_geser(16, benar) == 1, "kiri")
+selesai
+
+uji "kekuatan: konstanta lain dipertahankan"
+    pastikan(jumlah_geser(6, salah) == 0, "enam")
+    pastikan(jumlah_geser(1, salah) == 0, "satu")
+selesai

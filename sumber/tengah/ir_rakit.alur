@@ -222,3 +222,40 @@ fungsi rakit_sebelum_penutup(p: *Program, i: bulat, ke: bulat)
         dft.pasang<Instr>(p.instr, indeks(dulu), y)
     selesai
 selesai
+
+# Ganti operan ke-`k` (mulai 0) di `r`; wajib ada.
+ekspor fungsi rakit_operan(p: *Program, r: Rangkai, k: bulat, nilai: bulat)
+    var n = r.kepala
+    untuk _ dalam 0 .. k lakukan
+        var o = dft.ambil<Operan>(p.operan, indeks(n))
+        n = o.berikut
+    selesai
+    var o = dft.ambil<Operan>(p.operan, indeks(n))
+    o.nilai = id_dari_indeks(nilai)
+    dft.pasang<Operan>(p.operan, indeks(n), o)
+selesai
+
+# Instruksi baru `x` di depan `i` pada bloknya; hasil = indeksnya.
+ekspor fungsi rakit_instr_depan(p: *Program, i: bulat, x: Instr): bulat
+    var tujuan = dft.ambil<Instr>(p.instr, i)
+    var baru = dft.panjang<Instr>(p.instr)
+    var y = x
+    y.blok = tujuan.blok
+    y.berikut = id_dari_indeks(i)
+    dft.tambah<Instr>(&p.instr, y)
+    var bl = dft.ambil<Blok>(p.blok, indeks(tujuan.blok))
+    jika indeks(bl.pertama) == i maka
+        bl.pertama = id_dari_indeks(baru)
+        dft.pasang<Blok>(p.blok, indeks(tujuan.blok), bl)
+    lainnya
+        var n = bl.pertama
+        var dulu = dft.ambil<Instr>(p.instr, indeks(n))
+        selama indeks(dulu.berikut) != i lakukan
+            n = dulu.berikut
+            dulu = dft.ambil<Instr>(p.instr, indeks(n))
+        selesai
+        dulu.berikut = id_dari_indeks(baru)
+        dft.pasang<Instr>(p.instr, indeks(n), dulu)
+    selesai
+    kembalikan baru
+selesai
