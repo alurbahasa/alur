@@ -508,8 +508,8 @@ ekspor fungsi uraian_baris(i: bulat): BarisUraian
         kembalikan BarisUraian(
             kode: "T0029",
             arti: "bawaan khusus pustaka standar",
-            pemicu: "fungsi f(p: *byte)\n    var a = bulat_dari_penunjuk(p)\nselesai\n",
-            sebab: "Bawaan penunjuk dibatasi untuk pustaka standar.",
+            pemicu: "fungsi f(p: *byte, n: bulat)\n    var a = panggilan_sistem(1, p, n)\nselesai\n",
+            sebab: "Bawaan sistem operasi dibatasi untuk pustaka standar.",
             perbaikan: "Pakai fungsi pustaka standar.",
             teruji: benar,
         )
@@ -1027,10 +1027,10 @@ ekspor fungsi uraian_baris(i: bulat): BarisUraian
     jika i == 101 maka
         kembalikan BarisUraian(
             kode: "T0038",
-            arti: "`luar` di luar blok `tidak_aman`",
+            arti: "`luar` atau bawaan penunjuk di luar `tidak_aman`",
             pemicu: "luar \"kernel32.dll\"\n    fungsi GetTickCount(): bulat32\nselesai\nfungsi f()\n    var a = GetTickCount()\nselesai\n",
-            sebab: "Kompilator tidak dapat menjamin keamanan fungsi asing.",
-            perbaikan: "Panggil di dalam blok `tidak_aman`.",
+            sebab: "Kompilator tidak dapat menjamin keamanan fungsi asing dan penunjuk mentah.",
+            perbaikan: "Pakai di dalam blok `tidak_aman`.",
             teruji: benar,
         )
     selesai

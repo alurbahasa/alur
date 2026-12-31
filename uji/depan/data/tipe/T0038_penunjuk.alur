@@ -1,0 +1,3 @@
+fungsi f()
+    var p = penunjuk_dari_bulat(0)
+selesai

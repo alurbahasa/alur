@@ -1,3 +1,0 @@
-fungsi f(p: *byte)
-    var a = bulat_dari_penunjuk(p)
-selesai

@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Paket pengguna boleh memakai bawaan penunjuk di blok `tidak_aman` (#387).
 - Galat `T0038`: fungsi `luar` di paket pengguna wajib dipakai di blok `tidak_aman`.
 - `alur bangun --subsistem jendela`: program Windows tanpa jendela konsol (#388).
 

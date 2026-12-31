@@ -71,14 +71,16 @@ fungsi atomik_p(nama: teks): boolan
     kembalikan nama == "atomik_banding_tukar" atau nama == "atomik_tambah"
 selesai
 
-# Hanya sah di modul tingkat standar (T0029).
-fungsi standar_p(nama: teks): boolan
+# Bawaan penunjuk: di luar pustaka standar wajib di blok `tidak_aman` (T0038).
+ekspor fungsi penunjuk_p(nama: teks): boolan
     jika nama == "penunjuk_ke" atau nama == "penunjuk_geser" atau nama == "data_irisan" maka
         kembalikan benar
     selesai
-    jika nama == "penunjuk_dari_bulat" atau nama == "bulat_dari_penunjuk" maka
-        kembalikan benar
-    selesai
+    kembalikan nama == "penunjuk_dari_bulat" atau nama == "bulat_dari_penunjuk"
+selesai
+
+# Hanya sah di modul tingkat standar (T0029).
+fungsi standar_p(nama: teks): boolan
     jika nama == "panggilan_sistem" atau nama == "tumpukan_awal" atau nama == "utas_clone" maka
         kembalikan benar
     selesai

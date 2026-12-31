@@ -1,0 +1,6 @@
+fungsi f()
+    tidak_aman
+        var p = penunjuk_dari_bulat(0)
+        var n = bulat_dari_penunjuk(p)
+    selesai
+selesai
