@@ -17,7 +17,8 @@ impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil TipeIr, Fungsi
 impor teks ambil lihat
 impor instansi ambil Antrean, instansi_awal, instansi_dasar, instansi_keluar, instansi_lepas, instansi_masuk
-impor tata_letak ambil Letak, Tata, TipeSkalar, agregat_p, tipe_skalar
+impor tata_letak ambil Letak, Tata, TipeSkalar, agregat_p, tata, tipe_skalar
+impor luar_agregat ambil agregat_layak, kirim_tipe, lewat_nilai
 impor ekspresi ambil Pelepas, Penurun, Tertunda, tandai_gagal, tipe_sim
 impor pernyataan ambil ikat_nilai, turun_badan
 impor lepas ambil lepas_di, pelepas_bangun, titik_siapkan
@@ -145,7 +146,7 @@ fungsi fungsi_tipe(t: *Bertipe, w: Id): boolan
     kembalikan m == bulat(MacamTipe.Fungsi) atau m == bulat(MacamTipe.FungsiKosong)
 selesai
 
-# Fungsi di blok `luar`: deklarasi saja; hanya skalar (agregat belum didukung).
+# Fungsi di blok `luar`: deklarasi saja; agregat hanya `rekaman tata_c`.
 fungsi deklarasi_luar(
     t: *Bertipe,
     bn: *Bernama,
@@ -163,26 +164,47 @@ fungsi deklarasi_luar(
     untuk i dalam 0 .. bulat(n.daftar_jumlah) lakukan
         var par = ph.pohon_simpul(inti.pohon, ph.pohon_anak(inti.pohon, n, i))
         var w = tipe_dari_simpul(t, bn, &p.kerja, inti, par.a)
-        jika agregat_p(t, &p.letak, w) atau fungsi_tipe(t, w) maka
+        jika agregat_p(t, &p.letak, w) maka
+            jika tidak agregat_layak(t, w) maka
+                tandai_gagal(p, id)
+                kembalikan
+            selesai
+        lainnya jika fungsi_tipe(t, w) maka
             tandai_gagal(p, id)
             kembalikan
         selesai
     selesai
     var hasil = TipeIr.Nihil
+    var agregat = id_kosong()
     jika tidak id_kosong_p(n.a) maka
         var w = tipe_dari_simpul(t, bn, &p.kerja, inti, n.a)
-        var ts = tipe_skalar(t, w)
-        jika agregat_p(t, &p.letak, w) atau fungsi_tipe(t, w) atau tidak ts.sah maka
-            tandai_gagal(p, id)
-            kembalikan
+        jika agregat_p(t, &p.letak, w) maka
+            jika tidak agregat_layak(t, w) maka
+                tandai_gagal(p, id)
+                kembalikan
+            selesai
+            agregat = w
+            var u = tata(t, &p.letak, w)
+            jika lewat_nilai(u.ukuran) maka
+                hasil = kirim_tipe(u.ukuran)
+            selesai
+        lainnya
+            var ts = tipe_skalar(t, w)
+            jika fungsi_tipe(t, w) atau tidak ts.sah maka
+                tandai_gagal(p, id)
+                kembalikan
+            selesai
+            hasil = ts.tipe
         selesai
-        hasil = ts.tipe
     selesai
     var s = sm.bernama_simbol(bn, sim)
     var tujuan = bg.bangun_luar(&p.b, s.nama, hasil, pustaka)
     bg.bangun_asal(&p.b, tujuan, p.mi)
     peta.taruh<bulat, Id>(&p.fungsi_ir, indeks(sim), tujuan)
     peta.taruh<bulat, Id>(&p.fungsi_simpul, indeks(sim), id)
+    jika tidak id_kosong_p(agregat) maka
+        peta.taruh<bulat, Id>(&p.fungsi_hasil, indeks(sim), agregat)
+    selesai
 selesai
 
 # Ekspor `.alp`: deklarasi bertanda; hasil agregat = `Ptr` pertama, lalu parameter.

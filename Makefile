@@ -15,7 +15,7 @@ endif
 UJI := $(patsubst %.alur,%.uji,$(filter-out $(KECUALI),$(wildcard uji/pustaka/*.alur uji/inti/*.alur uji/target/*.alur uji/paket/*.alur uji/depan/*.alur uji/tengah/*.alur uji/turun/*.alur uji/pass/*.alur uji/kodegen/*.alur uji/format/*.alur uji/pemformat/*.alur uji/driver/*.alur)))
 FORMAT_SUMBER := $(wildcard sumber/*/*.alur pustaka/*.alur pustaka/*/*.alur uji/*/*.alur)
 
-.PHONY: bangun swakompilasi kemas tolok uji periksa-format versi-seed sha-seed-linux sha-seed-windows $(UJI)
+.PHONY: bangun swakompilasi kemas tolok uji uji-abi periksa-format versi-seed sha-seed-linux sha-seed-windows $(UJI)
 
 uji: $(UJI)
 
@@ -72,6 +72,12 @@ tolok: bangun
 
 $(UJI): %.uji: %.alur | bangun
 	bangun/alur$(EXE) uji --pustaka-standar pustaka $<
+
+# Agregat `luar` Win64 terhadap DLL C (Desain Kodegen 2m); khusus Windows.
+uji-abi: bangun
+	mkdir -p bangun/abi
+	gcc -shared -o bangun/abi/uji_abi.dll uji/abi/uji_abi.c
+	for p in debug rilis; do bangun/alur$(EXE) bangun uji/abi/utama.alur --profil $$p --pustaka-standar pustaka -o bangun/abi/uji_abi$(EXE) && bangun/abi/uji_abi$(EXE) || exit 1; done
 
 periksa-format: bangun
 	bangun/alur$(EXE) format --periksa $(FORMAT_SUMBER)

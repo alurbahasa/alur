@@ -1,0 +1,27 @@
+luar "lain.dll" kecil -> i32
+luar "lain.dll" besar -> nihil
+fungsi utama -> nihil
+b0:
+  v0 = slot ptr 4, 4
+  v1 = slot ptr 4, 4
+  v2 = konstan i32 1
+  v3 = konstan i64 0
+  v4 = tambah_ptr ptr v1, v3
+  simpan v4, v2
+  v5 = muat i32 v1
+  v6 = panggil i32 @kecil(v5)
+  simpan v0, v6
+  v7 = slot ptr 16, 8
+  v8 = slot ptr 16, 8
+  v9 = konstan i64 1
+  v10 = konstan i64 0
+  v11 = tambah_ptr ptr v8, v10
+  simpan v11, v9
+  v12 = konstan i64 2
+  v13 = konstan i64 8
+  v14 = tambah_ptr ptr v8, v13
+  simpan v14, v12
+  v15 = slot ptr 16, 16
+  salin 16, 8 v15, v8
+  panggil @besar(v7, v15)
+  kembalikan

@@ -57,3 +57,4 @@ jobs:
           cygpath -w "$PWD/$d" >> "$GITHUB_PATH"
       - run: mingw32-make swakompilasi
       - run: mingw32-make uji
+      - run: mingw32-make uji-abi

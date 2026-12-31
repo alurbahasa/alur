@@ -20,6 +20,7 @@ impor inti_alur.sumber sebagai sb
 impor depan_alur.tipe_akses ambil cari_medan, tipe_elemen
 impor instansi ambil Instansi, Permintaan, instansi_dasar, instansi_minta, instansi_tipe, permintaan_kosong
 impor teks_sama ambil teks_sama
+impor luar_agregat ambil kirim_agregat, lewat_nilai
 impor tata_letak ambil Letak, TipeSkalar, agregat_p, geser_medan, lebar_skalar, tata, tipe_skalar
 
 # `peubah`: simbol -> variabel SSA. `fungsi_ir`: simbol -> fungsi IR.
@@ -2440,23 +2441,41 @@ fungsi panggilan(
         kembalikan
     selesai
     var arg = dft.baru<Id>()
+    var luar_ = macam_simbol(bn, sim) == bulat(MacamSimbol.Luar)
+    var penunjuk = id_kosong()
+    var balik_nilai = salah # hasil agregat `luar` yang kembali di register
     jika tidak id_kosong_p(hasil) maka
         jika bulat(f.mode) != bulat(Mode.Isi) maka
             tandai_gagal(p, f.simpul)
             dft.lepas<Id>(arg)
             kembalikan
         selesai
-        var penunjuk = alamat_isi(p, f)
-        dft.tambah<Id>(&arg, penunjuk)
+        penunjuk = alamat_isi(p, f)
+        var u = tata(t, &p.letak, hasil)
+        balik_nilai = luar_ dan lewat_nilai(u.ukuran)
+        jika tidak balik_nilai maka
+            dft.tambah<Id>(&arg, penunjuk)
+        selesai
     selesai
     var mulai = dft.panjang<Id>(s.nilai) - jumlah
     untuk i dalam 0 .. jumlah lakukan
-        dft.tambah<Id>(&arg, dft.ambil<Id>(s.nilai, mulai + i))
+        var v = dft.ambil<Id>(s.nilai, mulai + i)
+        jika luar_ maka
+            var tanda = tipe_ambil(t, dft.ambil<Id>(t.simbol, indeks(sim)))
+            var tipe = dft.ambil<Id>(t.param, tanda.param_mulai + i)
+            jika agregat_p(t, &p.letak, tipe) maka
+                v = kirim_agregat(t, &p.letak, &p.b, v, tipe)
+            selesai
+        selesai
+        dft.tambah<Id>(&arg, v)
     selesai
     untuk i dalam 0 .. jumlah lakukan
         var buang = ambil_nilai(s)
     selesai
     var panggil = bg.bangun_panggil(&p.b, tujuan, arg)
+    jika balik_nilai maka
+        bg.bangun_simpan(&p.b, penunjuk, panggil)
+    selesai
     jika bulat(f.mode) == bulat(Mode.Nilai) maka
         taruh_nilai(s, panggil)
     selesai

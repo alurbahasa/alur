@@ -1,0 +1,18 @@
+tata_c rekaman K
+    a: bulat32
+selesai
+
+tata_c rekaman B
+    a: bulat
+    b: bulat
+selesai
+
+luar "lain.dll"
+    fungsi kecil(v: K): K
+    fungsi besar(v: B): B
+selesai
+
+fungsi utama()
+    var k = kecil(K(a: 1))
+    var b = besar(B(a: 1, b: 2))
+selesai

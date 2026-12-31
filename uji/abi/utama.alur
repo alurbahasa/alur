@@ -1,0 +1,73 @@
+# Uji ABI agregat `luar` Win64 terhadap DLL C (Desain Kodegen 2m).
+tata_c rekaman U1
+    a: bulat8
+selesai
+
+tata_c rekaman U2
+    a: bulat16
+selesai
+
+tata_c rekaman U3
+    a: taktanda8
+    b: taktanda8
+    c: taktanda8
+selesai
+
+tata_c rekaman U4
+    a: bulat32
+selesai
+
+tata_c rekaman U8
+    a: angka
+selesai
+
+tata_c rekaman U12
+    a: bulat32
+    b: bulat32
+    c: bulat32
+selesai
+
+tata_c rekaman U24
+    a: bulat
+    b: bulat
+    c: bulat
+selesai
+
+luar "uji_abi.dll"
+    fungsi tambah1(v: U1): U1
+    fungsi tambah2(v: U2): U2
+    fungsi tambah3(v: U3): U3
+    fungsi tambah4(v: U4): U4
+    fungsi tambah8(v: U8): U8
+    fungsi tambah12(v: U12): U12
+    fungsi tambah24(v: U24): U24
+    fungsi jumlah(x: bulat, a: U4, b: U12, c: U8, d: U24, e: U2): bulat
+selesai
+
+fungsi utama()
+    var a = U1(a: 1)
+    var b = U2(a: 2)
+    var c = U3(a: 1, b: 2, c: 3)
+    var d = U4(a: 4)
+    var e = U8(a: 8.0)
+    var f = U12(a: 1, b: 2, c: 3)
+    var g = U24(a: 1, b: 2, c: 3)
+    var a2 = tambah1(a)
+    var b2 = tambah2(b)
+    var c2 = tambah3(c)
+    var d2 = tambah4(d)
+    var e2 = tambah8(e)
+    var f2 = tambah12(f)
+    var g2 = tambah24(g)
+    pastikan(a2.a == 2, "abi")
+    pastikan(b2.a == 3, "abi")
+    pastikan(c2.a == 2 dan c2.b == 4 dan c2.c == 6, "abi")
+    pastikan(d2.a == 5, "abi")
+    pastikan(e2.a == 8.5, "abi")
+    pastikan(f2.a == 2 dan f2.b == 4 dan f2.c == 6, "abi")
+    pastikan(g2.a == 2 dan g2.b == 4 dan g2.c == 6, "abi")
+    # Argumen asli tidak boleh berubah oleh pihak C.
+    pastikan(c.a == 1 dan f.a == 1 dan g.a == 1, "abi")
+    var s = jumlah(100, d, f, e, g, b)
+    pastikan(s == 100 + 4 + 3 + 8 + 3 + 2, "abi")
+selesai

@@ -8,6 +8,10 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
 ## [Unreleased]
 
+### Added
+
+- Fungsi `luar` di Windows menerima dan mengembalikan `tata_c rekaman`.
+
 ### Fixed
 
 - Penunjuk yang sama tidak lagi boleh diteruskan dua kali dalam satu panggilan bila salah satunya ditulisi (`K0009`).
