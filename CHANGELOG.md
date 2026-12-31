@@ -20,7 +20,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Fixed
 
-- Windows: jalur ber-`\` pada argumen diterima (sebelumnya `M0001`).
+- Windows: jalur ber-`\` pada argumen kini diterima (sebelumnya `M0001`).
 
 ## [0.1.0-rc.3] - 2026-12-31
 
