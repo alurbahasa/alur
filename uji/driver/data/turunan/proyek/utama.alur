@@ -1,0 +1,5 @@
+impor mat.mat sebagai mat
+
+fungsi utama()
+    var x = mat.ganda(21)
+selesai

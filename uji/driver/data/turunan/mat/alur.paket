@@ -1,0 +1,8 @@
+edisi_manifes = 1
+
+[paket]
+nama = "mat"
+versi = "1.0.0"
+
+[dependensi]
+dasar = { jalur = "../dasar" }

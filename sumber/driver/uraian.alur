@@ -859,8 +859,8 @@ ekspor fungsi uraian_baris(i: bulat): BarisUraian
             kode: "M0023",
             arti: "vendor ditolak",
             pemicu: "`alur vendor` ke folder yang sudah ada",
-            sebab: "Sumber bukan paket, atau tujuan sudah ada.",
-            perbaikan: "Beri folder ber-`alur.paket`, atau hapus tujuan.",
+            sebab: "Sumber bukan paket, tujuan sudah ada, atau jalur dependensi tidak didukung.",
+            perbaikan: "Beri folder ber-`alur.paket`, hapus tujuan, atau pakai jalur `../<nama>`.",
             teruji: salah,
         )
     selesai

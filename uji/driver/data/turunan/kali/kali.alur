@@ -1,0 +1,5 @@
+impor dasar.dasar sebagai d
+
+ekspor fungsi ganda(x: bulat): bulat
+    kembalikan x * d.dua()
+selesai

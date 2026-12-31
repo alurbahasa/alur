@@ -138,3 +138,73 @@ uji "vendor: salin paket, tolak tujuan ada dan bukan paket"
     bgn.lepas(kesalahan)
     bgn.lepas(j)
 selesai
+
+uji "vendor: dependensi turunan ikut disalin, jalur jauh ditolak"
+    var dasar = "/tmp"
+    cocokkan pr.lingkungan("TEMP")
+        kasus Opsi.Ada(x) maka
+            dasar = x
+        kasus Opsi.Tidak maka
+            dasar = "/tmp"
+    selesai
+    var j = bgn.baru()
+    bgn.tambah(&j, dasar)
+    bgn.tambah(&j, "/alur_uji_turunan")
+    var proyek = bgn.hasil(j)
+    kc.hapus_pohon(proyek)
+    var h = kc.salin_pohon("uji/driver/data/turunan/proyek", proyek)
+    lepas(h.hash)
+    lepas(h.sebab)
+    var u = bgn.baru()
+    bgn.tambah(&u, proyek)
+    bgn.tambah(&u, "/utama.alur")
+    var keluaran = bgn.baru()
+    var kesalahan = bgn.baru()
+    var jauh = ["vendor", "uji/driver/data/turunan/jauh", bgn.hasil(u)]
+    pastikan(perintah_jalankan(jauh[0:], &keluaran, &kesalahan) != 0, "jauh")
+    pastikan(memuat(bgn.hasil(kesalahan), "wajib `../<nama>`"), "M0023 jauh")
+    var mat = ["vendor", "uji/driver/data/turunan/mat", bgn.hasil(u)]
+    pastikan(perintah_jalankan(mat[0:], &keluaran, &kesalahan) == 0, "turunan")
+    var kali = ["vendor", "uji/driver/data/turunan/kali", bgn.hasil(u)]
+    pastikan(perintah_jalankan(kali[0:], &keluaran, &kesalahan) == 0, "pakai ulang")
+    var t = bgn.baru()
+    bgn.tambah(&t, proyek)
+    bgn.tambah(&t, "/vendor/dasar")
+    var asli = kc.hash_pohon("uji/driver/data/turunan/dasar")
+    var salinan = kc.hash_pohon(bgn.hasil(t))
+    pastikan(lihat(asli.hash) == lihat(salinan.hash), "isi turunan")
+    lepas(asli.hash)
+    lepas(asli.sebab)
+    lepas(salinan.hash)
+    lepas(salinan.sebab)
+    var v = bgn.baru()
+    bgn.tambah(&v, proyek)
+    bgn.tambah(&v, "/vendor/mat")
+    kc.hapus_pohon(bgn.hasil(v))
+    var w = bgn.baru()
+    bgn.tambah(&w, proyek)
+    bgn.tambah(&w, "/vendor/dasar")
+    kc.hapus_pohon(bgn.hasil(w))
+    var g = kc.salin_pohon("uji/driver/data/kunci/lokal", bgn.hasil(w))
+    lepas(g.hash)
+    lepas(g.sebab)
+    pastikan(perintah_jalankan(mat[0:], &keluaran, &kesalahan) != 0, "beda")
+    pastikan(memuat(bgn.hasil(kesalahan), "tujuan berisi paket lain"), "M0023 beda")
+    pastikan(tidak ada_folder(bgn.hasil(v)), "tanpa sisa")
+    kc.hapus_pohon(proyek)
+    bgn.lepas(t)
+    bgn.lepas(u)
+    bgn.lepas(v)
+    bgn.lepas(w)
+    bgn.lepas(keluaran)
+    bgn.lepas(kesalahan)
+    bgn.lepas(j)
+selesai
+
+fungsi ada_folder(jalur: teks): boolan
+    jika bk.info(jalur) galat _ maka
+        kembalikan salah
+    lainnya _
+        kembalikan benar
+    selesai
+selesai

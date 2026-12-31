@@ -18,6 +18,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Fixed
 
+- `alur vendor` ikut menyalin dependensi pustaka; bila gagal memeriksa, tidak ada salinan setengah jadi.
 - Pernyataan di tingkat modul kini galat `N0009`, tidak lagi diabaikan diam-diam (#391).
 - Isi blok `tidak_aman` kini ikut diturunkan ke kode.
 

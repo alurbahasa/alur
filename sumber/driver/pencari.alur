@@ -286,6 +286,123 @@ fungsi punya_manifes(folder: teks): boolan
     kembalikan hasil
 selesai
 
+# Manifes `folder` diurai ke `m`; salah = sudah dilaporkan.
+fungsi muat_manifes(
+    sumber: *DaftarSumber,
+    dg: *DaftarDiagnostik,
+    folder: teks,
+    m: *Manifes,
+): boolan
+    var j = sambung(folder, "/", "alur.paket")
+    var sah = benar
+    var tautan = salah
+    jika info(lihat(j)) galat _ maka
+        sah = salah
+    lainnya i
+        tautan = i.adalah_tautan
+    selesai
+    jika tautan maka
+        lapor_alasan(dg, Pesan.PohonTerlarang, lihat(j), "")
+        sah = salah
+    lainnya
+        var muat = daftar_sumber_muat(sumber, lihat(j))
+        jika bulat(muat.status) != bulat(StatusSumber.Berhasil) maka
+            lapor_d(dg, GalatD.FolderTakTerbaca, lihat(j))
+            sah = salah
+        lainnya
+            var isi = daftar_sumber_nilai(sumber)
+            sah = manifes_urai(isi, muat.berkas, dg, m)
+        selesai
+    selesai
+    lepas(j)
+    kembalikan sah
+selesai
+
+# `../<nama>`: satu-satunya bentuk yang tetap sah di dalam `vendor/`.
+fungsi jalur_sebelah(j: teks): boolan
+    jika panjang(j) <= 3 atau j[0:3] != "../" maka
+        kembalikan salah
+    selesai
+    var nama = j[3:panjang(j)]
+    untuk i dalam 0 .. panjang(nama) lakukan
+        jika bulat(nama[i]) == 47 maka
+            kembalikan salah
+        selesai
+    selesai
+    kembalikan nama != ".."
+selesai
+
+fungsi di_dalam(folder: teks, jalur_: teks): boolan
+    jika folder == "." maka
+        kembalikan jalur_ != ".." dan (panjang(jalur_) < 3 atau jalur_[0:3] != "../")
+    selesai
+    var n = panjang(folder)
+    kembalikan panjang(jalur_) > n dan jalur_[0:n] == folder dan bulat(jalur_[n]) == 47
+selesai
+
+# Menambah folder dependensi `d` milik `folder` ke `daftar` bila berada di luar `folder`.
+fungsi turunan_satu(
+    dg: *DaftarDiagnostik,
+    folder: teks,
+    nama: teks,
+    d: teks,
+    daftar: *Daftar<TeksMilik>,
+)
+    var mentah = sambung(folder, "/", d)
+    var tujuan = baku(lihat(mentah))
+    var sasaran = lihat(tujuan)
+    var sudah = di_dalam(folder, sasaran)
+    untuk i dalam 0 .. dft.panjang(daftar.*) lakukan
+        var x = dft.ambil(daftar.*, i)
+        jika lihat(x) == sasaran maka
+            sudah = benar
+        selesai
+    selesai
+    jika tidak sudah maka
+        jika adalah_absolut(d) atau tidak punya_manifes(sasaran) maka
+            lapor_alasan(dg, Pesan.DependensiTiada, nama, "")
+        lainnya jika tidak jalur_sebelah(d) maka
+            lapor_alasan(
+                dg,
+                Pesan.VendorDitolak,
+                d,
+                "dependensi di luar folder sumber wajib `../<nama>`",
+            )
+        lainnya jika dft.panjang(daftar.*) >= BATAS_PAKET maka
+            lapor_alasan(dg, Pesan.VendorDitolak, d, "terlalu banyak paket")
+        lainnya
+            dft.tambah(daftar, salin_teks(sasaran))
+        selesai
+    selesai
+    lepas(mentah)
+    lepas(tujuan)
+selesai
+
+# Folder `asal` (indeks 0) dan dependensi turunannya di luar pohonnya (Desain Paket bagian 8).
+# Teks dan daftar milik pemanggil; galat dicatat di `dg`.
+ekspor fungsi pencari_turunan(
+    sumber: *DaftarSumber,
+    dg: *DaftarDiagnostik,
+    asal: teks,
+): Daftar<TeksMilik>
+    var daftar = dft.baru<TeksMilik>()
+    dft.tambah(&daftar, baku(asal))
+    var i = 0
+    selama i < dft.panjang(daftar) lakukan
+        var folder = dft.ambil(daftar, i)
+        var m = manifes_kosong()
+        jika muat_manifes(sumber, dg, lihat(folder), &m) maka
+            untuk k dalam 0 .. dft.panjang(m.dependensi) lakukan
+                var d = dft.ambil(m.dependensi, k)
+                turunan_satu(dg, lihat(folder), d.nama, d.jalur, &daftar)
+            selesai
+        selesai
+        manifes_lepas(m)
+        i = i + 1
+    selesai
+    kembalikan daftar
+selesai
+
 # `dalam` dan `[varian]` manifes folder `f`.
 fungsi terapkan(p: *Pencari, f: bulat, m: Manifes, t: Target)
     untuk i dalam 0 .. dft.panjang<teks>(m.di_dalam) lakukan
@@ -325,27 +442,7 @@ fungsi folder_baru(
     var m = manifes_kosong()
     var rusak = salah
     jika punya_manifes(jalur_) maka
-        var j = sambung(jalur_, "/", "alur.paket")
-        var tautan = salah
-        jika info(lihat(j)) galat e maka
-            rusak = benar
-        lainnya i
-            tautan = i.adalah_tautan
-        selesai
-        jika tautan maka
-            lapor_m(p, Pesan.PohonTerlarang, lihat(j))
-            rusak = benar
-        lainnya
-            var muat = daftar_sumber_muat(p.sumber, lihat(j))
-            jika bulat(muat.status) != bulat(StatusSumber.Berhasil) maka
-                lapor_d(p.dg, GalatD.FolderTakTerbaca, lihat(j))
-                rusak = benar
-            lainnya
-                var isi = daftar_sumber_nilai(p.sumber)
-                rusak = tidak manifes_urai(isi, muat.berkas, p.dg, &m)
-            selesai
-        selesai
-        lepas(j)
+        rusak = tidak muat_manifes(p.sumber, p.dg, jalur_, &m)
     selesai
     terapkan(p, f, m, t)
     dft.tambah<Paket>(&p.paket, Paket(jalur: salin_teks(jalur_), m: m, rusak: rusak))
