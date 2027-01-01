@@ -159,7 +159,7 @@ fungsi param_tipe_jumlah(a: *Analisis, sim: Id): bulat
     var s = simbol(a, sim)
     jika sama_macam(s.macam, MacamSimbol.BawaanFungsi) maka
         var n = s.nama
-        jika n == "alokasi" atau n == "ukuran" atau n == "selaras" atau n == "penunjuk_ke" atau n == "penunjuk_geser" maka
+        jika n == "alokasi" atau n == "ukuran" atau n == "selaras" atau n == "penunjuk_ke" atau n == "penunjuk_geser" atau n == "fungsi_dari_penunjuk" maka
             kembalikan 1
         selesai
     selesai

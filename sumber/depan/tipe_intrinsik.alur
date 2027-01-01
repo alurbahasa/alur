@@ -78,6 +78,9 @@ ekspor fungsi penunjuk_p(nama: teks): boolan
     jika nama == "penunjuk_ke" atau nama == "penunjuk_geser" atau nama == "data_irisan" maka
         kembalikan benar
     selesai
+    jika nama == "fungsi_dari_penunjuk" maka
+        kembalikan benar
+    selesai
     kembalikan nama == "penunjuk_dari_bulat" atau nama == "bulat_dari_penunjuk"
 selesai
 
@@ -250,7 +253,7 @@ fungsi konteks_bawaan(
         selesai
         kembalikan id_kosong()
     selesai
-    jika nama == "bulat_dari_penunjuk" maka
+    jika nama == "bulat_dari_penunjuk" atau nama == "fungsi_dari_penunjuk" maka
         kembalikan penunjuk_ke_byte(t)
     selesai
     jika nama == "penunjuk_geser" maka
@@ -406,6 +409,30 @@ fungsi skalar_abi_p(t: *Bertipe, id: Id): boolan
     kembalikan m == bulat(MacamTipe.Penunjuk)
 selesai
 
+# Tipe `luar fungsi` dengan parameter dan hasil skalar (Desain Kodegen 2n).
+fungsi fungsi_luar_p(t: *Bertipe, id: Id): boolan
+    jika macam_dari(t, id) != bulat(MacamTipe.Fungsi) maka
+        kembalikan salah
+    selesai
+    var f = tipe_ambil(t, id)
+    jika f.n == taktanda64(0) maka
+        kembalikan salah
+    selesai
+    jika indeks(f.a) != indeks(tipe_tanpa()) dan tidak skalar_luar_p(t, f.a) maka
+        kembalikan salah
+    selesai
+    untuk i dalam 0 .. f.param_jumlah lakukan
+        jika tidak skalar_luar_p(t, dft.ambil<Id>(t.param, f.param_mulai + i)) maka
+            kembalikan salah
+        selesai
+    selesai
+    kembalikan benar
+selesai
+
+fungsi skalar_luar_p(t: *Bertipe, id: Id): boolan
+    kembalikan skalar_abi_p(t, id) atau macam_dari(t, id) == bulat(MacamTipe.Angka)
+selesai
+
 # `sim` = definisi `luar fungsi` di modul ini.
 fungsi luar_berbadan_p(x: *Konteks, inti: PohonInti, sim: Id): boolan
     var akar = ph.pohon_simpul(inti.pohon, inti.pohon.akar)
@@ -491,6 +518,23 @@ fungsi periksa_argumen(
     selesai
     var n = ph.pohon_simpul(inti.pohon, id)
     var aid = ph.pohon_anak(inti.pohon, n, i)
+    jika nama == "fungsi_dari_penunjuk" maka
+        var fl = argumen_tipe_bawaan(t, bn, x, inti, id)
+        var byte_ = macam_dari(t, ta) == bulat(MacamTipe.Penunjuk) dan penunjuk_byte(t, ta)
+        jika tidak byte_ atau tidak fungsi_luar_p(t, fl) maka
+            lapor_butuh(
+                t,
+                bn,
+                x,
+                dg,
+                inti,
+                aid,
+                "`fungsi_dari_penunjuk<F>` butuh `*byte` dan `F` = `luar fungsi` berskalar",
+                ta,
+            )
+        selesai
+        kembalikan
+    selesai
     jika nama == "alamat_sistem" maka
         jika tidak fungsi_sistem_p(t, x, inti, aid, ta) maka
             lapor_butuh(
@@ -546,6 +590,13 @@ fungsi hasil_bawaan(
         var panggilan = ph.pohon_simpul(inti.pohon, id)
         dft.pasang<Id>(x.simpul, indeks(panggilan.a), e)
         kembalikan tipe_bawaan_ke(t, bawaan_bulat)
+    selesai
+    jika nama == "fungsi_dari_penunjuk" maka
+        var fl = argumen_tipe_bawaan(t, bn, x, inti, id)
+        jika tidak fungsi_luar_p(t, fl) maka
+            kembalikan tipe_rusak()
+        selesai
+        kembalikan fl
     selesai
     jika nama == "alokasi" atau nama == "penunjuk_ke" atau nama == "penunjuk_geser" maka
         kembalikan penunjuk_argumen_tipe(t, bn, x, inti, id)

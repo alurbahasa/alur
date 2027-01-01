@@ -857,7 +857,7 @@ fungsi bawaan_(
         tata_bawaan_(t, p, s, f, n, nama == "selaras")
     lainnya jika nama == "alamat_sistem" dan satu maka
         alamat_sistem_(p, s, inti, f, n)
-    lainnya jika nama == "penunjuk_ke" dan satu maka
+    lainnya jika (nama == "penunjuk_ke" atau nama == "fungsi_dari_penunjuk") dan satu maka
         penunjuk_ke_(p, s, inti, f, n)
     lainnya jika nama == "akar_kuadrat" dan satu maka
         akar_(t, p, s, inti, f, n)

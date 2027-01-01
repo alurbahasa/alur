@@ -341,7 +341,11 @@ ekspor fungsi nama_generik(u: *Urai, t: Token): boolan
     ) atau kata_sama(u, t, "ukuran") atau kata_sama(u, t, "selaras") maka
         kembalikan benar
     selesai
-    jika kata_sama(u, t, "penunjuk_ke") atau kata_sama(u, t, "penunjuk_geser") maka
+    jika kata_sama(u, t, "penunjuk_ke") atau kata_sama(u, t, "penunjuk_geser") atau kata_sama(
+        u,
+        t,
+        "fungsi_dari_penunjuk",
+    ) maka
         kembalikan benar
     selesai
     untuk i dalam 0 .. dft.panjang(u.generik) lakukan
@@ -442,7 +446,7 @@ ekspor fungsi lewati_arg_tipe(u: *Urai, awal_k: bulat): bulat
             JenisToken.KurungBuka,
         ) atau m == bulat(
             JenisToken.KurungTutup,
-        ) atau m == bulat(JenisToken.TitikDua) atau m == bulat(JenisToken.KataFungsi) maka
+        ) atau m == bulat(JenisToken.TitikDua) atau m == bulat(JenisToken.KataFungsi) atau m == bulat(JenisToken.KataLuar) maka
             isi = benar
         lainnya
             kembalikan 0

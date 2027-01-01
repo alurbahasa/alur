@@ -4,7 +4,7 @@ impor inti_pohon ambil PohonInti
 impor konstan ambil konstan_modul
 impor pohon sebagai ph ambil JenisSimpul
 impor simbol ambil Bernama, MacamSimbol, Simbol
-impor tipe ambil Bertipe, tipe_rusak, tipe_simpul_simpan
+impor tipe ambil Bertipe, MacamTipe, tipe_ambil, tipe_rusak, tipe_simpul_simpan
 impor tipe_akses ambil akses_langkah, akses_p, literal_bulat_p
 impor tipe_deklarasi ambil terikat
 impor tipe_generik ambil generik_lapor
@@ -20,7 +20,14 @@ impor pesan ambil Pesan
 impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
 
 # Fungsi `luar` dan bawaan penunjuk wajib di dalam blok `tidak_aman` (T0038).
-fungsi periksa_tidak_aman(bn: *Bernama, x: *Konteks, dg: *DaftarDiagnostik, inti: PohonInti)
+# Panggilan nilai `luar fungsi` ikut dijaga (Desain Kodegen 2n).
+fungsi periksa_tidak_aman(
+    t: *Bertipe,
+    bn: *Bernama,
+    x: *Konteks,
+    dg: *DaftarDiagnostik,
+    inti: PohonInti,
+)
     var blok = dft.baru<Id>()
     untuk i dalam 0 .. dft.panjang(inti.pohon.simpul) lakukan
         var id = id_dari_indeks(i)
@@ -32,18 +39,23 @@ fungsi periksa_tidak_aman(bn: *Bernama, x: *Konteks, dg: *DaftarDiagnostik, inti
         var id = id_dari_indeks(i)
         var n = ph.pohon_simpul(inti.pohon, id)
         var m = bulat(n.macam)
-        jika m != bulat(JenisSimpul.Nama) dan m != bulat(JenisSimpul.Medan) maka
-            lanjut
+        var wajib = salah
+        jika m == bulat(JenisSimpul.Panggilan) maka
+            var w = dft.ambil<Id>(x.simpul, indeks(n.a))
+            jika tidak id_kosong_p(w) maka
+                var tw = tipe_ambil(t, w)
+                wajib = bulat(tw.macam) == bulat(MacamTipe.Fungsi) dan tw.n != taktanda64(0)
+            selesai
+        lainnya jika m == bulat(JenisSimpul.Nama) atau m == bulat(JenisSimpul.Medan) maka
+            var sim = terikat(&x.kerja, inti, id)
+            jika tidak id_kosong_p(sim) maka
+                var s = dft.ambil<Simbol>(bn.simbol, indeks(sim))
+                var bawaan_ = bulat(s.macam) == bulat(MacamSimbol.BawaanFungsi)
+                wajib = bulat(s.macam) == bulat(MacamSimbol.Luar)
+                wajib = wajib atau (bawaan_ dan (penunjuk_p(s.nama) atau s.nama == "alamat_sistem"))
+            selesai
         selesai
-        var sim = terikat(&x.kerja, inti, id)
-        jika id_kosong_p(sim) maka
-            lanjut
-        selesai
-        var s = dft.ambil<Simbol>(bn.simbol, indeks(sim))
-        var asing = bulat(s.macam) == bulat(MacamSimbol.Luar)
-        var bawaan_ = bulat(s.macam) == bulat(MacamSimbol.BawaanFungsi)
-        var sistem = bawaan_ dan s.nama == "alamat_sistem"
-        jika tidak asing dan tidak (bawaan_ dan penunjuk_p(s.nama)) dan tidak sistem maka
+        jika tidak wajib maka
             lanjut
         selesai
         var aman = salah
@@ -296,7 +308,6 @@ ekspor fungsi tipe_periksa_modul(
     )
     x.standar = standar
     x.modul_os = modul_os
-    periksa_tidak_aman(bn, &x, dg, inti)
     var akar = ph.pohon_simpul(inti.pohon, inti.pohon.akar)
     untuk i dalam 0 .. bulat(akar.daftar_jumlah) lakukan
         var id = ph.pohon_anak(inti.pohon, akar, i)
@@ -362,6 +373,8 @@ ekspor fungsi tipe_periksa_modul(
         dorong(&tumpukan, n.b, nomor)
         dorong(&tumpukan, n.a, nomor)
     selesai
+    # Sesudah tipe simpul terisi: panggilan `luar fungsi` dikenali dari tipe yang dipanggil.
+    periksa_tidak_aman(t, bn, &x, dg, inti)
     generik_lapor(t, bn, dg)
     dft.lepas<Tugas>(tumpukan)
     dft.lepas<TandaFungsi>(tanda)

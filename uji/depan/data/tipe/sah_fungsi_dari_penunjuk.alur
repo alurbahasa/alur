@@ -1,0 +1,8 @@
+fungsi panggil(p: *byte): bulat
+    var hasil = 0
+    tidak_aman
+        var f = fungsi_dari_penunjuk<luar fungsi(bulat): bulat>(p)
+        hasil = f(1)
+    selesai
+    kembalikan hasil
+selesai
