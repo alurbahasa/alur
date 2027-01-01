@@ -14,6 +14,7 @@ impor inti_alur.sumber ambil DaftarSumber, StatusSumber, daftar_sumber_muat, daf
 impor inti_alur.tabel ambil indeks
 impor inti_alur.target ambil Os, Target
 impor inti_alur.versi ambil VERSI
+impor format_alur.ico ambil ico_jumlah
 impor proses ambil folder_biner
 impor depan_alur.katalog sebagai kt
 impor depan_alur.modul ambil GrafModul
@@ -24,6 +25,7 @@ impor paket_alur.manifes ambil Manifes, Stabilitas, StatusVarian, manifes_dalam,
 tetap BATAS_ENTRI = 20000
 tetap BATAS_DALAM = 64
 tetap BATAS_APLIKASI = 65536 # byte manifes aplikasi
+tetap BATAS_IKON = 1048576 # byte berkas `.ico`
 tetap BATAS_PAKET = 256
 
 rekaman Paket
@@ -613,8 +615,8 @@ fungsi graf_paket_lepas(p: Pencari)
     dft.lepas<Sisi>(p.sisi)
 selesai
 
-# Menambah isi `b` ke `hasil`; `salah` = gagal baca atau melebihi `BATAS_APLIKASI`.
-fungsi salin_isi(b: Berkas, hasil: *Pembangun): boolan
+# Menambah isi `b` ke `hasil`; `salah` = gagal baca, kosong, atau melebihi `batas` byte.
+fungsi salin_isi(b: Berkas, batas: bulat, hasil: *Pembangun): boolan
     var blok = alokasi<byte>(BATAS_APLIKASI)
     var jumlah = 0
     var sah = benar
@@ -628,7 +630,7 @@ fungsi salin_isi(b: Berkas, hasil: *Pembangun): boolan
                 bgn.tambah_byte(hasil, irisan(blok, BATAS_APLIKASI)[i])
             selesai
             jumlah = jumlah + n
-            sah = jumlah <= BATAS_APLIKASI
+            sah = jumlah <= batas
             habis = n == 0 atau tidak sah
         selesai
     selesai
@@ -636,8 +638,20 @@ fungsi salin_isi(b: Berkas, hasil: *Pembangun): boolan
     kembalikan sah dan jumlah > 0
 selesai
 
-# Isi manifes aplikasi `rel` milik paket `folder` ke `hasil` (Desain Paket 1b).
-fungsi muat_aplikasi(dg: *DaftarDiagnostik, folder: teks, rel: teks, hasil: *Pembangun)
+# Isi berkas `rel` milik paket `folder` (nilai kunci `kunci`) ke `hasil` (Desain Paket 1b).
+fungsi muat_aplikasi(
+    dg: *DaftarDiagnostik,
+    folder: teks,
+    rel: teks,
+    kunci: teks,
+    hasil: *Pembangun,
+)
+    var batas = BATAS_APLIKASI
+    var alasan = "berkas tak terbaca, kosong, atau lebih dari 65536 byte"
+    jika kunci == "ikon" maka
+        batas = BATAS_IKON
+        alasan = "bukan `.ico` sah, atau lebih dari 1048576 byte"
+    selesai
     var jalur_ = salin_teks(folder)
     var awal = 0
     var terlarang = salah
@@ -668,7 +682,7 @@ fungsi muat_aplikasi(dg: *DaftarDiagnostik, folder: teks, rel: teks, hasil: *Pem
             jika buka(lihat(jalur_), ModeBuka.Baca) galat e2 maka
                 sah = salah
             lainnya b
-                sah = salin_isi(b, hasil)
+                sah = salin_isi(b, batas, hasil)
                 jika tutup(b) galat e3 maka
                     sah = salah
                 lainnya ok
@@ -676,13 +690,12 @@ fungsi muat_aplikasi(dg: *DaftarDiagnostik, folder: teks, rel: teks, hasil: *Pem
                 selesai
             selesai
         selesai
+        jika sah dan kunci == "ikon" maka
+            var kepala = bgn.Pembangun(isi: hasil.isi) # salin kepala: `hasil` meminta nilai
+            sah = ico_jumlah(bgn.hasil(kepala)) > 0
+        selesai
         jika tidak sah maka
-            lapor_alasan(
-                dg,
-                Pesan.NilaiManifes,
-                "manifes_windows",
-                "berkas tak terbaca, kosong, atau lebih dari 65536 byte",
-            )
+            lapor_alasan(dg, Pesan.NilaiManifes, kunci, alasan)
         selesai
     selesai
     lepas(jalur_)
@@ -699,13 +712,18 @@ ekspor fungsi pencari_susun(
     t: Target,
     muat: *Daftar<AlpMuat>,
     aplikasi: *Pembangun, # diisi manifes aplikasi paket akar (target Windows)
+    ikon: *Pembangun, # diisi `.ico` paket akar (target Windows)
 ): kt.Katalog
     var p = pencari_awal(sumber, dg, muat, t.nama)
     graf_paket(&p, utama, standar, pustaka, t)
     jika bulat(t.os) == bulat(Os.Windows) dan dft.panjang<Paket>(p.paket) > 0 maka
         var akar = dft.ambil<Paket>(p.paket, 0)
         jika panjang(akar.m.manifes_windows) > 0 maka
-            muat_aplikasi(p.dg, lihat(akar.jalur), akar.m.manifes_windows, aplikasi)
+            var rel = akar.m.manifes_windows
+            muat_aplikasi(p.dg, lihat(akar.jalur), rel, "manifes_windows", aplikasi)
+        selesai
+        jika panjang(akar.m.ikon) > 0 maka
+            muat_aplikasi(p.dg, lihat(akar.jalur), akar.m.ikon, "ikon", ikon)
         selesai
     selesai
     var k = p.k

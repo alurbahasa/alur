@@ -163,7 +163,8 @@ fungsi cari_graf(harapan: teks, jumlah: bulat): boolan
     var muat = dft.baru<AlpMuat>()
     var utama = "uji/driver/data/alp_graf/utama/utama.alur"
     var aplikasi = bgn.baru()
-    var k = pencari_susun(&s, &d, utama, "", "", target_host(), &muat, &aplikasi)
+    var ikon = bgn.baru()
+    var k = pencari_susun(&s, &d, utama, "", "", target_host(), &muat, &aplikasi, &ikon)
     var p = bgn.baru()
     untuk i dalam 0 .. dg.daftar_diagnostik_jumlah(d) lakukan
         var x = dft.ambil(d.isi, i)

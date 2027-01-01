@@ -1,43 +1,132 @@
-# Seksi `.rsrc`: satu sumber daya `RT_MANIFEST`, ID 1, bahasa 1033 (Desain Format, Desain Paket 1b).
+# Seksi `.rsrc`: ikon dan manifes aplikasi, bahasa 1033 (Desain Format, Desain Paket 1b).
+# Urutan butir = urutan tipe lalu ID: `RT_ICON` 1..n, `RT_GROUP_ICON` 1, `RT_MANIFEST` 1.
 impor daftar sebagai dft
 impor inti_alur.serial sebagai srl ambil Penulis
+impor ico ambil ico_jumlah, ico_ofs, ico_panjang
 impor tulis ambil u16, u32
-
-# Tiga direktori berentri satu (3 x 24) dan satu entri data (16).
-tetap ofs_isi = 88
 
 # Bit tinggi ofset: entri menunjuk subdirektori.
 tetap sub = 2147483648
 
-ekspor fungsi sumber_ukuran(isi: teks): bulat
-    jika panjang(isi) == 0 maka
-        kembalikan 0
-    selesai
-    kembalikan ofs_isi + panjang(isi)
+ekspor fungsi sumber_ukuran(manifes: teks, ikon: teks): bulat
+    var p = sumber_bangun(manifes, ikon, 0)
+    var n = dft.panjang<byte>(p.isi)
+    srl.penulis_lepas(p)
+    kembalikan n
 selesai
 
-fungsi direktori(p: *Penulis, id: bulat, sasaran: bulat)
+# Kepala direktori: sifat, cap waktu, versi, entri bernama = 0; lalu jumlah entri ID.
+fungsi kepala(p: *Penulis, jumlah: bulat)
     var awal = dft.panjang<byte>(p.isi)
-    srl.isi_nol(p, awal + 14) # sifat, cap waktu, versi, entri bernama
-    u16(p, 1)
+    srl.isi_nol(p, awal + 14)
+    u16(p, jumlah)
+selesai
+
+fungsi entri(p: *Penulis, id: bulat, sasaran: bulat)
     u32(p, id)
     u32(p, sasaran)
 selesai
 
-# Isi seksi untuk `isi` pada `rva`; kosong bila `isi` kosong. Pemanggil melepas hasil.
-ekspor fungsi sumber_bangun(isi: teks, rva: bulat): Penulis
+fungsi panjang_butir(manifes: teks, ikon: teks, n: bulat, k: bulat): bulat
+    jika k < n maka
+        kembalikan ico_panjang(ikon, k)
+    selesai
+    jika k == n dan n > 0 maka
+        kembalikan 6 + 14 * n
+    selesai
+    kembalikan panjang(manifes)
+selesai
+
+fungsi tulis_teks(p: *Penulis, isi: teks, mulai: bulat, banyak: bulat)
+    untuk i dalam mulai .. mulai + banyak lakukan
+        srl.tulis_u8(p, isi[i])
+    selesai
+selesai
+
+fungsi tulis_butir(p: *Penulis, manifes: teks, ikon: teks, n: bulat, k: bulat)
+    jika k < n maka
+        tulis_teks(p, ikon, ico_ofs(ikon, k), ico_panjang(ikon, k))
+        kembalikan
+    selesai
+    jika k == n dan n > 0 maka
+        # `GRPICONDIR`: entri `.ico` dengan ofset berkas diganti ID `RT_ICON`.
+        u16(p, 0)
+        u16(p, 1)
+        u16(p, n)
+        untuk i dalam 0 .. n lakukan
+            tulis_teks(p, ikon, 6 + 16 * i, 12)
+            u16(p, i + 1)
+        selesai
+        kembalikan
+    selesai
+    tulis_teks(p, manifes, 0, panjang(manifes))
+selesai
+
+# Isi seksi pada `rva`; kosong bila tanpa manifes dan ikon. `ikon` sudah diperiksa atau kosong.
+# Pemanggil melepas hasil.
+ekspor fungsi sumber_bangun(manifes: teks, ikon: teks, rva: bulat): Penulis
     var p = srl.penulis_baru()
-    jika panjang(isi) == 0 maka
+    var n = ico_jumlah(ikon)
+    var grup = 0
+    jika n > 0 maka
+        grup = 1
+    selesai
+    var man = 0
+    jika panjang(manifes) > 0 maka
+        man = 1
+    selesai
+    var total = n + grup + man
+    jika total == 0 maka
         kembalikan p
     selesai
-    direktori(&p, 24, sub + 24) # tipe RT_MANIFEST
-    direktori(&p, 1, sub + 48) # ID
-    direktori(&p, 1033, 72) # bahasa
-    u32(&p, rva + ofs_isi)
-    u32(&p, panjang(isi))
-    srl.isi_nol(&p, ofs_isi)
-    untuk i dalam 0 .. panjang(isi) lakukan
-        srl.tulis_u8(&p, isi[i])
+    var banyak_tipe = 2 * grup + man
+    var ofs_ikon = 16 + 8 * banyak_tipe
+    var ofs_grup = ofs_ikon + grup * (16 + 8 * n)
+    var ofs_man = ofs_grup + grup * 24
+    var ofs_bahasa = ofs_man + man * 24
+    var ofs_data = ofs_bahasa + 24 * total
+    var ofs_isi = ofs_data + 16 * total
+
+    kepala(&p, banyak_tipe)
+    jika grup == 1 maka
+        entri(&p, 3, sub + ofs_ikon) # RT_ICON
+        entri(&p, 14, sub + ofs_grup) # RT_GROUP_ICON
+    selesai
+    jika man == 1 maka
+        entri(&p, 24, sub + ofs_man) # RT_MANIFEST
+    selesai
+    jika grup == 1 maka
+        kepala(&p, n)
+        untuk i dalam 0 .. n lakukan
+            entri(&p, i + 1, sub + ofs_bahasa + 24 * i)
+        selesai
+        kepala(&p, 1)
+        entri(&p, 1, sub + ofs_bahasa + 24 * n)
+    selesai
+    jika man == 1 maka
+        kepala(&p, 1)
+        entri(&p, 1, sub + ofs_bahasa + 24 * (n + grup))
+    selesai
+    untuk k dalam 0 .. total lakukan
+        kepala(&p, 1)
+        entri(&p, 1033, ofs_data + 16 * k)
+    selesai
+
+    # Data tiap butir mulai pada kelipatan 4.
+    var letak = ofs_isi
+    untuk k dalam 0 .. total lakukan
+        var ukuran = panjang_butir(manifes, ikon, n, k)
+        u32(&p, rva + letak)
+        u32(&p, ukuran)
+        u32(&p, 0) # halaman kode
+        u32(&p, 0) # cadangan
+        letak = letak + (ukuran + 3) / 4 * 4
+    selesai
+    letak = ofs_isi
+    untuk k dalam 0 .. total lakukan
+        srl.isi_nol(&p, letak)
+        tulis_butir(&p, manifes, ikon, n, k)
+        letak = letak + (panjang_butir(manifes, ikon, n, k) + 3) / 4 * 4
     selesai
     kembalikan p
 selesai

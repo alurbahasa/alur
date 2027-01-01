@@ -31,6 +31,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 - Galat `T0038`: fungsi `luar` di paket pengguna wajib dipakai di blok `tidak_aman`.
 - `alur bangun --subsistem jendela`: program Windows tanpa jendela konsol (#388).
 - `alur.paket` `[aplikasi] manifes_windows`: manifes aplikasi tertanam di PE (#400).
+- `alur.paket` `[aplikasi] ikon`: ikon `.ico` tertanam di PE (#424).
 - Paket pengguna boleh mendaftarkan `luar fungsi` sebagai callback lewat `alamat_sistem` di blok
   `tidak_aman` (#386).
 

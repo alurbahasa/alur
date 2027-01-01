@@ -1,0 +1,51 @@
+# Berkas `.ico`: kepala 6 byte dan entri 16 byte per gambar (Desain Paket 1b).
+tetap BATAS_GAMBAR = 64
+
+fungsi u16_di(isi: teks, di: bulat): bulat
+    kembalikan bulat(isi[di]) + bulat(isi[di + 1]) * 256
+selesai
+
+fungsi u32_di(isi: teks, di: bulat): bulat
+    kembalikan u16_di(isi, di) + u16_di(isi, di + 2) * 65536
+selesai
+
+# Panjang dan ofset data gambar `i`; `i` di bawah `ico_jumlah`.
+ekspor fungsi ico_panjang(isi: teks, i: bulat): bulat
+    kembalikan u32_di(isi, 14 + 16 * i)
+selesai
+
+ekspor fungsi ico_ofs(isi: teks, i: bulat): bulat
+    kembalikan u32_di(isi, 18 + 16 * i)
+selesai
+
+# Jumlah gambar bila `isi` lolos pemeriksaan; 0 = tidak sah.
+ekspor fungsi ico_jumlah(isi: teks): bulat
+    var m = panjang(isi)
+    jika m < 6 maka
+        kembalikan 0
+    selesai
+    jika u16_di(isi, 0) != 0 atau u16_di(isi, 2) != 1 maka
+        kembalikan 0
+    selesai
+    var n = u16_di(isi, 4)
+    var awal = 6 + 16 * n
+    jika n < 1 atau n > BATAS_GAMBAR atau awal > m maka
+        kembalikan 0
+    selesai
+    var jumlah = 0
+    untuk i dalam 0 .. n lakukan
+        var ukuran = ico_panjang(isi, i)
+        var ofs = ico_ofs(isi, i)
+        jika ukuran == 0 atau ofs < awal atau ofs > m maka
+            kembalikan 0
+        selesai
+        jika ukuran > m - ofs maka
+            kembalikan 0
+        selesai
+        jumlah = jumlah + ukuran
+    selesai
+    jika jumlah > m maka
+        kembalikan 0
+    selesai
+    kembalikan n
+selesai

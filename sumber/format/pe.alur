@@ -172,6 +172,7 @@ ekspor fungsi pe_tulis(
     masuk: teks,
     sasaran: Target,
     aplikasi: teks,
+    ikon: teks,
     d: *DaftarDiagnostik,
 ): Penulis
     var p = srl.penulis_baru()
@@ -185,7 +186,7 @@ ekspor fungsi pe_tulis(
             kembalikan p
         selesai
     selesai
-    var ukuran_sumber = psd.sumber_ukuran(aplikasi)
+    var ukuran_sumber = psd.sumber_ukuran(aplikasi, ikon)
     var ukuran = ukuran_kepala(o, ukuran_sumber, dll)
     # Ukuran .idata tidak bergantung RVA; dibangun ulang sesudah RVA diketahui.
     var ukur = pim.impor_bangun(o, 0)
@@ -233,7 +234,7 @@ ekspor fungsi pe_tulis(
         var sumber = dft.ambil<BarisSeksi>(t.seksi, 6)
         var edata = dft.ambil<BarisSeksi>(t.seksi, 7)
         var reloc = dft.ambil<BarisSeksi>(t.seksi, 8)
-        var isi_sumber = psd.sumber_bangun(aplikasi, sumber.rva)
+        var isi_sumber = psd.sumber_bangun(aplikasi, ikon, sumber.rva)
         var isi_pdata = plp.lepas_pdata(o, &lp, t.alamat, xdata.rva)
         tulis_seksi(&p, ".text", kode, 1610612768)
         tulis_seksi(&p, ".rdata", baca, 1073741888)

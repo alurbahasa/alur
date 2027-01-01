@@ -73,7 +73,7 @@ selesai
 # Menulis `o` sebagai biner, menjalankannya, lalu menghapus; -1 = gagal.
 fungsi jalankan_objek(o: ob.ModelObjek): bulat
     var d = dg.daftar_diagnostik_awal()
-    var p = fm.format_tulis(&o, target_host(), "mulai", APLIKASI, &d)
+    var p = fm.format_tulis(&o, target_host(), "mulai", APLIKASI, "", &d)
     var folder = pr.folder_biner()
     var jalur = bgn.baru()
     bgn.tambah(&jalur, lihat(folder))
@@ -214,7 +214,7 @@ selesai
 # Menulis `o` sebagai berkas `nama` di folder biner; salah = gagal.
 fungsi simpan(o: *ob.ModelObjek, sasaran: Target, nama: teks): boolan
     var d = dg.daftar_diagnostik_awal()
-    var p = fm.format_tulis(o, sasaran, "mulai", "", &d)
+    var p = fm.format_tulis(o, sasaran, "mulai", "", "", &d)
     var sah = d.jumlah_galat == 0
     jika bk.buka(nama, bk.ModeBuka.Tulis) galat _ maka
         sah = salah

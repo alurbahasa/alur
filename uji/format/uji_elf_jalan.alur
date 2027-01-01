@@ -12,7 +12,7 @@ impor format_alur.format sebagai fm
 # Menulis `o` sebagai biner, menjalankannya, lalu menghapus; -1 = gagal.
 fungsi jalankan_objek(o: ob.ModelObjek): bulat
     var d = dg.daftar_diagnostik_awal()
-    var p = fm.format_tulis(&o, target_host(), "mulai", "", &d)
+    var p = fm.format_tulis(&o, target_host(), "mulai", "", "", &d)
     var folder = pr.folder_biner()
     var jalur = bgn.baru()
     bgn.tambah(&jalur, lihat(folder))
