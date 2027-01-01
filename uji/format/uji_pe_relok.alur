@@ -1,0 +1,93 @@
+# Uji `format/pe_relok`: halaman, urutan, entri `DIR64`, rata 4.
+impor daftar sebagai dft
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.serial sebagai srl
+impor kodegen_alur.objek sebagai ob ambil JenisRelok, JenisSimbol, Relok, Seksi, Simbol
+impor format_alur.tata sebagai tt
+impor format_alur.pe_relok sebagai prl
+
+fungsi isi(p: *srl.Penulis, n: bulat)
+    untuk i dalam 0 .. n lakukan
+        srl.tulis_u8(p, byte(0))
+    selesai
+selesai
+
+fungsi dir64(ofs: bulat): Relok
+    kembalikan Relok(
+        seksi: Seksi.Data,
+        ofs: ofs,
+        jenis_relok: JenisRelok.Dir64,
+        simbol: 0,
+        tambah: 0,
+    )
+selesai
+
+fungsi sama(hasil: []byte, harap: []bulat): boolan
+    jika panjang(hasil) != panjang(harap) maka
+        kembalikan salah
+    selesai
+    untuk i dalam 0 .. panjang(harap) lakukan
+        jika bulat(hasil[i]) != harap[i] maka
+            kembalikan salah
+        selesai
+    selesai
+    kembalikan benar
+selesai
+
+uji "pe_relok: dua halaman, urut, rata 4"
+    var o = ob.objek_baru()
+    isi(&o.kode, 16)
+    isi(&o.data, 5000)
+    var s = Simbol(nama: "k", jenis_simbol: JenisSimbol.Data, seksi: Seksi.Kode, ofs: 0, ukuran: 1)
+    pastikan(ob.tambah_simbol(&o, s) == 0, "k")
+    pastikan(ob.tambah_relok(&o, dir64(4104)), "halaman dua")
+    pastikan(ob.tambah_relok(&o, dir64(8)), "kedua")
+    pastikan(ob.tambah_relok(&o, dir64(0)), "pertama")
+    var d = dg.daftar_diagnostik_awal()
+    var t = tt.tata_bangun(&o, 600, 0, 0, 0, 0, &d)
+    var p = prl.relok_bangun(&o, &t)
+    var harap: [24]bulat = [
+        0,
+        32,
+        0,
+        0,
+        12,
+        0,
+        0,
+        0,
+        0,
+        160,
+        8,
+        160,
+        0,
+        48,
+        0,
+        0,
+        12,
+        0,
+        0,
+        0,
+        8,
+        160,
+        0,
+        0,
+    ]
+    pastikan(sama(srl.penulis_hasil(p), harap[0:24]), "byte blok")
+    srl.penulis_lepas(p)
+    tt.tata_lepas(t)
+    dg.daftar_diagnostik_lepas(d)
+    ob.objek_lepas(o)
+selesai
+
+uji "pe_relok: tanpa DIR64 kosong"
+    var o = ob.objek_baru()
+    isi(&o.kode, 16)
+    var d = dg.daftar_diagnostik_awal()
+    var t = tt.tata_bangun(&o, 600, 0, 0, 0, 0, &d)
+    var p = prl.relok_bangun(&o, &t)
+    pastikan(panjang(srl.penulis_hasil(p)) == 0, "kosong")
+    srl.penulis_lepas(p)
+    tt.tata_lepas(t)
+    dg.daftar_diagnostik_lepas(d)
+    ob.objek_lepas(o)
+selesai

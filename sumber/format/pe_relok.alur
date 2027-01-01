@@ -1,0 +1,62 @@
+# `.reloc`: satu blok per halaman 4 KiB berisi entri `DIR64` (Desain DLL).
+impor daftar sebagai dft
+impor urut sebagai ur
+impor inti_alur.serial sebagai srl ambil Penulis
+impor kodegen_alur.objek sebagai ob ambil JenisRelok, ModelObjek, Relok
+impor tata sebagai tt ambil BarisSeksi, Tata
+
+tetap HALAMAN = 4096
+# `IMAGE_REL_BASED_DIR64` (10) di 4 bit atas entri.
+tetap ENTRI_DIR64 = 40960
+
+fungsi lebih_kecil(a: bulat, b: bulat): boolan
+    kembalikan a < b
+selesai
+
+# RVA tiap `Dir64` bersimbol terdefinisi.
+fungsi kumpulkan(o: *ModelObjek, t: *Tata, rva: *dft.Daftar<bulat>)
+    untuk i dalam 0 .. dft.panjang<Relok>(o.relok) lakukan
+        var r = dft.ambil<Relok>(o.relok, i)
+        var s = dft.ambil<bulat>(t.alamat, r.simbol)
+        jika bulat(r.jenis_relok) == bulat(JenisRelok.Dir64) dan s >= 0 maka
+            var b = dft.ambil<BarisSeksi>(t.seksi, bulat(r.seksi))
+            dft.tambah<bulat>(rva, b.rva + r.ofs)
+        selesai
+    selesai
+selesai
+
+# Blok rata 4 byte: jumlah entri ganjil ditambah satu entri `ABSOLUTE` (0).
+fungsi tulis_blok(p: *Penulis, rva: []bulat)
+    var halaman = rva[0] / HALAMAN * HALAMAN
+    var n = panjang(rva)
+    var genap = n + n % 2
+    srl.tulis_u32(p, taktanda32(halaman))
+    srl.tulis_u32(p, taktanda32(8 + 2 * genap))
+    untuk i dalam 0 .. n lakukan
+        srl.tulis_u16(p, taktanda16(ENTRI_DIR64 + rva[i] - halaman))
+    selesai
+    jika genap > n maka
+        srl.tulis_u16(p, taktanda16(0))
+    selesai
+selesai
+
+# Isi `.reloc`; kosong bila tanpa `Dir64`. Pemanggil melepas hasil.
+ekspor fungsi relok_bangun(o: *ModelObjek, t: *Tata): Penulis
+    var p = srl.penulis_baru()
+    var rva = dft.baru<bulat>()
+    kumpulkan(o, t, &rva)
+    var semua = dft.lihat(rva)
+    ur.urut<bulat>(semua, lebih_kecil)
+    var awal = 0
+    selama awal < panjang(semua) lakukan
+        var batas = (semua[awal] / HALAMAN + 1) * HALAMAN
+        var akhir = awal + 1
+        selama akhir < panjang(semua) dan semua[akhir] < batas lakukan
+            akhir = akhir + 1
+        selesai
+        tulis_blok(&p, semua[awal:akhir])
+        awal = akhir
+    selesai
+    dft.lepas<bulat>(rva)
+    kembalikan p
+selesai
