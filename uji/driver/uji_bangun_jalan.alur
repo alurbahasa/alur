@@ -183,7 +183,7 @@ fungsi tulis_alp()
     dft.tambah(&x.teks, salin_teks(""))
     dft.tambah(&x.teks, salin_teks("dua"))
     dft.tambah(&x.modul, 0)
-    var f = simpul(20, 2, 1)
+    var f = simpul(19, 2, 1)
     f.bit = 0
     f.bendera = 0
     dft.tambah(&x.tipe, f)

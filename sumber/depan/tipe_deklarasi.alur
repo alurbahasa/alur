@@ -239,9 +239,6 @@ fungsi macam_nominal(m: bulat): MacamTipe
     jika m == bulat(JenisSimpul.GalatDekl) maka
         kembalikan MacamTipe.Galat
     selesai
-    jika m == bulat(JenisSimpul.Handle) maka
-        kembalikan MacamTipe.Handle
-    selesai
     kembalikan MacamTipe.Rusak
 selesai
 

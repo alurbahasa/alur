@@ -298,10 +298,10 @@ fungsi nama_ekspor(bn: *Bernama, mi: bulat, jangkau: []Id): Daftar<teks>
     kembalikan hasil
 selesai
 
-# Fungsi, rekaman, jenis, galat, handle, tetap, tipe baru.
+# Fungsi, rekaman, jenis, galat, tetap, tipe baru.
 fungsi boleh_ekspor(m: bulat): boolan
     var deklarasi = m == bulat(MacamSimbol.Rekaman) atau m == bulat(MacamSimbol.Jenis)
-    var lain = m == bulat(MacamSimbol.Galat) atau m == bulat(MacamSimbol.Handle)
+    var lain = m == bulat(MacamSimbol.Galat)
     var nilai_ = m == bulat(MacamSimbol.Fungsi) atau m == bulat(MacamSimbol.Tetap)
     kembalikan deklarasi atau lain atau nilai_ atau m == bulat(MacamSimbol.TipeBaru)
 selesai

@@ -534,8 +534,6 @@ fungsi dekl(a: *Analisis, id: Id, antarmuka: boolan, atas: boolan)
         macam = MacamSimbol.Galat
     lainnya jika k == bulat(JenisSimpul.TipeBaru) maka
         macam = MacamSimbol.TipeBaru
-    lainnya jika k == bulat(JenisSimpul.Handle) maka
-        macam = MacamSimbol.Handle
     lainnya jika k == bulat(JenisSimpul.Luar) maka
         dekl_luar(a, s, atas)
         kembalikan
@@ -718,8 +716,6 @@ fungsi pernyataan_lain(a: *Analisis, id: Id, s: Simpul, atas: boolan)
         JenisSimpul.GalatDekl,
     ) atau k == bulat(
         JenisSimpul.TipeBaru,
-    ) atau k == bulat(
-        JenisSimpul.Handle,
     ) atau k == bulat(JenisSimpul.Luar) maka
         dekl(a, id, salah, atas)
     lainnya

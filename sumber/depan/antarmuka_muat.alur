@@ -36,7 +36,7 @@ ekspor fungsi muatan_lepas(u: Muatan)
     dft.lepas(u.tipe)
 selesai
 
-# Macam tipe nominal: rekaman, galat, handle, jenis; bulat atau angka bernama = tipe baru.
+# Macam tipe nominal: rekaman, galat, jenis; bulat atau angka bernama = tipe baru.
 fungsi macam_simbol_nominal(macam: bulat): MacamSimbol
     jika macam == bulat(MacamTipe.Rekaman) maka
         kembalikan MacamSimbol.Rekaman
@@ -46,9 +46,6 @@ fungsi macam_simbol_nominal(macam: bulat): MacamSimbol
     selesai
     jika macam == bulat(MacamTipe.Galat) maka
         kembalikan MacamSimbol.Galat
-    selesai
-    jika macam == bulat(MacamTipe.Handle) maka
-        kembalikan MacamSimbol.Handle
     selesai
     kembalikan MacamSimbol.TipeBaru
 selesai

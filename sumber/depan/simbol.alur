@@ -14,7 +14,6 @@ ekspor jenis MacamSimbol
     Rekaman
     Jenis
     Galat
-    Handle
     Var
     Tetap
     Parameter
@@ -42,27 +41,24 @@ ekspor fungsi macam_simbol_ke(k: bulat): MacamSimbol
         kembalikan MacamSimbol.Galat
     selesai
     jika k == 6 maka
-        kembalikan MacamSimbol.Handle
-    selesai
-    jika k == 7 maka
         kembalikan MacamSimbol.Var
     selesai
-    jika k == 8 maka
+    jika k == 7 maka
         kembalikan MacamSimbol.Tetap
     selesai
-    jika k == 9 maka
+    jika k == 8 maka
         kembalikan MacamSimbol.Parameter
     selesai
-    jika k == 10 maka
+    jika k == 9 maka
         kembalikan MacamSimbol.BawaanTipe
     selesai
-    jika k == 11 maka
+    jika k == 10 maka
         kembalikan MacamSimbol.BawaanFungsi
     selesai
-    jika k == 12 maka
+    jika k == 11 maka
         kembalikan MacamSimbol.ParamTipe
     selesai
-    jika k == 13 maka
+    jika k == 12 maka
         kembalikan MacamSimbol.TipeBaru
     selesai
     kembalikan MacamSimbol.Modul
@@ -75,7 +71,6 @@ tetap nama_macam = [
     "REKAMAN",
     "JENIS",
     "GALAT",
-    "HANDLE",
     "VAR",
     "TETAP",
     "PARAMETER",
@@ -191,8 +186,6 @@ ekspor fungsi macam_tipe(m: MacamSimbol): boolan
         MacamSimbol.Galat,
     ) atau k == bulat(
         MacamSimbol.TipeBaru,
-    ) atau k == bulat(
-        MacamSimbol.Handle,
     ) atau k == bulat(MacamSimbol.BawaanTipe) atau k == bulat(MacamSimbol.ParamTipe)
 selesai
 

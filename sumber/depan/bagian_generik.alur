@@ -3,12 +3,12 @@ impor daftar sebagai dft ambil Daftar
 impor inti_alur.serial ambil Pembaca, Penulis, baca_tabel_teks, baca_u8, baca_uleb, sisa, pembaca_awal, tulis_tabel_teks, tulis_u8, tulis_uleb, baca_angka32, baca_jumlah
 impor teks sebagai tk ambil TeksMilik
 
-ekspor tetap versi_generik = 1
+ekspor tetap versi_generik = 2
 ekspor tetap batas_teks_generik = 4096
 ekspor tetap batas_str_generik = 16384
 ekspor tetap batas_simpul_generik = 65536
 # Jumlah varian `JenisSimpul`, `JenisToken`, `JenisLepas`; dijaga uji.
-ekspor tetap jumlah_macam_simpul = 78
+ekspor tetap jumlah_macam_simpul = 77
 ekspor tetap jumlah_operator = 75
 ekspor tetap jumlah_macam_lepas = 6
 

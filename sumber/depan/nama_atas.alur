@@ -78,8 +78,6 @@ fungsi angkat(
         macam = MacamSimbol.Galat
     lainnya jika k == bulat(JenisSimpul.TipeBaru) maka
         macam = MacamSimbol.TipeBaru
-    lainnya jika k == bulat(JenisSimpul.Handle) maka
-        macam = MacamSimbol.Handle
     lainnya jika k == bulat(JenisSimpul.Tetap) maka
         macam = MacamSimbol.Tetap
     lainnya jika k != bulat(JenisSimpul.Fungsi) maka

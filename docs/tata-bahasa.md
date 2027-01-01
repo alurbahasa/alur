@@ -4,7 +4,7 @@ Sumber tunggal sintaksis. Parser (`sumber/depan`) mengikuti berkas ini: satu fun
 
 Notasi EBNF Wirth: `=` definisi, `.` akhir produksi, `|` pilihan, `( )` kelompok, `[ ]` opsional, `{ }` nol atau lebih, `"..."` terminal.
 
-Hal yang bergantung pada konteks tidak dimodelkan (tahap nama dan tipe): rekaman atau panggilan untuk `nama(a: 1)`, `handle`, ukuran larik minimal 1, rentang bilangan.
+Hal yang bergantung pada konteks tidak dimodelkan (tahap nama dan tipe): rekaman atau panggilan untuk `nama(a: 1)`, ukuran larik minimal 1, rentang bilangan.
 
 ```ebnf
 (* ---- Leksikal ---- *)
@@ -37,15 +37,14 @@ badan      = { NL } [ pernyataan { pemisah pernyataan } [ pemisah ] ] .
 pemisah    = NL { NL } .                          (* satu pernyataan per baris *)
 
 (* ---- Pernyataan ---- *)
-pernyataanAtas = pernyataan | deklTetap | ekspor | deklLuar | deklHandle | deklUji .
+pernyataanAtas = pernyataan | deklTetap | ekspor | deklLuar | deklUji .
                                   (* selain deklarasi di tingkat atas = N0009 *)
 pernyataan = deklVar | penugasan | jika | selama | untuk | tidakAman | tunda
            | deklFungsi | deklRekaman | deklJenis | deklGalat | kembalikan | pastikan | hentikan | lanjut
            | cocokkan | penugasanSasaran | ekspresi .
 
 impor      = "impor" pengenal { "." pengenal } [ "sebagai" pengenal ] [ "ambil" pengenal { "," pengenal } ] .  (* hanya di awal berkas; `sebagai`, `ambil` kontekstual *)
-ekspor     = "ekspor" ( deklFungsi | deklRekaman | deklJenis | deklGalat | deklHandle | deklTetap ) .
-deklHandle = pengenal pengenal [ "=" pengenal { pengenal } ] .
+ekspor     = "ekspor" ( deklFungsi | deklRekaman | deklJenis | deklGalat | deklTetap ) .
 
 deklVar    = "var" pengenal [ ":" tipe ] "=" ekspresi .             (* hanya di dalam fungsi; tingkat atas = S0008 *)
 deklTetap  = "tetap" pengenal "=" ekspresi .      (* global baca-saja; hanya tingkat atas (S0007); ekspresi konstan skalar, atau larik berelemen skalar yang tidak diekspor (T0016) *)

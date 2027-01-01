@@ -6,7 +6,7 @@ impor teks.pembangun sebagai bgn
 impor inti_alur.posisi ambil Rentang, rentang_buat
 impor inti_alur.sumber ambil DaftarSumber, StatusSumber, daftar_sumber_tambah
 
-ekspor tetap versi_antarmuka = 3
+ekspor tetap versi_antarmuka = 4
 ekspor tetap batas_teks = 4096
 ekspor tetap batas_str = 16384
 ekspor tetap batas_simpul = 65536
@@ -75,19 +75,19 @@ ekspor fungsi antarmuka_lepas(x: Antarmuka)
     dft.lepas(x.ekspor_)
 selesai
 
-# Kode `Rusak` (0) dan di atas `Hasil` (22) ditolak.
+# Kode `Rusak` (0) dan di atas `Hasil` (21) ditolak.
 fungsi macam_tipe_sah(m: bulat): boolan
-    kembalikan m >= 1 dan m <= 22
+    kembalikan m >= 1 dan m <= 21
 selesai
 
-# Fungsi, Rekaman, Jenis, Galat, Handle, Tetap, TipeBaru.
+# Fungsi, Rekaman, Jenis, Galat, Tetap, TipeBaru.
 fungsi macam_ekspor_sah(m: bulat): boolan
-    kembalikan m == 1 atau m == 3 atau m == 4 atau m == 5 atau m == 6 atau m == 8 atau m == 13
+    kembalikan m == 1 atau m == 3 atau m == 4 atau m == 5 atau m == 7 atau m == 12
 selesai
 
-# Nominal: rekaman, galat, handle, jenis, atau bernama (tipe baru). Teks 0 = kosong.
+# Nominal: rekaman, galat, jenis, atau bernama (tipe baru). Teks 0 = kosong.
 fungsi nominal(x: AntarTipe, t: []TeksMilik): boolan
-    jika x.macam >= 6 dan x.macam <= 9 maka
+    jika x.macam >= 6 dan x.macam <= 8 maka
         kembalikan benar
     selesai
     kembalikan panjang(tk.lihat(t[x.nama])) > 0
@@ -95,7 +95,7 @@ selesai
 
 # Instansi (bendera 8): `a` = dasar generik atau nominal asing; parameter tipe = argumen.
 fungsi instansi_sah(x: *Antarmuka, v: AntarTipe): boolan
-    var macam = v.macam == 6 atau v.macam == 9
+    var macam = v.macam == 6 atau v.macam == 8
     var bentuk = v.bendera == 8 dan v.a > 0 dan v.b == 0 dan v.anggota_jumlah == 0 dan v.tparam > 0
     jika tidak (macam dan bentuk) atau v.a > dft.panjang(x.tipe) maka
         kembalikan salah
@@ -112,7 +112,7 @@ selesai
 
 # `Param` = daun bernama; simpul generik (bendera 4) = satu-satunya pemilik parameter tipe.
 fungsi generik_sah(x: *Antarmuka, v: AntarTipe): boolan
-    jika v.macam == 10 maka
+    jika v.macam == 9 maka
         var daun = v.a == 0 dan v.b == 0 dan v.modul == 0
         kembalikan daun dan v.nama > 0 dan v.anggota_jumlah == 0 dan v.tparam == 0 dan v.bendera == 0
     selesai
@@ -126,7 +126,7 @@ fungsi generik_sah(x: *Antarmuka, v: AntarTipe): boolan
     var sah = benar
     untuk k dalam 0 .. v.tparam lakukan
         var g = dft.ambil(x.anggota, v.anggota_mulai + v.anggota_jumlah + k)
-        sah = sah dan g.tipe < dft.panjang(x.tipe) dan dft.lihat(x.tipe)[g.tipe].macam == 10
+        sah = sah dan g.tipe < dft.panjang(x.tipe) dan dft.lihat(x.tipe)[g.tipe].macam == 9
     selesai
     kembalikan sah
 selesai
@@ -136,7 +136,7 @@ ekspor fungsi antarmuka_generik_p(x: *Antarmuka): boolan
     var temu = salah
     var s = dft.lihat(x.tipe)
     untuk i dalam 0 .. panjang(s) lakukan
-        temu = temu atau s[i].macam == 10 atau s[i].tparam > 0
+        temu = temu atau s[i].macam == 9 atau s[i].tparam > 0
     selesai
     var e = dft.lihat(x.ekspor_)
     untuk i dalam 0 .. panjang(e) lakukan

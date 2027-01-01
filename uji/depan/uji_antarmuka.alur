@@ -56,7 +56,7 @@ fungsi contoh(x: *Antarmuka)
     dft.tambah(&x.teks, t2)
     dft.tambah(&x.modul, 0)
     var rek = simpul(6, 0, 1, 1)
-    var tunjuk = simpul(11, 1, 0, 0)
+    var tunjuk = simpul(10, 1, 0, 0)
     dft.tambah(&x.tipe, rek)
     dft.tambah(&x.tipe, tunjuk)
     var g = AntarAnggota(nama: 2, tipe: 1, tag: 0)
@@ -90,7 +90,7 @@ selesai
 uji "antarmuka: siklus tanpa nominal ditolak"
     var x = am.antarmuka_baru()
     contoh(&x)
-    var diri = simpul(11, 3, 0, 0)
+    var diri = simpul(10, 3, 0, 0)
     dft.tambah(&x.tipe, diri)
     var w = sr.penulis_baru()
     pastikan(tidak am.antarmuka_tulis(&x, &w), "siklus")
@@ -101,7 +101,7 @@ selesai
 uji "antarmuka: parameter tipe dan terjangkau"
     var x = am.antarmuka_baru()
     contoh(&x)
-    var par = simpul(10, 0, 0, 0)
+    var par = simpul(9, 0, 0, 0)
     par.nama = 2
     par.bendera = 0
     dft.tambah(&x.tipe, par)
@@ -344,12 +344,12 @@ fungsi pemakai(x: *Antarmuka)
     dft.tambah(&x.teks, t3)
     dft.tambah(&x.modul, 0)
     dft.tambah(&x.modul, 3)
-    var f = simpul(20, 2, 0, 1)
+    var f = simpul(19, 2, 0, 1)
     f.b = 2
     f.bit = 0
     f.bendera = 0
     var tanpa = simpul(1, 0, 0, 0)
-    var tunjuk = simpul(11, 4, 0, 0)
+    var tunjuk = simpul(10, 4, 0, 0)
     tunjuk.b = 2
     tunjuk.bit = 0
     tunjuk.bendera = 0

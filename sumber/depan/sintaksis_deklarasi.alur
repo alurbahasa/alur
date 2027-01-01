@@ -255,39 +255,6 @@ ekspor fungsi urai_luar_blok(u: *Urai): Id
     kembalikan n
 selesai
 
-# pengenal("handle") pengenal [ "=" pengenal { pengenal } ]
-ekspor fungsi urai_handle(u: *Urai): Id
-    var awal = rentang_tok(u)
-    maju(u)
-    var nama = harap(u, JenisToken.Pengenal)
-    var dasar = anak_baru(u)
-    jika tidak u.panik dan adalah(u, JenisToken.Tugas) maka
-        maju(u)
-        selama benar lakukan
-            anak_tambah(u, &dasar, urai_nama(u))
-            jika u.panik atau tidak adalah(u, JenisToken.Pengenal) maka
-                hentikan
-            selesai
-        selesai
-    selesai
-    jika u.panik maka
-        kembalikan simpul_galat(u, awal)
-    selesai
-    var n = baru(u, JenisSimpul.Handle, dari(u, awal))
-    pasang_nama(u, n, nama.rentang)
-    tetapkan(u, n, dasar)
-    kembalikan n
-selesai
-
-ekspor fungsi awal_handle(u: *Urai): boolan
-    var t = tok(u)
-    kembalikan bulat(
-        t.macam,
-    ) == bulat(
-        JenisToken.Pengenal,
-    ) dan adalah_di(u, 1, JenisToken.Pengenal) dan kata_sama(u, t, "handle")
-selesai
-
 # Atribut rekaman `tata_c` dan `kemas`: kata kontekstual (pengenal) tepat di
 # depan `rekaman`; bendera di `nilai_bulat` simpul Rekaman: bit 1 = tata_c, bit 2 = kemas.
 fungsi bit_atribut_rekaman(u: *Urai, k: bulat): taktanda64

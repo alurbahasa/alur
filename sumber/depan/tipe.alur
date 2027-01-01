@@ -18,7 +18,6 @@ ekspor jenis MacamTipe
     Teks
     Rekaman
     Galat
-    Handle
     Jenis
     Param
     Penunjuk
@@ -59,48 +58,45 @@ ekspor fungsi macam_tipe_ke(k: bulat): MacamTipe
         kembalikan MacamTipe.Galat
     selesai
     jika k == 8 maka
-        kembalikan MacamTipe.Handle
-    selesai
-    jika k == 9 maka
         kembalikan MacamTipe.Jenis
     selesai
-    jika k == 10 maka
+    jika k == 9 maka
         kembalikan MacamTipe.Param
     selesai
-    jika k == 11 maka
+    jika k == 10 maka
         kembalikan MacamTipe.Penunjuk
     selesai
-    jika k == 12 maka
+    jika k == 11 maka
         kembalikan MacamTipe.PenunjukKosong
     selesai
-    jika k == 13 maka
+    jika k == 12 maka
         kembalikan MacamTipe.PenunjukBaca
     selesai
-    jika k == 14 maka
+    jika k == 13 maka
         kembalikan MacamTipe.Pemilik
     selesai
-    jika k == 15 maka
+    jika k == 14 maka
         kembalikan MacamTipe.PemilikKosong
     selesai
-    jika k == 16 maka
+    jika k == 15 maka
         kembalikan MacamTipe.Mentah
     selesai
-    jika k == 17 maka
+    jika k == 16 maka
         kembalikan MacamTipe.LarikPemilik
     selesai
-    jika k == 18 maka
+    jika k == 17 maka
         kembalikan MacamTipe.Irisan
     selesai
-    jika k == 19 maka
+    jika k == 18 maka
         kembalikan MacamTipe.Larik
     selesai
-    jika k == 20 maka
+    jika k == 19 maka
         kembalikan MacamTipe.Fungsi
     selesai
-    jika k == 21 maka
+    jika k == 20 maka
         kembalikan MacamTipe.FungsiKosong
     selesai
-    jika k == 22 maka
+    jika k == 21 maka
         kembalikan MacamTipe.Hasil
     selesai
     kembalikan MacamTipe.Rusak

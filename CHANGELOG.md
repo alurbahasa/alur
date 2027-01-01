@@ -8,6 +8,10 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
 ## [Unreleased]
 
+### Removed
+
+- Deklarasi `handle`; pakai tipe baru (`jenis Nama = bulat`).
+
 ### Added
 
 - Paket pengguna boleh memakai bawaan penunjuk di blok `tidak_aman` (#387).
