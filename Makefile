@@ -28,7 +28,7 @@ bangun:
 	# Desain Swakompilasi: seed memakai pustakanya sendiri; alur0 membangun alur dengan pustaka repo.
 	$(SEED) bangun sumber/driver/utama.alur -o bangun/alur0$(EXE)
 	bangun/alur0$(EXE) bangun sumber/driver/utama.alur --profil rilis --pustaka-standar pustaka -o bangun/alur$(EXE)
-	bangun/alur$(EXE) --versi
+	bangun/alur$(EXE) --versi >&2
 	# Desain Skrip CI: versi pustaka standar wajib sama dengan kompilator.
 	grep -q "^versi = \"$$(bangun/alur$(EXE) --versi | cut -d' ' -f2)\"" pustaka/alur.paket
 
