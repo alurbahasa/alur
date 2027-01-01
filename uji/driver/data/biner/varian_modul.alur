@@ -1,6 +1,8 @@
 # `modul.Jenis.Varian`: keluar 0 bila pembuatan, bandingan, dan `cocokkan` benar.
 impor warna_modul sebagai wm
 
+tetap LIMA = wm.Nomor(5)
+
 fungsi nilai(w: wm.Warna): bulat
     cocokkan w
         kasus wm.Warna.Merah maka
@@ -21,6 +23,11 @@ fungsi utama(): bulat
     selesai
     jika bulat(wm.Status.Gagal) != 1 maka
         kembalikan 3
+    selesai
+    # Konversi `modul.T(x)` pada nilai jalan dan `tetap`.
+    var x = 5
+    jika bulat(wm.Nomor(x)) != 5 atau bulat(LIMA) != 5 maka
+        kembalikan 4
     selesai
     kembalikan 0
 selesai

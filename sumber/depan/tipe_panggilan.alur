@@ -23,10 +23,11 @@ fungsi not_kosong(id: Id): boolan
     kembalikan tidak id_kosong_p(id)
 selesai
 
-# Simbol tipe pada `T(x)`; kosong = bukan konversi.
+# Simbol tipe pada `T(x)` atau `modul.T(x)`; kosong = bukan konversi.
 fungsi sasaran_konversi(bn: *Bernama, x: *Konteks, inti: PohonInti, id: Id): Id
     var n = ph.pohon_simpul(inti.pohon, id)
-    jika bulat(n.macam) != bulat(JenisSimpul.Nama) maka
+    var m_simpul = bulat(n.macam)
+    jika m_simpul != bulat(JenisSimpul.Nama) dan m_simpul != bulat(JenisSimpul.Medan) maka
         kembalikan id_kosong()
     selesai
     var sim = terikat(&x.kerja, inti, id)
