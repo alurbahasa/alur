@@ -10,7 +10,7 @@ impor pohon sebagai ph ambil JenisSimpul
 impor simbol ambil Bernama, BernamaModul, Ikatan, MacamSimbol, Simbol
 impor teks ambil banding, lepas, lihat
 impor tipe ambil Bertipe, MacamTipe, Medan, Tipe, tipe_ambil, tipe_bawaan_ke, tipe_bentuk, tipe_intern, tipe_kosongan, tipe_pasang, tipe_rusak, tipe_tambah, tipe_tanpa
-impor tipe_luar ambil tipe_luar_sah
+impor tipe_luar ambil batas_sistem_sah, tipe_luar_sah
 impor tipe_generik ambil generik_lapor, instansi, instansi_isi
 impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah
 impor inti_alur.posisi ambil Rentang
@@ -620,14 +620,6 @@ fungsi periksa_tanda_luar(
         periksa_tipe_luar(t, bn, dg, k, inti, p.a)
     selesai
     periksa_tipe_luar(t, bn, dg, k, inti, n.a)
-selesai
-
-fungsi batas_sistem_sah(t: *Bertipe, id: Id): boolan
-    var x = tipe_ambil(t, id)
-    var m = bulat(x.macam)
-    var angka_ = m == bulat(MacamTipe.Bulat) atau m == bulat(MacamTipe.Angka)
-    var tunjuk = m == bulat(MacamTipe.Penunjuk) atau m == bulat(MacamTipe.PenunjukBaca)
-    kembalikan angka_ atau tunjuk
 selesai
 
 # Desain DLL: letak dan tipe batas fungsi `ekspor_sistem`.

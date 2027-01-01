@@ -68,3 +68,12 @@ ekspor fungsi tipe_luar_sah(t: *Bertipe, id: Id): boolan
     selesai
     kembalikan m != bulat(MacamTipe.Hasil)
 selesai
+
+# Tipe batas `ekspor_sistem` (Desain DLL).
+ekspor fungsi batas_sistem_sah(t: *Bertipe, id: Id): boolan
+    var x = tipe_ambil(t, id)
+    var m = bulat(x.macam)
+    var angka_ = m == bulat(MacamTipe.Bulat) atau m == bulat(MacamTipe.Angka)
+    var tunjuk = m == bulat(MacamTipe.Penunjuk) atau m == bulat(MacamTipe.PenunjukBaca)
+    kembalikan angka_ atau tunjuk
+selesai
