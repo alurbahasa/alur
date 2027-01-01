@@ -99,6 +99,9 @@ ekspor fungsi cetak_nama_tipe(t: *Bertipe, bn: *Bernama, id: Id, p: *Pembangun)
         jika m == bulat(MacamTipe.FungsiKosong) maka
             bgn.tambah(p, "?")
         selesai
+        jika x.n != taktanda64(0) maka
+            bgn.tambah(p, "luar ")
+        selesai
         bgn.tambah(p, "fungsi(")
         untuk i dalam 0 .. x.param_jumlah lakukan
             jika i > 0 maka

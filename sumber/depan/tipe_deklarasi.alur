@@ -141,7 +141,7 @@ fungsi tutup_tipe(t: *Bertipe, n: ph.Simpul, h: *dft.Daftar<Id>, dasar: bulat)
         x.a = dft.ambil<Id>(h.*, dasar)
         x.b = dft.ambil<Id>(h.*, dasar + 1)
         x.n = n.nilai_bulat
-        jika bulat(macam) != bulat(MacamTipe.Larik) maka
+        jika bulat(macam) != bulat(MacamTipe.Larik) dan bulat(macam) != bulat(MacamTipe.Fungsi) maka
             x.n = taktanda64(0)
         selesai
         baru = tipe_intern(t, x, arg)

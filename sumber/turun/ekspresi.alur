@@ -2324,6 +2324,11 @@ fungsi panggilan_nilai(
     w: Id,
 )
     var tanda = tipe_ambil(t, w)
+    # Panggilan berkonvensi OS belum punya instruksi IR (Desain Kodegen 2n).
+    jika tanda.n != taktanda64(0) maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
     var jumlah = bulat(n.daftar_jumlah)
     var agregat = agregat_p(t, &p.letak, tanda.a)
     var hasil = TipeIr.Nihil

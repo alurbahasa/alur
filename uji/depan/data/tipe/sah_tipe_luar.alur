@@ -1,0 +1,3 @@
+fungsi teruskan(p: luar fungsi(bulat): bulat): luar fungsi(bulat): bulat
+    kembalikan p
+selesai
