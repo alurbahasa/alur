@@ -1,0 +1,31 @@
+# Batas DLL: argumen sempit dan telusur tumpukan (Desain DLL).
+ekspor_sistem fungsi s8(a: bulat8): bulat
+    kembalikan bulat(a)
+selesai
+
+ekspor_sistem fungsi u16(a: taktanda16): bulat
+    kembalikan bulat(a)
+selesai
+
+# Argumen ke-5 lewat tumpukan.
+ekspor_sistem fungsi s32(a: bulat, b: bulat, c: bulat, d: bulat, e: bulat32): bulat
+    kembalikan bulat(e)
+selesai
+
+ekspor_sistem fungsi bagi8(a: bulat8, b: bulat8): bulat8
+    kembalikan a / b
+selesai
+
+jangan_sebaris fungsi baca(p: *bulat): bulat
+    tidak_aman
+        var a = irisan(p, 1)
+        kembalikan a[0]
+    selesai
+selesai
+
+ekspor_sistem fungsi telusur(p: *bulat): bulat
+    kembalikan baca(p) + 1
+selesai
+
+fungsi utama()
+selesai
