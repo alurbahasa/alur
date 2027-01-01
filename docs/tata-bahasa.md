@@ -93,6 +93,7 @@ paramLuar  = pengenal ":" tipe .
 (* ---- Tipe ---- *)
 tipe       = "!" namaGalat | tipeTunggal [ "!" namaGalat ] .
 tipeTunggal = tipeFungsi
+            | "luar" tipeFungsi                   (* penunjuk fungsi berkonvensi OS; nilai dari `fungsi_dari_penunjuk<F>(p)`; dipanggil di `tidak_aman` *)
             | "?" ( tipeFungsi | "*" tipe | "^" tipe )
             | "*" [ "baca" ] tipe                 (* `baca` kontekstual, hanya bila disusul awal tipe *)
             | "^" tipe

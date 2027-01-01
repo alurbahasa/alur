@@ -71,7 +71,8 @@ fungsi layak_blok(p: *Program, nf: bulat, pemanggil: bulat): boolan
         selama tidak id_kosong_p(i) lakukan
             var x = dft.ambil<Instr>(p.instr, indeks(i))
             var k = bulat(x.op)
-            jika k == bulat(Op.Slot) atau k == bulat(Op.Alokasi) atau k == bulat(Op.PanggilTl) maka
+            var tl_ = k == bulat(Op.PanggilTl) atau k == bulat(Op.PanggilTlLuar)
+            jika k == bulat(Op.Slot) atau k == bulat(Op.Alokasi) atau tl_ maka
                 kembalikan salah
             selesai
             jika k == bulat(Op.UtasClone) atau k == bulat(Op.TumpukanAwal) maka

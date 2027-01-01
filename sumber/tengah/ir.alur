@@ -69,6 +69,7 @@ ekspor jenis Op
     UtasClone
     KeadaanJalan
     SalinUkur
+    PanggilTlLuar
 selesai
 
 # Kondisi `Banding`; akhiran `T` = tak bertanda. Urutan dipakai pemeriksa.
@@ -370,6 +371,9 @@ ekspor fungsi op_info(op: Op): InfoOp
     jika k == bulat(Op.PolaBit) maka
         kembalikan info("pola_bit", 1, 0, benar, salah, AturanTipe.PolaBit)
     selesai
+    jika k == bulat(Op.PanggilTlLuar) maka
+        kembalikan info("panggil_tl_luar", -1, 0, benar, salah, AturanTipe.PanggilTl)
+    selesai
     jika k == bulat(Op.PanggilTl) maka
         kembalikan info("panggil_tl", -1, 0, benar, salah, AturanTipe.PanggilTl)
     selesai
@@ -646,7 +650,10 @@ ekspor fungsi op_dari(k: bulat): Op
     jika k == 50 maka
         kembalikan Op.KeadaanJalan
     selesai
-    kembalikan Op.SalinUkur
+    jika k == 51 maka
+        kembalikan Op.SalinUkur
+    selesai
+    kembalikan Op.PanggilTlLuar
 selesai
 
 # Operasi tanpa jebakan dan tanpa memori.
@@ -664,7 +671,8 @@ ekspor fungsi penulis_memori(op: Op): boolan
     var k = bulat(op)
     var tulis_ = k == bulat(Op.Simpan) atau k == bulat(Op.SalinUkur)
     var bebas = k == bulat(Op.Lepas) atau k == bulat(Op.LepasUkur)
-    var panggil_ = k == bulat(Op.Panggil) atau k == bulat(Op.PanggilTl)
+    var tl_ = k == bulat(Op.PanggilTl) atau k == bulat(Op.PanggilTlLuar)
+    var panggil_ = k == bulat(Op.Panggil) atau tl_
     var sistem = k == bulat(Op.PanggilanSistem) atau k == bulat(Op.UtasClone)
     var atomik = k >= bulat(Op.MuatAtomik) dan k <= bulat(Op.TambahAtomik)
     kembalikan tulis_ atau bebas atau panggil_ atau sistem atau atomik

@@ -798,9 +798,9 @@ fungsi reg_win(i: bulat): bulat
 selesai
 
 fungsi pilih_panggil(k: *Keadaan, p: *ir.Program, x: ir.Instr, i: bulat)
-    # `panggil_tl`: operan pertama = penunjuk; konvensi internal.
-    var tl = bulat(x.op) == bulat(Op.PanggilTl)
-    var luar_ = salah
+    # `panggil_tl`, `panggil_tl_luar`: operan pertama = penunjuk; konvensi internal, OS.
+    var luar_ = bulat(x.op) == bulat(Op.PanggilTlLuar)
+    var tl = luar_ atau bulat(x.op) == bulat(Op.PanggilTl)
     var tanpa_badan = salah
     jika tidak tl maka
         var g = dft.ambil<ir.Fungsi>(p.daftar_fungsi, x.imm)
@@ -1085,7 +1085,8 @@ fungsi pilih_instr(k: *Keadaan, p: *ir.Program, i: bulat)
         pilih_panik(k, p, x)
         kembalikan
     selesai
-    jika op == bulat(Op.Panggil) atau op == bulat(Op.PanggilTl) maka
+    var tl_luar = op == bulat(Op.PanggilTlLuar)
+    jika op == bulat(Op.Panggil) atau op == bulat(Op.PanggilTl) atau tl_luar maka
         pilih_panggil(k, p, x, i)
         kembalikan
     selesai

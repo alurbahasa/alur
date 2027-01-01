@@ -801,6 +801,20 @@ ekspor fungsi bangun_panggil_tl(
     kembalikan id
 selesai
 
+# Seperti `bangun_panggil_tl`, tetapi sasaran berkonvensi OS.
+ekspor fungsi bangun_panggil_tl_luar(
+    b: *PembangunIr,
+    hasil: TipeIr,
+    penunjuk: Id,
+    arg: dft.Daftar<Id>,
+): Id
+    var id = bangun_panggil_tl(b, hasil, penunjuk, arg)
+    var x = instr_ambil(b, id)
+    x.op = Op.PanggilTlLuar
+    instr_pasang(b, id, x)
+    kembalikan id
+selesai
+
 # Alokasi `byte_` byte (`i64`, lebih dari 0) saat jalan.
 ekspor fungsi bangun_alokasi(b: *PembangunIr, byte_: Id, selaras: taktanda32): Id
     var id = sisip(b, Op.Alokasi, TipeIr.Ptr)

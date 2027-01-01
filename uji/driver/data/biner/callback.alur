@@ -8,10 +8,16 @@ selesai
 
 fungsi utama(): bulat
     var hasil = 0
+    var langsung = 0
     tidak_aman
         hasil = CallWindowProcW(alamat_sistem(proc), 1, bulat32(2), 3, 4)
+        # Lewat penunjuk fungsi `luar`: konvensi OS (Desain Kodegen 2n).
+        var f = fungsi_dari_penunjuk<luar fungsi(bulat, bulat32, bulat, bulat): bulat>(
+            alamat_sistem(proc),
+        )
+        langsung = f(1, bulat32(2), 3, 4)
     selesai
-    jika hasil == 1234 maka
+    jika hasil == 1234 dan langsung == 1234 maka
         kembalikan 0
     selesai
     kembalikan 1
