@@ -1,0 +1,26 @@
+name: pasang seed
+description: Unduh rilis seed yang dipatok di Makefile, periksa SHA-256, tambahkan ke PATH.
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        if [ "$RUNNER_OS" = Windows ]; then
+          m=mingw32-make os=windows ext=zip
+        else
+          m=make os=linux ext=tar.gz
+        fi
+        v=$($m -s versi-seed)
+        d=alur-$os-x86_64-$v
+        sha=$($m -s "sha-seed-$os")
+        cd "$RUNNER_TEMP"
+        curl -fsSLO "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v$v/$d.$ext"
+        echo "$sha  $d.$ext" | sha256sum -c
+        if [ "$os" = windows ]; then
+          7z x -bso0 -bsp0 "$d.$ext"
+          cygpath -w "$PWD/$d" >> "$GITHUB_PATH"
+        else
+          tar -xzf "$d.$ext"
+          echo "$PWD/$d" >> "$GITHUB_PATH"
+        fi
