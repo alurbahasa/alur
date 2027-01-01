@@ -19,7 +19,7 @@
 - Seed = rilis `alur` terbaru, termasuk prarilis (versi dan SHA-256 di `Makefile`). Perilaku ditentukan desain dan uji.
 - Biner kompilator: `make bangun` (hasil di `bangun/`).
 - Swakompilasi: `make swakompilasi` (kompilator membangun dirinya; dua hasil akhir wajib sama).
-- Tolok ukur: `make tolok` (perlu `gcc`; `valgrind` untuk metrik `instruksi`). Pada PR, CI membandingkan `main` dan cabang di Linux, lalu meng-commit `uji/tolok/acuan.tsv` ke cabang PR; periksa ringkasan selisih sebelum merge. Metrik mundur lebih dari 10% setelah diukur ulang: jelaskan di PR. Windows diukur hanya bila perubahan khusus Windows.
+- Tolok ukur: `make tolok` (perlu `gcc`; `valgrind` untuk metrik `instruksi`). Pada PR, CI membandingkan `main` dan cabang di Linux; periksa ringkasan selisih sebelum merge. Sesudah merge, CI meng-commit `uji/tolok/acuan.tsv` ke `main`. Metrik mundur lebih dari 10% setelah diukur ulang: jelaskan di PR. Windows diukur hanya bila perubahan khusus Windows.
 - Semua uji dan format: `make uji periksa-format` (Windows: `mingw32-make`).
 - Satu berkas: `bangun/alur uji --pustaka-standar pustaka uji/pustaka/<berkas>`.
 - `alur` membangun untuk sistem tempat ia berjalan; uji Linux dijalankan di Linux x86-64.

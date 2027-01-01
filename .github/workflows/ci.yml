@@ -60,7 +60,7 @@ jobs:
       - run: mingw32-make uji-abi
 
   tolok:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     needs: cepat
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -81,6 +81,7 @@ jobs:
           tar -xzf "$d.tar.gz"
           echo "$PWD/$d" >> "$GITHUB_PATH"
       - name: ukur main
+        if: github.event_name == 'pull_request'
         env:
           DASAR: ${{ github.event.pull_request.base.sha }}
         run: |
@@ -92,6 +93,7 @@ jobs:
           make -s bangun
           make -s tolok > uji/tolok/acuan.tsv
       - name: ringkas selisih
+        if: github.event_name == 'pull_request'
         run: |
           {
             echo '| program | metrik | main | cabang | selisih |'
@@ -109,7 +111,8 @@ jobs:
           path: uji/tolok/acuan.tsv
 
   acuan:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # Hanya main: push dengan GITHUB_TOKEN tidak memicu workflow, jadi tanpa persetujuan.
+    if: github.ref == 'refs/heads/main'
     needs: tolok
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -118,7 +121,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.head_ref }}
+          ref: main
       - uses: actions/download-artifact@v8
         with:
           name: acuan
@@ -126,8 +129,6 @@ jobs:
       - name: commit acuan
         run: |
           git diff --quiet uji/tolok/acuan.tsv && exit 0
-          # Run dari commit acuan dilarang meng-commit lagi.
-          [ "$(git log -1 --format=%s)" = "test(tolok): perbarui acuan dari CI" ] && exit 0
           git config user.name umam15
           git config user.email alurbahasa@gmail.com
           git commit -m "test(tolok): perbarui acuan dari CI" uji/tolok/acuan.tsv
