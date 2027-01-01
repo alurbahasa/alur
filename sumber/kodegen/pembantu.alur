@@ -3,6 +3,7 @@ impor daftar sebagai dft
 impor x86 sebagai x86 ambil Alu, Syarat, Alamat
 impor objek sebagai ob ambil ModelObjek, Simbol, JenisSimbol, Seksi, Pelepasan, Pembungkus, Relok, JenisRelok
 impor inti_alur.serial sebagai srl
+impor mir sebagai mr ambil REG_ARG, REG_ARG_XMM
 
 tetap RAX = 0
 tetap RCX = 1
@@ -65,43 +66,117 @@ fungsi rujuk(o: *ModelObjek, ofs: bulat, simbol: bulat)
     pastikan(sah, "pembantu: relokasi tidak sah")
 selesai
 
-# Pembungkus Win64 (`extern "system"`): maksimal 4 argumen; tanpa hasil = 0. Menyimpan register yang
+# Register argumen ke-`i` (0 sampai 3) Win64.
+fungsi reg_masuk(i: bulat): bulat
+    jika i == 0 maka
+        kembalikan RCX
+    selesai
+    jika i == 1 maka
+        kembalikan RDX
+    selesai
+    kembalikan R8 + i - 2
+selesai
+
+# Muat argumen `lebar` byte; 1 dan 2 byte diperluas nol, 4 byte ke atas apa adanya.
+fungsi muat_arg(o: *ModelObjek, lebar: bulat, tujuan: bulat, geser: bulat)
+    var n = 8
+    jika lebar < 4 maka
+        n = lebar
+    selesai
+    x86.muat(&o.kode, n, tujuan, alamat(RSP, geser))
+selesai
+
+# Memindah argumen dari `[rsp + dasar]` ke konvensi internal. `ke_register` salah = hanya
+# argumen tumpukan (memakai `rax`). Hasil = jumlah slot tumpukan; `pancar` salah = hanya menghitung.
+fungsi pindah_arg(
+    o: *ModelObjek,
+    x: Pembungkus,
+    dasar: bulat,
+    ke_register: boolan,
+    pancar: boolan,
+): bulat
+    var n_bulat = 0
+    var n_pecahan = 0
+    var tumpuk = 0
+    untuk i dalam 0 .. x.jumlah lakukan
+        var kelas = dft.ambil<bulat>(o.kelas_param, x.awal + i)
+        var geser = dasar + 8 * i
+        jika kelas == 0 dan n_pecahan < REG_ARG_XMM maka
+            jika pancar dan ke_register maka
+                x86.muat_xmm(&o.kode, benar, n_pecahan, alamat(RSP, geser))
+            selesai
+            n_pecahan = n_pecahan + 1
+        lainnya jika kelas != 0 dan n_bulat < REG_ARG maka
+            jika pancar dan ke_register maka
+                muat_arg(o, kelas, mr.mir_reg_arg(n_bulat), geser)
+            selesai
+            n_bulat = n_bulat + 1
+        lainnya
+            jika pancar dan tidak ke_register maka
+                var lebar = kelas
+                jika lebar == 0 maka
+                    lebar = 8
+                selesai
+                muat_arg(o, lebar, RAX, geser)
+                x86.simpan(&o.kode, 8, alamat(RSP, 8 * tumpuk), RAX)
+            selesai
+            tumpuk = tumpuk + 1
+        selesai
+    selesai
+    kembalikan tumpuk
+selesai
+
+# Pembungkus Win64 (`extern "system"`, Desain DLL D3); tanpa hasil = 0. Menyimpan register yang
 # wajib dipertahankan Win64 tetapi dirusak konvensi internal: `rdi`, `rsi`, `xmm6`-`xmm15`.
-fungsi pembungkus_win64(o: *ModelObjek, s: bulat, nomor: bulat, awal: bulat, hasil: boolan)
+fungsi pembungkus_win64(o: *ModelObjek, x: Pembungkus, awal: bulat)
+    var s = x.simbol
+    # Argumen register ke ruang bayangan: semua argumen berurutan di `[rsp + 8 + 8i]`.
+    untuk i dalam 0 .. x.jumlah lakukan
+        jika i < 4 maka
+            var a = alamat(RSP, 8 + 8 * i)
+            jika dft.ambil<bulat>(o.kelas_param, x.awal + i) == 0 maka
+                x86.simpan_xmm(&o.kode, benar, a, i)
+            lainnya
+                x86.simpan(&o.kode, 8, a, reg_masuk(i))
+            selesai
+        selesai
+    selesai
     simpan_reg(o, s, awal, RDI)
     simpan_reg(o, s, awal, RSI)
-    x86.pesan_tumpukan(&o.kode, BINGKAI_BUNGKUS)
+    var keluar_ = (8 * pindah_arg(o, x, 0, salah, salah) + 15) / 16 * 16
+    var bingkai = keluar_ + BINGKAI_BUNGKUS
+    x86.pesan_tumpukan(&o.kode, bingkai)
     var ofs = dft.panjang<byte>(o.kode.isi) - awal
     dft.tambah<Pelepasan>(&o.pelepasan, Pelepasan(
         simbol: s,
         ofs: ofs,
         reg: TANPA,
-        ukuran: BINGKAI_BUNGKUS,
+        ukuran: bingkai,
     ))
     untuk i dalam 0 .. 10 lakukan
-        x86.simpan_xmm_penuh(&o.kode, alamat(RSP, 16 * i), 6 + i)
+        x86.simpan_xmm_penuh(&o.kode, alamat(RSP, keluar_ + 16 * i), 6 + i)
         ofs = dft.panjang<byte>(o.kode.isi) - awal
         dft.tambah<Pelepasan>(&o.pelepasan, Pelepasan(
             simbol: s,
             ofs: ofs,
             reg: 22 + i,
-            ukuran: 16 * i,
+            ukuran: keluar_ + 16 * i,
         ))
     selesai
-    # Urutan penting: tiap sumber dibaca sebelum ditimpa.
-    x86.alu(&o.kode, Alu.Salin, benar, RDI, RCX)
-    x86.alu(&o.kode, Alu.Salin, benar, RSI, RDX)
-    x86.alu(&o.kode, Alu.Salin, benar, RDX, R8)
-    x86.alu(&o.kode, Alu.Salin, benar, RCX, R9)
+    # Dua `push` dan alamat balik di atas bingkai, lalu `[rsp masuk + 8]`.
+    var dasar = bingkai + 24
+    # Tumpukan dulu (memakai `rax`), lalu register; sumber di memori, urutan bebas.
+    var n = pindah_arg(o, x, dasar, salah, benar)
+    n = pindah_arg(o, x, dasar, benar, benar)
     var sasaran = x86.panggil(&o.kode)
-    rujuk(o, sasaran, ob.simbol_fungsi(o, nomor))
+    rujuk(o, sasaran, ob.simbol_fungsi(o, x.nomor))
     untuk i dalam 0 .. 10 lakukan
-        x86.muat_xmm_penuh(&o.kode, 6 + i, alamat(RSP, 16 * i))
+        x86.muat_xmm_penuh(&o.kode, 6 + i, alamat(RSP, keluar_ + 16 * i))
     selesai
-    x86.lepas_tumpukan(&o.kode, BINGKAI_BUNGKUS)
+    x86.lepas_tumpukan(&o.kode, bingkai)
     x86.tarik(&o.kode, RSI)
     x86.tarik(&o.kode, RDI)
-    jika tidak hasil maka
+    jika tidak x.hasil maka
         x86.alu(&o.kode, Alu.Xor, salah, RAX, RAX)
     selesai
     x86.kembali(&o.kode)
@@ -171,7 +246,7 @@ ekspor fungsi pancar_pembantu(o: *ModelObjek)
     untuk i dalam 0 .. dft.panjang<Pembungkus>(o.pembungkus) lakukan
         var x = dft.ambil<Pembungkus>(o.pembungkus, i)
         var awal = ob.mulai_fungsi(o)
-        pembungkus_win64(o, x.simbol, x.nomor, awal, x.hasil)
+        pembungkus_win64(o, x, awal)
         dft.pasang<Simbol>(o.simbol, x.simbol, Simbol(
             nama: "",
             jenis_simbol: JenisSimbol.Fungsi,

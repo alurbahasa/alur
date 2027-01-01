@@ -51,6 +51,8 @@ ekspor rekaman Pembungkus
     nomor: bulat
     simbol: bulat
     hasil: boolan # sasaran bernilai: `rax` diteruskan
+    awal: bulat # kelas parameter di `ModelObjek.kelas_param`
+    jumlah: bulat
 selesai
 
 # Pustaka asal simbol `Luar`; `pustaka` dipinjam seperti `Simbol.nama`.
@@ -71,6 +73,8 @@ ekspor rekaman ModelObjek
     daftar_impor: dft.Daftar<Impor>
     runtime: dft.Daftar<bulat> # simbol terikat lewat `ikat_runtime`
     pembungkus: dft.Daftar<Pembungkus>
+    # Per parameter: 0 = pecahan, selain itu lebar byte bulat.
+    kelas_param: dft.Daftar<bulat>
     ukuran_nol: bulat
     diekspor: dft.Daftar<bulat> # indeks simbol yang diekspor DLL
     nama_dll: teks # dipinjam seperti `Simbol.nama`
@@ -89,6 +93,7 @@ ekspor fungsi objek_baru(): ModelObjek
         daftar_impor: dft.baru<Impor>(),
         runtime: dft.baru<bulat>(),
         pembungkus: dft.baru<Pembungkus>(),
+        kelas_param: dft.baru<bulat>(),
         ukuran_nol: 0,
         diekspor: dft.baru<bulat>(),
         nama_dll: "",
@@ -107,6 +112,7 @@ ekspor fungsi objek_lepas(o: ModelObjek)
     dft.lepas<Impor>(o.daftar_impor)
     dft.lepas<bulat>(o.runtime)
     dft.lepas<Pembungkus>(o.pembungkus)
+    dft.lepas<bulat>(o.kelas_param)
     dft.lepas<bulat>(o.diekspor)
 selesai
 
@@ -125,8 +131,31 @@ ekspor fungsi simbol_pembungkus(o: *ModelObjek, nomor: bulat, hasil: boolan): bu
         ofs: 0,
         ukuran: 0,
     ))
-    dft.tambah<Pembungkus>(&o.pembungkus, Pembungkus(nomor: nomor, simbol: s, hasil: hasil))
+    dft.tambah<Pembungkus>(
+        &o.pembungkus,
+        Pembungkus(nomor: nomor, simbol: s, hasil: hasil, awal: 0, jumlah: 0),
+    )
     kembalikan s
+selesai
+
+# Kelas parameter sasaran pembungkus `nomor` (lihat `kelas_param`).
+ekspor fungsi kelas_pembungkus(o: *ModelObjek, nomor: bulat, kelas: []bulat)
+    untuk i dalam 0 .. dft.panjang<Pembungkus>(o.pembungkus) lakukan
+        var x = dft.ambil<Pembungkus>(o.pembungkus, i)
+        jika x.nomor == nomor dan x.jumlah == 0 maka
+            var awal = dft.panjang<bulat>(o.kelas_param)
+            untuk j dalam 0 .. panjang(kelas) lakukan
+                dft.tambah<bulat>(&o.kelas_param, kelas[j])
+            selesai
+            dft.pasang<Pembungkus>(o.pembungkus, i, Pembungkus(
+                nomor: x.nomor,
+                simbol: x.simbol,
+                hasil: x.hasil,
+                awal: awal,
+                jumlah: panjang(kelas),
+            ))
+        selesai
+    selesai
 selesai
 
 # Meratakan seksi kode ke 16 byte dengan `int3`; hasil = offset awal fungsi berikutnya.

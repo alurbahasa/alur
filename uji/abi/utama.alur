@@ -45,6 +45,81 @@ luar "uji_abi.dll"
     fungsi tambah12(v: U12): U12
     fungsi tambah24(v: U24): U24
     fungsi jumlah(x: bulat, a: U4, b: U12, c: U8, d: U24, e: U2): bulat
+    fungsi masuk(
+        f0: *byte,
+        fb: *byte,
+        fp: *byte,
+        fc: *byte,
+        n: bulat,
+        x: angka,
+    ): bulat
+selesai
+
+luar fungsi nol(): bulat
+    kembalikan 7
+selesai
+
+luar fungsi delapan_bulat(
+    a: bulat,
+    b: bulat,
+    c: bulat,
+    d: bulat,
+    e: bulat,
+    f: bulat,
+    g: bulat,
+    h: bulat,
+): bulat
+    var s = a * 1
+    s = s + b * 2
+    s = s + c * 3
+    s = s + d * 4
+    s = s + e * 5
+    s = s + f * 6
+    s = s + g * 7
+    s = s + h * 8
+    kembalikan s
+selesai
+
+luar fungsi delapan_pecahan(
+    a: angka,
+    b: angka,
+    c: angka,
+    d: angka,
+    e: angka,
+    f: angka,
+    g: angka,
+    h: angka,
+): angka
+    var s = a * 1.0
+    s = s + b * 2.0
+    s = s + c * 3.0
+    s = s + d * 4.0
+    s = s + e * 5.0
+    s = s + f * 6.0
+    s = s + g * 7.0
+    s = s + h * 8.0
+    kembalikan s
+selesai
+
+luar fungsi campur(
+    a: bulat,
+    b: angka,
+    c: bulat,
+    d: angka,
+    e: bulat,
+    f: angka,
+    g: bulat,
+    h: angka,
+): angka
+    var s = angka(a) * 1.0
+    s = s + b * 2.0
+    s = s + angka(c) * 3.0
+    s = s + d * 4.0
+    s = s + angka(e) * 5.0
+    s = s + f * 6.0
+    s = s + angka(g) * 7.0
+    s = s + h * 8.0
+    kembalikan s
 selesai
 
 fungsi utama()
@@ -77,5 +152,14 @@ fungsi utama()
         pastikan(sempit(-1, -2, -3, -4, -5) == -15, "abi")
         pastikan(negatif8(5) == -5 dan negatif16(300) == -300, "abi")
         pastikan(bulat(negatif8(7)) == -7 dan bulat(negatif16(9)) == -9, "abi")
+        var m = masuk(
+            alamat_sistem(nol),
+            alamat_sistem(delapan_bulat),
+            alamat_sistem(delapan_pecahan),
+            alamat_sistem(campur),
+            40,
+            1.5,
+        )
+        pastikan(m == 1, "panggilan masuk")
     selesai
 selesai

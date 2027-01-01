@@ -466,7 +466,7 @@ fungsi fungsi_sistem_p(t: *Bertipe, x: *Konteks, inti: PohonInti, aid: Id, ta: I
         kembalikan salah
     selesai
     var f = tipe_ambil(t, ta)
-    jika indeks(f.a) != indeks(tipe_tanpa()) dan tidak skalar_abi_p(t, f.a) maka
+    jika indeks(f.a) != indeks(tipe_tanpa()) dan tidak skalar_luar_p(t, f.a) maka
         kembalikan salah
     selesai
     jika f.param_jumlah == 1 maka
@@ -476,11 +476,11 @@ fungsi fungsi_sistem_p(t: *Bertipe, x: *Konteks, inti: PohonInti, aid: Id, ta: I
         selesai
     selesai
     var sim = terikat(&x.kerja, inti, aid)
-    jika id_kosong_p(sim) atau f.param_jumlah > 4 maka
+    jika id_kosong_p(sim) maka
         kembalikan salah
     selesai
     untuk i dalam 0 .. f.param_jumlah lakukan
-        jika tidak skalar_abi_p(t, dft.ambil<Id>(t.param, f.param_mulai + i)) maka
+        jika tidak skalar_luar_p(t, dft.ambil<Id>(t.param, f.param_mulai + i)) maka
             kembalikan salah
         selesai
     selesai

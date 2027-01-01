@@ -1,7 +1,7 @@
 # Pintu masuk kodegen (Desain Kodegen): pilih, alokasi, periksa, pancar.
 impor daftar sebagai dft
 impor teks sebagai tk
-impor inti_alur.tabel ambil Id
+impor inti_alur.tabel ambil Id, id_kosong_p, indeks
 impor inti_alur.fatal ambil galat_internal
 impor inti_alur.target ambil Abi
 impor tengah_alur.ir sebagai ir ambil DataIr, PenunjukData
@@ -44,6 +44,32 @@ fungsi pasang_data(o: *ModelObjek, p: *ir.Program, nomor: bulat)
     selesai
 selesai
 
+# Kelas parameter tiap sasaran pembungkus di `m`.
+fungsi catat_kelas(o: *ModelObjek, p: *ir.Program, m: *mr.MirFungsi)
+    untuk i dalam 0 .. dft.panjang<MirInstr>(m.instr) lakukan
+        var x = dft.ambil<MirInstr>(m.instr, i)
+        jika bulat(x.op) != bulat(MirOp.AlamatFungsi) atau x.varian == 0 maka
+            lanjut
+        selesai
+        var g = dft.ambil<ir.Fungsi>(p.daftar_fungsi, x.imm)
+        var masuk = dft.ambil<ir.Blok>(p.blok, indeks(g.masuk))
+        var kelas = dft.baru<bulat>()
+        var id = masuk.param.kepala
+        selama tidak id_kosong_p(id) lakukan
+            var a = dft.ambil<ir.Operan>(p.operan, indeks(id))
+            var asal = dft.ambil<ir.Instr>(p.instr, indeks(a.nilai))
+            var k = 0
+            jika tidak pl.pecahan_p(asal.tipe) maka
+                k = pl.lebar_byte(asal.tipe)
+            selesai
+            dft.tambah<bulat>(&kelas, k)
+            id = a.berikut
+        selesai
+        ob.kelas_pembungkus(o, x.imm, dft.lihat(kelas))
+        dft.lepas<bulat>(kelas)
+    selesai
+selesai
+
 # Hasil = indeks simbol fungsi di `o`. `p` wajib hidup selama `o` (nama dipinjam).
 ekspor fungsi kodegen_fungsi(o: *ModelObjek, p: *ir.Program, fungsi_: Id, abi: Abi, rilis: boolan): bulat
     var m = pl.pilih_fungsi(p, fungsi_, abi)
@@ -70,6 +96,8 @@ ekspor fungsi kodegen_fungsi(o: *ModelObjek, p: *ir.Program, fungsi_: Id, abi: A
         galat_internal("kodegen", "alokasi register tidak sah")
     selesai
     var s = pc.pancar_fungsi(o, &m, &a)
+    # Sesudah pancar: pembungkus baru ada setelah simbolnya dibuat.
+    catat_kelas(o, p, &m)
     al.alokasi_lepas(a)
     mr.mir_fungsi_lepas(m)
     kembalikan s

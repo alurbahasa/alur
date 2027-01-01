@@ -20,6 +20,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- `alamat_sistem` menerima `luar fungsi` dengan jumlah parameter bebas, termasuk pecahan.
 - Tipe `luar fungsi` dan `fungsi_dari_penunjuk<F>`: memanggil penunjuk fungsi berkonvensi OS, misalnya metode COM (#413).
 - Paket pengguna boleh memakai bawaan penunjuk di blok `tidak_aman` (#387).
 - Galat `T0038`: fungsi `luar` di paket pengguna wajib dipakai di blok `tidak_aman`.
