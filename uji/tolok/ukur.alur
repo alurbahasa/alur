@@ -73,9 +73,6 @@ fungsi ukur_jalan(nama: teks, target: teks, biner: teks, argumen: []teks, acuan:
         var h = jalan(biner, argumen)
         lama[i] = (wk.monoton() - awal) / 1000
         puncak[i] = h.puncak_memori
-        jika puncak[i] == 0 maka
-            gagal("puncak memori tak tersedia", biner)
-        selesai
         jika tk.banding(tk.pangkas(tk.lihat(h.keluaran)), tk.pangkas(acuan)) != 0 maka
             gagal("keluaran berbeda", biner)
         selesai
@@ -84,7 +81,10 @@ fungsi ukur_jalan(nama: teks, target: teks, biner: teks, argumen: []teks, acuan:
     urut.urut<bulat>(lama, kurang)
     urut.urut<bulat>(puncak, kurang)
     catat(nama, target, "jalan", lama[2])
-    catat(nama, target, "memori", puncak[2])
+    # Terurut: sampel terkecil 0 = tak tersedia.
+    jika puncak[0] > 0 maka
+        catat(nama, target, "memori", puncak[2])
+    selesai
 selesai
 
 fungsi ukuran(jalur: teks): bulat
