@@ -126,6 +126,8 @@ jobs:
       - name: commit acuan
         run: |
           git diff --quiet uji/tolok/acuan.tsv && exit 0
+          # Run dari commit acuan dilarang meng-commit lagi.
+          [ "$(git log -1 --format=%s)" = "test(tolok): perbarui acuan dari CI" ] && exit 0
           git config user.name umam15
           git config user.email alurbahasa@gmail.com
           git commit -m "test(tolok): perbarui acuan dari CI" uji/tolok/acuan.tsv
