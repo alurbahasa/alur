@@ -6,18 +6,18 @@ impor tengah_alur.periksa ambil Langgar, periksa_ir
 impor pass_alur.kekuatan ambil kurangi_kekuatan
 
 # `n * x` (`balik`) atau `x * n`. Hasil = jumlah `geser_kiri` sesudah pass.
-fungsi jumlah_geser(n: bulat, balik: boolan): bulat
+fungsi jumlah_geser(t: TipeIr, n: bulat, balik: boolan): bulat
     var b = bg.bangun_awal(taktanda64(7), taktanda32(8))
-    var f = bg.bangun_fungsi(&b, "f", TipeIr.I64)
-    var x = bg.bangun_param(&b, TipeIr.I64)
-    var c = bg.bangun_konstan(&b, TipeIr.I64, n)
+    var f = bg.bangun_fungsi(&b, "f", t)
+    var x = bg.bangun_param(&b, t)
+    var c = bg.bangun_konstan(&b, t, n)
     var kiri = x
     var kanan = c
     jika balik maka
         kiri = c
         kanan = x
     selesai
-    var h = bg.bangun_biner(&b, Op.Kali, TipeIr.I64, kiri, kanan)
+    var h = bg.bangun_biner(&b, Op.Kali, t, kiri, kanan)
     bg.bangun_kembalikan(&b, h)
     bg.bangun_selesai(&b)
     kurangi_kekuatan(&b.p)
@@ -37,11 +37,18 @@ fungsi jumlah_geser(n: bulat, balik: boolan): bulat
 selesai
 
 uji "kekuatan: kali pangkat dua menjadi geser"
-    pastikan(jumlah_geser(8, salah) == 1, "kanan")
-    pastikan(jumlah_geser(16, benar) == 1, "kiri")
+    pastikan(jumlah_geser(TipeIr.I64, 8, salah) == 1, "kanan")
+    pastikan(jumlah_geser(TipeIr.I64, 16, benar) == 1, "kiri")
 selesai
 
 uji "kekuatan: konstanta lain dipertahankan"
-    pastikan(jumlah_geser(6, salah) == 0, "enam")
-    pastikan(jumlah_geser(1, salah) == 0, "satu")
+    pastikan(jumlah_geser(TipeIr.I64, 6, salah) == 0, "enam")
+    pastikan(jumlah_geser(TipeIr.I64, 1, salah) == 0, "satu")
+selesai
+
+uji "kekuatan: kali pecahan dipertahankan"
+    # Pola bit `2.0`.
+    var dua = 4611686018427387904
+    pastikan(jumlah_geser(TipeIr.F64, dua, salah) == 0, "kanan")
+    pastikan(jumlah_geser(TipeIr.F64, dua, benar) == 0, "kiri")
 selesai

@@ -1,7 +1,7 @@
 # Pengurangan kekuatan (Desain Optimasi bagian 16, tahap 1).
 impor daftar sebagai dft
 impor inti_alur.tabel ambil id_kosong_p, indeks
-impor tengah_alur.ir ambil Fungsi, Instr, Op, Program, operan_ke, punya_kembaran, urutan_instr
+impor tengah_alur.ir ambil Fungsi, Instr, Op, Program, TipeIr, operan_ke, punya_kembaran, urutan_instr
 impor tengah_alur.ir_rakit ambil rakit_instr_depan, rakit_operan
 
 # Pangkat k bila `n` = 2^k dengan k >= 1; selain itu 0.
@@ -31,7 +31,10 @@ selesai
 
 fungsi geser(p: *Program, limpah: dft.Daftar<bulat>, i: bulat)
     var x = dft.ambil<Instr>(p.instr, i)
-    jika bulat(x.op) != bulat(Op.Kali) maka
+    # Imm konstanta pecahan = pola bit; `2.0` terbaca pangkat dua.
+    var t = bulat(x.tipe)
+    var pecahan = t == bulat(TipeIr.F32) atau t == bulat(TipeIr.F64)
+    jika bulat(x.op) != bulat(Op.Kali) atau pecahan maka
         kembalikan
     selesai
     var s = sisi_pangkat(p, x)

@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Fixed
 
+- Perkalian pecahan dengan konstanta (misalnya `x * 2.0`) tidak lagi menggagalkan build `rilis` (#416).
 - Escape tak dikenal dalam teks dan karakter ditolak (`L0003`); `\r` ditambahkan (#405).
 - Konversi `modul.T(x)` ke tipe baru modul lain tidak lagi ditolak `T0003` (#408).
 
