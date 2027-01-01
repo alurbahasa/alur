@@ -1,0 +1,22 @@
+# DLL yang dipanggil banyak utas asing (Desain DLL, banyak utas).
+impor daftar sebagai dft ambil Daftar
+
+ekspor_sistem fungsi jumlah_daftar(n: bulat): bulat
+    var d = dft.baru<bulat>()
+    untuk i dalam 0 .. n lakukan
+        dft.tambah<bulat>(&d, i)
+    selesai
+    var s = 0
+    untuk i dalam 0 .. dft.panjang<bulat>(d) lakukan
+        s = s + dft.ambil<bulat>(d, i)
+    selesai
+    dft.lepas<bulat>(d)
+    kembalikan s
+selesai
+
+ekspor_sistem fungsi campur(a: bulat, b: angka, c: bulat, d: angka, e: bulat, f: angka): angka
+    kembalikan angka(a) + 2.0 * b + 3.0 * angka(c) + 4.0 * d + 5.0 * angka(e) + 6.0 * f
+selesai
+
+fungsi utama()
+selesai

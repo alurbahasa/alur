@@ -78,6 +78,8 @@ uji-abi: bangun
 	mkdir -p bangun/abi
 	gcc -O2 -shared -o bangun/abi/uji_abi.dll uji/abi/uji_abi.c
 	for p in debug rilis; do bangun/alur$(EXE) bangun uji/abi/utama.alur --profil $$p --pustaka-standar pustaka -o bangun/abi/uji_abi$(EXE) && bangun/abi/uji_abi$(EXE) || exit 1; done
+	gcc -O2 -o bangun/abi/dll_utas$(EXE) uji/abi/dll_utas.c
+	for p in debug rilis; do bangun/alur$(EXE) bangun uji/abi/dll_ekspor.alur --jenis dll --profil $$p --pustaka-standar pustaka -o bangun/abi/dll_ekspor.dll && bangun/abi/dll_utas$(EXE) || exit 1; done
 
 periksa-format: bangun
 	bangun/alur$(EXE) format --periksa $(FORMAT_SUMBER)
