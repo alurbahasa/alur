@@ -105,6 +105,39 @@ fungsi bangun(program: teks, argumen: []teks): bulat
     kembalikan lama
 selesai
 
+# Keluaran `sh -c`; teks kosong bila `sh` atau perintahnya tak tersedia.
+fungsi kulit(perintah: teks, biner: teks): TeksMilik
+    var a = irisan(alokasi<teks>(3), 3)
+    a[0] = "-c"
+    a[1] = perintah
+    a[2] = biner
+    var hasil = sambung("", "", "")
+    jika pr.jalankan_tangkap("sh", a) galat _ maka
+    lainnya h
+        jika h.kode == 0 maka
+            tk.lepas(hasil)
+            hasil = h.keluaran
+        lainnya
+            tk.lepas(h.keluaran)
+        selesai
+    selesai
+    kembalikan hasil
+selesai
+
+# Instruksi dieksekusi biner menurut callgrind; dilewati bila `valgrind` tak tersedia.
+fungsi ukur_instruksi(nama: teks, target: teks, biner: teks)
+    var h = kulit("valgrind --tool=callgrind --callgrind-out-file=\"$0.cg\" \"$0\" >/dev/null 2>&1 && sed -n 's/^summary: //p' \"$0.cg\"", biner)
+    var t = tk.pangkas(tk.lihat(h))
+    var n = 0
+    untuk i dalam 0 .. panjang(t) lakukan
+        n = n * 10 + bulat(t[i]) - 48
+    selesai
+    jika n > 0 maka
+        catat(nama, target, "instruksi", n)
+    selesai
+    tk.lepas(h)
+selesai
+
 fungsi ukur(alur: teks, pustaka: teks, folder: teks, nama: teks)
     var dasar = sambung(folder, "/", nama)
     var biner_a = sambung(tk.lihat(dasar), "-alur", ".exe")
@@ -136,6 +169,8 @@ fungsi ukur(alur: teks, pustaka: teks, folder: teks, nama: teks)
     ukur_jalan(nama, "gcc", tk.lihat(biner_c), tanpa, tk.lihat(acuan.keluaran))
     catat(nama, "alur", "ukuran", ukuran(tk.lihat(biner_a)))
     catat(nama, "gcc", "ukuran", ukuran(tk.lihat(biner_c)))
+    ukur_instruksi(nama, "alur", tk.lihat(biner_a))
+    ukur_instruksi(nama, "gcc", tk.lihat(biner_c))
 
     tk.lepas(acuan.keluaran)
     tk.lepas(dasar)
@@ -153,6 +188,13 @@ fungsi utama()
     var v = irisan(alokasi<teks>(1), 1)
     v[0] = "-dumpfullversion"
     var versi = jalan("gcc", v)
+    var cpu = kulit("grep -m1 'model name' /proc/cpuinfo | cut -d: -f2", "")
+    jika panjang(tk.lihat(cpu)) > 0 maka
+        var k = sambung("# cpu", tk.lihat(cpu), "")
+        cetak(ks.keluar(), tk.lihat(k))
+        tk.lepas(k)
+    selesai
+    tk.lepas(cpu)
     var baris = sambung("# gcc ", tk.lihat(versi.keluaran), "program\ttarget\tmetrik\tnilai\n")
     cetak(ks.keluar(), tk.lihat(baris))
     tk.lepas(versi.keluaran)
