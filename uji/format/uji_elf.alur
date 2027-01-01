@@ -46,7 +46,7 @@ selesai
 uji "elf: header dan segmen"
     var o = program()
     var d = dg.daftar_diagnostik_awal()
-    var p = fm.format_tulis(&o, sasaran("linux-x86_64"), "mulai", &d)
+    var p = fm.format_tulis(&o, sasaran("linux-x86_64"), "mulai", "", &d)
     var b = srl.penulis_hasil(p)
     pastikan(d.jumlah_galat == 0 dan panjang(b) == 4097, "ukuran")
     medan(b, 0, 1179403647)
@@ -67,7 +67,7 @@ uji "elf: header dan segmen"
     medan(b, 176, 1685382481) # PT_GNU_STACK
     medan(b, 180, 6)
     pastikan(bulat(b[4096]) == 195, "isi")
-    var q = fm.format_tulis(&o, sasaran("linux-x86_64"), "mulai", &d)
+    var q = fm.format_tulis(&o, sasaran("linux-x86_64"), "mulai", "", &d)
     var c = srl.penulis_hasil(q)
     pastikan(panjang(c) == panjang(b), "panjang sama")
     untuk i dalam 0 .. panjang(b) lakukan
@@ -82,10 +82,10 @@ selesai
 uji "elf: F0002 dan impor F0001"
     var o = program()
     var d = dg.daftar_diagnostik_awal()
-    var p = fm.format_tulis(&o, sasaran("linux-x86_64"), "tidak_ada", &d)
+    var p = fm.format_tulis(&o, sasaran("linux-x86_64"), "tidak_ada", "", &d)
     pastikan(d.jumlah_galat == 1 dan dft.panjang<byte>(p.isi) == 0, "F0002")
     ob.definisi_luar(&o, 1, "puts", "libc.so.6")
-    var q = fm.format_tulis(&o, sasaran("linux-x86_64"), "mulai", &d)
+    var q = fm.format_tulis(&o, sasaran("linux-x86_64"), "mulai", "", &d)
     pastikan(d.jumlah_galat == 2 dan dft.panjang<byte>(q.isi) == 0, "F0001")
     srl.penulis_lepas(q)
     srl.penulis_lepas(p)

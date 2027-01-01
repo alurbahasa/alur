@@ -23,6 +23,7 @@ tetap b_varian = 3
 tetap b_dependensi = 4
 tetap b_izin = 5
 tetap b_abaikan = 6
+tetap b_aplikasi = 7
 
 # Jenis nilai.
 tetap n_teks = 0
@@ -65,7 +66,7 @@ ekspor rekaman DependensiPaket
 selesai
 
 # `di_dalam`: modul internal (P6). `stabilitas_modul`: menimpa bawaan per modul. `varian`: entri satu alias berurutan
-# (V2). `dependensi`: berurutan seperti di manifes (D2).
+# (V2). `dependensi`: berurutan seperti di manifes (D2). `manifes_windows`: jalur manifes aplikasi (1b).
 ekspor rekaman Manifes
     edisi_manifes: bulat
     nama: teks
@@ -77,6 +78,7 @@ ekspor rekaman Manifes
     stabilitas_modul: Daftar<StabilitasModul>
     varian: Daftar<Varian>
     dependensi: Daftar<DependensiPaket>
+    manifes_windows: teks
 selesai
 
 rekaman HasilTeks
@@ -939,6 +941,20 @@ fungsi terapkan_dependensi(u: *Urai, k: teks, km: bulat, ka: bulat, v: Nilai)
     dft.tambah(&u.m.dependensi, DependensiPaket(nama: k, jalur: jalur, versi: versi))
 selesai
 
+fungsi terapkan_aplikasi(u: *Urai, k: teks, km: bulat, ka: bulat, v: Nilai)
+    jika k != "manifes_windows" maka
+        tak_dikenal(u, "kunci", k, km, ka)
+        kembalikan
+    selesai
+    jika harus(u, v, n_teks, k) maka
+        jika jalur_dependensi_sah(v.isi_teks) maka
+            u.m.manifes_windows = v.isi_teks
+        lainnya
+            tidak_sah(u, v, k, "harus jalur relatif, dengan `/` sebagai pemisah")
+        selesai
+    selesai
+selesai
+
 fungsi terapkan(u: *Urai, k: teks, km: bulat, ka: bulat, v: Nilai)
     jika u.bagian == b_atas maka
         jika k == "edisi_manifes" maka
@@ -968,6 +984,10 @@ fungsi terapkan(u: *Urai, k: teks, km: bulat, ka: bulat, v: Nilai)
     selesai
     jika u.bagian == b_dependensi maka
         terapkan_dependensi(u, k, km, ka, v)
+        kembalikan
+    selesai
+    jika u.bagian == b_aplikasi maka
+        terapkan_aplikasi(u, k, km, ka, v)
         kembalikan
     selesai
     jika u.bagian == b_izin maka
@@ -1003,6 +1023,9 @@ fungsi bagian_dari_nama(nama: teks): bulat
     selesai
     jika nama == "izin" maka
         kembalikan b_izin
+    selesai
+    jika nama == "aplikasi" maka
+        kembalikan b_aplikasi
     selesai
     kembalikan -1
 selesai
@@ -1113,6 +1136,7 @@ ekspor fungsi manifes_kosong(): Manifes
         stabilitas_modul: dft.baru<StabilitasModul>(),
         varian: dft.baru<Varian>(),
         dependensi: dft.baru<DependensiPaket>(),
+        manifes_windows: "",
     )
 selesai
 
@@ -1176,6 +1200,7 @@ ekspor fungsi manifes_urai(
     m.stabilitas_modul = u.m.stabilitas_modul
     m.varian = u.m.varian
     m.dependensi = u.m.dependensi
+    m.manifes_windows = u.m.manifes_windows
     kembalikan u.ada_galat == salah
 selesai
 

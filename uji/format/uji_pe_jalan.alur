@@ -72,7 +72,7 @@ selesai
 # Menulis `o` sebagai biner, menjalankannya, lalu menghapus; -1 = gagal.
 fungsi jalankan_objek(o: ob.ModelObjek): bulat
     var d = dg.daftar_diagnostik_awal()
-    var p = fm.format_tulis(&o, target_host(), "mulai", &d)
+    var p = fm.format_tulis(&o, target_host(), "mulai", APLIKASI, &d)
     var folder = pr.folder_biner()
     var jalur = bgn.baru()
     bgn.tambah(&jalur, lihat(folder))
@@ -110,6 +110,9 @@ fungsi jalankan_objek(o: ob.ModelObjek): bulat
     ob.objek_lepas(o)
     kembalikan hasil
 selesai
+
+# Manifes aplikasi sah: pemuat Windows harus menerima `.rsrc`.
+tetap APLIKASI = "<?xml version='1.0' encoding='UTF-8' standalone='yes'?><assembly xmlns='urn:schemas-microsoft-com:asm.v1' manifestVersion='1.0'></assembly>"
 
 uji "pe: biner keluar 0, 1, 255"
     pastikan(jalan(0) == 0, "0")

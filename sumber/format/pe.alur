@@ -6,13 +6,17 @@ impor inti_alur.target ambil Subsistem
 impor kodegen_alur.objek sebagai ob ambil ModelObjek
 impor pe_impor sebagai pim ambil TabelImpor
 impor pe_lepas sebagai plp
+impor pe_sumber sebagai psd
 impor relok sebagai rl
 impor tata sebagai tt ambil BarisSeksi, Tata
 impor tulis ambil u16, u32, u64
 
 # DOS 64, tanda PE 4, COFF 20, header opsional 240; tiap seksi menambah 40.
-fungsi ukuran_kepala(o: *ModelObjek): bulat
+fungsi ukuran_kepala(o: *ModelObjek, ukuran_sumber: bulat): bulat
     var n = 0
+    jika ukuran_sumber > 0 maka
+        n = n + 1
+    selesai
     jika dft.panjang<byte>(o.kode.isi) > 0 maka
         n = n + 1
     selesai
@@ -45,6 +49,7 @@ fungsi tulis_kepala(
     var idata = dft.ambil<BarisSeksi>(t.seksi, 3)
     var pdata = dft.ambil<BarisSeksi>(t.seksi, 4)
     var xdata = dft.ambil<BarisSeksi>(t.seksi, 5)
+    var sumber = dft.ambil<BarisSeksi>(t.seksi, 6)
     u16(p, 23117) # "MZ"
     srl.isi_nol(p, 60)
     u32(p, 64)
@@ -57,7 +62,7 @@ fungsi tulis_kepala(
     u16(p, 523) # PE32+
     u16(p, 0) # versi penaut
     u32(p, kode.ukuran_berkas)
-    var lain = idata.ukuran_berkas + pdata.ukuran_berkas + xdata.ukuran_berkas
+    var lain = idata.ukuran_berkas + pdata.ukuran_berkas + xdata.ukuran_berkas + sumber.ukuran_berkas
     u32(p, baca.ukuran_berkas + data.ukuran_berkas + lain)
     u32(p, 0)
     u32(p, rva_masuk)
@@ -85,9 +90,11 @@ fungsi tulis_kepala(
     u64(p, 4096)
     u32(p, 0)
     u32(p, 16)
-    srl.isi_nol(p, 208) # 16 direktori data: 1 = impor, 3 = pengecualian, 12 = IAT
+    srl.isi_nol(p, 208) # 16 direktori data: 1 = impor, 2 = sumber daya, 3 = pengecualian, 12 = IAT
     u32(p, idata.rva)
     u32(p, imp.ukuran_direktori)
+    u32(p, sumber.rva)
+    u32(p, sumber.ukuran)
     srl.isi_nol(p, 224)
     u32(p, pdata.rva)
     u32(p, pdata.ukuran)
@@ -127,6 +134,7 @@ ekspor fungsi pe_tulis(
     o: *ModelObjek,
     masuk: teks,
     subsistem: Subsistem,
+    aplikasi: teks,
     d: *DaftarDiagnostik,
 ): Penulis
     var p = srl.penulis_baru()
@@ -135,7 +143,8 @@ ekspor fungsi pe_tulis(
     jika sim < 0 maka
         kembalikan p
     selesai
-    var ukuran = ukuran_kepala(o)
+    var ukuran_sumber = psd.sumber_ukuran(aplikasi)
+    var ukuran = ukuran_kepala(o, ukuran_sumber)
     # Ukuran .idata tidak bergantung RVA; dibangun ulang sesudah RVA diketahui.
     var ukur = pim.impor_bangun(o, 0)
     var ukuran_impor = dft.panjang<byte>(ukur.isi.isi)
@@ -143,7 +152,15 @@ ekspor fungsi pe_tulis(
     var lp = plp.lepas_bangun(o, d)
     var ukuran_pdata = 12 * dft.panjang<plp.BarisLepas>(lp.baris)
     var ukuran_xdata = dft.panjang<byte>(lp.xdata.isi)
-    var t = tt.tata_bangun(o, ukuran, ukuran_impor, ukuran_pdata, ukuran_xdata, d)
+    var t = tt.tata_bangun(
+        o,
+        ukuran,
+        ukuran_impor,
+        ukuran_pdata,
+        ukuran_xdata,
+        ukuran_sumber,
+        d,
+    )
     var idata = dft.ambil<BarisSeksi>(t.seksi, 3)
     var imp = pim.impor_bangun(o, idata.rva)
     pim.impor_pasang(o, &imp, &t, idata.rva)
@@ -156,6 +173,8 @@ ekspor fungsi pe_tulis(
         var data = dft.ambil<BarisSeksi>(t.seksi, 2)
         var pdata = dft.ambil<BarisSeksi>(t.seksi, 4)
         var xdata = dft.ambil<BarisSeksi>(t.seksi, 5)
+        var sumber = dft.ambil<BarisSeksi>(t.seksi, 6)
+        var isi_sumber = psd.sumber_bangun(aplikasi, sumber.rva)
         var isi_pdata = plp.lepas_pdata(o, &lp, t.alamat, xdata.rva)
         tulis_seksi(&p, ".text", kode, 1610612768)
         tulis_seksi(&p, ".rdata", baca, 1073741888)
@@ -163,6 +182,7 @@ ekspor fungsi pe_tulis(
         tulis_seksi(&p, ".idata", idata, 3221225536)
         tulis_seksi(&p, ".pdata", pdata, 1073741888)
         tulis_seksi(&p, ".xdata", xdata, 1073741888)
+        tulis_seksi(&p, ".rsrc", sumber, 1073741888)
         srl.isi_nol(&p, t.ukuran_kepala)
         tulis_isi(&p, kode, srl.penulis_hasil(o.kode))
         tulis_isi(&p, baca, srl.penulis_hasil(o.data_baca))
@@ -170,6 +190,8 @@ ekspor fungsi pe_tulis(
         tulis_isi(&p, idata, srl.penulis_hasil(imp.isi))
         tulis_isi(&p, pdata, srl.penulis_hasil(isi_pdata))
         tulis_isi(&p, xdata, srl.penulis_hasil(lp.xdata))
+        tulis_isi(&p, sumber, srl.penulis_hasil(isi_sumber))
+        srl.penulis_lepas(isi_sumber)
         srl.penulis_lepas(isi_pdata)
     selesai
     pim.impor_lepas(imp)

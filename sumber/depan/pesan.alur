@@ -124,6 +124,7 @@ ekspor jenis Pesan
     SiklusPaket
     PohonTerlarang
     VendorDitolak
+    NilaiManifes
     KunciBeda
     KunciTakSah
     KunciUsang
@@ -147,6 +148,8 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "M0021"
         kasus Pesan.VendorDitolak maka
             kembalikan "M0023"
+        kasus Pesan.NilaiManifes maka
+            kembalikan "M0013"
         kasus Pesan.PohonTerlarang maka
             kembalikan "M0022"
         kasus Pesan.BerkasAlp maka
@@ -404,6 +407,8 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "entri `alur.kunci` usang: `{}`"
         kasus Pesan.VendorDitolak maka
             kembalikan "vendor ditolak: `{}`: {}"
+        kasus Pesan.NilaiManifes maka
+            kembalikan "nilai manifes tidak sah: `{}`: {}"
         kasus Pesan.PohonTerlarang maka
             kembalikan "pohon paket ditolak (tautan atau melewati batas): `{}`"
         kasus Pesan.BerkasAlp maka

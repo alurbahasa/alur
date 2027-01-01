@@ -13,6 +13,7 @@ ekspor jenis SeksiPe
     SeksiImpor
     SeksiPdata
     SeksiXdata
+    SeksiSumber
 selesai
 
 # `ukuran` = byte di memori; `ukuran_berkas` = byte di berkas. Seksi kosong: semua 0.
@@ -120,13 +121,14 @@ ekspor fungsi tata_bangun(
     ukuran_impor: bulat,
     ukuran_pdata: bulat,
     ukuran_xdata: bulat,
+    ukuran_sumber: bulat,
     d: *DaftarDiagnostik,
 ): Tata
     var seksi = dft.baru<BarisSeksi>()
     var kepala = ratakan(ukuran_kepala, 512)
     var rva = ratakan(ukuran_kepala, 4096)
     var ofs = kepala
-    untuk i dalam 0 .. 6 lakukan
+    untuk i dalam 0 .. 7 lakukan
         var n = 0
         jika i == 0 maka
             n = dft.panjang<byte>(o.kode.isi)
@@ -138,8 +140,10 @@ ekspor fungsi tata_bangun(
             n = ukuran_impor
         lainnya jika i == 4 maka
             n = ukuran_pdata
-        lainnya
+        lainnya jika i == 5 maka
             n = ukuran_xdata
+        lainnya
+            n = ukuran_sumber
         selesai
         var memori = n
         jika i == 2 maka

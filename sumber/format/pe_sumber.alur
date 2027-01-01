@@ -1,0 +1,43 @@
+# Seksi `.rsrc`: satu sumber daya `RT_MANIFEST`, ID 1, bahasa 1033 (Desain Format, Desain Paket 1b).
+impor daftar sebagai dft
+impor inti_alur.serial sebagai srl ambil Penulis
+impor tulis ambil u16, u32
+
+# Tiga direktori berentri satu (3 x 24) dan satu entri data (16).
+tetap ofs_isi = 88
+
+# Bit tinggi ofset: entri menunjuk subdirektori.
+tetap sub = 2147483648
+
+ekspor fungsi sumber_ukuran(isi: teks): bulat
+    jika panjang(isi) == 0 maka
+        kembalikan 0
+    selesai
+    kembalikan ofs_isi + panjang(isi)
+selesai
+
+fungsi direktori(p: *Penulis, id: bulat, sasaran: bulat)
+    var awal = dft.panjang<byte>(p.isi)
+    srl.isi_nol(p, awal + 14) # sifat, cap waktu, versi, entri bernama
+    u16(p, 1)
+    u32(p, id)
+    u32(p, sasaran)
+selesai
+
+# Isi seksi untuk `isi` pada `rva`; kosong bila `isi` kosong. Pemanggil melepas hasil.
+ekspor fungsi sumber_bangun(isi: teks, rva: bulat): Penulis
+    var p = srl.penulis_baru()
+    jika panjang(isi) == 0 maka
+        kembalikan p
+    selesai
+    direktori(&p, 24, sub + 24) # tipe RT_MANIFEST
+    direktori(&p, 1, sub + 48) # ID
+    direktori(&p, 1033, 72) # bahasa
+    u32(&p, rva + ofs_isi)
+    u32(&p, panjang(isi))
+    srl.isi_nol(&p, ofs_isi)
+    untuk i dalam 0 .. panjang(isi) lakukan
+        srl.tulis_u8(&p, isi[i])
+    selesai
+    kembalikan p
+selesai

@@ -1,6 +1,6 @@
 # Mengisi `Katalog` dari berkas dan manifes (Desain Modul bagian 2, Desain Paket D1-D4, V4-V7).
 # Tautan dalam jalur modul ditolak (`M0022`). Penelusuran iteratif dan berbatas (CWE-400, CWE-674).
-impor berkas ambil baca_folder, info
+impor berkas ambil Berkas, ModeBuka, baca, baca_folder, buka, info, tutup
 impor daftar sebagai dft ambil Daftar
 impor jalur ambil adalah_absolut, baku, dari_asli, induk
 impor teks ambil TeksMilik, akhir_dengan, banding, huruf_kecil, lepas, lihat, salin_teks
@@ -12,17 +12,18 @@ impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah
 impor inti_alur.posisi ambil rentang_tanpa
 impor inti_alur.sumber ambil DaftarSumber, StatusSumber, daftar_sumber_muat, daftar_sumber_nilai
 impor inti_alur.tabel ambil indeks
-impor inti_alur.target ambil Target
+impor inti_alur.target ambil Os, Target
 impor inti_alur.versi ambil VERSI
 impor proses ambil folder_biner
 impor depan_alur.katalog sebagai kt
 impor depan_alur.modul ambil GrafModul
-impor paket_alur.kunci sebagai kc ambil StatusHash, hash_pohon
+impor paket_alur.kunci sebagai kc ambil StatusHash, hash_pohon, nama_terlarang
 impor depan_alur.pesan ambil Pesan, pesan_isi, pesan_kode
 impor paket_alur.manifes ambil Manifes, Stabilitas, StatusVarian, manifes_dalam, manifes_kosong, manifes_lepas, manifes_stabilitas, manifes_urai, manifes_varian
 
 tetap BATAS_ENTRI = 20000
 tetap BATAS_DALAM = 64
+tetap BATAS_APLIKASI = 65536 # byte manifes aplikasi
 tetap BATAS_PAKET = 256
 
 rekaman Paket
@@ -612,6 +613,81 @@ fungsi graf_paket_lepas(p: Pencari)
     dft.lepas<Sisi>(p.sisi)
 selesai
 
+# Menambah isi `b` ke `hasil`; `salah` = gagal baca atau melebihi `BATAS_APLIKASI`.
+fungsi salin_isi(b: Berkas, hasil: *Pembangun): boolan
+    var blok = alokasi<byte>(BATAS_APLIKASI)
+    var jumlah = 0
+    var sah = benar
+    var habis = salah
+    selama tidak habis lakukan
+        jika baca(b, irisan(blok, BATAS_APLIKASI)) galat e maka
+            sah = salah
+            habis = benar
+        lainnya n
+            untuk i dalam 0 .. n lakukan
+                bgn.tambah_byte(hasil, irisan(blok, BATAS_APLIKASI)[i])
+            selesai
+            jumlah = jumlah + n
+            sah = jumlah <= BATAS_APLIKASI
+            habis = n == 0 atau tidak sah
+        selesai
+    selesai
+    bebaskan(blok, BATAS_APLIKASI)
+    kembalikan sah dan jumlah > 0
+selesai
+
+# Isi manifes aplikasi `rel` milik paket `folder` ke `hasil` (Desain Paket 1b).
+fungsi muat_aplikasi(dg: *DaftarDiagnostik, folder: teks, rel: teks, hasil: *Pembangun)
+    var jalur_ = salin_teks(folder)
+    var awal = 0
+    var terlarang = salah
+    var sah = benar
+    untuk i dalam 0 .. panjang(rel) + 1 lakukan
+        var batas_ruas = i == panjang(rel)
+        jika tidak batas_ruas maka
+            batas_ruas = rel[i] == '/'
+        selesai
+        jika batas_ruas dan sah dan tidak terlarang maka
+            var ruas = rel[awal:i]
+            awal = i + 1
+            terlarang = nama_terlarang(ruas)
+            var lanjutan = sambung(lihat(jalur_), "/", ruas)
+            lepas(jalur_)
+            jalur_ = lanjutan
+            jika info(lihat(jalur_)) galat e maka
+                sah = salah
+            lainnya x
+                terlarang = terlarang atau x.adalah_tautan
+            selesai
+        selesai
+    selesai
+    jika terlarang maka
+        lapor_alasan(dg, Pesan.PohonTerlarang, rel, "")
+    lainnya
+        jika sah maka
+            jika buka(lihat(jalur_), ModeBuka.Baca) galat e2 maka
+                sah = salah
+            lainnya b
+                sah = salin_isi(b, hasil)
+                jika tutup(b) galat e3 maka
+                    sah = salah
+                lainnya ok
+                    sah = sah dan ok
+                selesai
+            selesai
+        selesai
+        jika tidak sah maka
+            lapor_alasan(
+                dg,
+                Pesan.NilaiManifes,
+                "manifes_windows",
+                "berkas tak terbaca, kosong, atau lebih dari 65536 byte",
+            )
+        selesai
+    selesai
+    lepas(jalur_)
+selesai
+
 # `utama` = jalur berkas masukan; `standar` dan `pustaka` = folder pencarian, kosong = tidak dipakai.
 # Galat dicatat di `dg`. Hasil milik pemanggil (`katalog_lepas`); `sumber` memuat manifes.
 ekspor fungsi pencari_susun(
@@ -622,9 +698,16 @@ ekspor fungsi pencari_susun(
     pustaka: teks,
     t: Target,
     muat: *Daftar<AlpMuat>,
+    aplikasi: *Pembangun, # diisi manifes aplikasi paket akar (target Windows)
 ): kt.Katalog
     var p = pencari_awal(sumber, dg, muat, t.nama)
     graf_paket(&p, utama, standar, pustaka, t)
+    jika bulat(t.os) == bulat(Os.Windows) dan dft.panjang<Paket>(p.paket) > 0 maka
+        var akar = dft.ambil<Paket>(p.paket, 0)
+        jika panjang(akar.m.manifes_windows) > 0 maka
+            muat_aplikasi(p.dg, lihat(akar.jalur), akar.m.manifes_windows, aplikasi)
+        selesai
+    selesai
     var k = p.k
     graf_paket_lepas(p)
     kembalikan k

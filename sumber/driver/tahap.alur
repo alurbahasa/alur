@@ -90,6 +90,7 @@ ekspor rekaman Sesi
     keluaran: Pembangun
     terpancar: bulat
     biner: Penulis # isi berkas hasil `bangun`; kosong = tidak ada
+    aplikasi: Pembangun # manifes aplikasi Windows; kosong = tanpa
     paket: IsiPaket # masukan `alur paket`
     alp: Daftar<HasilAlp> # hasil `alur paket`; kosong bila satu modul gagal
     profil: Profil
@@ -105,6 +106,7 @@ ekspor fungsi sesi_awal(): Sesi
         keluaran: bgn.baru(),
         terpancar: 0,
         biner: srl.penulis_baru(),
+        aplikasi: bgn.baru(),
         paket: isi_paket_awal(),
         alp: dft.baru<HasilAlp>(),
         profil: Profil.Debug,
@@ -133,6 +135,7 @@ ekspor fungsi sesi_lepas(s: Sesi)
     alp_hasil_lepas(s.alp)
     isi_paket_lepas(s.paket)
     srl.penulis_lepas(s.biner)
+    bgn.lepas(s.aplikasi)
     bgn.lepas(s.keluaran)
     dg.daftar_diagnostik_lepas(s.diag)
     sb.daftar_sumber_lepas(s.sumber)
@@ -297,7 +300,11 @@ fungsi binerkan(
     selesai
     pancar_pembantu(&o)
     srl.penulis_lepas(s.biner)
-    s.biner = format_tulis(&o, sasaran, mulai, &s.diag)
+    var aplikasi = ""
+    jika tidak biner_uji maka
+        aplikasi = bgn.hasil(s.aplikasi)
+    selesai
+    s.biner = format_tulis(&o, sasaran, mulai, aplikasi, &s.diag)
     ob.objek_lepas(o)
 selesai
 
@@ -820,7 +827,18 @@ fungsi seluruh_program(
         folder = a.pustaka_standar
     selesai
     var muat = dft.baru<AlpMuat>()
-    var k = pencari_susun(&s.sumber, &s.diag, a.masukan, folder, a.pustaka, a.target, &muat)
+    bgn.lepas(s.aplikasi)
+    s.aplikasi = bgn.baru()
+    var k = pencari_susun(
+        &s.sumber,
+        &s.diag,
+        a.masukan,
+        folder,
+        a.pustaka,
+        a.target,
+        &muat,
+        &s.aplikasi,
+    )
     jika bersih(s) maka
         pencari_verifikasi(&s.diag, k, induk(a.masukan), a.beku)
     selesai

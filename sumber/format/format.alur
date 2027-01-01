@@ -10,10 +10,11 @@ ekspor fungsi format_tulis(
     o: *ModelObjek,
     sasaran: Target,
     masuk: teks,
+    aplikasi: teks, # manifes aplikasi; hanya PE
     d: *DaftarDiagnostik,
 ): Penulis
     jika bulat(sasaran.format_biner) == bulat(FormatBiner.Pe32Plus) maka
-        kembalikan pe.pe_tulis(o, masuk, sasaran.subsistem, d)
+        kembalikan pe.pe_tulis(o, masuk, sasaran.subsistem, aplikasi, d)
     selesai
     kembalikan elf.elf_tulis(o, masuk, d)
 selesai
