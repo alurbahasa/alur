@@ -549,7 +549,7 @@ ekspor fungsi pesan_teks(p: Pesan): teks
         kasus Pesan.TanpaTidakAman maka
             kembalikan "fungsi `luar` dan bawaan penunjuk hanya boleh di blok `tidak_aman`"
         kasus Pesan.EksporSistemTipe maka
-            kembalikan "batas `ekspor_sistem` hanya bilangan bulat, pecahan, atau penunjuk"
+            kembalikan "batas `ekspor_sistem` hanya bilangan bulat, `boolan`, pecahan, atau penunjuk"
         kasus Pesan.EksporSistemLetak maka
             kembalikan "`ekspor_sistem` hanya pada fungsi tak generik di modul utama"
         kasus Pesan.KosongTakDisimpul maka

@@ -1040,7 +1040,7 @@ ekspor fungsi uraian_baris(i: bulat): BarisUraian
             arti: "tipe batas `ekspor_sistem` tidak sah",
             pemicu: "ekspor_sistem fungsi f(a: teks)\nselesai\nfungsi utama()\nselesai\n",
             sebab: "Pemanggil asing hanya mengenal bilangan dan penunjuk.",
-            perbaikan: "Pakai bilangan bulat, pecahan, atau penunjuk.",
+            perbaikan: "Pakai bilangan bulat, `boolan`, pecahan, atau penunjuk.",
             teruji: benar,
         )
     selesai

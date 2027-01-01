@@ -73,7 +73,7 @@ selesai
 ekspor fungsi batas_sistem_sah(t: *Bertipe, id: Id): boolan
     var x = tipe_ambil(t, id)
     var m = bulat(x.macam)
-    var angka_ = m == bulat(MacamTipe.Bulat) atau m == bulat(MacamTipe.Angka)
+    var dasar = m == bulat(MacamTipe.Bulat) atau m == bulat(MacamTipe.Boolan)
     var tunjuk = m == bulat(MacamTipe.Penunjuk) atau m == bulat(MacamTipe.PenunjukBaca)
-    kembalikan angka_ atau tunjuk
+    kembalikan dasar atau tunjuk atau m == bulat(MacamTipe.Angka)
 selesai

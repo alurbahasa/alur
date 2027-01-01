@@ -2,5 +2,9 @@ ekspor_sistem fungsi tambah(a: bulat, b: angka, p: *byte): bulat
     kembalikan a
 selesai
 
+ekspor_sistem fungsi bukan_(a: boolan): boolan
+    kembalikan tidak a
+selesai
+
 fungsi utama()
 selesai
