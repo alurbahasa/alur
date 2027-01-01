@@ -126,7 +126,10 @@ selesai
 
 # Instruksi dieksekusi biner menurut callgrind; dilewati bila `valgrind` tak tersedia.
 fungsi ukur_instruksi(nama: teks, target: teks, biner: teks)
-    var h = kulit("valgrind --tool=callgrind --callgrind-out-file=\"$0.cg\" \"$0\" >/dev/null 2>&1 && sed -n 's/^summary: //p' \"$0.cg\"", biner)
+    var h = kulit(
+        "valgrind --tool=callgrind --callgrind-out-file=\"$0.cg\" \"$0\" >/dev/null 2>&1 && sed -n 's/^summary: //p' \"$0.cg\"",
+        biner,
+    )
     var t = tk.pangkas(tk.lihat(h))
     var n = 0
     untuk i dalam 0 .. panjang(t) lakukan
