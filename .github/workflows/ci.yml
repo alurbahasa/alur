@@ -26,9 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/seed
-      - run: make swakompilasi
-      - run: make -j"$(nproc)" -Otarget uji
-      - run: make periksa-format
+      - run: make -j"$(nproc)" -Otarget swakompilasi uji periksa-format
 
   windows:
     needs: cepat
@@ -37,9 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/seed
-      - run: mingw32-make swakompilasi
-      - run: mingw32-make uji
-      - run: mingw32-make uji-abi
+      - run: mingw32-make swakompilasi uji uji-abi
 
   tolok:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
@@ -68,11 +64,9 @@ jobs:
           DASAR: ${{ github.event.pull_request.base.sha }}
         run: |
           git worktree add "$RUNNER_TEMP/dasar" "$DASAR"
-          ${{ matrix.make }} -C "$RUNNER_TEMP/dasar" -s bangun
           ${{ matrix.make }} -C "$RUNNER_TEMP/dasar" -s tolok > "$RUNNER_TEMP/dasar.tsv"
       - name: ukur cabang
         run: |
-          ${{ matrix.make }} -s bangun
           ${{ matrix.make }} -s tolok > uji/tolok/acuan_${{ matrix.os }}.tsv
       - name: ringkas selisih
         if: github.event_name == 'pull_request'

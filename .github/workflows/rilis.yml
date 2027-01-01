@@ -49,14 +49,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/seed
-      - run: mingw32-make bangun
-      - run: mingw32-make uji
-      - name: kemas
+      - name: uji dan kemas
         env:
           VERSI_RILIS: ${{ needs.versi.outputs.versi }}
-        run: |
-          v=${VERSI_RILIS:-$(bangun/alur.exe --versi | cut -d' ' -f2)}
-          mingw32-make kemas VERSI="$v"
+        run: mingw32-make uji kemas ${VERSI_RILIS:+VERSI="$VERSI_RILIS"}
       - uses: actions/upload-artifact@v7
         with:
           name: arsip-windows
@@ -73,14 +69,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/seed
-      - run: make bangun
-      - run: make uji
-      - name: kemas
+      - name: uji dan kemas
         env:
           VERSI_RILIS: ${{ needs.versi.outputs.versi }}
-        run: |
-          v=${VERSI_RILIS:-$(bangun/alur --versi | cut -d' ' -f2)}
-          make kemas VERSI="$v"
+        run: make uji kemas ${VERSI_RILIS:+VERSI="$VERSI_RILIS"}
       - uses: actions/upload-artifact@v7
         with:
           name: arsip-linux

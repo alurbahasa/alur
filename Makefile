@@ -40,7 +40,7 @@ swakompilasi: bangun
 	cmp bangun/alur2$(EXE) bangun/alur3$(EXE)
 
 # Arsip rilis per host (Desain Skrip CI dan Rilis bagian 3). Versi = heading versi pertama CHANGELOG.md.
-VERSI ?= $(shell grep -m1 '^\#\# \[[0-9]' CHANGELOG.md | sed -n 's/^\#\# \[\([0-9][^]]*\)\].*/\1/p')
+VERSI ?= $(or $(shell grep -m1 '^\#\# \[[0-9]' CHANGELOG.md | sed -n 's/^\#\# \[\([0-9][^]]*\)\].*/\1/p'),$(shell bangun/alur$(EXE) --versi | cut -d' ' -f2))
 ifeq ($(OS),Windows_NT)
 PLATFORM := windows-x86_64
 EKSTENSI := zip
