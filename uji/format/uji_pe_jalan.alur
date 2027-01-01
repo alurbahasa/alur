@@ -5,6 +5,7 @@ impor inti_alur.diagnostik sebagai dg
 impor inti_alur.serial sebagai srl
 impor kodegen_alur.objek sebagai ob ambil JenisRelok, JenisSimbol, Relok, Seksi, Simbol
 impor proses sebagai pr
+impor inti_alur.target ambil Keluaran, Target
 impor target_alur.target ambil target_host
 impor teks ambil lihat
 impor teks.pembangun sebagai bgn
@@ -191,4 +192,122 @@ selesai
 
 uji "pe: panggilan kernel32"
     pastikan(jalan_impor() == 7, "ExitProcess")
+selesai
+
+fungsi tulis_kode(o: *ob.ModelObjek, isi: []bulat)
+    untuk i dalam 0 .. panjang(isi) lakukan
+        srl.tulis_u8(&o.kode, byte(isi[i]))
+    selesai
+selesai
+
+fungsi tambah_fungsi(o: *ob.ModelObjek, nama: teks, ofs: bulat, ukuran: bulat): bulat
+    var s = Simbol(
+        nama: nama,
+        jenis_simbol: JenisSimbol.Fungsi,
+        seksi: Seksi.Kode,
+        ofs: ofs,
+        ukuran: ukuran,
+    )
+    kembalikan ob.tambah_simbol(o, s)
+selesai
+
+# Menulis `o` sebagai berkas `nama` di folder biner; salah = gagal.
+fungsi simpan(o: *ob.ModelObjek, sasaran: Target, nama: teks): boolan
+    var d = dg.daftar_diagnostik_awal()
+    var p = fm.format_tulis(o, sasaran, "mulai", "", &d)
+    var sah = d.jumlah_galat == 0
+    jika bk.buka(nama, bk.ModeBuka.Tulis) galat _ maka
+        sah = salah
+    lainnya b
+        jika bk.tulis_semua(b, srl.penulis_hasil(p)) galat _ maka
+            sah = salah
+        lainnya _
+        selesai
+        jika bk.tutup(b) galat _ maka
+            sah = salah
+        lainnya _
+        selesai
+    selesai
+    srl.penulis_lepas(p)
+    dg.daftar_diagnostik_lepas(d)
+    kembalikan sah
+selesai
+
+# `nilai`: `mov rax, [penunjuk]; mov eax, [rax]; ret` (penunjuk `Dir64`); `nol`: `xor eax, eax; ret`.
+fungsi buat_dll(nama: teks): boolan
+    var o = ob.objek_baru()
+    var isi = [72, 139, 5, 0, 0, 0, 0, 139, 0, 195, 49, 192, 195]
+    tulis_kode(&o, isi[0:13])
+    untuk i dalam 0 .. 12 lakukan
+        jika i == 8 maka
+            srl.tulis_u8(&o.data, byte(42))
+        lainnya
+            srl.tulis_u8(&o.data, byte(0))
+        selesai
+    selesai
+    var nilai = tambah_fungsi(&o, "nilai", 0, 10)
+    var nol = tambah_fungsi(&o, "nol", 10, 3)
+    var penunjuk = ob.tambah_simbol(
+        &o,
+        Simbol(nama: "p", jenis_simbol: JenisSimbol.Data, seksi: Seksi.Data, ofs: 0, ukuran: 8),
+    )
+    var angka = ob.tambah_simbol(
+        &o,
+        Simbol(nama: "a", jenis_simbol: JenisSimbol.Data, seksi: Seksi.Data, ofs: 8, ukuran: 4),
+    )
+    var muat = Relok(
+        seksi: Seksi.Kode,
+        ofs: 3,
+        jenis_relok: JenisRelok.Rel32,
+        simbol: penunjuk,
+        tambah: -4,
+    )
+    var tunjuk = Relok(
+        seksi: Seksi.Data,
+        ofs: 0,
+        jenis_relok: JenisRelok.Dir64,
+        simbol: angka,
+        tambah: 0,
+    )
+    pastikan(ob.tambah_relok(&o, muat), "muat")
+    pastikan(ob.tambah_relok(&o, tunjuk), "tunjuk")
+    # Urutan dibalik: tabel nama wajib diurutkan.
+    dft.tambah<bulat>(&o.diekspor, nol)
+    dft.tambah<bulat>(&o.diekspor, nilai)
+    o.nama_dll = "uji_alur.dll"
+    var sasaran = target_host()
+    sasaran.keluaran = Keluaran.Dll
+    var sah = simpan(&o, sasaran, nama)
+    ob.objek_lepas(o)
+    kembalikan sah
+selesai
+
+# `exe` mengimpor `nilai` dari DLL; `ImageBase` sama, jadi DLL wajib dipindah pemuat.
+fungsi jalan_dll(): bulat
+    var folder = pr.folder_biner()
+    var jalur = bgn.baru()
+    bgn.tambah(&jalur, lihat(folder))
+    bgn.tambah(&jalur, "\\uji_alur.dll")
+    var nama = bgn.hasil(jalur)
+    pastikan(buat_dll(nama), "dll")
+    var o = ob.objek_baru()
+    # sub rsp,40; call [nilai]; mov ecx,eax; call [ExitProcess]; int3
+    var isi = [72, 131, 236, 40, 255, 21, 0, 0, 0, 0, 137, 193, 255, 21, 0, 0, 0, 0, 204]
+    tulis_kode(&o, isi[0:19])
+    var x = tambah_fungsi(&o, "mulai", 0, 19)
+    ob.definisi_luar(&o, 1, "nilai", "uji_alur.dll")
+    ob.definisi_luar(&o, 2, "ExitProcess", "kernel32.dll")
+    rujuk(&o, 6, 1)
+    rujuk(&o, 14, 2)
+    var hasil = jalankan_objek(o)
+    jika bk.hapus(nama) galat _ maka
+        hasil = -1
+    lainnya _
+    selesai
+    bgn.lepas(jalur)
+    kembalikan hasil
+selesai
+
+uji "pe: exe memanggil fungsi DLL buatan sendiri"
+    pastikan(jalan_dll() == 42, "nilai")
 selesai

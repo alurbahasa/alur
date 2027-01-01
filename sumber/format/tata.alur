@@ -14,6 +14,8 @@ ekspor jenis SeksiPe
     SeksiPdata
     SeksiXdata
     SeksiSumber
+    SeksiEkspor
+    SeksiRelok
 selesai
 
 # `ukuran` = byte di memori; `ukuran_berkas` = byte di berkas. Seksi kosong: semua 0.
@@ -181,6 +183,19 @@ ekspor fungsi tata_bangun(
         ukuran_berkas: ofs,
         ukuran_gambar: rva,
     )
+selesai
+
+# Menambah seksi `n` byte di ekor gambar (`.edata`, `.reloc`); 0 = baris kosong.
+ekspor fungsi tata_ekor(t: *Tata, n: bulat)
+    jika n == 0 maka
+        dft.tambah<BarisSeksi>(&t.seksi, BarisSeksi(rva: 0, ofs: 0, ukuran: 0, ukuran_berkas: 0))
+        kembalikan
+    selesai
+    var nb = ratakan(n, 512)
+    var b = BarisSeksi(rva: t.ukuran_gambar, ofs: t.ukuran_berkas, ukuran: n, ukuran_berkas: nb)
+    dft.tambah<BarisSeksi>(&t.seksi, b)
+    t.ukuran_gambar = t.ukuran_gambar + ratakan(n, 4096)
+    t.ukuran_berkas = t.ukuran_berkas + nb
 selesai
 
 # ELF statik: header ikut termuat di awal gambar; ofset berkas = alamat relatif basis, rata halaman.

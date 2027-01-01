@@ -1,0 +1,75 @@
+# `.edata`: direktori, tabel alamat, penunjuk nama, ordinal, nama; nama urut byte (Desain DLL).
+impor daftar sebagai dft
+impor urut sebagai ur
+impor teks sebagai tk
+impor inti_alur.serial sebagai srl ambil Penulis
+impor kodegen_alur.objek sebagai ob ambil ModelObjek
+
+rekaman Butir
+    nama: teks
+    rva: bulat
+selesai
+
+fungsi sebelum(a: Butir, b: Butir): boolan
+    kembalikan tk.banding(a.nama, b.nama) < 0
+selesai
+
+fungsi tulis_teks(p: *Penulis, s: teks)
+    untuk i dalam 0 .. panjang(s) lakukan
+        srl.tulis_u8(p, s[i])
+    selesai
+    srl.tulis_u8(p, byte(0))
+selesai
+
+# Basis ordinal 1; indeks tabel alamat = urutan nama.
+fungsi tulis_isi(p: *Penulis, nama_dll: teks, butir: []Butir, rva: bulat)
+    var n = panjang(butir)
+    var ofs_alamat = 40
+    var ofs_penunjuk = ofs_alamat + 4 * n
+    var ofs_ordinal = ofs_penunjuk + 4 * n
+    var ofs_nama = ofs_ordinal + 2 * n
+    srl.isi_nol(p, 12) # bendera, cap waktu, versi
+    srl.tulis_u32(p, taktanda32(rva + ofs_nama))
+    srl.tulis_u32(p, taktanda32(1))
+    srl.tulis_u32(p, taktanda32(n))
+    srl.tulis_u32(p, taktanda32(n))
+    srl.tulis_u32(p, taktanda32(rva + ofs_alamat))
+    srl.tulis_u32(p, taktanda32(rva + ofs_penunjuk))
+    srl.tulis_u32(p, taktanda32(rva + ofs_ordinal))
+    untuk i dalam 0 .. n lakukan
+        var x = butir[i]
+        srl.tulis_u32(p, taktanda32(x.rva))
+    selesai
+    var ofs = ofs_nama + panjang(nama_dll) + 1
+    untuk i dalam 0 .. n lakukan
+        var x = butir[i]
+        srl.tulis_u32(p, taktanda32(rva + ofs))
+        ofs = ofs + panjang(x.nama) + 1
+    selesai
+    untuk i dalam 0 .. n lakukan
+        srl.tulis_u16(p, taktanda16(i))
+    selesai
+    tulis_teks(p, nama_dll)
+    untuk i dalam 0 .. n lakukan
+        var x = butir[i]
+        tulis_teks(p, x.nama)
+    selesai
+selesai
+
+# Isi `.edata` di `rva`; kosong bila tanpa ekspor. `alamat` = RVA tiap simbol. Pemanggil melepas hasil.
+ekspor fungsi ekspor_bangun(o: *ModelObjek, alamat: dft.Daftar<bulat>, rva: bulat): Penulis
+    var p = srl.penulis_baru()
+    var butir = dft.baru<Butir>()
+    untuk i dalam 0 .. dft.panjang<bulat>(o.diekspor) lakukan
+        var sim = dft.ambil<bulat>(o.diekspor, i)
+        var s = dft.ambil<ob.Simbol>(o.simbol, sim)
+        dft.tambah<Butir>(&butir, Butir(nama: s.nama, rva: dft.ambil<bulat>(alamat, sim)))
+    selesai
+    var semua = dft.lihat(butir)
+    jika panjang(semua) > 0 maka
+        ur.urut<Butir>(semua, sebelum)
+        tulis_isi(&p, o.nama_dll, semua, rva)
+    selesai
+    dft.lepas<Butir>(butir)
+    kembalikan p
+selesai

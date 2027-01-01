@@ -72,6 +72,8 @@ ekspor rekaman ModelObjek
     runtime: dft.Daftar<bulat> # simbol terikat lewat `ikat_runtime`
     pembungkus: dft.Daftar<Pembungkus>
     ukuran_nol: bulat
+    diekspor: dft.Daftar<bulat> # indeks simbol yang diekspor DLL
+    nama_dll: teks # dipinjam seperti `Simbol.nama`
 selesai
 
 ekspor fungsi objek_baru(): ModelObjek
@@ -88,6 +90,8 @@ ekspor fungsi objek_baru(): ModelObjek
         runtime: dft.baru<bulat>(),
         pembungkus: dft.baru<Pembungkus>(),
         ukuran_nol: 0,
+        diekspor: dft.baru<bulat>(),
+        nama_dll: "",
     )
 selesai
 
@@ -103,6 +107,7 @@ ekspor fungsi objek_lepas(o: ModelObjek)
     dft.lepas<Impor>(o.daftar_impor)
     dft.lepas<bulat>(o.runtime)
     dft.lepas<Pembungkus>(o.pembungkus)
+    dft.lepas<bulat>(o.diekspor)
 selesai
 
 # Simbol pembungkus fungsi IR `nomor`; didefinisikan oleh `kodegen/pembantu`.

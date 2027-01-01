@@ -2,18 +2,38 @@
 impor daftar sebagai dft
 impor inti_alur.diagnostik sebagai dg ambil DaftarDiagnostik
 impor inti_alur.serial sebagai srl ambil Penulis
-impor inti_alur.target ambil Subsistem
+impor inti_alur.target ambil Keluaran, Subsistem, Target
 impor kodegen_alur.objek sebagai ob ambil ModelObjek
+impor pe_ekspor sebagai pek
 impor pe_impor sebagai pim ambil TabelImpor
 impor pe_lepas sebagai plp
+impor pe_relok sebagai prl
 impor pe_sumber sebagai psd
 impor relok sebagai rl
 impor tata sebagai tt ambil BarisSeksi, Tata
 impor tulis ambil u16, u32, u64
 
 # DOS 64, tanda PE 4, COFF 20, header opsional 240; tiap seksi menambah 40.
-fungsi ukuran_kepala(o: *ModelObjek, ukuran_sumber: bulat): bulat
+fungsi ada_dir64(o: *ModelObjek): boolan
+    untuk i dalam 0 .. dft.panjang<ob.Relok>(o.relok) lakukan
+        var r = dft.ambil<ob.Relok>(o.relok, i)
+        jika bulat(r.jenis_relok) == bulat(ob.JenisRelok.Dir64) maka
+            kembalikan benar
+        selesai
+    selesai
+    kembalikan salah
+selesai
+
+fungsi ukuran_kepala(o: *ModelObjek, ukuran_sumber: bulat, dll: boolan): bulat
     var n = 0
+    jika dll maka
+        jika dft.panjang<bulat>(o.diekspor) > 0 maka
+            n = n + 1
+        selesai
+        jika ada_dir64(o) maka
+            n = n + 1
+        selesai
+    selesai
     jika ukuran_sumber > 0 maka
         n = n + 1
     selesai
@@ -42,6 +62,7 @@ fungsi tulis_kepala(
     jumlah_seksi: bulat,
     rva_masuk: bulat,
     subsistem: Subsistem,
+    dll: boolan,
 )
     var kode = dft.ambil<BarisSeksi>(t.seksi, 0)
     var baca = dft.ambil<BarisSeksi>(t.seksi, 1)
@@ -50,6 +71,8 @@ fungsi tulis_kepala(
     var pdata = dft.ambil<BarisSeksi>(t.seksi, 4)
     var xdata = dft.ambil<BarisSeksi>(t.seksi, 5)
     var sumber = dft.ambil<BarisSeksi>(t.seksi, 6)
+    var edata = dft.ambil<BarisSeksi>(t.seksi, 7)
+    var reloc = dft.ambil<BarisSeksi>(t.seksi, 8)
     u16(p, 23117) # "MZ"
     srl.isi_nol(p, 60)
     u32(p, 64)
@@ -58,11 +81,16 @@ fungsi tulis_kepala(
     u16(p, jumlah_seksi)
     srl.isi_nol(p, 84) # cap waktu dan tabel simbol
     u16(p, 240)
-    u16(p, 35) # tanpa relokasi, dapat dijalankan, alamat besar
+    jika dll maka
+        u16(p, 8226) # DLL, dapat dijalankan, alamat besar
+    lainnya
+        u16(p, 35) # tanpa relokasi, dapat dijalankan, alamat besar
+    selesai
     u16(p, 523) # PE32+
     u16(p, 0) # versi penaut
     u32(p, kode.ukuran_berkas)
     var lain = idata.ukuran_berkas + pdata.ukuran_berkas + xdata.ukuran_berkas + sumber.ukuran_berkas
+    lain = lain + edata.ukuran_berkas + reloc.ukuran_berkas
     u32(p, baca.ukuran_berkas + data.ukuran_berkas + lain)
     u32(p, 0)
     u32(p, rva_masuk)
@@ -83,14 +111,20 @@ fungsi tulis_kepala(
     lainnya
         u16(p, 3)
     selesai
-    u16(p, 256) # NX_COMPAT
+    jika dll maka
+        u16(p, 352) # NX_COMPAT, DYNAMIC_BASE, HIGH_ENTROPY_VA
+    lainnya
+        u16(p, 256) # NX_COMPAT
+    selesai
     u64(p, 1048576) # cadangan tumpukan
     u64(p, 4096)
     u64(p, 1048576) # cadangan heap
     u64(p, 4096)
     u32(p, 0)
     u32(p, 16)
-    srl.isi_nol(p, 208) # 16 direktori data: 1 = impor, 2 = sumber daya, 3 = pengecualian, 12 = IAT
+    # 16 direktori data: 0 = ekspor, 1 = impor, 2 = sumber daya, 3 = pengecualian, 5 = relokasi, 12 = IAT
+    u32(p, edata.rva)
+    u32(p, edata.ukuran)
     u32(p, idata.rva)
     u32(p, imp.ukuran_direktori)
     u32(p, sumber.rva)
@@ -98,6 +132,9 @@ fungsi tulis_kepala(
     srl.isi_nol(p, 224)
     u32(p, pdata.rva)
     u32(p, pdata.ukuran)
+    srl.isi_nol(p, 240)
+    u32(p, reloc.rva)
+    u32(p, reloc.ukuran)
     srl.isi_nol(p, 296)
     u32(p, idata.rva + imp.ofs_iat)
     u32(p, imp.ukuran_iat)
@@ -133,18 +170,23 @@ selesai
 ekspor fungsi pe_tulis(
     o: *ModelObjek,
     masuk: teks,
-    subsistem: Subsistem,
+    sasaran: Target,
     aplikasi: teks,
     d: *DaftarDiagnostik,
 ): Penulis
     var p = srl.penulis_baru()
     var galat_awal = d.jumlah_galat
-    var sim = tt.cari_masuk(o, masuk, d)
-    jika sim < 0 maka
-        kembalikan p
+    var dll = bulat(sasaran.keluaran) == bulat(Keluaran.Dll)
+    # DLL tanpa titik masuk (Desain DLL).
+    var sim = -1
+    jika tidak dll maka
+        sim = tt.cari_masuk(o, masuk, d)
+        jika sim < 0 maka
+            kembalikan p
+        selesai
     selesai
     var ukuran_sumber = psd.sumber_ukuran(aplikasi)
-    var ukuran = ukuran_kepala(o, ukuran_sumber)
+    var ukuran = ukuran_kepala(o, ukuran_sumber, dll)
     # Ukuran .idata tidak bergantung RVA; dibangun ulang sesudah RVA diketahui.
     var ukur = pim.impor_bangun(o, 0)
     var ukuran_impor = dft.panjang<byte>(ukur.isi.isi)
@@ -165,15 +207,32 @@ ekspor fungsi pe_tulis(
     var imp = pim.impor_bangun(o, idata.rva)
     pim.impor_pasang(o, &imp, &t, idata.rva)
     rl.terapkan(o, &t, d)
+    var isi_edata = srl.penulis_baru()
+    var isi_reloc = srl.penulis_baru()
+    jika dll maka
+        srl.penulis_lepas(isi_edata)
+        srl.penulis_lepas(isi_reloc)
+        isi_edata = pek.ekspor_bangun(o, t.alamat, t.ukuran_gambar)
+    selesai
+    tt.tata_ekor(&t, dft.panjang<byte>(isi_edata.isi))
+    jika dll maka
+        isi_reloc = prl.relok_bangun(o, &t)
+    selesai
+    tt.tata_ekor(&t, dft.panjang<byte>(isi_reloc.isi))
     jika d.jumlah_galat == galat_awal maka
-        var rva_masuk = dft.ambil<bulat>(t.alamat, sim)
-        tulis_kepala(&p, &t, &imp, (ukuran - 328) / 40, rva_masuk, subsistem)
+        var rva_masuk = 0
+        jika sim >= 0 maka
+            rva_masuk = dft.ambil<bulat>(t.alamat, sim)
+        selesai
+        tulis_kepala(&p, &t, &imp, (ukuran - 328) / 40, rva_masuk, sasaran.subsistem, dll)
         var kode = dft.ambil<BarisSeksi>(t.seksi, 0)
         var baca = dft.ambil<BarisSeksi>(t.seksi, 1)
         var data = dft.ambil<BarisSeksi>(t.seksi, 2)
         var pdata = dft.ambil<BarisSeksi>(t.seksi, 4)
         var xdata = dft.ambil<BarisSeksi>(t.seksi, 5)
         var sumber = dft.ambil<BarisSeksi>(t.seksi, 6)
+        var edata = dft.ambil<BarisSeksi>(t.seksi, 7)
+        var reloc = dft.ambil<BarisSeksi>(t.seksi, 8)
         var isi_sumber = psd.sumber_bangun(aplikasi, sumber.rva)
         var isi_pdata = plp.lepas_pdata(o, &lp, t.alamat, xdata.rva)
         tulis_seksi(&p, ".text", kode, 1610612768)
@@ -183,6 +242,8 @@ ekspor fungsi pe_tulis(
         tulis_seksi(&p, ".pdata", pdata, 1073741888)
         tulis_seksi(&p, ".xdata", xdata, 1073741888)
         tulis_seksi(&p, ".rsrc", sumber, 1073741888)
+        tulis_seksi(&p, ".edata", edata, 1073741888)
+        tulis_seksi(&p, ".reloc", reloc, 1107296320)
         srl.isi_nol(&p, t.ukuran_kepala)
         tulis_isi(&p, kode, srl.penulis_hasil(o.kode))
         tulis_isi(&p, baca, srl.penulis_hasil(o.data_baca))
@@ -191,9 +252,13 @@ ekspor fungsi pe_tulis(
         tulis_isi(&p, pdata, srl.penulis_hasil(isi_pdata))
         tulis_isi(&p, xdata, srl.penulis_hasil(lp.xdata))
         tulis_isi(&p, sumber, srl.penulis_hasil(isi_sumber))
+        tulis_isi(&p, edata, srl.penulis_hasil(isi_edata))
+        tulis_isi(&p, reloc, srl.penulis_hasil(isi_reloc))
         srl.penulis_lepas(isi_sumber)
         srl.penulis_lepas(isi_pdata)
     selesai
+    srl.penulis_lepas(isi_reloc)
+    srl.penulis_lepas(isi_edata)
     pim.impor_lepas(imp)
     plp.lepas_lepas(lp)
     tt.tata_lepas(t)

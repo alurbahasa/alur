@@ -29,6 +29,12 @@ ekspor jenis Subsistem
     Jendela
 selesai
 
+# Jenis berkas keluaran PE (Desain DLL).
+ekspor jenis Keluaran
+    Exe
+    Dll
+selesai
+
 ekspor rekaman Target
     nama: teks
     isa: Isa
@@ -40,6 +46,7 @@ ekspor rekaman Target
     selaras_penunjuk: taktanda32
     ukuran_halaman: taktanda32
     subsistem: Subsistem
+    keluaran: Keluaran
 selesai
 
 # Nama baku tiap sumbu.

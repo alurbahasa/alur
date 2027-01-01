@@ -14,7 +14,7 @@ ekspor fungsi format_tulis(
     d: *DaftarDiagnostik,
 ): Penulis
     jika bulat(sasaran.format_biner) == bulat(FormatBiner.Pe32Plus) maka
-        kembalikan pe.pe_tulis(o, masuk, sasaran.subsistem, aplikasi, d)
+        kembalikan pe.pe_tulis(o, masuk, sasaran, aplikasi, d)
     selesai
     kembalikan elf.elf_tulis(o, masuk, d)
 selesai
