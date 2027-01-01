@@ -737,8 +737,8 @@ fungsi warisan(n: bulat): bulat
     kembalikan h
 selesai
 
-# Menjalankan baris perintah UTF-16; `tangkap` = keluaran standar anak ke pipa.
-fungsi mulai_baris(baris: Lebar, tangkap: boolan): Anak!GalatOS
+# Menjalankan baris perintah UTF-16; `tangkap` = stdout anak ke pipa; `gabung` = stderr ikut.
+fungsi mulai_baris(baris: Lebar, tangkap: boolan, gabung: boolan): Anak!GalatOS
     var psi = alokasi<byte>(104)
     var si = irisan(psi, 104)
     nol(si)
@@ -769,7 +769,11 @@ fungsi mulai_baris(baris: Lebar, tangkap: boolan): Anak!GalatOS
                 si[61] = byte(1)
                 taruh_le(si, 80, warisan(0))
                 taruh_le(si, 88, tulis)
-                taruh_le(si, 96, warisan(2))
+                var galat_std = tulis
+                jika tidak gabung maka
+                    galat_std = warisan(2)
+                selesai
+                taruh_le(si, 96, galat_std)
             selesai
         selesai
         bebaskan(psa, 24)
@@ -818,7 +822,12 @@ fungsi mulai_baris(baris: Lebar, tangkap: boolan): Anak!GalatOS
 selesai
 
 # `argv[0]` = `program`. `program` kosong, memuat kutip atau NUL, atau skrip perintah = `ParameterSalah`.
-ekspor fungsi os_mulai(program: teks, argumen: []teks, tangkap: boolan): Anak!GalatOS
+ekspor fungsi os_mulai(
+    program: teks,
+    argumen: []teks,
+    tangkap: boolan,
+    gabung: boolan,
+): Anak!GalatOS
     jika panjang(program) == 0 atau skrip_perintah(program) maka
         kembalikan GalatOS.ParameterSalah(87)
     selesai
@@ -858,7 +867,7 @@ ekspor fungsi os_mulai(program: teks, argumen: []teks, tangkap: boolan): Anak!Ga
         kembalikan e
     lainnya w
         bebaskan(mem, ukuran)
-        jika mulai_baris(w, tangkap) galat e2 maka
+        jika mulai_baris(w, tangkap, gabung) galat e2 maka
             lepas_lebar(w)
             kembalikan e2
         lainnya a

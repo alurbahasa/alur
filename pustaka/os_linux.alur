@@ -626,7 +626,12 @@ selesai
 
 # Cari `program` menurut `PATH` bila tanpa `/`. Seluruh memori disiapkan sebelum `fork`; anak hanya
 # memanggil kernel. Galat `execve` dikirim anak lewat pipa `O_CLOEXEC`.
-ekspor fungsi os_mulai(program: teks, argumen: []teks, tangkap: boolan): Anak!GalatOS
+ekspor fungsi os_mulai(
+    program: teks,
+    argumen: []teks,
+    tangkap: boolan,
+    gabung: boolan,
+): Anak!GalatOS
     jika panjang(program) == 0 atau memuat_nul(program) maka
         kembalikan GalatOS.ParameterSalah(22)
     selesai
@@ -736,6 +741,9 @@ ekspor fungsi os_mulai(program: teks, argumen: []teks, tangkap: boolan): Anak!Ga
         jika pid == 0 maka
             jika tangkap maka
                 var r = sambung(tulis, 1)
+                jika r >= 0 dan gabung maka
+                    r = sambung(tulis, 2)
+                selesai
                 jika r < 0 maka
                     gagal_anak(galat_tulis, r, pesan)
                 selesai

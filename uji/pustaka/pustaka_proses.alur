@@ -47,6 +47,36 @@ uji "proses: jalankan dan tolak"
     pastikan(ditolak("uji_tak_ada_tmp.exe"), "tak ada")
 selesai
 
+# Panjang `keluaran` anak yang hanya menulis ke stderr.
+fungsi panjang_galat(gabung: boolan): bulat
+    var a = irisan(alokasi<teks>(4), 4)
+    a[0] = "/c"
+    a[1] = "echo"
+    a[2] = "halo"
+    a[3] = "1>&2"
+    jika gabung maka
+        jika pr.jalankan_tangkap_gabung("cmd", a) galat _ maka
+            kembalikan -1
+        lainnya h
+            var n = panjang(tk.lihat(h.keluaran))
+            tk.lepas(h.keluaran)
+            kembalikan n
+        selesai
+    selesai
+    jika pr.jalankan_tangkap("cmd", a) galat _ maka
+        kembalikan -1
+    lainnya h
+        var n = panjang(tk.lihat(h.keluaran))
+        tk.lepas(h.keluaran)
+        kembalikan n
+    selesai
+selesai
+
+uji "proses: tangkap stderr"
+    pastikan(panjang_galat(benar) > 4, "gabung")
+    pastikan(panjang_galat(salah) == 0, "diwarisi")
+selesai
+
 uji "proses: tangkap"
     pastikan(tangkap_cocok(100) > 4, "keluaran")
     pastikan(tangkap_cocok(2) == -1, "batas")

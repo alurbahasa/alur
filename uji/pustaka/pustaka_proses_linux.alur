@@ -46,6 +46,34 @@ uji "proses: jalankan dan tolak"
     pastikan(ditolak("uji_tak_ada_tmp"), "tak ada")
 selesai
 
+# Panjang `keluaran` anak yang hanya menulis ke stderr.
+fungsi panjang_galat(gabung: boolan): bulat
+    var a = irisan(alokasi<teks>(2), 2)
+    a[0] = "-c"
+    a[1] = "echo halo >&2"
+    jika gabung maka
+        jika pr.jalankan_tangkap_gabung("sh", a) galat _ maka
+            kembalikan -1
+        lainnya h
+            var n = panjang(tk.lihat(h.keluaran))
+            tk.lepas(h.keluaran)
+            kembalikan n
+        selesai
+    selesai
+    jika pr.jalankan_tangkap("sh", a) galat _ maka
+        kembalikan -1
+    lainnya h
+        var n = panjang(tk.lihat(h.keluaran))
+        tk.lepas(h.keluaran)
+        kembalikan n
+    selesai
+selesai
+
+uji "proses: tangkap stderr"
+    pastikan(panjang_galat(benar) > 4, "gabung")
+    pastikan(panjang_galat(salah) == 0, "diwarisi")
+selesai
+
 uji "proses: tangkap"
     pastikan(tangkap_cocok(100) > 4, "keluaran")
     pastikan(tangkap_cocok(2) == -1, "batas")

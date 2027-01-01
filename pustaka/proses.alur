@@ -38,7 +38,7 @@ selesai
 
 # Menunggu anak selesai; pegangan standar diwarisi; hasil = kode keluar.
 ekspor fungsi jalankan(program: teks, argumen: []teks): bulat!GalatOS
-    var a = coba os_mulai(program, argumen, salah)
+    var a = coba os_mulai(program, argumen, salah, salah)
     var s = coba os_tunggu(a)
     kembalikan s.kode
 selesai
@@ -84,12 +84,13 @@ fungsi tutup_pipa(h: Pegangan)
     selesai
 selesai
 
-ekspor fungsi jalankan_tangkap_maks(
+fungsi tangkap(
     program: teks,
     argumen: []teks,
+    gabung: boolan,
     maks: bulat,
 ): HasilProses!GalatOS
-    var a = coba os_mulai(program, argumen, benar)
+    var a = coba os_mulai(program, argumen, benar, gabung)
     var mem = alokasi<byte>(4096)
     var b = pb.baru()
     jika tampung(a.keluaran, &b, irisan(mem, 4096), maks) galat e maka
@@ -112,8 +113,24 @@ ekspor fungsi jalankan_tangkap_maks(
     selesai
 selesai
 
+# stdout ditangkap, stderr diwarisi.
+ekspor fungsi jalankan_tangkap_maks(
+    program: teks,
+    argumen: []teks,
+    maks: bulat,
+): HasilProses!GalatOS
+    var r = coba tangkap(program, argumen, salah, maks)
+    kembalikan r
+selesai
+
 # Keluaran paling banyak 16 MiB.
 ekspor fungsi jalankan_tangkap(program: teks, argumen: []teks): HasilProses!GalatOS
-    var r = coba jalankan_tangkap_maks(program, argumen, 16777216)
+    var r = coba tangkap(program, argumen, salah, 16777216)
+    kembalikan r
+selesai
+
+# Seperti `jalankan_tangkap`; stderr ikut di `keluaran`, urut sesuai penulisan anak.
+ekspor fungsi jalankan_tangkap_gabung(program: teks, argumen: []teks): HasilProses!GalatOS
+    var r = coba tangkap(program, argumen, benar, 16777216)
     kembalikan r
 selesai
