@@ -207,6 +207,12 @@ ekspor fungsi fungsi_hidup(p: *Program, akar_: dft.Daftar<bulat>): dft.Daftar<bo
         var a = dft.ambil<bulat>(akar_, i)
         tandai(&t, a)
     selesai
+    untuk i dalam 0 .. dft.panjang<Fungsi>(p.daftar_fungsi) lakukan
+        var f = dft.ambil<Fungsi>(p.daftar_fungsi, i)
+        jika f.diekspor_sistem maka
+            tandai(&t, i)
+        selesai
+    selesai
     var k = 0
     selama k < dft.panjang<bulat>(t.antre) lakukan
         var i = dft.ambil<bulat>(t.antre, k)

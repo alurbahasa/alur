@@ -22,7 +22,7 @@ impor inti_alur.diagnostik sebagai dg
 impor inti_alur.fatal ambil galat_internal
 impor inti_alur.sumber sebagai sb
 impor inti_alur.serial sebagai srl ambil Penulis
-impor inti_alur.target ambil Target, FormatBiner
+impor inti_alur.target ambil Target, FormatBiner, Keluaran
 impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
 impor depan_alur.katalog sebagai kt
 impor depan_alur.leksikal ambil hasil_leksikal_lepas, leksikal
@@ -53,7 +53,7 @@ impor tengah_alur.cetak_ir ambil cetak_ir
 impor tengah_alur.periksa ambil Langgar, periksa_ir
 impor turun_alur.turun ambil FungsiModul, HasilTurun, ModulTurun, turun_cari, turun_program, UjiTurun
 impor tengah_alur.ir sebagai ir
-impor kodegen_alur.kodegen ambil kodegen_fungsi
+impor kodegen_alur.kodegen ambil kodegen_ekspor, kodegen_fungsi
 impor kodegen_alur.mir ambil Runtime, nama_runtime
 impor kodegen_alur.objek sebagai ob ambil ModelObjek
 impor kodegen_alur.pembantu ambil pancar_pembantu
@@ -88,6 +88,7 @@ ekspor rekaman Sesi
     sumber: sb.DaftarSumber
     diag: dg.DaftarDiagnostik
     keluaran: Pembangun
+    nama_dll: Pembangun
     terpancar: bulat
     biner: Penulis # isi berkas hasil `bangun`; kosong = tidak ada
     aplikasi: Pembangun # manifes aplikasi Windows; kosong = tanpa
@@ -104,6 +105,7 @@ ekspor fungsi sesi_awal(): Sesi
         sumber: sb.daftar_sumber_awal(),
         diag: dg.daftar_diagnostik_awal(),
         keluaran: bgn.baru(),
+        nama_dll: bgn.baru(),
         terpancar: 0,
         biner: srl.penulis_baru(),
         aplikasi: bgn.baru(),
@@ -137,6 +139,7 @@ ekspor fungsi sesi_lepas(s: Sesi)
     srl.penulis_lepas(s.biner)
     bgn.lepas(s.aplikasi)
     bgn.lepas(s.keluaran)
+    bgn.lepas(s.nama_dll)
     dg.daftar_diagnostik_lepas(s.diag)
     sb.daftar_sumber_lepas(s.sumber)
 selesai
@@ -253,7 +256,8 @@ fungsi binerkan(
     biner_uji: boolan,
 )
     var utama = hasil.utama
-    jika tidak biner_uji maka
+    var dll = bulat(sasaran.keluaran) == bulat(Keluaran.Dll)
+    jika tidak biner_uji dan tidak dll maka
         jika tidak masuk_periksa(&s.diag, utama) maka
             kembalikan
         selesai
@@ -269,7 +273,7 @@ fungsi binerkan(
     jika biner_uji maka
         var ambil_nomor = wajib_cari(g, hasil, "panik", "nomor_uji")
         masuk = masuk_uji_bangun(&hasil.b, hasil.daftar_uji, ambil_nomor, keluar)
-    lainnya
+    lainnya jika tidak dll maka
         var ambil_argumen = wajib_cari(g, hasil, "panik", "argumen_program")
         masuk = masuk_bangun(&hasil.b, utama, ambil_argumen, keluar)
     selesai
@@ -280,7 +284,9 @@ fungsi binerkan(
     var o = ob.objek_baru()
     # Akar pangkas: rutin runtime dan `titik_masuk`.
     var akar_ = ikat_rutin(&o, g, hasil)
-    dft.tambah<bulat>(&akar_, indeks(masuk))
+    jika tidak dll maka
+        dft.tambah<bulat>(&akar_, indeks(masuk))
+    selesai
     var hidup = fungsi_hidup(&hasil.b.p, akar_)
     var pangkas = bulat(s.profil) == bulat(Profil.Rilis)
     var n = dft.panjang<ir.Fungsi>(hasil.b.p.daftar_fungsi)
@@ -297,6 +303,22 @@ fungsi binerkan(
         # `_start` hanya dipancarkan bila dirujuk (Desain Format bagian 6).
         var rujukan = ob.simbol_luar(&o, "_start")
         mulai = "_start"
+    selesai
+    jika dll maka
+        var jumlah = 0
+        untuk i dalam 0 .. n lakukan
+            var f = dft.ambil<ir.Fungsi>(hasil.b.p.daftar_fungsi, i)
+            jika f.diekspor_sistem maka
+                kodegen_ekspor(&o, &hasil.b.p, i)
+                jumlah = jumlah + 1
+            selesai
+        selesai
+        jika jumlah == 0 maka
+            lapor_d(&s.diag, GalatD.EksporTiada, "")
+            ob.objek_lepas(o)
+            kembalikan
+        selesai
+        o.nama_dll = bgn.hasil(s.nama_dll)
     selesai
     pancar_pembantu(&o)
     srl.penulis_lepas(s.biner)
@@ -829,6 +851,14 @@ fungsi seluruh_program(
     var muat = dft.baru<AlpMuat>()
     bgn.lepas(s.aplikasi)
     s.aplikasi = bgn.baru()
+    bgn.lepas(s.nama_dll)
+    s.nama_dll = bgn.baru()
+    jika panjang(a.keluaran) > 0 maka
+        bgn.tambah(&s.nama_dll, nama_berkas(a.keluaran))
+    lainnya
+        bgn.tambah(&s.nama_dll, batang(a.masukan))
+        bgn.tambah(&s.nama_dll, ".dll")
+    selesai
     var k = pencari_susun(
         &s.sumber,
         &s.diag,

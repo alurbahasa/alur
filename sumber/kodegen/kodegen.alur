@@ -51,23 +51,36 @@ fungsi catat_kelas(o: *ModelObjek, p: *ir.Program, m: *mr.MirFungsi)
         jika bulat(x.op) != bulat(MirOp.AlamatFungsi) atau x.varian == 0 maka
             lanjut
         selesai
-        var g = dft.ambil<ir.Fungsi>(p.daftar_fungsi, x.imm)
-        var masuk = dft.ambil<ir.Blok>(p.blok, indeks(g.masuk))
-        var kelas = dft.baru<bulat>()
-        var id = masuk.param.kepala
-        selama tidak id_kosong_p(id) lakukan
-            var a = dft.ambil<ir.Operan>(p.operan, indeks(id))
-            var asal = dft.ambil<ir.Instr>(p.instr, indeks(a.nilai))
-            var k = 0
-            jika tidak pl.pecahan_p(asal.tipe) maka
-                k = pl.lebar_byte(asal.tipe)
-            selesai
-            dft.tambah<bulat>(&kelas, k)
-            id = a.berikut
-        selesai
-        ob.kelas_pembungkus(o, x.imm, dft.lihat(kelas))
-        dft.lepas<bulat>(kelas)
+        catat_kelas_fungsi(o, p, x.imm)
     selesai
+selesai
+
+fungsi catat_kelas_fungsi(o: *ModelObjek, p: *ir.Program, nomor: bulat)
+    var g = dft.ambil<ir.Fungsi>(p.daftar_fungsi, nomor)
+    var masuk = dft.ambil<ir.Blok>(p.blok, indeks(g.masuk))
+    var kelas = dft.baru<bulat>()
+    var id = masuk.param.kepala
+    selama tidak id_kosong_p(id) lakukan
+        var a = dft.ambil<ir.Operan>(p.operan, indeks(id))
+        var asal = dft.ambil<ir.Instr>(p.instr, indeks(a.nilai))
+        var k = 0
+        jika tidak pl.pecahan_p(asal.tipe) maka
+            k = pl.lebar_byte(asal.tipe)
+        selesai
+        dft.tambah<bulat>(&kelas, k)
+        id = a.berikut
+    selesai
+    ob.kelas_pembungkus(o, nomor, dft.lihat(kelas))
+    dft.lepas<bulat>(kelas)
+selesai
+
+# Pembungkus bernama untuk fungsi `ekspor_sistem` (Desain DLL).
+ekspor fungsi kodegen_ekspor(o: *ModelObjek, p: *ir.Program, nomor: bulat)
+    var g = dft.ambil<ir.Fungsi>(p.daftar_fungsi, nomor)
+    var hasil = bulat(g.hasil) != bulat(ir.TipeIr.Nihil)
+    var s = ob.simbol_pembungkus(o, nomor, hasil)
+    catat_kelas_fungsi(o, p, nomor)
+    ob.ekspor_simbol(o, s, g.nama)
 selesai
 
 # Hasil = indeks simbol fungsi di `o`. `p` wajib hidup selama `o` (nama dipinjam).

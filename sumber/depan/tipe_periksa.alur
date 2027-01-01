@@ -339,6 +339,10 @@ ekspor fungsi tipe_periksa_modul(
         var nomor = tg.nomor
         var n = ph.pohon_simpul(inti.pohon, id)
         jika bulat(n.macam) == bulat(JenisSimpul.Fungsi) maka
+            var sistem = n.nilai_bulat bit_dan ph.fungsi_ekspor_sistem()
+            jika nomor != 0 dan sistem != taktanda64(0) maka
+                lapor_tipe(&x, dg, inti, id, Pesan.EksporSistemLetak, "", "")
+            selesai
             var f = fungsi_tanda(t, bn, &x, inti, id)
             jalur_selesai(t, bn, &x, dg, inti, id, f, akhir)
             nomor = dft.panjang<TandaFungsi>(tanda)

@@ -1,0 +1,6 @@
+ekspor_sistem fungsi tambah(a: bulat, b: angka, p: *byte): bulat
+    kembalikan a
+selesai
+
+fungsi utama()
+selesai

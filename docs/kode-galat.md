@@ -109,6 +109,8 @@ Kode tidak dipakai ulang. Pesan lengkap milik berkas di kolom Pemilik (dalam `su
 | T0036 | bawaan khusus modul `os` pustaka standar | `depan/pesan` |
 | T0037 | tipe tidak dapat melintasi `luar` | `depan/pesan` |
 | T0038 | `luar` atau bawaan penunjuk di luar `tidak_aman` | `depan/pesan` |
+| T0039 | tipe batas `ekspor_sistem` tidak sah | `depan/pesan` |
+| T0040 | letak `ekspor_sistem` tidak sah | `depan/pesan` |
 
 ## Kepemilikan
 
@@ -143,5 +145,6 @@ Kode tidak dipakai ulang. Pesan lengkap milik berkas di kolom Pemilik (dalam `su
 | D0009 | modul utama tanpa `utama` | `driver/keluar` |
 | D0010 | tanda tangan `utama` salah | `driver/keluar` |
 | D0011 | `luar` tidak didukung pada target ini | `driver/keluar` |
+| D0012 | `dll` tanpa fungsi `ekspor_sistem` | `driver` |
 
 Kode galat waktu jalan: `pustaka/galat_jalan.alur`.

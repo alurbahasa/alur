@@ -151,6 +151,7 @@ ekspor fungsi bangun_deklarasi(b: *PembangunIr, nama: teks, hasil: TipeIr): Id
         tanda_jumlah: 0,
         sisip: 0,
         abi_c: salah,
+        diekspor_sistem: salah,
     )
     kembalikan rk.rakit_fungsi(&b.p, f)
 selesai
@@ -214,6 +215,12 @@ selesai
 ekspor fungsi bangun_sisip(b: *PembangunIr, id: Id, atribut: bulat)
     var f = dft.ambil<Fungsi>(b.p.daftar_fungsi, indeks(id))
     f.sisip = atribut
+    dft.pasang<Fungsi>(b.p.daftar_fungsi, indeks(id), f)
+selesai
+
+ekspor fungsi bangun_ekspor_sistem(b: *PembangunIr, id: Id)
+    var f = dft.ambil<Fungsi>(b.p.daftar_fungsi, indeks(id))
+    f.diekspor_sistem = benar
     dft.pasang<Fungsi>(b.p.daftar_fungsi, indeks(id), f)
 selesai
 

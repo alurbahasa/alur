@@ -291,6 +291,9 @@ selesai
 fungsi badan_fungsi(t: *Bertipe, bn: *Bernama, p: *Penurun, inti: PohonInti, f: Fungsinya)
     var n = ph.pohon_simpul(inti.pohon, f.simpul)
     bg.bangun_sisip(&p.b, f.tujuan, bulat(n.nilai_bulat bit_dan taktanda64(3)))
+    jika (n.nilai_bulat bit_dan ph.fungsi_ekspor_sistem()) != taktanda64(0) maka
+        bg.bangun_ekspor_sistem(&p.b, f.tujuan)
+    selesai
     bg.bangun_mulai(&p.b, f.tujuan)
     p.tipe_hasil = f.agregat
     p.tujuan = id_kosong()

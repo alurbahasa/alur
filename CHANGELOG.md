@@ -8,6 +8,10 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
 ## [Unreleased]
 
+### Added
+
+- DLL Windows: `alur bangun --jenis dll` dan atribut `ekspor_sistem`.
+
 ### Fixed
 
 - Perkalian pecahan dengan konstanta (misalnya `x * 2.0`) tidak lagi menggagalkan build `rilis` (#416).

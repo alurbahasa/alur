@@ -9,7 +9,7 @@ ekspor tetap batas_str_generik = 16384
 ekspor tetap batas_simpul_generik = 65536
 # Jumlah varian `JenisSimpul`, `JenisToken`, `JenisLepas`; dijaga uji.
 ekspor tetap jumlah_macam_simpul = 77
-ekspor tetap jumlah_operator = 75
+ekspor tetap jumlah_operator = 76
 ekspor tetap jumlah_macam_lepas = 6
 
 # `a`, `b`, `c`, `tipe`, `tipe_simbol` = indeks + 1, 0 = tidak ada. `ikat`: 0 tidak ada, 1 lokal, 2 luar.

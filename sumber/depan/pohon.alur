@@ -182,6 +182,10 @@ ekspor fungsi fungsi_luar(): taktanda64
     kembalikan taktanda64(4)
 selesai
 
+ekspor fungsi fungsi_ekspor_sistem(): taktanda64
+    kembalikan taktanda64(8)
+selesai
+
 # Simpul: `a`, `b`, `c` = anak tunggal (`id_kosong()` = tidak ada); anak berurut di `Pohon.daftar` mulai
 # `daftar_mulai` sebanyak `daftar_jumlah`; `nama`, `nama2` = rentang lexem (`rentang_tanpa()` = tidak ada).
 ekspor rekaman Simpul

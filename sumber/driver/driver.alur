@@ -21,7 +21,7 @@ impor tahap sebagai th
 
 tetap BYTE_ACAK = 8
 
-# `-o`, atau nama sumber tanpa `.alur` di folder kerja; target PE menambah `.exe`.
+# `-o`, atau nama sumber tanpa `.alur` di folder kerja; target PE menambah `.exe` atau `.dll`.
 ekspor fungsi keluaran_nama(a: Argumen, t: *Pembangun)
     jika panjang(a.keluaran) > 0 maka
         bgn.tambah(t, a.keluaran)
@@ -29,7 +29,11 @@ ekspor fungsi keluaran_nama(a: Argumen, t: *Pembangun)
     selesai
     bgn.tambah(t, th.batang(a.masukan))
     jika bulat(a.target.format_biner) == bulat(FormatBiner.Pe32Plus) maka
-        bgn.tambah(t, ".exe")
+        jika a.dll maka
+            bgn.tambah(t, ".dll")
+        lainnya
+            bgn.tambah(t, ".exe")
+        selesai
     selesai
 selesai
 

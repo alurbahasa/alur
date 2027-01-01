@@ -38,7 +38,7 @@ fungsi urai_fungsi(u: *Urai): Id
 selesai
 
 # Atribut fungsi `sebaris` dan `jangan_sebaris` di depan `fungsi`; bendera
-# disimpan di `nilai_bulat` simpul Fungsi: bit 1 = sebaris, bit 2 = jangan_sebaris.
+# disimpan di `nilai_bulat` simpul Fungsi: bit 1 = sebaris, bit 2 = jangan_sebaris, bit 8 = ekspor_sistem.
 fungsi urai_fungsi_beratribut(u: *Urai): Id
     var awal = rentang_tok(u)
     var bendera = taktanda64(0)
@@ -47,6 +47,8 @@ fungsi urai_fungsi_beratribut(u: *Urai): Id
             bendera = bendera bit_atau taktanda64(1)
         lainnya jika adalah(u, JenisToken.KataJanganSebaris) maka
             bendera = bendera bit_atau taktanda64(2)
+        lainnya jika adalah(u, JenisToken.KataEksporSistem) maka
+            bendera = bendera bit_atau taktanda64(8)
         lainnya
             hentikan
         selesai
@@ -102,6 +104,8 @@ fungsi urai_ekspor(u: *Urai): Id
         kasus JenisToken.KataSebaris maka
             d = urai_fungsi_beratribut(u)
         kasus JenisToken.KataJanganSebaris maka
+            d = urai_fungsi_beratribut(u)
+        kasus JenisToken.KataEksporSistem maka
             d = urai_fungsi_beratribut(u)
         kasus JenisToken.KataRekaman maka
             d = urai_rekaman(u)
@@ -487,6 +491,8 @@ fungsi urai_pernyataan_isi(u: *Urai, atas: boolan): Id
         kasus JenisToken.KataSebaris maka
             kembalikan urai_fungsi_beratribut(u)
         kasus JenisToken.KataJanganSebaris maka
+            kembalikan urai_fungsi_beratribut(u)
+        kasus JenisToken.KataEksporSistem maka
             kembalikan urai_fungsi_beratribut(u)
         kasus JenisToken.KataRekaman maka
             kembalikan urai_rekaman(u)

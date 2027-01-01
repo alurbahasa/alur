@@ -56,6 +56,7 @@ ekspor jenis JenisToken
     KataGeserKanan
     KataSebaris
     KataJanganSebaris
+    KataEksporSistem
     KataUji
     Plus
     Min
@@ -135,6 +136,7 @@ tetap nama_jenis = [
     "geser_kanan",
     "sebaris",
     "jangan_sebaris",
+    "ekspor_sistem",
     "uji",
     "+",
     "-",
@@ -218,6 +220,7 @@ ekspor fungsi kata_kunci_semua(): Daftar<Kata>
     dft.tambah(&d, Kata(macam: JenisToken.KataGeserKanan, pemutus: salah))
     dft.tambah(&d, Kata(macam: JenisToken.KataSebaris, pemutus: salah))
     dft.tambah(&d, Kata(macam: JenisToken.KataJanganSebaris, pemutus: salah))
+    dft.tambah(&d, Kata(macam: JenisToken.KataEksporSistem, pemutus: salah))
     dft.tambah(&d, Kata(macam: JenisToken.KataUji, pemutus: benar))
     kembalikan d
 selesai
@@ -394,78 +397,81 @@ ekspor fungsi jenis_token_ke(k: bulat): JenisToken
         kembalikan JenisToken.KataJanganSebaris
     selesai
     jika k == 50 maka
-        kembalikan JenisToken.KataUji
+        kembalikan JenisToken.KataEksporSistem
     selesai
     jika k == 51 maka
-        kembalikan JenisToken.Plus
+        kembalikan JenisToken.KataUji
     selesai
     jika k == 52 maka
-        kembalikan JenisToken.Min
+        kembalikan JenisToken.Plus
     selesai
     jika k == 53 maka
-        kembalikan JenisToken.Bintang
+        kembalikan JenisToken.Min
     selesai
     jika k == 54 maka
-        kembalikan JenisToken.Miring
+        kembalikan JenisToken.Bintang
     selesai
     jika k == 55 maka
-        kembalikan JenisToken.Persen
+        kembalikan JenisToken.Miring
     selesai
     jika k == 56 maka
-        kembalikan JenisToken.Tugas
+        kembalikan JenisToken.Persen
     selesai
     jika k == 57 maka
-        kembalikan JenisToken.Sama
+        kembalikan JenisToken.Tugas
     selesai
     jika k == 58 maka
-        kembalikan JenisToken.Beda
+        kembalikan JenisToken.Sama
     selesai
     jika k == 59 maka
-        kembalikan JenisToken.Kecil
+        kembalikan JenisToken.Beda
     selesai
     jika k == 60 maka
-        kembalikan JenisToken.Besar
+        kembalikan JenisToken.Kecil
     selesai
     jika k == 61 maka
-        kembalikan JenisToken.KecilSama
+        kembalikan JenisToken.Besar
     selesai
     jika k == 62 maka
-        kembalikan JenisToken.BesarSama
+        kembalikan JenisToken.KecilSama
     selesai
     jika k == 63 maka
-        kembalikan JenisToken.KurungBuka
+        kembalikan JenisToken.BesarSama
     selesai
     jika k == 64 maka
-        kembalikan JenisToken.KurungTutup
+        kembalikan JenisToken.KurungBuka
     selesai
     jika k == 65 maka
-        kembalikan JenisToken.Koma
+        kembalikan JenisToken.KurungTutup
     selesai
     jika k == 66 maka
-        kembalikan JenisToken.TitikDua
+        kembalikan JenisToken.Koma
     selesai
     jika k == 67 maka
-        kembalikan JenisToken.Titik
+        kembalikan JenisToken.TitikDua
     selesai
     jika k == 68 maka
-        kembalikan JenisToken.TitikTitik
+        kembalikan JenisToken.Titik
     selesai
     jika k == 69 maka
-        kembalikan JenisToken.SikuBuka
+        kembalikan JenisToken.TitikTitik
     selesai
     jika k == 70 maka
-        kembalikan JenisToken.SikuTutup
+        kembalikan JenisToken.SikuBuka
     selesai
     jika k == 71 maka
-        kembalikan JenisToken.Alamat
+        kembalikan JenisToken.SikuTutup
     selesai
     jika k == 72 maka
-        kembalikan JenisToken.Tanya
+        kembalikan JenisToken.Alamat
     selesai
     jika k == 73 maka
-        kembalikan JenisToken.Topi
+        kembalikan JenisToken.Tanya
     selesai
     jika k == 74 maka
+        kembalikan JenisToken.Topi
+    selesai
+    jika k == 75 maka
         kembalikan JenisToken.Seru
     selesai
     kembalikan JenisToken.Eof

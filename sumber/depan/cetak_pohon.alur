@@ -6,7 +6,7 @@ impor inti_alur.fatal ambil galat_internal
 impor inti_alur.posisi ambil Rentang, rentang_ada_berkas
 impor inti_alur.sumber ambil DaftarSumber, daftar_sumber_ambil, sumber_isi, sumber_posisi
 impor inti_alur.tabel ambil Id, id_kosong_p
-impor pohon ambil JenisSimpul, Pohon, Simpul, fungsi_luar, pohon_anak, pohon_simpul, simpul_nama
+impor pohon ambil JenisSimpul, Pohon, Simpul, fungsi_ekspor_sistem, fungsi_luar, pohon_anak, pohon_simpul, simpul_nama
 impor teks ambil lepas, lihat
 impor teks.pembangun sebagai bgn ambil Pembangun
 impor token ambil jenis_nama
@@ -53,6 +53,9 @@ fungsi simpul_cetak_baris(label: teks, n: Simpul, sumber: DaftarSumber, p: *Pemb
     jika m == bulat(JenisSimpul.Fungsi) maka
         jika (n.nilai_bulat bit_dan fungsi_luar()) != taktanda64(0) maka
             bgn.tambah(p, " luar")
+        selesai
+        jika (n.nilai_bulat bit_dan fungsi_ekspor_sistem()) != taktanda64(0) maka
+            bgn.tambah(p, " ekspor_sistem")
         selesai
     selesai
     jika m == bulat(JenisSimpul.Angka) maka

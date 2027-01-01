@@ -2,7 +2,7 @@
 # Masukan tanpa nama biner; teks hasil meminjam dari argumen.
 impor keluar ambil GalatD, lapor_d
 impor inti_alur.diagnostik ambil DaftarDiagnostik, kode_sah
-impor inti_alur.target ambil Os, Subsistem, Target
+impor inti_alur.target ambil Keluaran, Os, Subsistem, Target
 impor target_alur.target ambil target_cari, target_host
 impor pass_alur.rencana ambil Profil, profil_cari
 impor opsi ambil Opsi
@@ -39,6 +39,7 @@ ekspor rekaman Argumen
     waktu: boolan
     beku: boolan
     jendela: boolan # --subsistem jendela; diterapkan ke `target`
+    dll: boolan # --jenis dll; diterapkan ke `target`
 selesai
 
 # Tabel perintah dan opsi (Desain Bantuan CLI): satu sumber bagi pengurai dan teks bantuan.
@@ -61,7 +62,7 @@ ekspor rekaman BarisOpsi
 selesai
 
 ekspor tetap JUMLAH_PERINTAH = 11
-ekspor tetap JUMLAH_OPSI = 9
+ekspor tetap JUMLAH_OPSI = 10
 
 # `batas` perintah dengan daftar berkas.
 tetap TANPA_BATAS = 1000000
@@ -75,7 +76,7 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
             argumen: "<sumber>",
             wajib: 1,
             batas: 1,
-            opsi: 383,
+            opsi: 895,
             jalan: benar,
             arti: "Bangun aplikasi mandiri.",
         )
@@ -266,6 +267,14 @@ ekspor fungsi opsi_baris(i: bulat): BarisOpsi
             arti: "Subsistem Windows: konsol (bawaan) atau jendela.",
         )
     selesai
+    jika i == 8 maka
+        kembalikan BarisOpsi(
+            nama: "--jenis",
+            bit: 512,
+            nilai: "<exe|dll>",
+            arti: "Jenis keluaran Windows: exe (bawaan) atau dll.",
+        )
+    selesai
     kembalikan BarisOpsi(nama: "--waktu", bit: 16, nilai: "", arti: "Tampilkan waktu per tahap.")
 selesai
 
@@ -367,6 +376,13 @@ fungsi opsi_isi(a: *Argumen, bit: bulat, nilai: teks, d: *DaftarDiagnostik): boo
     jika bit == 256 maka
         a.jendela = nilai == "jendela"
         jika tidak a.jendela dan nilai != "konsol" maka
+            lapor_d(d, GalatD.NilaiTakSah, nilai)
+            kembalikan salah
+        selesai
+    selesai
+    jika bit == 512 maka
+        a.dll = nilai == "dll"
+        jika tidak a.dll dan nilai != "exe" maka
             lapor_d(d, GalatD.NilaiTakSah, nilai)
             kembalikan salah
         selesai
@@ -496,6 +512,13 @@ fungsi urai_sisa(a: *Argumen, isi: []teks, d: *DaftarDiagnostik): boolan
         selesai
         a.target.subsistem = Subsistem.Jendela
     selesai
+    jika a.dll maka
+        jika bulat(a.target.os) != bulat(Os.Windows) maka
+            lapor_d(d, GalatD.NilaiTakSah, "dll")
+            kembalikan salah
+        selesai
+        a.target.keluaran = Keluaran.Dll
+    selesai
     kembalikan benar
 selesai
 
@@ -517,6 +540,7 @@ ekspor fungsi argumen_urai(isi: []teks, d: *DaftarDiagnostik): Argumen
         waktu: salah,
         beku: salah,
         jendela: salah,
+        dll: salah,
     )
     jika panjang(isi) == 0 maka
         kembalikan a

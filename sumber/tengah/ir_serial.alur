@@ -325,6 +325,7 @@ fungsi baca_kepala(r: *Pembaca, p: *Program): boolan
         tanda_jumlah: n,
         sisip: (bendera bit_dan 24) / 8,
         abi_c: (bendera bit_dan 32) != 0,
+        diekspor_sistem: salah,
     )
     rk.rakit_fungsi(p, f)
     kembalikan (bendera bit_dan 2) != 0

@@ -10,7 +10,7 @@ ekspor rekaman BarisUraian
     teruji: boolan # salah = `pemicu` berupa keterangan
 selesai
 
-ekspor tetap JUMLAH_URAIAN = 103
+ekspor tetap JUMLAH_URAIAN = 106
 
 # `i` di bawah `JUMLAH_URAIAN`.
 ekspor fungsi uraian_baris(i: bulat): BarisUraian
@@ -1032,6 +1032,36 @@ ekspor fungsi uraian_baris(i: bulat): BarisUraian
             sebab: "Kompilator tidak dapat menjamin keamanan fungsi asing dan penunjuk mentah.",
             perbaikan: "Pakai di dalam blok `tidak_aman`.",
             teruji: benar,
+        )
+    selesai
+    jika i == 102 maka
+        kembalikan BarisUraian(
+            kode: "T0039",
+            arti: "tipe batas `ekspor_sistem` tidak sah",
+            pemicu: "ekspor_sistem fungsi f(a: teks)\nselesai\nfungsi utama()\nselesai\n",
+            sebab: "Pemanggil asing hanya mengenal bilangan dan penunjuk.",
+            perbaikan: "Pakai bilangan bulat, pecahan, atau penunjuk.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 103 maka
+        kembalikan BarisUraian(
+            kode: "T0040",
+            arti: "letak `ekspor_sistem` tidak sah",
+            pemicu: "ekspor_sistem fungsi f<T>(a: T)\nselesai\nfungsi utama()\nselesai\n",
+            sebab: "Nama ekspor wajib merujuk tepat satu fungsi di modul utama.",
+            perbaikan: "Pindahkan ke fungsi tak generik di modul utama.",
+            teruji: benar,
+        )
+    selesai
+    jika i == 104 maka
+        kembalikan BarisUraian(
+            kode: "D0012",
+            arti: "`dll` tanpa fungsi `ekspor_sistem`",
+            pemicu: "`alur bangun --jenis dll` tanpa `ekspor_sistem`",
+            sebab: "DLL tanpa ekspor tidak dapat dipanggil.",
+            perbaikan: "Tandai fungsi dengan `ekspor_sistem`.",
+            teruji: salah,
         )
     selesai
     kembalikan BarisUraian(

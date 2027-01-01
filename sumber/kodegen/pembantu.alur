@@ -247,8 +247,9 @@ ekspor fungsi pancar_pembantu(o: *ModelObjek)
         var x = dft.ambil<Pembungkus>(o.pembungkus, i)
         var awal = ob.mulai_fungsi(o)
         pembungkus_win64(o, x, awal)
+        var lama = dft.ambil<Simbol>(o.simbol, x.simbol)
         dft.pasang<Simbol>(o.simbol, x.simbol, Simbol(
-            nama: "",
+            nama: lama.nama,
             jenis_simbol: JenisSimbol.Fungsi,
             seksi: Seksi.Kode,
             ofs: awal,

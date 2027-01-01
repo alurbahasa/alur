@@ -186,6 +186,7 @@ ekspor rekaman Fungsi
     tanda_jumlah: bulat
     sisip: bulat # atribut: 0 tanpa, 1 `sebaris`, 2 `jangan_sebaris`
     abi_c: boolan # definisi `luar fungsi`
+    diekspor_sistem: boolan # diekspor DLL dengan konvensi OS
 selesai
 
 # Data global baca-saja (byte tanpa NUL).

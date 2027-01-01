@@ -24,6 +24,7 @@ ekspor jenis GalatD
     KeluaranSumber
     PustakaVersi
     LuarTarget
+    EksporTiada
 selesai
 
 fungsi pesan_d(g: GalatD): teks
@@ -58,6 +59,8 @@ fungsi pesan_d(g: GalatD): teks
             kembalikan "versi pustaka standar berbeda dari kompilator, atau manifesnya tidak ada"
         kasus GalatD.LuarTarget maka
             kembalikan "`luar` tidak didukung pada target ini"
+        kasus GalatD.EksporTiada maka
+            kembalikan "`dll` tanpa fungsi `ekspor_sistem`"
     selesai
     kembalikan ""
 selesai
@@ -95,6 +98,9 @@ ekspor fungsi lapor_d(d: *DaftarDiagnostik, g: GalatD, nilai: teks)
     selesai
     jika bulat(g) == bulat(GalatD.LuarTarget) maka
         kode = "D0011"
+    selesai
+    jika bulat(g) == bulat(GalatD.EksporTiada) maka
+        kode = "D0012"
     selesai
     var t = bgn.ke_teks(b)
     var x = diagnostik_galat(d, kode, lihat(t))

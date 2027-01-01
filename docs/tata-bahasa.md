@@ -28,7 +28,7 @@ kata-kunci = "var" | "jika" | "maka" | "lainnya" | "selama" | "lakukan"
            | "ekspor" | "luar" | "hentikan" | "lanjut" | "untuk" | "dalam"
            | "jenis" | "cocokkan" | "kasus" | "tetap" | "ada"
            | "bit_dan" | "bit_atau" | "bit_xor" | "bit_tak"
-           | "geser_kiri" | "geser_kanan" | "sebaris" | "jangan_sebaris" | "uji" .
+           | "geser_kiri" | "geser_kanan" | "sebaris" | "jangan_sebaris" | "ekspor_sistem" | "uji" .
 
 (* ---- Program dan blok ---- *)
 program    = { NL } { impor pemisah } ( impor | isiAtas ) EOF .
@@ -70,7 +70,7 @@ hentikan   = "hentikan" .                         (* hanya di dalam `selama` ata
 lanjut     = "lanjut" .                           (* hanya di dalam `selama` atau `untuk`; galat N0010 *)
 
 deklFungsi = { atributFungsi } kepalaFungsi badan "selesai" .
-atributFungsi = "sebaris" | "jangan_sebaris" .  (* bersamaan = T0023; `sebaris` memanggil diri sendiri = T0024 *)
+atributFungsi = "sebaris" | "jangan_sebaris" | "ekspor_sistem" .  (* bersamaan = T0023; `sebaris` memanggil diri sendiri = T0024 *)
 kepalaFungsi = "fungsi" pengenal [ paramTipe ] "(" [ parameter { "," parameter } [ "," ] ] ")" [ ":" tipe ] .
 parameter  = pengenal [ ":" tipe ] .
 

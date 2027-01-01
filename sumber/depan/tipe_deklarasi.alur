@@ -622,6 +622,51 @@ fungsi periksa_tanda_luar(
     periksa_tipe_luar(t, bn, dg, k, inti, n.a)
 selesai
 
+fungsi batas_sistem_sah(t: *Bertipe, id: Id): boolan
+    var x = tipe_ambil(t, id)
+    var m = bulat(x.macam)
+    var angka_ = m == bulat(MacamTipe.Bulat) atau m == bulat(MacamTipe.Angka)
+    var tunjuk = m == bulat(MacamTipe.Penunjuk) atau m == bulat(MacamTipe.PenunjukBaca)
+    kembalikan angka_ atau tunjuk
+selesai
+
+# Desain DLL: letak dan tipe batas fungsi `ekspor_sistem`.
+fungsi periksa_ekspor_sistem(
+    t: *Bertipe,
+    bn: *Bernama,
+    dg: *DaftarDiagnostik,
+    k: *Kerja,
+    inti: PohonInti,
+    id: Id,
+)
+    var n = ph.pohon_simpul(inti.pohon, id)
+    jika bulat(n.macam) != bulat(JenisSimpul.Fungsi) maka
+        kembalikan
+    selesai
+    jika (n.nilai_bulat bit_dan ph.fungsi_ekspor_sistem()) == taktanda64(0) maka
+        kembalikan
+    selesai
+    jika k.modul != 0 atau tidak id_kosong_p(n.c) maka
+        lapor(dg, Pesan.EksporSistemLetak, n.rentang, "", "")
+        kembalikan
+    selesai
+    var sah = benar
+    untuk i dalam 0 .. bulat(n.daftar_jumlah) lakukan
+        var p = ph.pohon_simpul(inti.pohon, ph.pohon_anak(inti.pohon, n, i))
+        jika tidak id_kosong_p(p.a) maka
+            var w = tipe_dari_simpul(t, bn, k, inti, p.a)
+            sah = sah dan batas_sistem_sah(t, w)
+        selesai
+    selesai
+    jika tidak id_kosong_p(n.a) maka
+        var w = tipe_dari_simpul(t, bn, k, inti, n.a)
+        sah = sah dan batas_sistem_sah(t, w)
+    selesai
+    jika tidak sah maka
+        lapor(dg, Pesan.EksporSistemTipe, n.rentang, "", "")
+    selesai
+selesai
+
 # Modul ke-`mi`; modul impornya wajib sudah dianalisis (urutan graf).
 ekspor fungsi tipe_deklarasi_modul(
     t: *Bertipe,
@@ -651,6 +696,7 @@ ekspor fungsi tipe_deklarasi_modul(
         var n = ph.pohon_simpul(inti.pohon, id)
         jika bulat(n.macam) != bulat(JenisSimpul.Luar) maka
             dekl_fungsi(t, bn, &k, inti, id)
+            periksa_ekspor_sistem(t, bn, dg, &k, inti, id)
         lainnya
             untuk j dalam 0 .. bulat(n.daftar_jumlah) lakukan
                 dekl_fungsi(t, bn, &k, inti, ph.pohon_anak(inti.pohon, n, j))
