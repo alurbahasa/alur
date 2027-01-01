@@ -20,7 +20,7 @@ angka      = digit { digit } ( "." { digit } [ eksponen ] | eksponen ) .
 eksponen   = ( "e" | "E" ) [ "+" | "-" ] digit { digit } .
 teks       = '"' { karakter-teks | escape } '"' .
 karakter   = "'" ( karakter-satu | escape ) "'" .
-escape     = "\\" ( "n" | "t" | "0" | '"' | "'" | "\\" | "x" heks heks ) .
+escape     = "\\" ( "n" | "r" | "t" | "0" | '"' | "'" | "\\" | "x" heks heks ) .
 kata-kunci = "var" | "jika" | "maka" | "lainnya" | "selama" | "lakukan"
            | "fungsi" | "rekaman" | "galat" | "kembalikan" | "selesai"
            | "benar" | "salah" | "kosong" | "dan" | "atau" | "tidak"

@@ -41,6 +41,9 @@ uji "leksikal: literal"
     pastikan(temu("1.5e-3", "ANGKA 0.0015"), "eksponen")
     pastikan(temu("\"a\\tb\"", "TEKS \"a\\tb\""), "teks")
     pastikan(temu("'A'", "KARAKTER U+0041"), "karakter")
+    pastikan(temu("'\\r'", "KARAKTER U+000D"), "escape r")
+    pastikan(temu("\"\\'\"", "TEKS"), "petik tunggal dalam teks")
+    pastikan(temu("\"\\'\"", "galat") == salah, "petik tunggal sah")
 selesai
 
 uji "leksikal: akhir baris dalam kurung"
@@ -62,6 +65,8 @@ selesai
 uji "leksikal: L0003"
     pastikan(temu("\"\\x4\"", "galat[L0003]"), "teks")
     pastikan(temu("'\\x80'", "hanya `00` sampai `7F`"), "karakter")
+    pastikan(temu("\"\\q\"", "galat[L0003]: escape tak dikenal"), "teks tak dikenal")
+    pastikan(temu("'\\q'", "galat[L0003]: escape tak dikenal"), "karakter tak dikenal")
 selesai
 
 uji "leksikal: L0004"

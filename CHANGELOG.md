@@ -8,6 +8,10 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
 ## [Unreleased]
 
+### Fixed
+
+- Escape tak dikenal dalam teks dan karakter ditolak (`L0003`); `\r` ditambahkan (#405).
+
 ### Removed
 
 - Deklarasi `handle`; pakai tipe baru (`jenis Nama = bulat`).

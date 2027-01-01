@@ -374,22 +374,22 @@ selesai
 
 # ---- Teks dan karakter ----
 
-# Nilai byte escape satu huruf sesudah `\`: n, t, `"`, `\`, 0 (dan `'` bila `karakter`); -1 bila bukan.
-fungsi escape_sederhana(e: bulat, karakter: boolan): bulat
+# Nilai byte escape satu huruf sesudah `\`: n, r, t, `"`, `'`, `\`, 0; -1 bila bukan.
+fungsi escape_sederhana(e: bulat): bulat
     jika e == 'n' maka
         kembalikan 10
+    selesai
+    jika e == 'r' maka
+        kembalikan 13
     selesai
     jika e == 't' maka
         kembalikan 9
     selesai
-    jika e == 34 atau e == 92 maka
+    jika e == 34 atau e == 39 atau e == 92 maka
         kembalikan e
     selesai
     jika e == '0' maka
         kembalikan 0
-    selesai
-    jika karakter dan e == 39 maka
-        kembalikan 39
     selesai
     kembalikan -1
 selesai
@@ -415,7 +415,7 @@ fungsi pindai_teks(k: *Pemindai, mulai: bulat): bulat
                 hentikan
             selesai
             var e = byte_di(k, i + 1)
-            var s = escape_sederhana(e, salah)
+            var s = escape_sederhana(e)
             jika s >= 0 maka
                 bgn.tambah_byte(&isi, byte(s))
                 i = i + 2
@@ -431,6 +431,8 @@ fungsi pindai_teks(k: *Pemindai, mulai: bulat): bulat
                         i = i + 2 + h.jumlah
                     selesai
                 lainnya
+                    lapor(k, Pesan.EscapeTakDikenal, i, i + 2)
+                    ada_salah = benar
                     i = i + 1
                 selesai
             selesai
@@ -506,7 +508,7 @@ fungsi pindai_karakter(k: *Pemindai, mulai: bulat): bulat
             kembalikan karakter_tak_tertutup(k, mulai, i + 1)
         selesai
         var e = byte_di(k, i + 1)
-        var s = escape_sederhana(e, benar)
+        var s = escape_sederhana(e)
         jika s >= 0 maka
             titik = s
             i = i + 2
@@ -527,6 +529,8 @@ fungsi pindai_karakter(k: *Pemindai, mulai: bulat): bulat
                 i = i + 2 + h.jumlah
                 lanjut_biasa = salah
             lainnya
+                lapor(k, Pesan.EscapeTakDikenal, i, i + 2)
+                escape_salah = benar
                 i = i + 1
             selesai
         selesai

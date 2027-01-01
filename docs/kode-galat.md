@@ -10,7 +10,7 @@ Kode tidak dipakai ulang. Pesan lengkap milik berkas di kolom Pemilik (dalam `su
 | --- | --- | --- |
 | L0001 | karakter tidak dikenal | `depan/pesan` |
 | L0002 | teks tidak ditutup | `depan/pesan` |
-| L0003 | escape `\x` tidak sah | `depan/pesan` |
+| L0003 | escape tidak sah | `depan/pesan` |
 | L0004 | literal bulat melebihi 64 bit | `depan/pesan` |
 | L0005 | literal angka di luar jangkauan | `depan/pesan` |
 | L0006 | bentuk literal salah | `depan/pesan` |

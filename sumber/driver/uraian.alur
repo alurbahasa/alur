@@ -37,7 +37,7 @@ ekspor fungsi uraian_baris(i: bulat): BarisUraian
     jika i == 2 maka
         kembalikan BarisUraian(
             kode: "L0003",
-            arti: "escape `\\x` tidak sah",
+            arti: "escape tidak sah",
             pemicu: "tetap a = \"\\x4\"",
             sebab: "`\\x` butuh dua digit heksa.",
             perbaikan: "Tulis dua digit heksa.",

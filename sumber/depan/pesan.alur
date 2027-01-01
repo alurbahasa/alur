@@ -8,6 +8,7 @@ ekspor jenis Pesan
     TeksTakTutup
     EscapeHeks
     EscapeKarakterRentang
+    EscapeTakDikenal
     BulatLimpah
     AngkaLuar
     AwalanTanpaDigit
@@ -165,6 +166,8 @@ ekspor fungsi pesan_kode(p: Pesan): teks
         kasus Pesan.EscapeHeks maka
             kembalikan "L0003"
         kasus Pesan.EscapeKarakterRentang maka
+            kembalikan "L0003"
+        kasus Pesan.EscapeTakDikenal maka
             kembalikan "L0003"
         kasus Pesan.BulatLimpah maka
             kembalikan "L0004"
@@ -425,6 +428,8 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "escape `\\x` butuh dua digit heks"
         kasus Pesan.EscapeKarakterRentang maka
             kembalikan "escape `\\x` pada karakter hanya `00` sampai `7F`"
+        kasus Pesan.EscapeTakDikenal maka
+            kembalikan "escape tak dikenal"
         kasus Pesan.BulatLimpah maka
             kembalikan "literal bulat melebihi 64 bit"
         kasus Pesan.AngkaLuar maka
@@ -655,6 +660,8 @@ ekspor fungsi pesan_catatan(p: Pesan): teks
     cocokkan p
         kasus Pesan.EscapeHeks maka
             kembalikan "contoh: `\\x41`"
+        kasus Pesan.EscapeTakDikenal maka
+            kembalikan "escape sah: `\\n \\r \\t \\0 \\\" \\' \\\\ \\xHH`"
         kasus Pesan.Bidi maka
             kembalikan "karakter ini dapat menyamarkan kode (CVE-2021-42574)"
         kasus Pesan.TidakTerdefinisiTerhalang maka
