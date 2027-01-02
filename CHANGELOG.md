@@ -8,25 +8,14 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
 ## [Unreleased]
 
+## [0.1.0-rc.6] - 2027-01-02
+
 ### Added
 
 - DLL Windows: `alur bangun --jenis dll` dan atribut `ekspor_sistem`.
 - `--format-galat json`: diagnostik satu objek JSON per baris.
 - `--format-galat sarif`: satu log SARIF 2.1.0.
 - `proses.jalankan_tangkap_gabung`: stdout dan stderr anak ditangkap bersama (#422).
-
-### Fixed
-
-- Perkalian pecahan dengan konstanta (misalnya `x * 2.0`) tidak lagi menggagalkan build `rilis` (#416).
-- Escape tak dikenal dalam teks dan karakter ditolak (`L0003`); `\r` ditambahkan (#405).
-- Konversi `modul.T(x)` ke tipe baru modul lain tidak lagi ditolak `T0003` (#408).
-
-### Removed
-
-- Deklarasi `handle`; pakai tipe baru (`jenis Nama = bulat`).
-
-### Added
-
 - `alamat_sistem` menerima `luar fungsi` dengan jumlah parameter bebas, termasuk pecahan.
 - Tipe `luar fungsi` dan `fungsi_dari_penunjuk<F>`: memanggil penunjuk fungsi berkonvensi OS, misalnya metode COM (#413).
 - Paket pengguna boleh memakai bawaan penunjuk di blok `tidak_aman` (#387).
@@ -37,8 +26,15 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 - Paket pengguna boleh mendaftarkan `luar fungsi` sebagai callback lewat `alamat_sistem` di blok
   `tidak_aman` (#386).
 
+### Removed
+
+- Deklarasi `handle`; pakai tipe baru (`jenis Nama = bulat`).
+
 ### Fixed
 
+- Perkalian pecahan dengan konstanta (misalnya `x * 2.0`) tidak lagi menggagalkan build `rilis` (#416).
+- Escape tak dikenal dalam teks dan karakter ditolak (`L0003`); `\r` ditambahkan (#405).
+- Konversi `modul.T(x)` ke tipe baru modul lain tidak lagi ditolak `T0003` (#408).
 - `alur vendor` ikut menyalin dependensi pustaka; bila gagal memeriksa, tidak ada salinan setengah jadi.
 - Pernyataan di tingkat modul kini galat `N0009`, tidak lagi diabaikan diam-diam (#391).
 - Isi blok `tidak_aman` kini ikut diturunkan ke kode.
