@@ -10,14 +10,14 @@ impor inti_alur.posisi ambil rentang_ada_berkas
 impor inti_alur.sumber sebagai sb
 impor inti_alur.tabel ambil Id, indeks
 impor inti_alur.uri ambil jalur_ke_uri, uri_ke_jalur
-impor lsp_alur.json ambil json_medan, json_nilai_teks
+impor lsp_alur.json ambil json_medan, json_nilai_teks, json_simpul
 impor lsp_alur.pesan ambil Bentuk, Pesan, GALAT_METODE, GALAT_PERMINTAAN, GALAT_URAI, bingkai_susun, notifikasi_susun, pesan_lepas, pesan_metode, pesan_urai, tanggapan_galat_susun, tanggapan_susun
 impor lsp_alur.posisi ambil posisi_lsp
 impor driver_alur.argumen ambil argumen_bakukan, argumen_jalur_lepas, argumen_urai
 impor driver_alur.tahap sebagai th
 
 tetap GALAT_BELUM_SIAP = -32002
-tetap KEMAMPUAN = "{\"capabilities\":{\"positionEncoding\":\"utf-16\",\"textDocumentSync\":{\"openClose\":true,\"change\":0,\"save\":true}},\"serverInfo\":{\"name\":\"alur-lsp\"}}"
+tetap KEMAMPUAN = "{\"capabilities\":{\"positionEncoding\":\"utf-16\",\"textDocumentSync\":{\"openClose\":true,\"change\":1,\"save\":true}},\"serverInfo\":{\"name\":\"alur-lsp\"}}"
 
 # Diagnostik terbit: `akar` = folder paket atau berkas yang diperiksa.
 ekspor rekaman Terbit
@@ -25,9 +25,17 @@ ekspor rekaman Terbit
     akar: TeksMilik
 selesai
 
+# Dokumen terbuka; `isi` = teks klien yang belum tentu tersimpan.
+ekspor rekaman Dokumen
+    uri: TeksMilik
+    jalur_: TeksMilik
+    isi: TeksMilik
+selesai
+
 ekspor rekaman Keadaan
     standar: teks # folder pustaka standar
     terbit: Daftar<Terbit>
+    terbuka: Daftar<Dokumen>
     siap: boolan
     ditutup: boolan
     selesai_: boolan
@@ -38,6 +46,7 @@ ekspor fungsi keadaan_awal(standar: teks): Keadaan
     kembalikan Keadaan(
         standar: standar,
         terbit: dft.baru<Terbit>(),
+        terbuka: dft.baru<Dokumen>(),
         siap: salah,
         ditutup: salah,
         selesai_: salah,
@@ -50,7 +59,17 @@ fungsi terbit_lepas(x: Terbit)
     lepas(x.akar)
 selesai
 
+fungsi dokumen_lepas(x: Dokumen)
+    lepas(x.uri)
+    lepas(x.jalur_)
+    lepas(x.isi)
+selesai
+
 ekspor fungsi keadaan_lepas(k: Keadaan)
+    untuk i dalam 0 .. dft.panjang<Dokumen>(k.terbuka) lakukan
+        dokumen_lepas(dft.ambil<Dokumen>(k.terbuka, i))
+    selesai
+    dft.lepas<Dokumen>(k.terbuka)
     untuk i dalam 0 .. dft.panjang<Terbit>(k.terbit) lakukan
         terbit_lepas(dft.ambil<Terbit>(k.terbit, i))
     selesai
@@ -212,6 +231,10 @@ ekspor fungsi periksa_dokumen(k: *Keadaan, uri: teks, jalur_: teks, t: *Pembangu
         akar = paket
     selesai
     var s = th.sesi_awal()
+    untuk i dalam 0 .. dft.panjang<Dokumen>(k.terbuka) lakukan
+        var d = dft.ambil<Dokumen>(k.terbuka, i)
+        sb.daftar_sumber_timpa(&s.sumber, lihat(d.jalur_), lihat(d.isi))
+    selesai
     var a = argumen_urai(isi[0:], &s.diag)
     var milik = argumen_bakukan(&a)
     jika panjang(paket) > 0 maka
@@ -267,15 +290,44 @@ ekspor fungsi periksa_dokumen(k: *Keadaan, uri: teks, jalur_: teks, t: *Pembangu
     th.sesi_lepas(s)
 selesai
 
-# `didOpen`, `didSave`, `didClose`: `params.textDocument.uri`.
-fungsi dokumen(k: *Keadaan, p: Pesan, tutup: boolan, t: *Pembangun)
+fungsi dokumen_buang(k: *Keadaan, uri: teks)
+    var i = dft.panjang<Dokumen>(k.terbuka) - 1
+    selama i >= 0 lakukan
+        var x = dft.ambil<Dokumen>(k.terbuka, i)
+        jika lihat(x.uri) == uri maka
+            dokumen_lepas(x)
+            dft.hapus_di<Dokumen>(&k.terbuka, i)
+        selesai
+        i = i - 1
+    selesai
+selesai
+
+# `text` elemen terakhir `contentChanges` (sinkronisasi penuh); -1 = tidak ada.
+fungsi isi_perubahan(p: Pesan): bulat
+    var c = json_medan(p.json, p.params, "contentChanges")
+    var akhir = -1
+    jika c >= 0 maka
+        var larik = json_simpul(p.json, c)
+        var i = larik.anak
+        selama i >= 0 lakukan
+            akhir = i
+            var x = json_simpul(p.json, i)
+            i = x.saudara
+        selesai
+    selesai
+    kembalikan json_medan(p.json, akhir, "text")
+selesai
+
+# `didOpen`, `didChange`, `didSave`, `didClose`: `params.textDocument.uri`.
+fungsi dokumen(k: *Keadaan, p: Pesan, metode: teks, t: *Pembangun)
     var d = json_medan(p.json, p.params, "textDocument")
     var id = json_medan(p.json, d, "uri")
     jika id < 0 maka
         kembalikan
     selesai
     var uri = json_nilai_teks(p.json, id)
-    jika tutup maka
+    jika metode == "textDocument/didClose" maka
+        dokumen_buang(k, uri)
         terbitkan(uri, "", t)
         var nihil = dft.baru<TeksMilik>()
         perbarui(k, uri, nihil, uri, t)
@@ -284,6 +336,21 @@ fungsi dokumen(k: *Keadaan, p: Pesan, tutup: boolan, t: *Pembangun)
     selesai
     cocokkan uri_ke_jalur(uri)
         kasus Opsi.Ada(j) maka
+            var isi = -1
+            jika metode == "textDocument/didOpen" maka
+                isi = json_medan(p.json, d, "text")
+            lainnya jika metode == "textDocument/didChange" maka
+                isi = isi_perubahan(p)
+            selesai
+            jika isi >= 0 maka
+                dokumen_buang(k, uri)
+                var baru = Dokumen(
+                    uri: salin_teks(uri),
+                    jalur_: salin_teks(lihat(j)),
+                    isi: salin_teks(json_nilai_teks(p.json, isi)),
+                )
+                dft.tambah<Dokumen>(&k.terbuka, baru)
+            selesai
             periksa_dokumen(k, uri, lihat(j), t)
             lepas(j)
         kasus Opsi.Tidak maka
@@ -310,6 +377,12 @@ fungsi permintaan(k: *Keadaan, p: Pesan, metode: teks, t: *Pembangun)
     selesai
 selesai
 
+fungsi dokumen_metode(m: teks): boolan
+    var isi = m == "textDocument/didOpen" atau m == "textDocument/didChange"
+    var lain = m == "textDocument/didSave" atau m == "textDocument/didClose"
+    kembalikan isi atau lain
+selesai
+
 fungsi notifikasi(k: *Keadaan, p: Pesan, metode: teks, t: *Pembangun)
     jika metode == "exit" maka
         k.selesai_ = benar
@@ -318,10 +391,8 @@ fungsi notifikasi(k: *Keadaan, p: Pesan, metode: teks, t: *Pembangun)
         selesai
     lainnya jika tidak k.siap atau k.ditutup maka
         kembalikan
-    lainnya jika metode == "textDocument/didOpen" atau metode == "textDocument/didSave" maka
-        dokumen(k, p, salah, t)
-    lainnya jika metode == "textDocument/didClose" maka
-        dokumen(k, p, benar, t)
+    lainnya jika dokumen_metode(metode) maka
+        dokumen(k, p, metode, t)
     selesai
 selesai
 
