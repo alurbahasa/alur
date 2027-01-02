@@ -1,10 +1,18 @@
-# URI `file:` dan jalur (Desain LSP; RFC 8089, RFC 3986).
+# URI `file:` dan jalur (RFC 8089, RFC 3986); dipakai SARIF dan LSP.
+impor cetak ambil tambah_heks
 impor opsi ambil Opsi
-impor teks ambil TeksMilik, lepas, lihat, sah_utf8
+impor teks ambil TeksMilik, sah_utf8
 impor teks.pembangun sebagai bgn ambil Pembangun
 
 fungsi huruf(c: bulat): boolan
     kembalikan (c >= 65 dan c <= 90) atau (c >= 97 dan c <= 122)
+selesai
+
+# Huruf, angka, dan `-._~/` tidak di-encode (RFC 3986).
+fungsi aman(c: bulat): boolan
+    var angka = c >= 48 dan c <= 57
+    var tanda = c == 45 atau c == 46 atau c == 95 atau c == 126 atau c == 47
+    kembalikan huruf(c) atau angka atau tanda
 selesai
 
 # -1 = bukan digit heksadesimal.
@@ -17,14 +25,6 @@ fungsi digit_hex(c: bulat): bulat
         kembalikan c - 87
     selesai
     kembalikan -1
-selesai
-
-# Karakter jalur tanpa enkode: unreserved, `/`, `:`.
-fungsi polos(c: bulat): boolan
-    jika huruf(c) atau (c >= 48 dan c <= 57) maka
-        kembalikan benar
-    selesai
-    kembalikan c == 45 atau c == 46 atau c == 95 atau c == 126 atau c == 47 atau c == 58
 selesai
 
 # Salah = enkode persen rusak atau `%00`.
@@ -80,24 +80,30 @@ ekspor fungsi uri_ke_jalur(uri: teks): Opsi<TeksMilik>
     kembalikan Opsi.Ada(bgn.ke_teks(h))
 selesai
 
-# `jalur_` mutlak; `\` menjadi `/`.
+# Jalur mutlak jadi `file:`, jalur relatif tetap relatif; `\` menjadi `/`.
 ekspor fungsi jalur_ke_uri(jalur_: teks, t: *Pembangun)
-    bgn.tambah(t, "file://")
-    jika panjang(jalur_) >= 2 dan bulat(jalur_[1]) == 58 maka
-        bgn.tambah(t, "/")
+    var awal = 0
+    jika panjang(jalur_) >= 2 maka
+        jika jalur_[1] == byte(58) maka
+            bgn.tambah(t, "file:///")
+            bgn.tambah_byte(t, jalur_[0])
+            bgn.tambah(t, ":")
+            awal = 2
+        lainnya jika jalur_[0] == byte(47) dan jalur_[1] == byte(47) maka
+            bgn.tambah(t, "file:")
+        lainnya jika jalur_[0] == byte(47) maka
+            bgn.tambah(t, "file://")
+        selesai
     selesai
-    var hex = "0123456789ABCDEF"
-    untuk i dalam 0 .. panjang(jalur_) lakukan
+    untuk i dalam awal .. panjang(jalur_) lakukan
         var c = bulat(jalur_[i])
         jika c == 92 maka
-            c = 47
-        selesai
-        jika polos(c) maka
-            bgn.tambah_byte(t, byte(c))
+            bgn.tambah(t, "/")
+        lainnya jika aman(c) maka
+            bgn.tambah_byte(t, jalur_[i])
         lainnya
             bgn.tambah(t, "%")
-            bgn.tambah_byte(t, hex[c / 16])
-            bgn.tambah_byte(t, hex[c % 16])
+            tambah_heks(t, c, 2)
         selesai
     selesai
 selesai

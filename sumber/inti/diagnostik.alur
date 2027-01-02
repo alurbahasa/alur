@@ -2,7 +2,7 @@
 # `DaftarDiagnostik`; semua teks dan daftar di dalamnya milik daftar sampai `daftar_diagnostik_lepas`.
 # Kode = "<huruf tahap><4 angka>": L leksikal, S sintaksis, M modul, N nama, R sederhanakan, T tipe, I turun, P pass,
 # K kodegen, F format, D driver dan lingkungan, X internal.
-impor cetak ambil json_teks, tambah_heks
+impor cetak ambil json_teks
 impor daftar sebagai dft ambil Daftar
 impor fatal ambil galat_internal
 impor posisi ambil Rentang, rentang_ada_berkas, rentang_tanpa
@@ -10,6 +10,7 @@ impor sumber ambil DaftarSumber, Sumber, daftar_sumber_ambil, sumber_jalur, sumb
 impor tabel ambil Id, id_dari_indeks, indeks
 impor teks ambil TeksMilik, banding, lepas, lihat, salin_teks
 impor teks.pembangun sebagai bgn ambil Pembangun
+impor uri ambil jalur_ke_uri
 impor urut ambil urut_stabil
 impor versi ambil VERSI
 
@@ -401,51 +402,15 @@ ekspor fungsi daftar_diagnostik_cetak_json(d: DaftarDiagnostik, sumber: DaftarSu
     dft.lepas(urutan)
 selesai
 
-# Huruf, angka, dan `-._~/` tidak di-encode (RFC 3986).
-fungsi uri_aman(c: bulat): boolan
-    var huruf = (c >= 65 dan c <= 90) atau (c >= 97 dan c <= 122)
-    var angka = c >= 48 dan c <= 57
-    var tanda = c == 45 atau c == 46 atau c == 95 atau c == 126 atau c == 47
-    kembalikan huruf atau angka atau tanda
-selesai
-
-# String JSON berisi URI: jalur mutlak jadi `file:`, jalur relatif tetap relatif.
-fungsi sarif_uri(p: *Pembangun, jalur: teks)
-    bgn.tambah(p, "\"")
-    var awal = 0
-    jika panjang(jalur) >= 2 maka
-        jika jalur[1] == byte(58) maka
-            bgn.tambah(p, "file:///")
-            bgn.tambah_byte(p, jalur[0])
-            bgn.tambah(p, ":")
-            awal = 2
-        lainnya jika jalur[0] == byte(47) dan jalur[1] == byte(47) maka
-            bgn.tambah(p, "file:")
-        lainnya jika jalur[0] == byte(47) maka
-            bgn.tambah(p, "file://")
-        selesai
-    selesai
-    untuk i dalam awal .. panjang(jalur) lakukan
-        var c = bulat(jalur[i])
-        jika c == 92 maka
-            bgn.tambah(p, "/")
-        lainnya jika uri_aman(c) maka
-            bgn.tambah_byte(p, jalur[i])
-        lainnya
-            bgn.tambah(p, "%")
-            tambah_heks(p, c, 2)
-        selesai
-    selesai
-    bgn.tambah(p, "\"")
-selesai
-
 # `"physicalLocation":{...}`; `r` wajib berberkas.
 fungsi sarif_tempat(p: *Pembangun, sumber: DaftarSumber, r: Rentang)
     var s = daftar_sumber_ambil(sumber, r.berkas)
     var a = sumber_posisi(s, r.mulai)
     var z = sumber_posisi(s, r.akhir)
     bgn.tambah(p, "\"physicalLocation\":{\"artifactLocation\":{\"uri\":")
-    sarif_uri(p, sumber_jalur(s))
+    bgn.tambah(p, "\"")
+    jalur_ke_uri(sumber_jalur(s), p)
+    bgn.tambah(p, "\"")
     bgn.tambah(p, "},\"region\":{\"startLine\":")
     bgn.tambah_bulat(p, bulat(a.baris))
     bgn.tambah(p, ",\"startColumn\":")

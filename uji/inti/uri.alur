@@ -1,8 +1,8 @@
-# Desain LSP: URI `file:` dan jalur.
+# URI `file:` dan jalur.
 impor opsi ambil Opsi
 impor teks ambil lepas, lihat
 impor teks.pembangun sebagai bgn
-impor lsp_alur.uri ambil jalur_ke_uri, uri_ke_jalur
+impor inti_alur.uri ambil jalur_ke_uri, uri_ke_jalur
 
 fungsi jadi(masukan: teks, harap: teks): boolan
     var cocok = salah
