@@ -1,0 +1,30 @@
+# Posisi LSP (Desain LSP): ofset byte ke baris dan kolom UTF-16, keduanya mulai dari 0.
+impor inti_alur.sumber sebagai sb
+
+ekspor rekaman PosisiLsp
+    baris: bulat
+    karakter: bulat
+selesai
+
+# `ofset` <= panjang sumber; selain itu galat fatal (`sumber_posisi`).
+ekspor fungsi posisi_lsp(s: sb.Sumber, ofset: taktanda32): PosisiLsp
+    var p = sb.sumber_posisi(s, ofset)
+    var isi = sb.sumber_isi(s)
+    var akhir = bulat(ofset)
+    var awal = akhir
+    selama awal > 0 dan bulat(isi[awal - 1]) != 10 lakukan
+        awal = awal - 1
+    selesai
+    var unit = 0
+    untuk i dalam awal .. akhir lakukan
+        var b = bulat(isi[i])
+        jika (b bit_dan 192) != 128 maka
+            unit = unit + 1
+        selesai
+        # UTF-8 empat byte = pasangan surogat.
+        jika b >= 240 maka
+            unit = unit + 1
+        selesai
+    selesai
+    kembalikan PosisiLsp(baris: bulat(p.baris) - 1, karakter: unit)
+selesai

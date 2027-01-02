@@ -1,0 +1,21 @@
+# Desain LSP: byte ke UTF-16.
+impor inti_alur.sumber sebagai sb
+impor lsp_alur.posisi ambil posisi_lsp
+
+fungsi di(s: sb.Sumber, ofset: bulat, baris: bulat, karakter: bulat): boolan
+    var p = posisi_lsp(s, taktanda32(ofset))
+    kembalikan p.baris == baris dan p.karakter == karakter
+selesai
+
+uji "posisi: ascii, dua byte, surogat, akhir"
+    var d = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_tambah(&d, "a.alur", "ab\né😀x\n")
+    var s = sb.daftar_sumber_ambil(sb.daftar_sumber_nilai(&d), h.berkas)
+    pastikan(di(s, 0, 0, 0), "awal")
+    pastikan(di(s, 2, 0, 2), "akhir baris")
+    pastikan(di(s, 3, 1, 0), "baris dua")
+    pastikan(di(s, 5, 1, 1), "dua byte")
+    pastikan(di(s, 9, 1, 3), "surogat")
+    pastikan(di(s, 11, 2, 0), "akhir berkas")
+    sb.daftar_sumber_lepas(d)
+selesai
