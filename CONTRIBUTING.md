@@ -16,7 +16,7 @@
 
 - Uji modul pustaka ada di `uji/pustaka/`.
 - Kasus kode galat tahap Tipe: satu berkas `uji/depan/data/tipe/<kode>_<ket>.alur` (`sah` = tanpa galat).
-- Seed = rilis `alur` terbaru, termasuk prarilis (versi dan SHA-256 di `Makefile`). Perilaku ditentukan desain dan uji.
+- Seed = rilis `alur`, termasuk prarilis (versi dan SHA-256 di `Makefile`); dinaikkan hanya bila sumber memerlukan fitur atau perbaikannya. Perilaku ditentukan desain dan uji.
 - Biner kompilator: `make bangun` (hasil di `bangun/`).
 - Swakompilasi: `make swakompilasi` (kompilator membangun dirinya; dua hasil akhir wajib sama).
 - Tolok ukur: `make tolok` (perlu `gcc`; `valgrind` untuk metrik `instruksi`). Pada PR, CI membandingkan `main` dan cabang di Linux dan Windows (Windows hanya `ukuran`); periksa ringkasan selisih sebelum merge. Sesudah merge, CI meng-commit `uji/tolok/acuan_<os>.tsv` ke `main`. Metrik mundur lebih dari 10% setelah diukur ulang: jelaskan di PR.
