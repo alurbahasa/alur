@@ -1,8 +1,71 @@
-# Kode keluar dan pesan `D` (Desain Driver bagian 2). Galat internal: `fatal.kode_keluar`.
+# Kode keluar, pesan `D`, bentuk diagnostik (Desain Driver bagian 2). Galat internal: `fatal`.
 impor daftar sebagai dft
-impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_galat
+impor konsol sebagai ks
+impor opsi ambil Opsi
+impor inti_alur.diagnostik sebagai dg ambil DaftarDiagnostik, Tingkat, diagnostik_galat
+impor inti_alur.sumber sebagai sb
 impor teks ambil lihat, lepas
-impor teks.pembangun sebagai bgn
+impor teks.pembangun sebagai bgn ambil Pembangun
+
+# Bentuk diagnostik (Desain Penanganan Galat bagian 3).
+ekspor jenis FormatGalat
+    Teks
+    Json
+    Sarif
+selesai
+
+# Nilai `--format-galat`.
+ekspor fungsi format_galat_dari(nilai: teks): Opsi<FormatGalat>
+    jika nilai == "teks" maka
+        kembalikan Opsi.Ada(FormatGalat.Teks)
+    selesai
+    jika nilai == "json" maka
+        kembalikan Opsi.Ada(FormatGalat.Json)
+    selesai
+    jika nilai == "sarif" maka
+        kembalikan Opsi.Ada(FormatGalat.Sarif)
+    selesai
+    kembalikan Opsi.Tidak
+selesai
+
+# Semua diagnostik dicetak ke `p`.
+ekspor fungsi pancarkan(
+    f: FormatGalat,
+    d: DaftarDiagnostik,
+    sumber: sb.DaftarSumber,
+    p: *Pembangun,
+)
+    cocokkan f
+        kasus FormatGalat.Teks maka
+            dg.daftar_diagnostik_cetak(d, sumber, p)
+        kasus FormatGalat.Json maka
+            dg.daftar_diagnostik_cetak_json(d, sumber, p)
+        kasus FormatGalat.Sarif maka
+            dg.daftar_diagnostik_cetak_sarif(d, sumber, p)
+    selesai
+selesai
+
+# Benar = `isi` tertulis seluruhnya.
+fungsi cetak(a: ks.Aliran, isi: teks): boolan
+    var sah = salah
+    jika ks.tulis(a, isi) galat _ maka
+    lainnya
+        sah = benar
+    selesai
+    kembalikan sah
+selesai
+
+# Menulis dua penampung ke konsol; gagal tulis = `KELUAR_LINGKUNGAN`.
+ekspor fungsi cetak_hasil(keluaran: teks, kesalahan: teks, kode: bulat): bulat
+    var hasil = kode
+    jika tidak cetak(ks.keluar(), keluaran) maka
+        hasil = KELUAR_LINGKUNGAN
+    selesai
+    jika tidak cetak(ks.galat_keluar(), kesalahan) maka
+        hasil = KELUAR_LINGKUNGAN
+    selesai
+    kembalikan hasil
+selesai
 
 ekspor tetap KELUAR_SUKSES = 0
 ekspor tetap KELUAR_SUMBER = 1

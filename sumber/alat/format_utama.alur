@@ -1,0 +1,16 @@
+# Biner `alur-format` (Desain Ruang Lingkup bagian 5): argumen proses, konsol, kode keluar.
+impor proses ambil argumen
+impor teks.pembangun sebagai bgn
+impor keluar ambil cetak_hasil
+impor rapikan ambil rapikan_perintah
+
+fungsi utama(): bulat
+    var semua = argumen()
+    var keluaran = bgn.baru()
+    var kesalahan = bgn.baru()
+    var kode = rapikan_perintah(semua[1:panjang(semua)], &keluaran, &kesalahan)
+    kode = cetak_hasil(bgn.hasil(keluaran), bgn.hasil(kesalahan), kode)
+    bgn.lepas(keluaran)
+    bgn.lepas(kesalahan)
+    kembalikan kode
+selesai

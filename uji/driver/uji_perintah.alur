@@ -63,21 +63,10 @@ uji "perintah: galat ke stderr"
     pastikan(hasil(sarif[0:], 2, "", "\"ruleId\":\"D0002\""), "sarif")
 selesai
 
-uji "perintah: format"
-    var rapi = ["format", "--periksa", "uji/driver/data/format/rapi.alur"]
-    pastikan(hasil(rapi[0:], 0, "", ""), "rapi")
-    var kotor = ["format", "uji/driver/data/format/kotor.alur", "--periksa"]
-    pastikan(hasil(kotor[0:], 1, "kotor.alur\n", ""), "berubah")
-    # Berkas bergalat tidak menghentikan berkas sesudahnya; galat = 2.
-    var galat_ = [
-        "format",
-        "--periksa",
-        "uji/driver/data/format/galat.alur",
-        "uji/driver/data/format/kotor.alur",
-    ]
-    pastikan(hasil(galat_[0:], 2, "kotor.alur\n", "galat["), "galat")
-    var sela = ["format", "a.alur", "--periksa", "b.alur"]
-    pastikan(hasil(sela[0:], 2, "", "D0001"), "opsi di tengah")
-    var tanpa = ["format"]
-    pastikan(hasil(tanpa[0:], 2, "", "D0001"), "tanpa berkas")
+# Biner uji berada di folder sementara tanpa `alur-format`.
+uji "perintah: format diteruskan"
+    var tiada = ["format", "--periksa", "a.alur"]
+    pastikan(hasil(tiada[0:], 2, "", "alur-format"), "alat tidak ada")
+    var bantuan = ["format", "--bantuan"]
+    pastikan(hasil(bantuan[0:], 0, "alur format", ""), "bantuan")
 selesai

@@ -4,10 +4,10 @@ impor daftar sebagai dft ambil Daftar
 impor jalur ambil induk, nama_berkas
 impor teks ambil TeksMilik, akhir_dengan, banding, lepas, lihat, salin_teks
 impor teks.pembangun sebagai bgn ambil Pembangun
-impor argumen ambil Argumen, FormatGalat, Perintah
+impor argumen ambil Argumen, Perintah
 impor pass_alur.rencana ambil Pass, Profil, daftar_profil, jalankan_pass
 impor pass_alur.mati ambil fungsi_hidup
-impor alat_alur.keluar ambil GalatD, lapor_d
+impor alat_alur.keluar ambil FormatGalat, GalatD, lapor_d, pancarkan
 impor pencari ambil IsiPaket, InfoPaket, ModulPaket, hash_folder, isi_paket_awal, isi_paket_lepas, pencari_susun, pencari_susun_paket, pencari_periksa_impor, pencari_verifikasi, pencari_tolak_taut
 impor alp_susun ambil ModulSusun, alp_susun
 impor paket_alur.alp sebagai wd
@@ -98,7 +98,7 @@ ekspor rekaman Sesi
     profil: Profil
     nama_uji: Daftar<TeksMilik> # nama blok uji, urut nomor
     uji_gagal: bulat
-    berubah: bulat # `format --periksa`
+    kode_alat: bulat # kode keluar alat yang diluncurkan
     format_galat: FormatGalat # `--format-galat`
 selesai
 
@@ -117,7 +117,7 @@ ekspor fungsi sesi_awal(): Sesi
         profil: Profil.Debug,
         nama_uji: dft.baru<TeksMilik>(),
         uji_gagal: 0,
-        berubah: 0,
+        kode_alat: 0,
         format_galat: FormatGalat.Teks,
     )
 selesai
@@ -152,14 +152,7 @@ selesai
 # Semua diagnostik dicetak ke `p`.
 ekspor fungsi sesi_pancarkan(s: *Sesi, p: *Pembangun)
     var sumber = sb.daftar_sumber_nilai(&s.sumber)
-    cocokkan s.format_galat
-        kasus FormatGalat.Teks maka
-            dg.daftar_diagnostik_cetak(s.diag, sumber, p)
-        kasus FormatGalat.Json maka
-            dg.daftar_diagnostik_cetak_json(s.diag, sumber, p)
-        kasus FormatGalat.Sarif maka
-            dg.daftar_diagnostik_cetak_sarif(s.diag, sumber, p)
-    selesai
+    pancarkan(s.format_galat, s.diag, sumber, p)
     s.terpancar = dg.daftar_diagnostik_jumlah(s.diag)
 selesai
 

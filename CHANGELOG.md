@@ -15,6 +15,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 ### Changed
 
 - `.alp` versi antarmuka 5; `.alp` lama wajib dibuat ulang.
+- Pemformat menjadi biner `alur-format` di sebelah `alur`; `alur format` menjalankannya.
 
 ### Fixed
 

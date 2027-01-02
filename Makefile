@@ -33,6 +33,8 @@ bangun:
 	$(SEED) bangun sumber/driver/utama.alur -o bangun/alur0$(EXE)
 	bangun/alur0$(EXE) bangun sumber/driver/utama.alur --profil rilis --pustaka-standar pustaka -o bangun/alur$(EXE)
 	bangun/alur$(EXE) --versi >&2
+	# Desain Ruang Lingkup bagian 5: alat dibangun alur hasil build, bukan seed.
+	bangun/alur$(EXE) bangun sumber/alat/format_utama.alur --profil rilis --pustaka-standar pustaka -o bangun/alur-format$(EXE)
 	# Desain Skrip CI: versi pustaka standar wajib sama dengan kompilator.
 	grep -q "^versi = \"$$(bangun/alur$(EXE) --versi | cut -d' ' -f2)\"" pustaka/alur.paket
 
@@ -59,10 +61,11 @@ kemas: bangun
 	test -n "$(VERSI)"
 	test "$$(bangun/alur$(EXE) --versi | cut -d' ' -f2)" = "$(VERSI)"
 	rm -rf dist && mkdir -p dist/$(ARSIP)
-	cp bangun/alur$(EXE) LICENSE README.md dist/$(ARSIP)/
+	cp bangun/alur$(EXE) bangun/alur-format$(EXE) LICENSE README.md dist/$(ARSIP)/
 	# Pustaka standar tanpa teks sumber, lalu uji pakai dari isi arsip.
 	bangun/alur$(EXE) paket pustaka --pustaka-standar pustaka -o dist/$(ARSIP)/pustaka
 	test -z "$$(find dist/$(ARSIP) -type f -name '*.alur')"
+	dist/$(ARSIP)/alur$(EXE) format --periksa uji/tolok/halo.alur
 	dist/$(ARSIP)/alur$(EXE) bangun uji/tolok/halo.alur -o dist/halo$(EXE)
 	dist/halo$(EXE)
 	rm dist/halo$(EXE)

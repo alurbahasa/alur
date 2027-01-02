@@ -1,0 +1,53 @@
+# Desain Pemformat: opsi dan kode keluar `alur-format`.
+impor alat_alur.rapikan ambil rapikan_perintah
+impor teks ambil memuat
+impor teks.pembangun sebagai bgn
+
+# Benar = kode, potongan stdout, dan potongan stderr sesuai; potongan kosong = penampung kosong.
+fungsi hasil(isi: []teks, kode: bulat, di_keluaran: teks, di_kesalahan: teks): boolan
+    var keluaran = bgn.baru()
+    var kesalahan = bgn.baru()
+    var sah = rapikan_perintah(isi, &keluaran, &kesalahan) == kode
+    jika panjang(di_keluaran) == 0 maka
+        sah = sah dan panjang(bgn.hasil(keluaran)) == 0
+    lainnya
+        sah = sah dan memuat(bgn.hasil(keluaran), di_keluaran)
+    selesai
+    jika panjang(di_kesalahan) == 0 maka
+        sah = sah dan panjang(bgn.hasil(kesalahan)) == 0
+    lainnya
+        sah = sah dan memuat(bgn.hasil(kesalahan), di_kesalahan)
+    selesai
+    bgn.lepas(keluaran)
+    bgn.lepas(kesalahan)
+    kembalikan sah
+selesai
+
+uji "rapikan: kode keluar"
+    var rapi = ["--periksa", "uji/driver/data/format/rapi.alur"]
+    pastikan(hasil(rapi[0:], 0, "", ""), "rapi")
+    var kotor = ["uji/driver/data/format/kotor.alur", "--periksa"]
+    pastikan(hasil(kotor[0:], 1, "kotor.alur\n", ""), "berubah")
+    # Berkas bergalat tidak menghentikan berkas sesudahnya; galat = 2.
+    var galat_ = [
+        "--periksa",
+        "uji/driver/data/format/galat.alur",
+        "uji/driver/data/format/kotor.alur",
+    ]
+    pastikan(hasil(galat_[0:], 2, "kotor.alur\n", "galat["), "galat")
+selesai
+
+uji "rapikan: galat opsi"
+    var sela = ["a.alur", "--periksa", "b.alur"]
+    pastikan(hasil(sela[0:], 2, "", "D0001"), "opsi di tengah")
+    var tanpa = ["--periksa"]
+    pastikan(hasil(tanpa[0:], 2, "", "D0001"), "tanpa berkas")
+    var ganda = ["--periksa", "--periksa", "a.alur"]
+    pastikan(hasil(ganda[0:], 2, "", "D0001"), "berulang")
+    var asing = ["--lain", "a.alur"]
+    pastikan(hasil(asing[0:], 2, "", "D0001"), "tak dikenal")
+    var json = ["uji/driver/data/tidak_ada.alur", "--format-galat", "json"]
+    pastikan(hasil(json[0:], 2, "", "\"kode\":\"D0002\""), "json")
+    var bentuk = ["a.alur", "--format-galat", "xml"]
+    pastikan(hasil(bentuk[0:], 2, "", "D0001"), "bentuk")
+selesai

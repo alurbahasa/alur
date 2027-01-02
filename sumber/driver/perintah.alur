@@ -50,13 +50,11 @@ ekspor fungsi perintah_jalankan(isi: []teks, keluaran: *Pembangun, kesalahan: *P
     bgn.tambah(keluaran, bgn.hasil(s.keluaran))
     th.sesi_pancarkan(&s, kesalahan)
     var kode = kode_keluar_hasil(s.diag)
-    jika kode == KELUAR_SUKSES dan (s.uji_gagal > 0 atau s.berubah > 0) maka
+    jika kode == KELUAR_SUKSES dan s.uji_gagal > 0 maka
         kode = KELUAR_SUMBER
     selesai
-    # `format`: galat apa pun = 2; 1 khusus "berubah".
-    var format_ = bulat(a.perintah) == bulat(Perintah.Format)
-    jika format_ dan s.diag.jumlah_galat > 0 maka
-        kode = KELUAR_LINGKUNGAN
+    jika kode == KELUAR_SUKSES maka
+        kode = s.kode_alat
     selesai
     jika panjang(isi) == 0 maka
         bantuan_susun("", kesalahan)

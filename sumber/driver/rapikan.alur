@@ -1,43 +1,33 @@
-# Perintah `format` (Desain Pemformat): tiap berkas dibaca, dirapikan, lalu ditulis atomik.
+# `alur format` (Desain Ruang Lingkup bagian 5): jalankan `alur-format` di folder biner `alur`.
+impor proses sebagai pr
+impor teks ambil lepas, lihat
 impor teks.pembangun sebagai bgn
-impor inti_alur.sumber sebagai sb
-impor pemformat_alur.pemformat ambil pemformat_format
+impor inti_alur.target ambil Os
+impor target_alur.target ambil target_host
 impor argumen ambil Argumen
-impor alat_alur.tulis ambil tulis_atomik_teks
-impor alat_alur.keluar ambil GalatD, lapor_d
+impor alat_alur.keluar ambil GalatD, KELUAR_LINGKUNGAN, lapor_d
 impor tahap sebagai th
 
-fungsi rapikan_isi(s: *th.Sesi, jalur_: teks, isi: teks, periksa: boolan)
-    var b = bgn.baru()
-    jika pemformat_format(&s.sumber, jalur_, isi, &b, &s.diag) maka
-        jika bgn.hasil(b) != isi maka
-            jika periksa maka
-                s.berubah = s.berubah + 1
-                bgn.tambah(&s.keluaran, jalur_)
-                bgn.tambah(&s.keluaran, "\n")
-            lainnya jika tidak tulis_atomik_teks(jalur_, bgn.hasil(b)) maka
-                lapor_d(&s.diag, GalatD.KeluaranGagal, jalur_)
-            selesai
+# Kode keluar `alur-format` di `s.kode_alat`; galat meluncurkannya di `s.diag`.
+ekspor fungsi rapikan_jalankan(s: *th.Sesi, a: Argumen)
+    var folder = pr.folder_biner()
+    var jalur_ = bgn.baru()
+    bgn.tambah(&jalur_, lihat(folder))
+    bgn.tambah(&jalur_, "/alur-format")
+    var host = target_host()
+    jika bulat(host.os) == bulat(Os.Windows) maka
+        bgn.tambah(&jalur_, ".exe")
+    selesai
+    jika pr.jalankan(bgn.hasil(jalur_), a.berkas) galat _ maka
+        lapor_d(&s.diag, GalatD.FolderTakTerbaca, bgn.hasil(jalur_))
+    lainnya kode
+        # Di luar 0..255 = anak berhenti tidak wajar.
+        jika kode < 0 atau kode > 255 maka
+            s.kode_alat = KELUAR_LINGKUNGAN
+        lainnya
+            s.kode_alat = kode
         selesai
     selesai
-    bgn.lepas(b)
-selesai
-
-fungsi rapikan_satu(s: *th.Sesi, jalur_: teks, periksa: boolan)
-    var asal = sb.daftar_sumber_awal()
-    var h = sb.daftar_sumber_muat(&asal, jalur_)
-    jika bulat(h.status) == bulat(sb.StatusSumber.Berhasil) maka
-        var berkas = sb.daftar_sumber_ambil(sb.daftar_sumber_nilai(&asal), h.berkas)
-        rapikan_isi(s, jalur_, sb.sumber_isi(berkas), periksa)
-    lainnya
-        lapor_d(&s.diag, GalatD.FolderTakTerbaca, jalur_)
-    selesai
-    sb.daftar_sumber_lepas(asal)
-selesai
-
-# Galat ada di `s.diag`; jumlah berkas yang berubah (`--periksa`) di `s.berubah`.
-ekspor fungsi rapikan_jalankan(s: *th.Sesi, a: Argumen)
-    untuk i dalam 0 .. panjang(a.berkas) lakukan
-        rapikan_satu(s, a.berkas[i], a.periksa)
-    selesai
+    bgn.lepas(jalur_)
+    lepas(folder)
 selesai

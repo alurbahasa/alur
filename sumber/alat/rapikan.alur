@@ -1,0 +1,134 @@
+# `alur-format` (Desain Pemformat): urai opsi, tiap berkas dirapikan lalu ditulis atomik.
+impor opsi ambil Opsi
+impor teks.pembangun sebagai bgn ambil Pembangun
+impor inti_alur.diagnostik sebagai dg ambil DaftarDiagnostik
+impor inti_alur.sumber sebagai sb
+impor pemformat_alur.pemformat ambil pemformat_format
+impor keluar ambil FormatGalat, GalatD, KELUAR_LINGKUNGAN, KELUAR_SUKSES, KELUAR_SUMBER, format_galat_dari, lapor_d, pancarkan
+impor tulis ambil tulis_atomik_teks
+
+rekaman Rapikan
+    sumber: sb.DaftarSumber
+    diag: DaftarDiagnostik
+    periksa: boolan
+    bentuk: FormatGalat
+    awal: bulat # irisan berkas pada argumen
+    akhir: bulat
+    berubah: bulat
+selesai
+
+# Salah = sudah dilaporkan. Berkas wajib berurutan; opsi di depan atau belakangnya.
+fungsi urai(r: *Rapikan, isi: []teks): boolan
+    var ada_bentuk = salah
+    var i = 0
+    selama i < panjang(isi) lakukan
+        var x = isi[i]
+        i = i + 1
+        var berstrip = salah
+        jika panjang(x) > 0 maka
+            berstrip = x[0] == byte(45)
+        selesai
+        jika tidak berstrip maka
+            jika panjang(x) == 0 maka
+                lapor_d(&r.diag, GalatD.NilaiTakSah, x)
+                kembalikan salah
+            selesai
+            jika r.akhir == 0 maka
+                r.awal = i - 1
+            lainnya jika r.akhir != i - 1 maka
+                lapor_d(&r.diag, GalatD.ArgumenBerlebih, x)
+                kembalikan salah
+            selesai
+            r.akhir = i
+        lainnya jika x == "--periksa" maka
+            jika r.periksa maka
+                lapor_d(&r.diag, GalatD.OpsiBerulang, x)
+                kembalikan salah
+            selesai
+            r.periksa = benar
+        lainnya jika x == "--format-galat" maka
+            jika ada_bentuk maka
+                lapor_d(&r.diag, GalatD.OpsiBerulang, x)
+                kembalikan salah
+            selesai
+            ada_bentuk = benar
+            jika i >= panjang(isi) maka
+                lapor_d(&r.diag, GalatD.OpsiTanpaNilai, x)
+                kembalikan salah
+            selesai
+            var f = format_galat_dari(isi[i])
+            cocokkan f
+                kasus Opsi.Ada(bentuk) maka
+                    r.bentuk = bentuk
+                kasus Opsi.Tidak maka
+                    lapor_d(&r.diag, GalatD.NilaiTakSah, isi[i])
+                    kembalikan salah
+            selesai
+            i = i + 1
+        lainnya
+            lapor_d(&r.diag, GalatD.OpsiTakDikenal, x)
+            kembalikan salah
+        selesai
+    selesai
+    jika r.akhir == 0 maka
+        lapor_d(&r.diag, GalatD.ArgumenKurang, "format")
+        kembalikan salah
+    selesai
+    kembalikan benar
+selesai
+
+fungsi rapikan_isi(r: *Rapikan, jalur_: teks, isi: teks, keluaran: *Pembangun)
+    var b = bgn.baru()
+    jika pemformat_format(&r.sumber, jalur_, isi, &b, &r.diag) maka
+        jika bgn.hasil(b) != isi maka
+            jika r.periksa maka
+                r.berubah = r.berubah + 1
+                bgn.tambah(keluaran, jalur_)
+                bgn.tambah(keluaran, "\n")
+            lainnya jika tidak tulis_atomik_teks(jalur_, bgn.hasil(b)) maka
+                lapor_d(&r.diag, GalatD.KeluaranGagal, jalur_)
+            selesai
+        selesai
+    selesai
+    bgn.lepas(b)
+selesai
+
+fungsi rapikan_satu(r: *Rapikan, jalur_: teks, keluaran: *Pembangun)
+    var asal = sb.daftar_sumber_awal()
+    var h = sb.daftar_sumber_muat(&asal, jalur_)
+    jika bulat(h.status) == bulat(sb.StatusSumber.Berhasil) maka
+        var berkas = sb.daftar_sumber_ambil(sb.daftar_sumber_nilai(&asal), h.berkas)
+        rapikan_isi(r, jalur_, sb.sumber_isi(berkas), keluaran)
+    lainnya
+        lapor_d(&r.diag, GalatD.FolderTakTerbaca, jalur_)
+    selesai
+    sb.daftar_sumber_lepas(asal)
+selesai
+
+# `isi` = argumen tanpa nama biner. Hasil: 0 rapi; 1 `--periksa` menemukan perubahan; 2 galat.
+ekspor fungsi rapikan_perintah(isi: []teks, keluaran: *Pembangun, kesalahan: *Pembangun): bulat
+    var r = Rapikan(
+        sumber: sb.daftar_sumber_awal(),
+        diag: dg.daftar_diagnostik_awal(),
+        periksa: salah,
+        bentuk: FormatGalat.Teks,
+        awal: 0,
+        akhir: 0,
+        berubah: 0,
+    )
+    jika urai(&r, isi) maka
+        untuk i dalam r.awal .. r.akhir lakukan
+            rapikan_satu(&r, isi[i], keluaran)
+        selesai
+    selesai
+    pancarkan(r.bentuk, r.diag, sb.daftar_sumber_nilai(&r.sumber), kesalahan)
+    var kode = KELUAR_SUKSES
+    jika r.diag.jumlah_galat > 0 maka
+        kode = KELUAR_LINGKUNGAN
+    lainnya jika r.berubah > 0 maka
+        kode = KELUAR_SUMBER
+    selesai
+    dg.daftar_diagnostik_lepas(r.diag)
+    sb.daftar_sumber_lepas(r.sumber)
+    kembalikan kode
+selesai

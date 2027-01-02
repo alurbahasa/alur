@@ -16,4 +16,3 @@ pass_alur = { jalur = "../pass" }
 tengah_alur = { jalur = "../tengah" }
 kodegen_alur = { jalur = "../kodegen" }
 format_alur = { jalur = "../format" }
-pemformat_alur = { jalur = "../pemformat" }

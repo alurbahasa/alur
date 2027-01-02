@@ -1,6 +1,6 @@
 # Argumen baris perintah dan teks bantuan (Desain Struktur Kompilator bagian 1).
 # Masukan tanpa nama biner; teks hasil meminjam dari argumen.
-impor alat_alur.keluar ambil GalatD, lapor_d
+impor alat_alur.keluar ambil FormatGalat, GalatD, format_galat_dari, lapor_d
 impor inti_alur.diagnostik ambil DaftarDiagnostik, kode_sah
 impor inti_alur.target ambil Keluaran, Os, Subsistem, Target
 impor target_alur.target ambil target_cari, target_host
@@ -8,13 +8,6 @@ impor pass_alur.rencana ambil Profil, profil_cari
 impor opsi ambil Opsi
 impor jalur ambil dari_asli
 impor teks ambil TeksMilik, lepas, lihat
-
-# Bentuk diagnostik (Desain Penanganan Galat bagian 3).
-ekspor jenis FormatGalat
-    Teks
-    Json
-    Sarif
-selesai
 
 ekspor jenis Perintah
     TakSah
@@ -36,8 +29,7 @@ ekspor rekaman Argumen
     tahap: teks # `cetak`
     folder: teks # `vendor`
     masukan: teks # sumber, modul, kode, atau topik bantuan
-    berkas: []teks # `format`: argumen posisi berurutan
-    periksa: boolan
+    berkas: []teks # `format`: argumen mentah untuk `alur-format`
     keluaran: teks
     target: Target
     profil: Profil
@@ -404,13 +396,13 @@ fungsi opsi_isi(a: *Argumen, bit: bulat, nilai: teks, d: *DaftarDiagnostik): boo
         selesai
     selesai
     jika bit == 1024 maka
-        jika nilai == "json" maka
-            a.format_galat = FormatGalat.Json
-        lainnya jika nilai == "sarif" maka
-            a.format_galat = FormatGalat.Sarif
-        lainnya jika nilai != "teks" maka
-            lapor_d(d, GalatD.NilaiTakSah, nilai)
-            kembalikan salah
+        var f = format_galat_dari(nilai)
+        cocokkan f
+            kasus Opsi.Ada(x) maka
+                a.format_galat = x
+            kasus Opsi.Tidak maka
+                lapor_d(d, GalatD.NilaiTakSah, nilai)
+                kembalikan salah
         selesai
     selesai
     kembalikan benar
@@ -428,10 +420,7 @@ fungsi posisi_isi(a: *Argumen, ke: bulat, nilai: teks, d: *DaftarDiagnostik): bo
         lapor_d(d, GalatD.ArgumenBerlebih, nilai)
         kembalikan salah
     selesai
-    # Daftar berkas diiris dari `isi` oleh `urai_sisa`.
-    jika bulat(a.perintah) == bulat(Perintah.Format) maka
-        kembalikan benar
-    selesai
+
     jika cetak_ dan ke == 0 maka
         a.tahap = nilai
         kembalikan benar
@@ -455,11 +444,21 @@ fungsi posisi_isi(a: *Argumen, ke: bulat, nilai: teks, d: *DaftarDiagnostik): bo
 selesai
 
 fungsi urai_sisa(a: *Argumen, isi: []teks, d: *DaftarDiagnostik): boolan
+    # `format`: argumen diteruskan utuh; `alur-format` satu-satunya pengurainya.
+    jika bulat(a.perintah) == bulat(Perintah.Format) maka
+        untuk j dalam 1 .. panjang(isi) lakukan
+            jika alias_bantuan(isi[j]) maka
+                a.perintah = Perintah.Bantuan
+                a.masukan = isi[0]
+                kembalikan benar
+            selesai
+        selesai
+        a.berkas = isi[1:panjang(isi)]
+        kembalikan benar
+    selesai
     var terpakai = 0
     var ke = 0
     var i = 1
-    var awal_posisi = 0
-    var akhir_posisi = 0
     selama i < panjang(isi) lakukan
         var x = isi[i]
         i = i + 1
@@ -471,16 +470,7 @@ fungsi urai_sisa(a: *Argumen, isi: []teks, d: *DaftarDiagnostik): boolan
             jika tidak posisi_isi(a, ke, x, d) maka
                 kembalikan salah
             selesai
-            # Berkas `format` wajib berurutan.
-            var daftar_ = bulat(a.perintah) == bulat(Perintah.Format)
-            jika daftar_ dan ke > 0 dan akhir_posisi != i - 1 maka
-                lapor_d(d, GalatD.ArgumenBerlebih, x)
-                kembalikan salah
-            selesai
-            jika ke == 0 maka
-                awal_posisi = i - 1
-            selesai
-            akhir_posisi = i
+
             ke = ke + 1
         lainnya
             # `alur <perintah> --bantuan` = `alur --bantuan <perintah>`.
@@ -500,16 +490,14 @@ fungsi urai_sisa(a: *Argumen, isi: []teks, d: *DaftarDiagnostik): boolan
                 kembalikan salah
             selesai
             terpakai = terpakai + bit
-            jika bit == 16 atau bit == 64 atau bit == 128 maka
+            jika bit == 16 atau bit == 64 maka
                 jika bit == 16 maka
                     a.waktu = benar
                 selesai
                 jika bit == 64 maka
                     a.beku = benar
                 selesai
-                jika bit == 128 maka
-                    a.periksa = benar
-                selesai
+
             lainnya
                 jika i >= panjang(isi) maka
                     lapor_d(d, GalatD.OpsiTanpaNilai, x)
@@ -522,9 +510,7 @@ fungsi urai_sisa(a: *Argumen, isi: []teks, d: *DaftarDiagnostik): boolan
             selesai
         selesai
     selesai
-    jika bulat(a.perintah) == bulat(Perintah.Format) maka
-        a.berkas = isi[awal_posisi:akhir_posisi]
-    selesai
+
     var akhir = baris_dari(a.perintah)
     jika ke < akhir.wajib maka
         lapor_d(d, GalatD.ArgumenKurang, isi[0])
@@ -557,7 +543,6 @@ ekspor fungsi argumen_urai(isi: []teks, d: *DaftarDiagnostik): Argumen
         folder: "",
         masukan: "",
         berkas: isi[0:0],
-        periksa: salah,
         keluaran: "",
         target: target_host(),
         profil: Profil.Debug,

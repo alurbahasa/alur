@@ -7,3 +7,5 @@ stabilitas = "uji"
 
 [dependensi]
 inti_alur = { jalur = "../inti" }
+depan_alur = { jalur = "../depan" }
+pemformat_alur = { jalur = "../pemformat" }
