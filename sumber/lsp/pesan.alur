@@ -1,0 +1,210 @@
+# Bingkai dan pesan JSON-RPC 2.0 (Desain LSP). Batas pesan 16 MiB.
+impor konsol sebagai ks
+impor opsi ambil Opsi
+impor teks ambil TeksMilik, huruf_kecil, lepas, lihat, pangkas
+impor teks.pembangun sebagai bgn ambil Pembangun
+impor inti_alur.cetak ambil json_teks
+impor json ambil Json, Macam, json_lepas, json_medan, json_nilai_teks, json_simpul, json_urai
+
+ekspor tetap BATAS_PESAN = 16777216
+tetap BATAS_BARIS = 8192
+tetap BATAS_KEPALA = 32
+
+ekspor tetap GALAT_URAI = -32700
+ekspor tetap GALAT_PERMINTAAN = -32600
+ekspor tetap GALAT_METODE = -32601
+
+# Panjang dari baris kepala; -1 = kepala lain, -2 = `Content-Length` tidak sah.
+ekspor fungsi kepala_panjang(baris: teks): bulat
+    var awalan = "content-length:"
+    var l = panjang(awalan)
+    jika panjang(baris) < l maka
+        kembalikan -1
+    selesai
+    var k = huruf_kecil(baris[0:l])
+    var cocok = lihat(k) == awalan
+    lepas(k)
+    jika tidak cocok maka
+        kembalikan -1
+    selesai
+    var v = pangkas(baris[l:panjang(baris)])
+    jika panjang(v) == 0 atau panjang(v) > 8 maka
+        kembalikan -2
+    selesai
+    var n = 0
+    untuk i dalam 0 .. panjang(v) lakukan
+        var c = bulat(v[i])
+        jika c < 48 atau c > 57 maka
+            kembalikan -2
+        selesai
+        n = n * 10 + (c - 48)
+    selesai
+    jika n > BATAS_PESAN maka
+        kembalikan -2
+    selesai
+    kembalikan n
+selesai
+
+ekspor jenis Bingkai
+    Isi(TeksMilik)
+    Akhir # masukan habis di antara pesan
+    Rusak # aliran tidak dapat diselaraskan lagi
+selesai
+
+ekspor fungsi bingkai_baca(a: ks.Aliran): Bingkai
+    var n = -1
+    var ke = 0
+    var selesai_ = salah
+    var rusak = salah
+    var habis = salah
+    selama tidak selesai_ dan tidak rusak dan tidak habis lakukan
+        jika ks.baca_baris_maks(a, BATAS_BARIS) galat _ maka
+            rusak = benar
+        lainnya h
+            cocokkan h
+                kasus Opsi.Tidak maka
+                    habis = benar
+                kasus Opsi.Ada(t) maka
+                    var baris = lihat(t)
+                    jika panjang(baris) == 0 maka
+                        selesai_ = benar
+                    lainnya
+                        var k = kepala_panjang(baris)
+                        jika k == -2 atau (k >= 0 dan n >= 0) maka
+                            rusak = benar
+                        lainnya jika k >= 0 maka
+                            n = k
+                        selesai
+                    selesai
+                    lepas(t)
+            selesai
+        selesai
+        ke = ke + 1
+        jika ke > BATAS_KEPALA maka
+            rusak = benar
+        selesai
+    selesai
+    jika habis dan ke == 1 maka
+        kembalikan Bingkai.Akhir
+    selesai
+    jika rusak atau habis atau n < 0 maka
+        kembalikan Bingkai.Rusak
+    selesai
+    jika ks.baca_tepat(a, n) galat _ maka
+        kembalikan Bingkai.Rusak
+    lainnya h
+        cocokkan h
+            kasus Opsi.Ada(t) maka
+                kembalikan Bingkai.Isi(t)
+            kasus Opsi.Tidak maka
+                kembalikan Bingkai.Rusak
+        selesai
+    selesai
+    kembalikan Bingkai.Rusak
+selesai
+
+ekspor fungsi bingkai_susun(isi: teks, t: *Pembangun)
+    bgn.tambah(t, "Content-Length: ")
+    bgn.tambah_bulat(t, panjang(isi))
+    bgn.tambah(t, "\r\n\r\n")
+    bgn.tambah(t, isi)
+selesai
+
+ekspor jenis Bentuk
+    TakTerurai
+    TakSah
+    Permintaan
+    Notifikasi
+    Tanggapan
+selesai
+
+# Simpul `id`, `metode`, `params`: -1 = tidak ada.
+ekspor rekaman Pesan
+    json: Json
+    bentuk: Bentuk
+    id: bulat
+    metode: bulat
+    params: bulat
+selesai
+
+fungsi adalah_macam(j: Json, id: bulat, m: Macam): boolan
+    jika id < 0 maka
+        kembalikan salah
+    selesai
+    var s = json_simpul(j, id)
+    kembalikan bulat(s.macam) == bulat(m)
+selesai
+
+ekspor fungsi pesan_urai(isi: teks): Pesan
+    var j = json_urai(isi)
+    var bentuk = Bentuk.TakSah
+    var id = json_medan(j, j.akar, "id")
+    var metode = json_medan(j, j.akar, "method")
+    var params = json_medan(j, j.akar, "params")
+    var versi = json_medan(j, j.akar, "jsonrpc")
+    var id_sah = adalah_macam(j, id, Macam.Angka) atau adalah_macam(j, id, Macam.Teks)
+    var sah = adalah_macam(j, versi, Macam.Teks)
+    jika sah maka
+        sah = json_nilai_teks(j, versi) == "2.0" dan (id < 0 atau id_sah)
+    selesai
+    jika j.akar < 0 maka
+        bentuk = Bentuk.TakTerurai
+    lainnya jika sah dan adalah_macam(j, metode, Macam.Teks) maka
+        bentuk = Bentuk.Notifikasi
+        jika id >= 0 maka
+            bentuk = Bentuk.Permintaan
+        selesai
+    lainnya jika sah dan metode < 0 dan id >= 0 maka
+        bentuk = Bentuk.Tanggapan
+    selesai
+    kembalikan Pesan(json: j, bentuk: bentuk, id: id, metode: metode, params: params)
+selesai
+
+ekspor fungsi pesan_metode(p: Pesan): teks
+    jika p.metode < 0 maka
+        kembalikan ""
+    selesai
+    kembalikan json_nilai_teks(p.json, p.metode)
+selesai
+
+ekspor fungsi pesan_lepas(p: Pesan)
+    json_lepas(p.json)
+selesai
+
+# `{"jsonrpc":"2.0","id":...`; id tidak sah atau tidak ada = `null`.
+fungsi kepala_tanggapan(p: Pesan, t: *Pembangun)
+    bgn.tambah(t, "{\"jsonrpc\":\"2.0\",\"id\":")
+    jika adalah_macam(p.json, p.id, Macam.Angka) maka
+        bgn.tambah(t, json_nilai_teks(p.json, p.id))
+    lainnya jika adalah_macam(p.json, p.id, Macam.Teks) maka
+        json_teks(t, json_nilai_teks(p.json, p.id))
+    lainnya
+        bgn.tambah(t, "null")
+    selesai
+selesai
+
+# `hasil` = JSON jadi.
+ekspor fungsi tanggapan_susun(p: Pesan, hasil: teks, t: *Pembangun)
+    kepala_tanggapan(p, t)
+    bgn.tambah(t, ",\"result\":")
+    bgn.tambah(t, hasil)
+    bgn.tambah(t, "}")
+selesai
+
+ekspor fungsi tanggapan_galat_susun(p: Pesan, kode: bulat, keterangan: teks, t: *Pembangun)
+    kepala_tanggapan(p, t)
+    bgn.tambah(t, ",\"error\":{\"code\":")
+    bgn.tambah_bulat(t, kode)
+    bgn.tambah(t, ",\"message\":")
+    json_teks(t, keterangan)
+    bgn.tambah(t, "}}")
+selesai
+
+# `params` = JSON jadi.
+ekspor fungsi notifikasi_susun(metode: teks, params: teks, t: *Pembangun)
+    bgn.tambah(t, "{\"jsonrpc\":\"2.0\",\"method\":")
+    json_teks(t, metode)
+    bgn.tambah(t, ",\"params\":")
+    bgn.tambah(t, params)
+    bgn.tambah(t, "}")
+selesai

@@ -1,0 +1,50 @@
+# Desain LSP: kepala bingkai, bentuk pesan JSON-RPC, dan tanggapan.
+impor lsp_alur.pesan ambil Bentuk, Pesan, bingkai_susun, kepala_panjang, notifikasi_susun, pesan_lepas, pesan_metode, pesan_urai, tanggapan_galat_susun, tanggapan_susun
+impor teks.pembangun sebagai bgn
+
+fungsi berbentuk(isi: teks, b: Bentuk): boolan
+    var p = pesan_urai(isi)
+    var hasil = bulat(p.bentuk) == bulat(b)
+    pesan_lepas(p)
+    kembalikan hasil
+selesai
+
+uji "pesan: kepala"
+    pastikan(kepala_panjang("Content-Length: 12") == 12, "sah")
+    pastikan(kepala_panjang("content-length:0") == 0, "huruf kecil")
+    pastikan(kepala_panjang("Content-Type: x") == -1, "lain")
+    pastikan(kepala_panjang("Content-Length: ") == -2, "kosong")
+    pastikan(kepala_panjang("Content-Length: -1") == -2, "negatif")
+    pastikan(kepala_panjang("Content-Length: 16777216") == 16777216, "batas")
+    pastikan(kepala_panjang("Content-Length: 16777217") == -2, "lewat batas")
+selesai
+
+uji "pesan: bentuk"
+    pastikan(berbentuk("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"m\"}", Bentuk.Permintaan), "permintaan")
+    pastikan(berbentuk("{\"jsonrpc\":\"2.0\",\"method\":\"m\"}", Bentuk.Notifikasi), "notifikasi")
+    pastikan(berbentuk("{\"jsonrpc\":\"2.0\",\"id\":\"a\",\"result\":0}", Bentuk.Tanggapan), "tanggapan")
+    pastikan(berbentuk("{\"jsonrpc\":\"1.0\",\"method\":\"m\"}", Bentuk.TakSah), "versi")
+    pastikan(berbentuk("[]", Bentuk.TakSah), "larik")
+    pastikan(berbentuk("{", Bentuk.TakTerurai), "rusak")
+selesai
+
+uji "pesan: susun"
+    var p = pesan_urai("{\"jsonrpc\":\"2.0\",\"id\":\"a\\\"\",\"method\":\"x\"}")
+    pastikan(pesan_metode(p) == "x", "metode")
+    var t = bgn.baru()
+    tanggapan_susun(p, "null", &t)
+    pastikan(bgn.hasil(t) == "{\"jsonrpc\":\"2.0\",\"id\":\"a\\\"\",\"result\":null}", "hasil")
+    bgn.lepas(t)
+    var g = bgn.baru()
+    tanggapan_galat_susun(p, -32601, "tiada", &g)
+    pastikan(bgn.hasil(g) == "{\"jsonrpc\":\"2.0\",\"id\":\"a\\\"\",\"error\":{\"code\":-32601,\"message\":\"tiada\"}}", "galat")
+    bgn.lepas(g)
+    var n = bgn.baru()
+    notifikasi_susun("m", "{}", &n)
+    var b = bgn.baru()
+    bingkai_susun(bgn.hasil(n), &b)
+    pastikan(bgn.hasil(b) == "Content-Length: 42\r\n\r\n{\"jsonrpc\":\"2.0\",\"method\":\"m\",\"params\":{}}", "bingkai")
+    bgn.lepas(n)
+    bgn.lepas(b)
+    pesan_lepas(p)
+selesai

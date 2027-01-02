@@ -1,0 +1,60 @@
+# Desain LSP: urai JSON sah, salah, dan batas.
+impor lsp_alur.json ambil json_bulat, json_lepas, json_medan, json_nilai_teks, json_urai
+impor opsi ambil Opsi
+impor teks.pembangun sebagai bgn
+
+fungsi sah(s: teks): boolan
+    var j = json_urai(s)
+    var hasil = j.akar >= 0
+    json_lepas(j)
+    kembalikan hasil
+selesai
+
+fungsi bersarang(n: bulat): boolan
+    var b = bgn.baru()
+    untuk i dalam 0 .. n lakukan
+        bgn.tambah(&b, "[")
+    selesai
+    untuk i dalam 0 .. n lakukan
+        bgn.tambah(&b, "]")
+    selesai
+    var hasil = sah(bgn.hasil(b))
+    bgn.lepas(b)
+    kembalikan hasil
+selesai
+
+uji "json: medan, teks, angka"
+    var j = json_urai(" {\"a\":{\"b\":\"x\\n\\u00e9\\ud83d\\ude00\"},\"id\":-12,\"id\":7} ")
+    pastikan(j.akar >= 0, "sah")
+    var b = json_medan(j, json_medan(j, j.akar, "a"), "b")
+    pastikan(json_nilai_teks(j, b) == "x\né😀", "teks")
+    var angka = 0
+    var n = json_bulat(j, json_medan(j, j.akar, "id"))
+    cocokkan n
+        kasus Opsi.Ada(x) maka
+            angka = x
+        kasus Opsi.Tidak maka
+            angka = -1
+    selesai
+    pastikan(angka == 7, "kunci terakhir")
+    pastikan(json_medan(j, j.akar, "z") == -1, "tiada")
+    json_lepas(j)
+selesai
+
+uji "json: sah dan salah"
+    pastikan(sah("[1,2.5e-3,true,false,null,{},[]]"), "sah")
+    pastikan(tidak sah(""), "kosong")
+    pastikan(tidak sah("[1,]"), "koma ekor")
+    pastikan(tidak sah("{\"a\" 1}"), "tanpa titik dua")
+    pastikan(tidak sah("01"), "nol depan")
+    pastikan(tidak sah("1 2"), "sisa")
+    pastikan(tidak sah("\"a"), "teks terbuka")
+    pastikan(tidak sah("\"\\ud800\""), "surogat tunggal")
+    pastikan(tidak sah("\"a\nb\""), "kontrol")
+    pastikan(tidak sah("tru"), "kata")
+selesai
+
+uji "json: batas kedalaman"
+    pastikan(bersarang(64), "64")
+    pastikan(tidak bersarang(65), "65")
+selesai

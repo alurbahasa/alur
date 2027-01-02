@@ -1,0 +1,385 @@
+# Urai JSON RFC 8259 (Desain LSP): simpul berindeks, teks terurai dalam satu penampung.
+impor daftar sebagai dft ambil Daftar
+impor opsi ambil Opsi
+impor teks ambil sah_utf8
+impor teks.pembangun sebagai bgn
+
+ekspor tetap BATAS_DALAM = 64
+
+ekspor jenis Macam
+    Nihil
+    Boolan
+    Angka
+    Teks
+    Larik
+    Objek
+selesai
+
+ekspor rekaman Simpul
+    macam: Macam
+    kunci_awal: bulat
+    kunci_akhir: bulat
+    awal: bulat # nilai teks atau angka di penampung
+    akhir: bulat
+    nilai: boolan
+    anak: bulat # -1 = tidak ada
+    saudara: bulat
+selesai
+
+# `akar` < 0 = masukan tidak sah.
+ekspor rekaman Json
+    simpul: Daftar<Simpul>
+    isi: bgn.Pembangun
+    akar: bulat
+selesai
+
+rekaman Urai
+    sumber: teks
+    i: bulat
+    gagal: boolan
+    j: Json
+selesai
+
+# Byte berikutnya; -1 = akhir.
+fungsi intip(r: *Urai): bulat
+    jika r.i >= panjang(r.sumber) maka
+        kembalikan -1
+    selesai
+    kembalikan bulat(r.sumber[r.i])
+selesai
+
+fungsi makan(r: *Urai, c: bulat): boolan
+    jika intip(r) != c maka
+        kembalikan salah
+    selesai
+    r.i = r.i + 1
+    kembalikan benar
+selesai
+
+fungsi harus(r: *Urai, c: bulat)
+    jika tidak makan(r, c) maka
+        r.gagal = benar
+    selesai
+selesai
+
+fungsi lewati_spasi(r: *Urai)
+    var c = intip(r)
+    selama c == 32 atau c == 9 atau c == 10 atau c == 13 lakukan
+        r.i = r.i + 1
+        c = intip(r)
+    selesai
+selesai
+
+fungsi heks4(r: *Urai): bulat
+    var hasil = 0
+    untuk n dalam 0 .. 4 lakukan
+        var c = intip(r)
+        var d = -1
+        jika c >= 48 dan c <= 57 maka
+            d = c - 48
+        lainnya jika c >= 65 dan c <= 70 maka
+            d = c - 55
+        lainnya jika c >= 97 dan c <= 102 maka
+            d = c - 87
+        selesai
+        jika d < 0 maka
+            r.gagal = benar
+        lainnya
+            r.i = r.i + 1
+            hasil = hasil * 16 + d
+        selesai
+    selesai
+    kembalikan hasil
+selesai
+
+# Sesudah `\u`; surogat wajib berpasangan.
+fungsi lolos_unicode(r: *Urai)
+    var k = heks4(r)
+    jika k >= 55296 dan k <= 56319 maka
+        harus(r, 92)
+        harus(r, 117)
+        var bawah = heks4(r)
+        jika bawah < 56320 atau bawah > 57343 maka
+            r.gagal = benar
+        selesai
+        k = 65536 + (k - 55296) * 1024 + (bawah - 56320)
+    selesai
+    jika r.gagal maka
+    lainnya jika tidak bgn.tambah_titik_kode(&r.j.isi, taktanda32(k)) maka
+        r.gagal = benar
+    selesai
+selesai
+
+fungsi lolos(r: *Urai)
+    var c = intip(r)
+    r.i = r.i + 1
+    jika c == 34 atau c == 92 atau c == 47 maka
+        bgn.tambah_byte(&r.j.isi, byte(c))
+    lainnya jika c == 98 maka
+        bgn.tambah_byte(&r.j.isi, byte(8))
+    lainnya jika c == 102 maka
+        bgn.tambah_byte(&r.j.isi, byte(12))
+    lainnya jika c == 110 maka
+        bgn.tambah_byte(&r.j.isi, byte(10))
+    lainnya jika c == 114 maka
+        bgn.tambah_byte(&r.j.isi, byte(13))
+    lainnya jika c == 116 maka
+        bgn.tambah_byte(&r.j.isi, byte(9))
+    lainnya jika c == 117 maka
+        lolos_unicode(r)
+    lainnya
+        r.gagal = benar
+    selesai
+selesai
+
+fungsi urai_teks(r: *Urai)
+    harus(r, 34)
+    selama tidak r.gagal dan intip(r) != 34 lakukan
+        var c = intip(r)
+        r.i = r.i + 1
+        # Karakter kontrol dan akhir masukan (-1) ditolak.
+        jika c < 32 maka
+            r.gagal = benar
+        lainnya jika c == 92 maka
+            lolos(r)
+        lainnya
+            bgn.tambah_byte(&r.j.isi, byte(c))
+        selesai
+    selesai
+    harus(r, 34)
+selesai
+
+fungsi digit(r: *Urai): bulat
+    var n = 0
+    var c = intip(r)
+    selama c >= 48 dan c <= 57 lakukan
+        bgn.tambah_byte(&r.j.isi, byte(c))
+        r.i = r.i + 1
+        n = n + 1
+        c = intip(r)
+    selesai
+    kembalikan n
+selesai
+
+fungsi salin(r: *Urai)
+    bgn.tambah_byte(&r.j.isi, r.sumber[r.i])
+    r.i = r.i + 1
+selesai
+
+fungsi urai_angka(r: *Urai)
+    jika intip(r) == 45 maka
+        salin(r)
+    selesai
+    var nol = intip(r) == 48
+    var n = digit(r)
+    jika n == 0 atau (nol dan n > 1) maka
+        r.gagal = benar
+    selesai
+    jika intip(r) == 46 maka
+        salin(r)
+        jika digit(r) == 0 maka
+            r.gagal = benar
+        selesai
+    selesai
+    var e = intip(r)
+    jika e == 101 atau e == 69 maka
+        salin(r)
+        var tanda = intip(r)
+        jika tanda == 43 atau tanda == 45 maka
+            salin(r)
+        selesai
+        jika digit(r) == 0 maka
+            r.gagal = benar
+        selesai
+    selesai
+selesai
+
+fungsi kata(r: *Urai, w: teks)
+    untuk k dalam 0 .. panjang(w) lakukan
+        harus(r, bulat(w[k]))
+    selesai
+selesai
+
+fungsi panjang_isi(r: *Urai): bulat
+    kembalikan panjang(bgn.hasil(r.j.isi))
+selesai
+
+fungsi simpul_ambil(r: *Urai, id: bulat): Simpul
+    kembalikan dft.ambil<Simpul>(r.j.simpul, id)
+selesai
+
+fungsi simpul_pasang(r: *Urai, id: bulat, s: Simpul)
+    dft.pasang<Simpul>(r.j.simpul, id, s)
+selesai
+
+# Anggota `[...]` atau `{...}` milik simpul `induk`.
+fungsi urai_anggota(r: *Urai, induk: bulat, objek: boolan, dalam_: bulat)
+    var tutup = 93
+    jika objek maka
+        tutup = 125
+    selesai
+    r.i = r.i + 1
+    lewati_spasi(r)
+    jika makan(r, tutup) maka
+        kembalikan
+    selesai
+    var lalu = -1
+    var terus = benar
+    selama terus dan tidak r.gagal lakukan
+        var kunci_awal = panjang_isi(r)
+        jika objek maka
+            lewati_spasi(r)
+            urai_teks(r)
+        selesai
+        var kunci_akhir = panjang_isi(r)
+        jika objek maka
+            lewati_spasi(r)
+            harus(r, 58)
+        selesai
+        var id = urai_nilai(r, dalam_)
+        var s = simpul_ambil(r, id)
+        s.kunci_awal = kunci_awal
+        s.kunci_akhir = kunci_akhir
+        simpul_pasang(r, id, s)
+        jika lalu < 0 maka
+            var p = simpul_ambil(r, induk)
+            p.anak = id
+            simpul_pasang(r, induk, p)
+        lainnya
+            var q = simpul_ambil(r, lalu)
+            q.saudara = id
+            simpul_pasang(r, lalu, q)
+        selesai
+        lalu = id
+        lewati_spasi(r)
+        terus = makan(r, 44)
+    selesai
+    harus(r, tutup)
+selesai
+
+# Selalu menambah satu simpul; galat ditandai di `r.gagal`.
+fungsi urai_nilai(r: *Urai, dalam_: bulat): bulat
+    lewati_spasi(r)
+    var id = dft.panjang<Simpul>(r.j.simpul)
+    var s = Simpul(
+        macam: Macam.Nihil,
+        kunci_awal: 0,
+        kunci_akhir: 0,
+        awal: panjang_isi(r),
+        akhir: 0,
+        nilai: salah,
+        anak: -1,
+        saudara: -1,
+    )
+    dft.tambah<Simpul>(&r.j.simpul, s)
+    var c = intip(r)
+    jika c == 34 maka
+        s.macam = Macam.Teks
+        urai_teks(r)
+    lainnya jika c == 123 atau c == 91 maka
+        s.macam = Macam.Larik
+        jika c == 123 maka
+            s.macam = Macam.Objek
+        selesai
+        jika dalam_ >= BATAS_DALAM maka
+            r.gagal = benar
+        lainnya
+            urai_anggota(r, id, c == 123, dalam_ + 1)
+            s.anak = simpul_ambil(r, id).anak
+        selesai
+    lainnya jika c == 116 maka
+        s.macam = Macam.Boolan
+        s.nilai = benar
+        kata(r, "true")
+    lainnya jika c == 102 maka
+        s.macam = Macam.Boolan
+        kata(r, "false")
+    lainnya jika c == 110 maka
+        kata(r, "null")
+    lainnya
+        s.macam = Macam.Angka
+        urai_angka(r)
+    selesai
+    s.akhir = panjang_isi(r)
+    simpul_pasang(r, id, s)
+    kembalikan id
+selesai
+
+ekspor fungsi json_urai(sumber: teks): Json
+    var r = Urai(
+        sumber: sumber,
+        i: 0,
+        gagal: tidak sah_utf8(sumber),
+        j: Json(simpul: dft.baru<Simpul>(), isi: bgn.baru(), akar: -1),
+    )
+    jika tidak r.gagal maka
+        var id = urai_nilai(&r, 0)
+        lewati_spasi(&r)
+        jika tidak r.gagal dan intip(&r) == -1 maka
+            r.j.akar = id
+        selesai
+    selesai
+    kembalikan r.j
+selesai
+
+ekspor fungsi json_lepas(j: Json)
+    dft.lepas<Simpul>(j.simpul)
+    bgn.lepas(j.isi)
+selesai
+
+ekspor fungsi json_simpul(j: Json, id: bulat): Simpul
+    kembalikan dft.ambil<Simpul>(j.simpul, id)
+selesai
+
+ekspor fungsi json_nilai_teks(j: Json, id: bulat): teks
+    var s = json_simpul(j, id)
+    kembalikan bgn.hasil(j.isi)[s.awal:s.akhir]
+selesai
+
+# Medan objek; kunci berulang: yang terakhir. -1 = tidak ada atau `id` bukan objek.
+ekspor fungsi json_medan(j: Json, id: bulat, kunci: teks): bulat
+    var hasil = -1
+    jika id < 0 maka
+        kembalikan hasil
+    selesai
+    var s = json_simpul(j, id)
+    jika bulat(s.macam) != bulat(Macam.Objek) maka
+        kembalikan hasil
+    selesai
+    var k = s.anak
+    selama k >= 0 lakukan
+        var a = json_simpul(j, k)
+        jika bgn.hasil(j.isi)[a.kunci_awal:a.kunci_akhir] == kunci maka
+            hasil = k
+        selesai
+        k = a.saudara
+    selesai
+    kembalikan hasil
+selesai
+
+# Bilangan bulat paling banyak 18 digit; pecahan dan eksponen = `Tidak`.
+ekspor fungsi json_bulat(j: Json, id: bulat): Opsi<bulat>
+    var s = json_simpul(j, id)
+    var t = json_nilai_teks(j, id)
+    jika bulat(s.macam) != bulat(Macam.Angka) maka
+        kembalikan Opsi.Tidak
+    selesai
+    var i = 0
+    var tanda = 1
+    jika bulat(t[0]) == 45 maka
+        i = 1
+        tanda = -1
+    selesai
+    jika panjang(t) - i > 18 maka
+        kembalikan Opsi.Tidak
+    selesai
+    var n = 0
+    untuk k dalam i .. panjang(t) lakukan
+        var c = bulat(t[k])
+        jika c < 48 atau c > 57 maka
+            kembalikan Opsi.Tidak
+        selesai
+        n = n * 10 + (c - 48)
+    selesai
+    kembalikan Opsi.Ada(n * tanda)
+selesai
