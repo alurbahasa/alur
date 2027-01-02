@@ -1,0 +1,55 @@
+# Desain LSP: URI `file:` dan jalur.
+impor opsi ambil Opsi
+impor teks ambil lepas, lihat
+impor teks.pembangun sebagai bgn
+impor lsp_alur.uri ambil jalur_ke_uri, uri_ke_jalur
+
+fungsi jadi(masukan: teks, harap: teks): boolan
+    var cocok = salah
+    cocokkan uri_ke_jalur(masukan)
+        kasus Opsi.Ada(t) maka
+            cocok = lihat(t) == harap
+            lepas(t)
+        kasus Opsi.Tidak maka
+    selesai
+    kembalikan cocok
+selesai
+
+fungsi ditolak(masukan: teks): boolan
+    var tolak = benar
+    cocokkan uri_ke_jalur(masukan)
+        kasus Opsi.Ada(t) maka
+            tolak = salah
+            lepas(t)
+        kasus Opsi.Tidak maka
+    selesai
+    kembalikan tolak
+selesai
+
+fungsi menjadi_uri(j: teks, harap: teks): boolan
+    var t = bgn.baru()
+    jalur_ke_uri(j, &t)
+    var cocok = bgn.hasil(t) == harap
+    bgn.lepas(t)
+    kembalikan cocok
+selesai
+
+uji "uri: ke jalur"
+    pastikan(jadi("file:///c%3A/a%20b/x.alur", "c:/a b/x.alur"), "drive dan spasi")
+    pastikan(jadi("file:///home/x.alur", "/home/x.alur"), "posix")
+    pastikan(jadi("file://localhost/x", "/x"), "localhost")
+selesai
+
+uji "uri: ditolak"
+    pastikan(ditolak("untitled:x"), "skema lain")
+    pastikan(ditolak("file://server/x"), "authority")
+    pastikan(ditolak("file:///a%2"), "persen terpotong")
+    pastikan(ditolak("file:///a%zz"), "persen bukan hex")
+    pastikan(ditolak("file:///a%00"), "nul")
+    pastikan(ditolak("file:///a%FF"), "bukan utf-8")
+selesai
+
+uji "uri: dari jalur"
+    pastikan(menjadi_uri("C:\\a b\\x.alur", "file:///C:/a%20b/x.alur"), "windows")
+    pastikan(menjadi_uri("/home/x#.alur", "file:///home/x%23.alur"), "posix")
+selesai

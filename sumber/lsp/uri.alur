@@ -1,0 +1,103 @@
+# URI `file:` dan jalur (Desain LSP; RFC 8089, RFC 3986).
+impor opsi ambil Opsi
+impor teks ambil TeksMilik, lepas, lihat, sah_utf8
+impor teks.pembangun sebagai bgn ambil Pembangun
+
+fungsi huruf(c: bulat): boolan
+    kembalikan (c >= 65 dan c <= 90) atau (c >= 97 dan c <= 122)
+selesai
+
+# -1 = bukan digit heksadesimal.
+fungsi digit_hex(c: bulat): bulat
+    jika c >= 48 dan c <= 57 maka
+        kembalikan c - 48
+    lainnya jika c >= 65 dan c <= 70 maka
+        kembalikan c - 55
+    lainnya jika c >= 97 dan c <= 102 maka
+        kembalikan c - 87
+    selesai
+    kembalikan -1
+selesai
+
+# Karakter jalur tanpa enkode: unreserved, `/`, `:`.
+fungsi polos(c: bulat): boolan
+    jika huruf(c) atau (c >= 48 dan c <= 57) maka
+        kembalikan benar
+    selesai
+    kembalikan c == 45 atau c == 46 atau c == 95 atau c == 126 atau c == 47 atau c == 58
+selesai
+
+# Salah = enkode persen rusak atau `%00`.
+fungsi urai_persen(s: teks, t: *Pembangun): boolan
+    var i = 0
+    selama i < panjang(s) lakukan
+        var c = bulat(s[i])
+        jika c == 37 maka
+            jika i + 2 >= panjang(s) maka
+                kembalikan salah
+            selesai
+            var a = digit_hex(bulat(s[i + 1]))
+            var b = digit_hex(bulat(s[i + 2]))
+            jika a < 0 atau b < 0 atau a * 16 + b == 0 maka
+                kembalikan salah
+            selesai
+            bgn.tambah_byte(t, byte(a * 16 + b))
+            i = i + 3
+        lainnya
+            bgn.tambah_byte(t, s[i])
+            i = i + 1
+        selesai
+    selesai
+    kembalikan benar
+selesai
+
+# `Tidak` = bukan berkas lokal atau URI rusak. `/C:/x` menjadi `C:/x`.
+ekspor fungsi uri_ke_jalur(uri: teks): Opsi<TeksMilik>
+    jika panjang(uri) < 8 atau uri[0:7] != "file://" maka
+        kembalikan Opsi.Tidak
+    selesai
+    var awal = 7
+    jika panjang(uri) > 16 dan uri[7:17] == "localhost/" maka
+        awal = 16
+    selesai
+    jika bulat(uri[awal]) != 47 maka
+        kembalikan Opsi.Tidak
+    selesai
+    var t = bgn.baru()
+    var sah = urai_persen(uri[awal:panjang(uri)], &t)
+    var j = bgn.hasil(t)
+    jika tidak sah atau tidak sah_utf8(j) maka
+        bgn.lepas(t)
+        kembalikan Opsi.Tidak
+    selesai
+    var mulai = 0
+    jika panjang(j) >= 3 dan huruf(bulat(j[1])) dan bulat(j[2]) == 58 maka
+        mulai = 1
+    selesai
+    var h = bgn.baru()
+    bgn.tambah(&h, j[mulai:panjang(j)])
+    bgn.lepas(t)
+    kembalikan Opsi.Ada(bgn.ke_teks(h))
+selesai
+
+# `jalur_` mutlak; `\` menjadi `/`.
+ekspor fungsi jalur_ke_uri(jalur_: teks, t: *Pembangun)
+    bgn.tambah(t, "file://")
+    jika panjang(jalur_) >= 2 dan bulat(jalur_[1]) == 58 maka
+        bgn.tambah(t, "/")
+    selesai
+    var hex = "0123456789ABCDEF"
+    untuk i dalam 0 .. panjang(jalur_) lakukan
+        var c = bulat(jalur_[i])
+        jika c == 92 maka
+            c = 47
+        selesai
+        jika polos(c) maka
+            bgn.tambah_byte(t, byte(c))
+        lainnya
+            bgn.tambah(t, "%")
+            bgn.tambah_byte(t, hex[c / 16])
+            bgn.tambah_byte(t, hex[c % 16])
+        selesai
+    selesai
+selesai
