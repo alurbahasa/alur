@@ -1,0 +1,10 @@
+# Program uji memuat sumber daya aplikasi paket (Desain Paket bagian 1b).
+luar "kernel32.dll"
+    fungsi FindResourceW(modul: bulat, nama: bulat, tipe: bulat): bulat
+selesai
+
+uji "manifes tertanam"
+    tidak_aman
+        pastikan(FindResourceW(0, 1, 24) != 0, "RT_MANIFEST")
+    selesai
+selesai

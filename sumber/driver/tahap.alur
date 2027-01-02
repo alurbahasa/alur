@@ -335,12 +335,8 @@ fungsi binerkan(
     selesai
     pancar_pembantu(&o)
     srl.penulis_lepas(s.biner)
-    var aplikasi = ""
-    var ikon = ""
-    jika tidak biner_uji maka
-        aplikasi = bgn.hasil(s.aplikasi)
-        ikon = bgn.hasil(s.ikon)
-    selesai
+    var aplikasi = bgn.hasil(s.aplikasi)
+    var ikon = bgn.hasil(s.ikon)
     s.biner = format_tulis(&o, sasaran, mulai, aplikasi, ikon, &s.diag)
     ob.objek_lepas(o)
 selesai

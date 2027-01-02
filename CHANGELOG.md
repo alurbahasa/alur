@@ -18,6 +18,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Fixed
 
+- `alur uji` menanam `[aplikasi] manifes_windows` dan `ikon` ke program uji, sama seperti `alur bangun` (#440).
 - `utas` mengekspor tipe `Utas`, sehingga pegangan utas dapat disimpan di rekaman (#436).
 
 ## [0.1.0-rc.6] - 2027-01-02

@@ -15,6 +15,10 @@ endif
 UJI := $(patsubst %.alur,%.uji,$(filter-out $(KECUALI),$(wildcard uji/pustaka/*.alur uji/inti/*.alur uji/target/*.alur uji/paket/*.alur uji/depan/*.alur uji/tengah/*.alur uji/turun/*.alur uji/pass/*.alur uji/kodegen/*.alur uji/format/*.alur uji/pemformat/*.alur uji/driver/*.alur)))
 FORMAT_SUMBER := $(wildcard sumber/*/*.alur pustaka/*.alur pustaka/*/*.alur uji/*/*.alur)
 
+# Butuh sumber daya PE: hanya Windows.
+ifeq ($(OS),Windows_NT)
+UJI += uji/driver/data/aplikasi_uji/utama.uji
+endif
 .PHONY: bangun swakompilasi kemas tolok uji uji-abi periksa-format versi-seed sha-seed-linux sha-seed-windows $(UJI)
 
 uji: $(UJI)

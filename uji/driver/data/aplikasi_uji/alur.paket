@@ -1,0 +1,8 @@
+edisi_manifes = 1
+
+[paket]
+nama = "aplikasi_uji"
+versi = "1.0.0"
+
+[aplikasi]
+manifes_windows = "aplikasi.manifest"
