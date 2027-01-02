@@ -68,6 +68,13 @@ uji "sintaksis: program sah"
     )
 selesai
 
+uji "sintaksis: rekaman buram"
+    pastikan(cocok("ekspor buram rekaman R\n    a: bulat\nselesai\n", ""), "buram")
+    pastikan(cocok("ekspor buram kemas rekaman R\n    a: byte\nselesai\n", ""), "atribut")
+    pastikan(cocok("fungsi f()\n    var buram = 1\nselesai\n", ""), "nama")
+    pastikan(cocok("ekspor buram fungsi f()\nselesai\n", "S0001"), "bukan rekaman")
+selesai
+
 uji "sintaksis: satu uji per kode"
     pastikan(cocok("selesai\n", "S0001"), "tanpa blok")
     pastikan(cocok("kasus a\n", "S0001"), "kasus tanpa cocokkan")

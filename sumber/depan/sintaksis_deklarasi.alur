@@ -1,7 +1,7 @@
 # Deklarasi tanpa badan `docs/tata-bahasa.md`: satu fungsi per produksi.
 impor inti_alur.posisi ambil Rentang, rentang_buat, rentang_tanpa
 impor inti_alur.tabel ambil Id, id_kosong
-impor pohon ambil JenisSimpul, rekaman_kemas, rekaman_tata_c
+impor pohon ambil JenisSimpul, rekaman_buram, rekaman_kemas, rekaman_tata_c
 impor sintaksis_ekspresi ambil urai_dasar, urai_nama
 impor sintaksis_tipe ambil urai_param_tipe, urai_tipe
 impor token ambil JenisToken
@@ -277,6 +277,37 @@ ekspor fungsi awal_rekaman_beratribut(u: *Urai): boolan
         k = k + 1
     selesai
     kembalikan k > 0 dan adalah_di(u, k, JenisToken.KataRekaman)
+selesai
+
+# `buram`: kata kontekstual di antara `ekspor` dan atribut rekaman atau `rekaman`.
+ekspor fungsi awal_rekaman_buram(u: *Urai): boolan
+    var t = tok_di(u, 0)
+    jika bulat(t.macam) != bulat(JenisToken.Pengenal) atau tidak kata_sama(u, t, "buram") maka
+        kembalikan salah
+    selesai
+    var k = 1
+    selama bit_atribut_rekaman(u, k) != taktanda64(0) lakukan
+        k = k + 1
+    selesai
+    kembalikan adalah_di(u, k, JenisToken.KataRekaman)
+selesai
+
+ekspor fungsi urai_rekaman_buram(u: *Urai): Id
+    var awal = rentang_tok(u)
+    maju(u)
+    var n = id_kosong()
+    jika awal_rekaman_beratribut(u) maka
+        n = urai_rekaman_beratribut(u)
+    lainnya
+        n = urai_rekaman(u)
+    selesai
+    jika tidak u.panik maka
+        var s = sim(u, n)
+        s.nilai_bulat = s.nilai_bulat bit_atau rekaman_buram()
+        s.rentang = rentang_buat(u.berkas, awal.mulai, s.rentang.akhir)
+        ubah(u, n, s)
+    selesai
+    kembalikan n
 selesai
 
 ekspor fungsi urai_rekaman_beratribut(u: *Urai): Id

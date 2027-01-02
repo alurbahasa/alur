@@ -6,7 +6,7 @@ impor inti_alur.fatal ambil galat_internal
 impor inti_alur.posisi ambil Rentang, rentang_ada_berkas
 impor inti_alur.sumber ambil DaftarSumber, daftar_sumber_ambil, sumber_isi, sumber_posisi
 impor inti_alur.tabel ambil Id, id_kosong_p
-impor pohon ambil JenisSimpul, Pohon, Simpul, fungsi_ekspor_sistem, fungsi_jangan_sebaris, fungsi_luar, fungsi_sebaris, pohon_anak, pohon_simpul, rekaman_kemas, rekaman_tata_c, simpul_nama
+impor pohon ambil JenisSimpul, Pohon, Simpul, fungsi_ekspor_sistem, fungsi_jangan_sebaris, fungsi_luar, fungsi_sebaris, pohon_anak, pohon_simpul, rekaman_buram, rekaman_kemas, rekaman_tata_c, simpul_nama
 impor teks ambil lepas, lihat
 impor teks.pembangun sebagai bgn ambil Pembangun
 impor token ambil jenis_nama
@@ -43,6 +43,9 @@ fungsi simpul_cetak_baris(label: teks, n: Simpul, sumber: DaftarSumber, p: *Pemb
         bgn.tambah_taktanda_basis(p, n.nilai_bulat, 10)
     selesai
     jika m == bulat(JenisSimpul.Rekaman) maka
+        jika (n.nilai_bulat bit_dan rekaman_buram()) != taktanda64(0) maka
+            bgn.tambah(p, " buram")
+        selesai
         jika (n.nilai_bulat bit_dan rekaman_tata_c()) != taktanda64(0) maka
             bgn.tambah(p, " tata_c")
         selesai

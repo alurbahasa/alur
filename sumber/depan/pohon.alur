@@ -178,6 +178,11 @@ ekspor fungsi rekaman_kemas(): taktanda64
     kembalikan taktanda64(2)
 selesai
 
+# `ekspor buram rekaman`: medan hanya untuk modul pemilik.
+ekspor fungsi rekaman_buram(): taktanda64
+    kembalikan taktanda64(4)
+selesai
+
 # Bit `nilai_bulat` simpul Fungsi.
 ekspor fungsi fungsi_sebaris(): taktanda64
     kembalikan taktanda64(1)

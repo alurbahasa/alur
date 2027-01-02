@@ -7,7 +7,7 @@ impor inti_alur.tabel ambil Id, id_kosong
 impor leksikal ambil HasilLeksikal
 impor pesan ambil Pesan
 impor pohon ambil JenisSimpul, Pohon, fungsi_ekspor_sistem, fungsi_jangan_sebaris, fungsi_luar, fungsi_sebaris
-impor sintaksis_deklarasi ambil awal_rekaman_beratribut, urai_galat_dekl, urai_impor, urai_jenis, urai_kepala_fungsi, urai_luar_blok, urai_rekaman, urai_rekaman_beratribut
+impor sintaksis_deklarasi ambil awal_rekaman_beratribut, awal_rekaman_buram, urai_galat_dekl, urai_impor, urai_jenis, urai_kepala_fungsi, urai_luar_blok, urai_rekaman, urai_rekaman_beratribut, urai_rekaman_buram
 impor sintaksis_ekspresi ambil urai_ekspresi
 impor sintaksis_tipe ambil urai_tipe
 impor teks.pembangun sebagai bgn
@@ -118,6 +118,8 @@ fungsi urai_ekspor(u: *Urai): Id
         kasus _ maka
             jika awal_rekaman_beratribut(u) maka
                 d = urai_rekaman_beratribut(u)
+            lainnya jika awal_rekaman_buram(u) maka
+                d = urai_rekaman_buram(u)
             lainnya
                 lapor_harap(u, "`fungsi`, `rekaman`, `jenis`, atau `galat`")
                 d = simpul_galat(u, awal)

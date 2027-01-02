@@ -44,7 +44,7 @@ pernyataan = deklVar | penugasan | jika | selama | untuk | tidakAman | tunda
            | cocokkan | penugasanSasaran | ekspresi .
 
 impor      = "impor" pengenal { "." pengenal } [ "sebagai" pengenal ] [ "ambil" pengenal { "," pengenal } ] .  (* hanya di awal berkas; `sebagai`, `ambil` kontekstual *)
-ekspor     = "ekspor" ( deklFungsi | deklRekaman | deklJenis | deklGalat | deklTetap ) .
+ekspor     = "ekspor" ( deklFungsi | [ "buram" ] deklRekaman | deklJenis | deklGalat | deklTetap ) .  (* `buram` kontekstual *)
 
 deklVar    = "var" pengenal [ ":" tipe ] "=" ekspresi .             (* hanya di dalam fungsi; tingkat atas = S0008 *)
 deklTetap  = "tetap" pengenal "=" ekspresi .      (* global baca-saja; hanya tingkat atas (S0007); ekspresi konstan skalar, atau larik berelemen skalar yang tidak diekspor (T0016) *)
