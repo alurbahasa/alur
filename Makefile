@@ -92,6 +92,7 @@ uji-abi: bangun
 
 periksa-format: bangun
 	bangun/alur$(EXE) format --periksa $(FORMAT_SUMBER)
+	bangun/alur-format$(EXE) < uji/driver/data/format/rapi.alur | cmp - uji/driver/data/format/rapi.alur
 
 versi-seed:
 	@echo $(VERSI_SEED)

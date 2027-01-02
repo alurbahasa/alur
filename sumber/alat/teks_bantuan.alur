@@ -42,7 +42,7 @@ ekspor fungsi arti_format_galat(): teks
 selesai
 
 ekspor fungsi rapikan_argumen(): teks
-    kembalikan "<berkas...>"
+    kembalikan "[berkas...]"
 selesai
 
 ekspor fungsi rapikan_arti(): teks
@@ -56,6 +56,11 @@ ekspor fungsi rapikan_bantuan(nama: teks, sendiri: boolan, t: *Pembangun)
     bgn.tambah(t, rapikan_argumen())
     bgn.tambah(t, " [opsi]\n  ")
     bgn.tambah(t, rapikan_arti())
+    jika sendiri maka
+        bgn.tambah(t, "\n  Tanpa berkas atau `-`: baca stdin, tulis stdout.")
+    lainnya
+        bgn.tambah(t, "\n  Tanpa berkas: semua berkas paket.")
+    selesai
     bgn.tambah(t, "\n\nOpsi:\n")
     baris_tabel(t, "--periksa", "", KOLOM_OPSI, "Cetak berkas yang akan berubah, tanpa menulis.")
     baris_tabel(t, "--format-galat", "<bentuk>", KOLOM_OPSI, arti_format_galat())

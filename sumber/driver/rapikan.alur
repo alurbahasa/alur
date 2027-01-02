@@ -1,5 +1,6 @@
 # `alur format` (Desain Ruang Lingkup bagian 5): jalankan `alur-format` di folder biner `alur`.
 impor proses sebagai pr
+impor daftar sebagai dft
 impor teks ambil lepas, lihat
 impor teks.pembangun sebagai bgn
 impor inti_alur.target ambil Os
@@ -18,7 +19,12 @@ ekspor fungsi rapikan_jalankan(s: *th.Sesi, a: Argumen)
     jika bulat(host.os) == bulat(Os.Windows) maka
         bgn.tambah(&jalur_, ".exe")
     selesai
-    jika pr.jalankan(bgn.hasil(jalur_), a.berkas) galat _ maka
+    var isi = dft.baru<teks>()
+    dft.tambah<teks>(&isi, "--proyek")
+    untuk i dalam 0 .. panjang(a.berkas) lakukan
+        dft.tambah<teks>(&isi, a.berkas[i])
+    selesai
+    jika pr.jalankan(bgn.hasil(jalur_), dft.lihat<teks>(isi)) galat _ maka
         lapor_d(&s.diag, GalatD.FolderTakTerbaca, bgn.hasil(jalur_))
     lainnya kode
         # Di luar 0..255 = anak berhenti tidak wajar.
@@ -28,6 +34,7 @@ ekspor fungsi rapikan_jalankan(s: *th.Sesi, a: Argumen)
             s.kode_alat = kode
         selesai
     selesai
+    dft.lepas<teks>(isi)
     bgn.lepas(jalur_)
     lepas(folder)
 selesai

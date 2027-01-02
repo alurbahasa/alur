@@ -1,5 +1,9 @@
 # `alur-format` (Desain Pemformat): urai opsi, tiap berkas dirapikan lalu ditulis atomik.
 impor opsi ambil Opsi
+impor konsol sebagai ks
+impor daftar sebagai dft
+impor teks ambil lepas, lihat
+impor berkas_paket ambil berkas_paket_awal, berkas_paket_cari, berkas_paket_lepas
 impor teks.pembangun sebagai bgn ambil Pembangun
 impor inti_alur.diagnostik sebagai dg ambil DaftarDiagnostik
 impor inti_alur.sumber sebagai sb
@@ -16,20 +20,33 @@ rekaman Rapikan
     awal: bulat # irisan berkas pada argumen
     akhir: bulat
     berubah: bulat
+    proyek: boolan # `--proyek`: tanpa jalur = berkas paket
+    masukan: boolan # baca stdin
 selesai
 
-# Salah = sudah dilaporkan. Berkas wajib berurutan; opsi di depan atau belakangnya.
+# Salah = sudah dilaporkan. Berkas wajib berurutan; opsi di depan atau belakangnya, sampai `--`.
 fungsi urai(r: *Rapikan, isi: []teks): boolan
     var ada_bentuk = salah
+    var hanya_berkas = salah
     var i = 0
     selama i < panjang(isi) lakukan
         var x = isi[i]
         i = i + 1
         var berstrip = salah
-        jika panjang(x) > 0 maka
+        jika panjang(x) > 0 dan tidak hanya_berkas maka
             berstrip = x[0] == byte(45)
         selesai
-        jika tidak berstrip maka
+        jika berstrip dan x == "-" maka
+            jika r.masukan maka
+                lapor_d(&r.diag, GalatD.ArgumenBerlebih, x)
+                kembalikan salah
+            selesai
+            r.masukan = benar
+        lainnya jika berstrip dan x == "--" maka
+            hanya_berkas = benar
+        lainnya jika berstrip dan x == "--proyek" maka
+            r.proyek = benar
+        lainnya jika tidak berstrip maka
             jika panjang(x) == 0 maka
                 lapor_d(&r.diag, GalatD.NilaiTakSah, x)
                 kembalikan salah
@@ -71,9 +88,12 @@ fungsi urai(r: *Rapikan, isi: []teks): boolan
             kembalikan salah
         selesai
     selesai
-    jika r.akhir == 0 maka
-        lapor_d(&r.diag, GalatD.ArgumenKurang, "format")
+    jika r.masukan dan r.akhir != 0 maka
+        lapor_d(&r.diag, GalatD.ArgumenBerlebih, "-")
         kembalikan salah
+    selesai
+    jika r.akhir == 0 dan tidak r.proyek maka
+        r.masukan = benar
     selesai
     kembalikan benar
 selesai
@@ -106,9 +126,44 @@ fungsi rapikan_satu(r: *Rapikan, jalur_: teks, keluaran: *Pembangun)
     sb.daftar_sumber_lepas(asal)
 selesai
 
+# Hasil ke stdout, juga bila tidak berubah; sumber bergalat = tanpa keluaran.
+fungsi rapikan_masukan(r: *Rapikan, keluaran: *Pembangun)
+    jika ks.baca_semua(ks.masuk()) galat _ maka
+        lapor_d(&r.diag, GalatD.FolderTakTerbaca, "<stdin>")
+    lainnya isi
+        var b = bgn.baru()
+        jika pemformat_format(&r.sumber, "<stdin>", lihat(isi), &b, &r.diag) maka
+            jika tidak r.periksa maka
+                bgn.tambah(keluaran, bgn.hasil(b))
+            lainnya jika bgn.hasil(b) != lihat(isi) maka
+                r.berubah = r.berubah + 1
+                bgn.tambah(keluaran, "<stdin>\n")
+            selesai
+        selesai
+        bgn.lepas(b)
+        lepas(isi)
+    selesai
+selesai
+
+fungsi rapikan_paket(r: *Rapikan, keluaran: *Pembangun)
+    var h = berkas_paket_awal()
+    jika berkas_paket_cari(&h, &r.diag) maka
+        untuk i dalam 0 .. dft.panjang(h.jalur) lakukan
+            var j = dft.ambil(h.jalur, i)
+            rapikan_satu(r, lihat(j), keluaran)
+        selesai
+    lainnya
+        lapor_d(&r.diag, GalatD.LuarPaket, "")
+    selesai
+    berkas_paket_lepas(h)
+selesai
+
 # Benar = `--bantuan` atau `--versi` dijawab; keduanya mengalahkan argumen lain (GNU).
 fungsi informasi(isi: []teks, keluaran: *Pembangun): boolan
     untuk i dalam 0 .. panjang(isi) lakukan
+        jika isi[i] == "--" maka
+            kembalikan salah
+        selesai
         jika alias_bantuan(isi[i]) maka
             rapikan_bantuan("alur-format", benar, keluaran)
             kembalikan benar
@@ -134,10 +189,18 @@ ekspor fungsi rapikan_perintah(isi: []teks, keluaran: *Pembangun, kesalahan: *Pe
         awal: 0,
         akhir: 0,
         berubah: 0,
+        proyek: salah,
+        masukan: salah,
     )
     jika urai(&r, isi) maka
-        untuk i dalam r.awal .. r.akhir lakukan
-            rapikan_satu(&r, isi[i], keluaran)
+        jika r.masukan maka
+            rapikan_masukan(&r, keluaran)
+        lainnya jika r.akhir == 0 maka
+            rapikan_paket(&r, keluaran)
+        lainnya
+            untuk i dalam r.awal .. r.akhir lakukan
+                rapikan_satu(&r, isi[i], keluaran)
+            selesai
         selesai
     selesai
     pancarkan(r.bentuk, r.diag, sb.daftar_sumber_nilai(&r.sumber), kesalahan)

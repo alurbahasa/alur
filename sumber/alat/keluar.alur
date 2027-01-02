@@ -88,6 +88,7 @@ ekspor jenis GalatD
     PustakaVersi
     LuarTarget
     EksporTiada
+    LuarPaket
 selesai
 
 fungsi pesan_d(g: GalatD): teks
@@ -124,6 +125,8 @@ fungsi pesan_d(g: GalatD): teks
             kembalikan "`luar` tidak didukung pada target ini"
         kasus GalatD.EksporTiada maka
             kembalikan "`dll` tanpa fungsi `ekspor_sistem`"
+        kasus GalatD.LuarPaket maka
+            kembalikan "tidak ada `alur.paket`; beri jalur berkas"
     selesai
     kembalikan ""
 selesai

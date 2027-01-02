@@ -1,6 +1,6 @@
 # Susunan teks bantuan (Desain Bantuan CLI) dari tabel `driver/argumen`; lebar maksimal 80 kolom.
 impor teks.pembangun sebagai bgn ambil Pembangun
-impor alat_alur.teks_bantuan ambil baris_tabel, rapikan_bantuan, versi_susun
+impor alat_alur.teks_bantuan ambil baris_tabel, rapikan_bantuan
 impor argumen ambil BarisOpsi, BarisPerintah, JUMLAH_OPSI, JUMLAH_PERINTAH, opsi_baris, perintah_baris, perintah_nomor
 
 tetap KOLOM_PERINTAH = 25
@@ -18,14 +18,13 @@ fungsi daftar_perintah(t: *Pembangun, opsi_: boolan)
 selesai
 
 fungsi ringkasan(t: *Pembangun)
-    versi_susun("Alur", t)
-    bgn.tambah(t, "\nPemakaian: alur <perintah> [argumen]\n\nPerintah:\n")
+    bgn.tambah(t, "Pemakaian: alur <perintah> [argumen]\n\nPerintah:\n")
     daftar_perintah(t, salah)
     bgn.tambah(t, "\nOpsi:\n")
     daftar_perintah(t, benar)
 selesai
 
-fungsi satu_perintah(t: *Pembangun, b: BarisPerintah)
+fungsi baris_pemakaian(t: *Pembangun, b: BarisPerintah)
     bgn.tambah(t, "alur ")
     bgn.tambah(t, b.nama)
     jika panjang(b.argumen) > 0 maka
@@ -35,7 +34,21 @@ fungsi satu_perintah(t: *Pembangun, b: BarisPerintah)
     jika b.opsi != 0 maka
         bgn.tambah(t, " [opsi]")
     selesai
-    bgn.tambah(t, "\n  ")
+    bgn.tambah(t, "\n")
+selesai
+
+# Lanjutan diagnostik argumen kurang (GNU, Cargo).
+ekspor fungsi saran_susun(nama: teks, t: *Pembangun)
+    bgn.tambah(t, "Pemakaian: ")
+    baris_pemakaian(t, perintah_baris(perintah_nomor(nama)))
+    bgn.tambah(t, "Jalankan `alur ")
+    bgn.tambah(t, nama)
+    bgn.tambah(t, " --bantuan` untuk bantuan.\n")
+selesai
+
+fungsi satu_perintah(t: *Pembangun, b: BarisPerintah)
+    baris_pemakaian(t, b)
+    bgn.tambah(t, "  ")
     bgn.tambah(t, b.arti)
     bgn.tambah(t, "\n")
     jika b.opsi != 0 maka

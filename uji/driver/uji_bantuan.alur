@@ -1,5 +1,4 @@
 # Teks bantuan (Desain Bantuan CLI): golden dan lebar maksimal 80.
-impor inti_alur.versi ambil VERSI
 impor driver_alur.argumen ambil JUMLAH_PERINTAH, perintah_baris
 impor driver_alur.bantuan ambil bantuan_susun
 impor teks.pembangun sebagai bgn
@@ -9,17 +8,6 @@ fungsi cocok(topik: teks, harapan: teks): boolan
     bantuan_susun(topik, &t)
     var sama = bgn.hasil(t) == harapan
     bgn.lepas(t)
-    kembalikan sama
-selesai
-
-# `harapan` = teks sesudah `Alur <VERSI>`.
-fungsi ringkasan_cocok(harapan: teks): boolan
-    var j = bgn.baru()
-    bgn.tambah(&j, "Alur ")
-    bgn.tambah(&j, VERSI)
-    bgn.tambah(&j, harapan)
-    var sama = cocok("", bgn.hasil(j))
-    bgn.lepas(j)
     kembalikan sama
 selesai
 
@@ -45,8 +33,9 @@ selesai
 
 uji "bantuan: ringkasan"
     pastikan(
-        ringkasan_cocok(
-            " (EKA)\n\nPemakaian: alur <perintah> [argumen]\n\nPerintah:\n  bangun <sumber>          Bangun aplikasi mandiri.\n  paket <folder>           Bangun pustaka.\n  periksa <sumber>         Periksa sumber tanpa menulis biner.\n  uji <sumber>             Jalankan blok uji modul sumber.\n  cetak <tahap> <sumber>   Cetak keluaran satu tahap.\n  format <berkas...>       Tulis ulang sumber dalam gaya baku.\n  kunci <berkas>           Tulis alur.kunci untuk paket di vendor/.\n  vendor <folder> <berkas> Salin paket ke vendor/, lalu tulis alur.kunci.\n  jelaskan <kode>          Uraikan satu kode galat.\n\nOpsi:\n  --versi                  Tampilkan versi.\n  --bantuan [perintah]     Tampilkan bantuan.\n",
+        cocok(
+            "",
+            "Pemakaian: alur <perintah> [argumen]\n\nPerintah:\n  bangun <sumber>          Bangun aplikasi mandiri.\n  paket <folder>           Bangun pustaka.\n  periksa <sumber>         Periksa sumber tanpa menulis biner.\n  uji <sumber>             Jalankan blok uji modul sumber.\n  cetak <tahap> <sumber>   Cetak keluaran satu tahap.\n  format [berkas...]       Tulis ulang sumber dalam gaya baku.\n  kunci <berkas>           Tulis alur.kunci untuk paket di vendor/.\n  vendor <folder> <berkas> Salin paket ke vendor/, lalu tulis alur.kunci.\n  jelaskan <kode>          Uraikan satu kode galat.\n\nOpsi:\n  --versi                  Tampilkan versi.\n  --bantuan [perintah]     Tampilkan bantuan.\n",
         ),
         "ringkasan",
     )
@@ -73,7 +62,7 @@ uji "bantuan: format milik alat"
     pastikan(
         cocok(
             "format",
-            "alur format <berkas...> [opsi]\n  Tulis ulang sumber dalam gaya baku.\n\nOpsi:\n  --periksa                   Cetak berkas yang akan berubah, tanpa menulis.\n  --format-galat <bentuk>     Diagnostik: teks (bawaan), json, atau sarif.\n",
+            "alur format [berkas...] [opsi]\n  Tulis ulang sumber dalam gaya baku.\n  Tanpa berkas: semua berkas paket.\n\nOpsi:\n  --periksa                   Cetak berkas yang akan berubah, tanpa menulis.\n  --format-galat <bentuk>     Diagnostik: teks (bawaan), json, atau sarif.\n",
         ),
         "format",
     )

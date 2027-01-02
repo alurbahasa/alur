@@ -2,9 +2,9 @@
 impor teks.pembangun sebagai bgn ambil Pembangun
 impor teks ambil lepas, lihat
 impor argumen ambil Argumen, Perintah, argumen_bakukan, argumen_jalur_lepas, argumen_urai
-impor bantuan ambil bantuan_susun
+impor bantuan ambil bantuan_susun, saran_susun
 impor alat_alur.teks_bantuan ambil versi_susun
-impor alat_alur.keluar ambil kode_keluar_hasil, KELUAR_LINGKUNGAN, KELUAR_SUKSES, KELUAR_SUMBER
+impor alat_alur.keluar ambil FormatGalat, kode_keluar_hasil, KELUAR_LINGKUNGAN, KELUAR_SUKSES, KELUAR_SUMBER
 impor pencari ambil pencari_standar_bawaan
 impor driver ambil driver_bangun, driver_jelaskan, driver_kunci, driver_paket, driver_vendor
 impor tahap sebagai th
@@ -50,6 +50,9 @@ ekspor fungsi perintah_jalankan(isi: []teks, keluaran: *Pembangun, kesalahan: *P
     jalankan_sesi(&s, a)
     bgn.tambah(keluaran, bgn.hasil(s.keluaran))
     th.sesi_pancarkan(&s, kesalahan)
+    jika panjang(a.kurang) > 0 dan bulat(a.format_galat) == bulat(FormatGalat.Teks) maka
+        saran_susun(a.kurang, kesalahan)
+    selesai
     var kode = kode_keluar_hasil(s.diag)
     jika kode == KELUAR_SUKSES dan s.uji_gagal > 0 maka
         kode = KELUAR_SUMBER

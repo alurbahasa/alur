@@ -16,7 +16,7 @@ Sudah ada versi percobaan untuk Windows dan Linux. Bahasa masih bisa berubah seb
 | `alur periksa <sumber>` | Memeriksa kesalahan pada tulisan program |
 | `alur bangun <sumber>` | Membuat aplikasi yang siap dijalankan |
 | `alur uji <sumber>` | Menjalankan pengujian |
-| `alur format <berkas>` | Merapikan tulisan program |
+| `alur format` | Merapikan tulisan program (semua berkas, atau berkas yang disebut) |
 | `alur jelaskan <kode>` | Menjelaskan satu kode kesalahan |
 
 ## Selengkapnya

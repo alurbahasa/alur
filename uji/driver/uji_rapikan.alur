@@ -40,8 +40,8 @@ selesai
 uji "rapikan: galat opsi"
     var sela = ["a.alur", "--periksa", "b.alur"]
     pastikan(hasil(sela[0:], 2, "", "D0001"), "opsi di tengah")
-    var tanpa = ["--periksa"]
-    pastikan(hasil(tanpa[0:], 2, "", "D0001"), "tanpa berkas")
+    var campur = ["-", "a.alur"]
+    pastikan(hasil(campur[0:], 2, "", "D0001"), "stdin dan berkas")
     var ganda = ["--periksa", "--periksa", "a.alur"]
     pastikan(hasil(ganda[0:], 2, "", "D0001"), "berulang")
     var asing = ["--lain", "a.alur"]
@@ -52,11 +52,22 @@ uji "rapikan: galat opsi"
     pastikan(hasil(bentuk[0:], 2, "", "D0001"), "bentuk")
 selesai
 
+uji "rapikan: akhir opsi"
+    var nama = ["--periksa", "--", "--versi"]
+    pastikan(hasil(nama[0:], 2, "", "D0002"), "berkas sesudah --")
+selesai
+
+uji "rapikan: mode paket"
+    # Akar repo tanpa `alur.paket`.
+    var luar_ = ["--proyek", "--periksa"]
+    pastikan(hasil(luar_[0:], 2, "", "alur.paket"), "di luar paket")
+selesai
+
 uji "rapikan: versi dan bantuan"
     var versi = ["a.alur", "--versi"]
     pastikan(hasil(versi[0:], 0, "alur-format ", ""), "versi")
     var bantuan = ["--bantuan"]
-    pastikan(hasil(bantuan[0:], 0, "alur-format <berkas...> [opsi]", ""), "bantuan")
+    pastikan(hasil(bantuan[0:], 0, "alur-format [berkas...] [opsi]", ""), "bantuan")
     var alias = ["-h"]
     pastikan(hasil(alias[0:], 0, "--versi", ""), "alias")
 selesai

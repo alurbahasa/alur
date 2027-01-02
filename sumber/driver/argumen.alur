@@ -41,6 +41,7 @@ ekspor rekaman Argumen
     jendela: boolan # --subsistem jendela; diterapkan ke `target`
     dll: boolan # --jenis dll; diterapkan ke `target`
     format_galat: FormatGalat # --format-galat
+    kurang: teks # perintah yang argumen wajibnya kurang
 selesai
 
 # Tabel perintah dan opsi (Desain Bantuan CLI): satu sumber bagi pengurai dan teks bantuan.
@@ -502,6 +503,7 @@ fungsi urai_sisa(a: *Argumen, isi: []teks, d: *DaftarDiagnostik): boolan
     var akhir = baris_dari(a.perintah)
     jika ke < akhir.wajib maka
         lapor_d(d, GalatD.ArgumenKurang, isi[0])
+        a.kurang = isi[0]
         kembalikan salah
     selesai
     # Diterapkan sesudah semua opsi: `--target` boleh ditulis belakangan.
@@ -541,6 +543,7 @@ ekspor fungsi argumen_urai(isi: []teks, d: *DaftarDiagnostik): Argumen
         jendela: salah,
         dll: salah,
         format_galat: FormatGalat.Teks,
+        kurang: "",
     )
     jika panjang(isi) == 0 maka
         kembalikan a

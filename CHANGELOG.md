@@ -12,11 +12,15 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 - `ekspor buram rekaman`: medan dan konstruksi hanya untuk modul pemilik (`T0041`).
 - `konsol.baca_tepat`: membaca tepat `n` byte (paling banyak 16 MiB).
+- `alur-format` tanpa berkas atau `-`: stdin ke stdout; `--` mengakhiri opsi.
+- `alur format` tanpa berkas: semua berkas paket terdekat.
 
 ### Changed
 
 - `.alp` versi antarmuka 5; `.alp` lama wajib dibuat ulang.
 - Pemformat menjadi biner `alur-format` di sebelah `alur`, dengan `--bantuan` dan `--versi`; `alur format` menjalankannya.
+- Argumen wajib kurang: diagnostik diikuti baris pemakaian dan saran `--bantuan`.
+- Bantuan `alur` tanpa baris versi; gunakan `--versi`.
 
 ### Fixed
 

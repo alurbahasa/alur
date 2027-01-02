@@ -1,0 +1,128 @@
+# Berkas `.alur` paket terdekat (Desain Bantuan CLI): `alur format` tanpa jalur.
+impor berkas ambil baca_folder, info
+impor daftar sebagai dft ambil Daftar
+impor teks ambil TeksMilik, akhir_dengan, banding, lepas, lihat
+impor teks.pembangun sebagai bgn
+impor urut ambil urut
+impor keluar ambil GalatD, lapor_d
+impor inti_alur.diagnostik ambil DaftarDiagnostik
+
+tetap BATAS_NAIK = 32
+
+ekspor rekaman BerkasPaket
+    jalur: Daftar<TeksMilik>
+selesai
+
+fungsi sambung(a: teks, b: teks): TeksMilik
+    var p = bgn.baru()
+    bgn.tambah(&p, a)
+    bgn.tambah(&p, b)
+    var hasil = bgn.ke_teks(p)
+    bgn.lepas(p)
+    kembalikan hasil
+selesai
+
+fungsi punya_manifes(awalan: teks): boolan
+    var j = sambung(awalan, "alur.paket")
+    var hasil = benar
+    jika info(lihat(j)) galat _ maka
+        hasil = salah
+    lainnya i
+        hasil = tidak i.adalah_folder
+    selesai
+    lepas(j)
+    kembalikan hasil
+selesai
+
+fungsi jalur_kurang(a: TeksMilik, b: TeksMilik): boolan
+    kembalikan banding(lihat(a), lihat(b)) < 0
+selesai
+
+# Lewati `vendor/`, nama berawalan titik, tautan, dan paket bersarang.
+fungsi telusur(h: *BerkasPaket, akar: teks, d: *DaftarDiagnostik)
+    var antre = dft.baru<TeksMilik>()
+    dft.tambah<TeksMilik>(&antre, sambung(akar, ""))
+    var i = 0
+    selama i < dft.panjang<TeksMilik>(antre) lakukan
+        var folder = dft.ambil<TeksMilik>(antre, i)
+        i = i + 1
+        var buka_ = lihat(folder)
+        jika panjang(buka_) == 0 maka
+            buka_ = "."
+        selesai
+        jika baca_folder(buka_) galat _ maka
+            lapor_d(d, GalatD.FolderTakTerbaca, buka_)
+        lainnya isi
+            untuk j dalam 0 .. dft.panjang<TeksMilik>(isi) lakukan
+                var n = dft.ambil<TeksMilik>(isi, j)
+                var nama = lihat(n)
+                jika nama[0] != byte(46) maka
+                    var penuh = sambung(lihat(folder), nama)
+                    var jenis_ = 0 # 1 folder, 2 sumber
+                    jika info(lihat(penuh)) galat _ maka
+                        lapor_d(d, GalatD.FolderTakTerbaca, lihat(penuh))
+                    lainnya x
+                        jika x.adalah_tautan maka
+                        lainnya jika x.adalah_folder maka
+                            jika nama != "vendor" maka
+                                jenis_ = 1
+                            selesai
+                        lainnya jika akhir_dengan(nama, ".alur") maka
+                            jenis_ = 2
+                        selesai
+                    selesai
+                    jika jenis_ == 1 maka
+                        var anak = sambung(lihat(penuh), "/")
+                        jika punya_manifes(lihat(anak)) maka
+                            lepas(anak)
+                        lainnya
+                            dft.tambah<TeksMilik>(&antre, anak)
+                        selesai
+                    selesai
+                    jika jenis_ == 2 maka
+                        dft.tambah<TeksMilik>(&h.jalur, penuh)
+                    lainnya
+                        lepas(penuh)
+                    selesai
+                selesai
+                lepas(n)
+            selesai
+            dft.lepas<TeksMilik>(isi)
+        selesai
+    selesai
+    untuk j dalam 0 .. dft.panjang<TeksMilik>(antre) lakukan
+        lepas(dft.ambil<TeksMilik>(antre, j))
+    selesai
+    dft.lepas<TeksMilik>(antre)
+selesai
+
+# Salah = di luar paket. Hasil urut nama.
+ekspor fungsi berkas_paket_cari(h: *BerkasPaket, d: *DaftarDiagnostik): boolan
+    var akar = bgn.baru() # awalan menuju akar paket: `""`, `"../"`, dan seterusnya
+    var ketemu = salah
+    var ke = 0
+    selama ke < BATAS_NAIK dan tidak ketemu lakukan
+        ketemu = punya_manifes(bgn.hasil(akar))
+        jika tidak ketemu maka
+            bgn.tambah(&akar, "../")
+        selesai
+        ke = ke + 1
+    selesai
+    jika ketemu maka
+        telusur(h, bgn.hasil(akar), d)
+        urut<TeksMilik>(dft.lihat<TeksMilik>(h.jalur), jalur_kurang)
+    selesai
+    bgn.lepas(akar)
+    kembalikan ketemu
+selesai
+
+ekspor fungsi berkas_paket_awal(): BerkasPaket
+    kembalikan BerkasPaket(jalur: dft.baru<TeksMilik>())
+selesai
+
+ekspor fungsi berkas_paket_lepas(h: BerkasPaket)
+    untuk i dalam 0 .. dft.panjang<TeksMilik>(h.jalur) lakukan
+        lepas(dft.ambil<TeksMilik>(h.jalur, i))
+    selesai
+    dft.lepas<TeksMilik>(h.jalur)
+selesai
