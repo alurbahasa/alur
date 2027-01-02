@@ -1,7 +1,7 @@
 # Seed: rilis alur terbaru, dari Release `v<versi>` repo ini.
-VERSI_SEED := 0.1.0-rc.5
-SHA_SEED_LINUX := bc33e4bd7147ef6bcce2b6b456ddb9fb131567d4397acc5174e356ff16c2f540
-SHA_SEED_WINDOWS := eefe424ee4869d4166d0b67e1c7874364bb1d62e09d0d7df65b7f91df169213b
+VERSI_SEED := 0.1.0-rc.6
+SHA_SEED_LINUX := ca96cd0a57aabaec74b70d3f2263b4fb1dce024aa71f8a6fb2eebb41be08c43d
+SHA_SEED_WINDOWS := f9418da186a8550863a8eb17919a6e1804f9ca4136a49b6d0fde96e9bbdd5aac
 
 SEED ?= alur
 
