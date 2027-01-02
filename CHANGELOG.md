@@ -12,6 +12,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 - DLL Windows: `alur bangun --jenis dll` dan atribut `ekspor_sistem`.
 - `--format-galat json`: diagnostik satu objek JSON per baris.
+- `--format-galat sarif`: satu log SARIF 2.1.0.
 - `proses.jalankan_tangkap_gabung`: stdout dan stderr anak ditangkap bersama (#422).
 
 ### Fixed

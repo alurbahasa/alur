@@ -2,7 +2,7 @@
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.tabel ambil id_dari_indeks
 impor inti_alur.target ambil Target
-impor driver_alur.argumen ambil Argumen, Perintah, argumen_bakukan, argumen_jalur_lepas, argumen_urai
+impor driver_alur.argumen ambil Argumen, FormatGalat, Perintah, argumen_bakukan, argumen_jalur_lepas, argumen_urai
 impor pass_alur.rencana ambil Profil
 impor jalur ambil dari_asli
 impor teks ambil lepas, lihat
@@ -109,10 +109,14 @@ uji "argumen: format galat"
     var d = dg.daftar_diagnostik_awal()
     var isi = ["periksa", "a.alur", "--format-galat", "json"]
     var a = argumen_urai(isi[0:], &d)
-    pastikan(a.galat_json dan dg.daftar_diagnostik_jumlah(d) == 0, "json")
+    pastikan(bulat(a.format_galat) == bulat(FormatGalat.Json), "json")
+    var s_ = ["periksa", "a.alur", "--format-galat", "sarif"]
+    var c = argumen_urai(s_[0:], &d)
+    pastikan(bulat(c.format_galat) == bulat(FormatGalat.Sarif), "sarif")
     var teks_ = ["bangun", "a.alur", "--format-galat", "teks"]
     var b = argumen_urai(teks_[0:], &d)
-    pastikan(tidak b.galat_json dan dg.daftar_diagnostik_jumlah(d) == 0, "teks")
+    pastikan(bulat(b.format_galat) == bulat(FormatGalat.Teks), "teks")
+    pastikan(dg.daftar_diagnostik_jumlah(d) == 0, "tanpa galat")
     dg.daftar_diagnostik_lepas(d)
     var lain = ["periksa", "a.alur", "--format-galat", "xml"]
     pastikan(ditolak(lain[0:], "D0001"), "nilai")

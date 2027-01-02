@@ -9,6 +9,13 @@ impor opsi ambil Opsi
 impor jalur ambil dari_asli
 impor teks ambil TeksMilik, lepas, lihat
 
+# Bentuk diagnostik (Desain Penanganan Galat bagian 3).
+ekspor jenis FormatGalat
+    Teks
+    Json
+    Sarif
+selesai
+
 ekspor jenis Perintah
     TakSah
     Bangun
@@ -40,7 +47,7 @@ ekspor rekaman Argumen
     beku: boolan
     jendela: boolan # --subsistem jendela; diterapkan ke `target`
     dll: boolan # --jenis dll; diterapkan ke `target`
-    galat_json: boolan # --format-galat json
+    format_galat: FormatGalat # --format-galat
 selesai
 
 # Tabel perintah dan opsi (Desain Bantuan CLI): satu sumber bagi pengurai dan teks bantuan.
@@ -280,8 +287,8 @@ ekspor fungsi opsi_baris(i: bulat): BarisOpsi
         kembalikan BarisOpsi(
             nama: "--format-galat",
             bit: 1024,
-            nilai: "<teks|json>",
-            arti: "Bentuk diagnostik (bawaan: teks).",
+            nilai: "<bentuk>",
+            arti: "Diagnostik: teks (bawaan), json, atau sarif.",
         )
     selesai
     kembalikan BarisOpsi(nama: "--waktu", bit: 16, nilai: "", arti: "Tampilkan waktu per tahap.")
@@ -397,8 +404,11 @@ fungsi opsi_isi(a: *Argumen, bit: bulat, nilai: teks, d: *DaftarDiagnostik): boo
         selesai
     selesai
     jika bit == 1024 maka
-        a.galat_json = nilai == "json"
-        jika tidak a.galat_json dan nilai != "teks" maka
+        jika nilai == "json" maka
+            a.format_galat = FormatGalat.Json
+        lainnya jika nilai == "sarif" maka
+            a.format_galat = FormatGalat.Sarif
+        lainnya jika nilai != "teks" maka
             lapor_d(d, GalatD.NilaiTakSah, nilai)
             kembalikan salah
         selesai
@@ -557,7 +567,7 @@ ekspor fungsi argumen_urai(isi: []teks, d: *DaftarDiagnostik): Argumen
         beku: salah,
         jendela: salah,
         dll: salah,
-        galat_json: salah,
+        format_galat: FormatGalat.Teks,
     )
     jika panjang(isi) == 0 maka
         kembalikan a
