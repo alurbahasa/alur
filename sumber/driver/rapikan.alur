@@ -3,8 +3,8 @@ impor teks.pembangun sebagai bgn
 impor inti_alur.sumber sebagai sb
 impor pemformat_alur.pemformat ambil pemformat_format
 impor argumen ambil Argumen
-impor driver ambil tulis_atomik_teks
-impor keluar ambil GalatD, lapor_d
+impor alat_alur.tulis ambil tulis_atomik_teks
+impor alat_alur.keluar ambil GalatD, lapor_d
 impor tahap sebagai th
 
 fungsi rapikan_isi(s: *th.Sesi, jalur_: teks, isi: teks, periksa: boolan)

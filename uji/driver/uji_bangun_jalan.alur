@@ -17,7 +17,7 @@ impor tengah_alur.ir_serial ambil TENGAH_VERSI_IR, tulis_ir
 impor teks ambil lihat, salin_teks
 impor driver_alur.argumen ambil argumen_urai
 impor driver_alur.driver ambil driver_bangun
-impor driver_alur.keluar ambil kode_keluar_hasil
+impor alat_alur.keluar ambil kode_keluar_hasil
 impor driver_alur.tahap sebagai th
 impor proses sebagai pr
 

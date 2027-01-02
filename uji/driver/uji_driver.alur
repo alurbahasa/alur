@@ -4,7 +4,7 @@ impor berkas sebagai bk
 impor daftar sebagai dft
 impor driver_alur.argumen ambil Argumen, argumen_urai
 impor driver_alur.driver ambil driver_bangun, keluaran_nama
-impor driver_alur.keluar ambil kode_keluar_hasil
+impor alat_alur.keluar ambil kode_keluar_hasil
 impor driver_alur.tahap sebagai th
 impor opsi ambil Opsi
 impor target_alur.target ambil target_cari

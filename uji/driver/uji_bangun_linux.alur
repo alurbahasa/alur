@@ -3,7 +3,7 @@ impor bantu_uji.folder ambil siapkan_folder
 impor berkas sebagai bk
 impor driver_alur.argumen ambil argumen_urai
 impor driver_alur.driver ambil driver_bangun
-impor driver_alur.keluar ambil kode_keluar_hasil
+impor alat_alur.keluar ambil kode_keluar_hasil
 impor driver_alur.tahap sebagai th
 impor proses sebagai pr
 impor teks sebagai tk

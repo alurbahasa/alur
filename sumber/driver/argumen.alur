@@ -1,6 +1,6 @@
 # Argumen baris perintah dan teks bantuan (Desain Struktur Kompilator bagian 1).
 # Masukan tanpa nama biner; teks hasil meminjam dari argumen.
-impor keluar ambil GalatD, lapor_d
+impor alat_alur.keluar ambil GalatD, lapor_d
 impor inti_alur.diagnostik ambil DaftarDiagnostik, kode_sah
 impor inti_alur.target ambil Keluaran, Os, Subsistem, Target
 impor target_alur.target ambil target_cari, target_host

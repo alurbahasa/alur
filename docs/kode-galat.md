@@ -137,15 +137,15 @@ Kode tidak dipakai ulang. Pesan lengkap milik berkas di kolom Pemilik (dalam `su
 | F0002 | simbol masuk tidak ada | `format/pe` |
 | F0003 | perpindahan relokasi di luar jangkauan | `format/relok` |
 | F0005 | prolog terlalu panjang | `format/pe_lepas` |
-| D0001 | perintah atau argumen tidak sah | `driver/keluar` |
-| D0002 | berkas sumber tidak terbaca | `driver/keluar` |
-| D0003 | keluaran gagal ditulis | `driver/keluar` |
-| D0004 | keluaran sama dengan sumber | `driver/keluar` |
-| D0005 | target tidak dikenal | `driver/keluar` |
-| D0006 | versi pustaka standar berbeda dari kompilator | `driver/keluar` |
-| D0009 | modul utama tanpa `utama` | `driver/keluar` |
-| D0010 | tanda tangan `utama` salah | `driver/keluar` |
-| D0011 | `luar` tidak didukung pada target ini | `driver/keluar` |
+| D0001 | perintah atau argumen tidak sah | `alat/keluar` |
+| D0002 | berkas sumber tidak terbaca | `alat/keluar` |
+| D0003 | keluaran gagal ditulis | `alat/keluar` |
+| D0004 | keluaran sama dengan sumber | `alat/keluar` |
+| D0005 | target tidak dikenal | `alat/keluar` |
+| D0006 | versi pustaka standar berbeda dari kompilator | `alat/keluar` |
+| D0009 | modul utama tanpa `utama` | `alat/keluar` |
+| D0010 | tanda tangan `utama` salah | `alat/keluar` |
+| D0011 | `luar` tidak didukung pada target ini | `alat/keluar` |
 | D0012 | `dll` tanpa fungsi `ekspor_sistem` | `driver` |
 
 Kode galat waktu jalan: `pustaka/galat_jalan.alur`.

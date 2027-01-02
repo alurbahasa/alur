@@ -137,6 +137,7 @@ fungsi idempoten_folder(folder: teks): bulat
 selesai
 
 uji "pemformat: idempoten atas sumber dan pustaka"
+    pastikan(idempoten_folder("sumber/alat") > 0, "alat")
     pastikan(idempoten_folder("sumber/depan") > 0, "depan")
     pastikan(idempoten_folder("sumber/driver") > 0, "driver")
     pastikan(idempoten_folder("sumber/inti") > 0, "inti")

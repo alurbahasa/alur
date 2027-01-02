@@ -1,6 +1,6 @@
 # Versi kompilator, pustaka standar, dan CHANGELOG (Desain Paket bagian 2).
 impor driver_alur.argumen ambil argumen_urai
-impor driver_alur.keluar ambil kode_keluar_hasil
+impor alat_alur.keluar ambil kode_keluar_hasil
 impor driver_alur.pencari ambil pencari_standar_bawaan
 impor driver_alur.tahap sebagai th
 impor inti_alur.sumber sebagai sb

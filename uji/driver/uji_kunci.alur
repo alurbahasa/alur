@@ -3,7 +3,7 @@ impor berkas sebagai bk
 impor daftar sebagai dft
 impor driver_alur.argumen ambil argumen_urai
 impor driver_alur.driver ambil driver_kunci
-impor driver_alur.keluar ambil kode_keluar_hasil
+impor alat_alur.keluar ambil kode_keluar_hasil
 impor driver_alur.perintah ambil perintah_jalankan
 impor driver_alur.tahap sebagai th
 impor opsi ambil Opsi

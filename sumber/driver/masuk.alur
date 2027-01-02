@@ -6,7 +6,7 @@ impor inti_alur.tabel ambil Id, id_kosong_p
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil TipeIr, Kondisi
 impor turun_alur.turun ambil Utama, HasilUtama, ParameterUtama, UjiTurun
-impor keluar ambil GalatD, lapor_d
+impor alat_alur.keluar ambil GalatD, lapor_d
 
 tetap KODE_JANGKAUAN = 6
 tetap KODE_UJI_TAK_DIKENAL = 2

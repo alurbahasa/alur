@@ -1,0 +1,88 @@
+# Tulis berkas atomik (Desain Ruang Lingkup bagian 5): berkas sementara lalu ganti nama.
+impor acak ambil acak_aman
+impor berkas sebagai bk
+impor teks.pembangun sebagai bgn ambil Pembangun
+impor inti_alur.serial sebagai srl
+
+tetap BYTE_ACAK = 8
+
+# Menulis berkas sementara yang belum ada, lalu menimpa `tujuan`; salah = sementara dihapus.
+fungsi tulis_ganti(sementara: teks, tujuan: teks, isi: []byte, eksekusi: boolan): boolan
+    var sah = salah
+    jika bk.buka(sementara, bk.ModeBuka.TulisBaru) galat _ maka
+        kembalikan salah
+    lainnya b
+        jika bk.tulis_semua(b, isi) galat _ maka
+            sah = salah
+        lainnya _
+            sah = benar
+        selesai
+        jika bk.tutup(b) galat _ maka
+            sah = salah
+        lainnya _
+        selesai
+    selesai
+    jika sah dan eksekusi maka
+        jika bk.jadikan_eksekusi(sementara) galat _ maka
+            sah = salah
+        lainnya _
+        selesai
+    selesai
+    jika sah maka
+        jika bk.ganti_timpa(sementara, tujuan) galat _ maka
+            sah = salah
+        lainnya _
+        selesai
+    selesai
+    jika tidak sah maka
+        # Sudah gagal (`D0003`); sisa berkas sementara tidak menambah keterangan.
+        jika bk.hapus(sementara) galat _ maka
+        lainnya _
+        selesai
+    selesai
+    kembalikan sah
+selesai
+
+# `tujuan` + `.<heks acak>.sementara` ke `nama`; salah = acak gagal.
+ekspor fungsi nama_sementara(tujuan: teks, nama: *Pembangun): boolan
+    var p = alokasi<byte>(BYTE_ACAK)
+    var acak_ = irisan(p, BYTE_ACAK)
+    bgn.tambah(nama, tujuan)
+    bgn.tambah(nama, ".")
+    var sah = salah
+    jika acak_aman(acak_) galat _ maka
+        sah = salah
+    lainnya _
+        var heks = "0123456789abcdef"
+        untuk i dalam 0 .. BYTE_ACAK lakukan
+            var x = bulat(acak_[i])
+            var tinggi = x / 16
+            var rendah = x % 16
+            bgn.tambah(nama, heks[tinggi:tinggi + 1])
+            bgn.tambah(nama, heks[rendah:rendah + 1])
+        selesai
+        bgn.tambah(nama, ".sementara")
+        sah = benar
+    selesai
+    bebaskan(p, BYTE_ACAK)
+    kembalikan sah
+selesai
+
+# Menimpa `tujuan` lewat berkas sementara di folder yang sama.
+ekspor fungsi tulis_atomik(tujuan: teks, isi: []byte, eksekusi: boolan): boolan
+    var nama = bgn.baru()
+    var sah = salah
+    jika nama_sementara(tujuan, &nama) maka
+        sah = tulis_ganti(bgn.hasil(nama), tujuan, isi, eksekusi)
+    selesai
+    bgn.lepas(nama)
+    kembalikan sah
+selesai
+
+ekspor fungsi tulis_atomik_teks(tujuan: teks, isi: teks): boolan
+    var n = panjang(isi)
+    var data = srl.salin_byte(isi)
+    var sah = tulis_atomik(tujuan, irisan(data, n), salah)
+    bebaskan(data, n + 1)
+    kembalikan sah
+selesai

@@ -4,7 +4,7 @@ impor proses ambil argumen
 impor teks ambil lihat
 impor teks.pembangun sebagai bgn
 impor perintah ambil perintah_jalankan
-impor keluar ambil KELUAR_LINGKUNGAN
+impor alat_alur.keluar ambil KELUAR_LINGKUNGAN
 
 # Benar = `isi` tertulis seluruhnya.
 fungsi cetak(a: ks.Aliran, isi: teks): boolan

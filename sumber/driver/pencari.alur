@@ -7,7 +7,7 @@ impor teks ambil TeksMilik, akhir_dengan, banding, huruf_kecil, lepas, lihat, sa
 impor teks.pembangun sebagai bgn ambil Pembangun
 impor urut ambil urut
 impor alp_muat ambil AlpMuat, alp_muat, alp_muat_baru, alp_muat_lepas, alp_muat_lepas_semua, alp_periksa_graf
-impor keluar ambil GalatD, lapor_d
+impor alat_alur.keluar ambil GalatD, lapor_d
 impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah
 impor inti_alur.posisi ambil rentang_tanpa
 impor inti_alur.sumber ambil DaftarSumber, StatusSumber, daftar_sumber_muat, daftar_sumber_nilai

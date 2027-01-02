@@ -1,5 +1,4 @@
-# Perintah `bangun` (Desain Driver, tulis biner): satu-satunya penulis berkas keluaran.
-impor acak ambil acak_aman
+# Perintah `bangun` (Desain Driver, tulis biner): satu-satunya penulis biner keluaran.
 impor berkas sebagai bk
 impor daftar sebagai dft ambil Daftar
 impor jalur ambil induk, nama_berkas
@@ -15,11 +14,10 @@ impor inti_alur.posisi ambil rentang_tanpa
 impor paket_alur.kunci sebagai kc
 impor argumen ambil Argumen
 impor pencari ambil jalur_alp, lapor_alasan, pencari_tolak_taut, pencari_turunan, pencari_vendor
-impor keluar ambil GalatD, lapor_d
+impor alat_alur.keluar ambil GalatD, lapor_d
+impor alat_alur.tulis ambil nama_sementara, tulis_atomik, tulis_atomik_teks
 impor uraian ambil uraian_susun
 impor tahap sebagai th
-
-tetap BYTE_ACAK = 8
 
 # `-o`, atau nama sumber tanpa `.alur` di folder kerja; target PE menambah `.exe` atau `.dll`.
 ekspor fungsi keluaran_nama(a: Argumen, t: *Pembangun)
@@ -55,87 +53,6 @@ fungsi berisi_sumber(s: *th.Sesi, tujuan: teks): boolan
     selesai
     sb.daftar_sumber_lepas(lain)
     kembalikan sama
-selesai
-
-# Menulis berkas sementara yang belum ada, lalu menimpa `tujuan`; salah = sementara dihapus.
-fungsi tulis_ganti(sementara: teks, tujuan: teks, isi: []byte, eksekusi: boolan): boolan
-    var sah = salah
-    jika bk.buka(sementara, bk.ModeBuka.TulisBaru) galat _ maka
-        kembalikan salah
-    lainnya b
-        jika bk.tulis_semua(b, isi) galat _ maka
-            sah = salah
-        lainnya _
-            sah = benar
-        selesai
-        jika bk.tutup(b) galat _ maka
-            sah = salah
-        lainnya _
-        selesai
-    selesai
-    jika sah dan eksekusi maka
-        jika bk.jadikan_eksekusi(sementara) galat _ maka
-            sah = salah
-        lainnya _
-        selesai
-    selesai
-    jika sah maka
-        jika bk.ganti_timpa(sementara, tujuan) galat _ maka
-            sah = salah
-        lainnya _
-        selesai
-    selesai
-    jika tidak sah maka
-        # Sudah gagal (`D0003`); sisa berkas sementara tidak menambah keterangan.
-        jika bk.hapus(sementara) galat _ maka
-        lainnya _
-        selesai
-    selesai
-    kembalikan sah
-selesai
-
-# `tujuan` + `.<heks acak>.sementara` ke `nama`; salah = acak gagal.
-ekspor fungsi nama_sementara(tujuan: teks, nama: *Pembangun): boolan
-    var p = alokasi<byte>(BYTE_ACAK)
-    var acak_ = irisan(p, BYTE_ACAK)
-    bgn.tambah(nama, tujuan)
-    bgn.tambah(nama, ".")
-    var sah = salah
-    jika acak_aman(acak_) galat _ maka
-        sah = salah
-    lainnya _
-        var heks = "0123456789abcdef"
-        untuk i dalam 0 .. BYTE_ACAK lakukan
-            var x = bulat(acak_[i])
-            var tinggi = x / 16
-            var rendah = x % 16
-            bgn.tambah(nama, heks[tinggi:tinggi + 1])
-            bgn.tambah(nama, heks[rendah:rendah + 1])
-        selesai
-        bgn.tambah(nama, ".sementara")
-        sah = benar
-    selesai
-    bebaskan(p, BYTE_ACAK)
-    kembalikan sah
-selesai
-
-# Menimpa `tujuan` lewat berkas sementara di folder yang sama.
-ekspor fungsi tulis_atomik(tujuan: teks, isi: []byte, eksekusi: boolan): boolan
-    var nama = bgn.baru()
-    var sah = salah
-    jika nama_sementara(tujuan, &nama) maka
-        sah = tulis_ganti(bgn.hasil(nama), tujuan, isi, eksekusi)
-    selesai
-    bgn.lepas(nama)
-    kembalikan sah
-selesai
-
-ekspor fungsi tulis_atomik_teks(tujuan: teks, isi: teks): boolan
-    var n = panjang(isi)
-    var data = srl.salin_byte(isi)
-    var sah = tulis_atomik(tujuan, irisan(data, n), salah)
-    bebaskan(data, n + 1)
-    kembalikan sah
 selesai
 
 # Menjalankan semua tahap lalu menulis biner; galat ada di `s.diag`.

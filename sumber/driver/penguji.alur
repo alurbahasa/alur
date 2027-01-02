@@ -10,8 +10,8 @@ impor inti_alur.serial sebagai srl
 impor inti_alur.target ambil FormatBiner
 impor target_alur.target ambil target_host
 impor argumen ambil Argumen
-impor driver ambil nama_sementara, tulis_atomik
-impor keluar ambil GalatD, lapor_d
+impor alat_alur.tulis ambil nama_sementara, tulis_atomik
+impor alat_alur.keluar ambil GalatD, lapor_d
 impor tahap sebagai th
 
 # Folder sementara sistem; kosong tidak mungkin.

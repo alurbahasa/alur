@@ -3,7 +3,7 @@ impor bantu_uji.catat sebagai bt
 impor berkas sebagai bk
 impor driver_alur.argumen ambil argumen_urai
 impor driver_alur.driver ambil driver_jelaskan
-impor driver_alur.keluar ambil kode_keluar_hasil
+impor alat_alur.keluar ambil kode_keluar_hasil
 impor driver_alur.tahap sebagai th
 impor driver_alur.uraian ambil BarisUraian, JUMLAH_URAIAN, uraian_baris, uraian_nomor, uraian_susun
 impor inti_alur.diagnostik sebagai dg
