@@ -1,0 +1,33 @@
+# Biner `alur-lsp` (Desain LSP): transport stdio; stdout hanya pesan protokol.
+impor konsol sebagai ks
+impor teks ambil lepas, lihat
+impor teks.pembangun sebagai bgn
+impor alat_alur.keluar ambil cetak_hasil
+impor driver_alur.pencari ambil pencari_standar_bawaan
+impor lsp_alur.pesan ambil Bingkai, bingkai_baca
+impor sesi ambil keadaan_awal, keadaan_lepas, sesi_tangani
+
+fungsi utama(): bulat
+    var standar = pencari_standar_bawaan()
+    var k = keadaan_awal(lihat(standar))
+    var jalan = benar
+    selama jalan lakukan
+        cocokkan bingkai_baca(ks.masuk())
+            kasus Bingkai.Isi(isi) maka
+                var keluaran = bgn.baru()
+                sesi_tangani(&k, lihat(isi), &keluaran)
+                var kode = cetak_hasil(bgn.hasil(keluaran), "", 0)
+                jalan = kode == 0 dan tidak k.selesai_
+                bgn.lepas(keluaran)
+                lepas(isi)
+            kasus Bingkai.Akhir maka
+                jalan = salah
+            kasus Bingkai.Rusak maka
+                jalan = salah
+        selesai
+    selesai
+    var hasil = k.kode
+    keadaan_lepas(k)
+    lepas(standar)
+    kembalikan hasil
+selesai

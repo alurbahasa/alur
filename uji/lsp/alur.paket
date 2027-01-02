@@ -8,3 +8,6 @@ stabilitas = "uji"
 [dependensi]
 inti_alur = { jalur = "../../sumber/inti" }
 lsp_alur = { jalur = "../../sumber/lsp" }
+alat_alur = { jalur = "../../sumber/alat" }
+driver_alur = { jalur = "../../sumber/driver" }
+server_lsp = { jalur = "../../sumber/lsp_utama" }

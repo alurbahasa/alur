@@ -1,0 +1,343 @@
+# Siklus hidup, dokumen, dan diagnostik (Desain LSP). Tanpa stdio: keluaran ke `Pembangun`.
+impor daftar sebagai dft ambil Daftar
+impor jalur ambil induk
+impor opsi ambil Opsi
+impor teks ambil TeksMilik, lepas, lihat, salin_teks
+impor teks.pembangun sebagai bgn ambil Pembangun
+impor inti_alur.cetak ambil json_teks
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.posisi ambil rentang_ada_berkas
+impor inti_alur.sumber sebagai sb
+impor inti_alur.tabel ambil Id, indeks
+impor inti_alur.uri ambil jalur_ke_uri, uri_ke_jalur
+impor lsp_alur.json ambil json_medan, json_nilai_teks
+impor lsp_alur.pesan ambil Bentuk, Pesan, GALAT_METODE, GALAT_PERMINTAAN, GALAT_URAI, bingkai_susun, notifikasi_susun, pesan_lepas, pesan_metode, pesan_urai, tanggapan_galat_susun, tanggapan_susun
+impor lsp_alur.posisi ambil posisi_lsp
+impor driver_alur.argumen ambil argumen_bakukan, argumen_jalur_lepas, argumen_urai
+impor driver_alur.tahap sebagai th
+
+tetap GALAT_BELUM_SIAP = -32002
+tetap KEMAMPUAN = "{\"capabilities\":{\"positionEncoding\":\"utf-16\",\"textDocumentSync\":{\"openClose\":true,\"change\":0,\"save\":true}},\"serverInfo\":{\"name\":\"alur-lsp\"}}"
+
+# Diagnostik terbit: `akar` = folder paket atau berkas yang diperiksa.
+ekspor rekaman Terbit
+    uri: TeksMilik
+    akar: TeksMilik
+selesai
+
+ekspor rekaman Keadaan
+    standar: teks # folder pustaka standar
+    terbit: Daftar<Terbit>
+    siap: boolan
+    ditutup: boolan
+    selesai_: boolan
+    kode: bulat # kode keluar proses
+selesai
+
+ekspor fungsi keadaan_awal(standar: teks): Keadaan
+    kembalikan Keadaan(
+        standar: standar,
+        terbit: dft.baru<Terbit>(),
+        siap: salah,
+        ditutup: salah,
+        selesai_: salah,
+        kode: 1,
+    )
+selesai
+
+fungsi terbit_lepas(x: Terbit)
+    lepas(x.uri)
+    lepas(x.akar)
+selesai
+
+ekspor fungsi keadaan_lepas(k: Keadaan)
+    untuk i dalam 0 .. dft.panjang<Terbit>(k.terbit) lakukan
+        terbit_lepas(dft.ambil<Terbit>(k.terbit, i))
+    selesai
+    dft.lepas<Terbit>(k.terbit)
+selesai
+
+fungsi kirim(isi: Pembangun, t: *Pembangun)
+    bingkai_susun(bgn.hasil(isi), t)
+    bgn.lepas(isi)
+selesai
+
+fungsi balas(p: Pesan, hasil: teks, t: *Pembangun)
+    var isi = bgn.baru()
+    tanggapan_susun(p, hasil, &isi)
+    kirim(isi, t)
+selesai
+
+fungsi tolak(p: Pesan, kode: bulat, keterangan: teks, t: *Pembangun)
+    var isi = bgn.baru()
+    tanggapan_galat_susun(p, kode, keterangan, &isi)
+    kirim(isi, t)
+selesai
+
+fungsi susun_posisi(p: *Pembangun, s: sb.Sumber, ofset: taktanda32)
+    var x = posisi_lsp(s, ofset)
+    bgn.tambah(p, "{\"line\":")
+    bgn.tambah_bulat(p, x.baris)
+    bgn.tambah(p, ",\"character\":")
+    bgn.tambah_bulat(p, x.karakter)
+    bgn.tambah(p, "}")
+selesai
+
+# URI diagnostik; berkas yang sama dengan dokumen memakai URI kiriman klien.
+fungsi uri_diag(x: dg.Diagnostik, sumber: sb.DaftarSumber, uri: teks, uri_baku: teks): TeksMilik
+    jika tidak rentang_ada_berkas(x.rentang) maka
+        kembalikan salin_teks(uri)
+    selesai
+    var b = bgn.baru()
+    jalur_ke_uri(sb.sumber_jalur(sb.daftar_sumber_ambil(sumber, x.rentang.berkas)), &b)
+    jika bgn.hasil(b) == uri_baku maka
+        bgn.lepas(b)
+        kembalikan salin_teks(uri)
+    selesai
+    kembalikan bgn.ke_teks(b)
+selesai
+
+fungsi susun_diag(p: *Pembangun, x: dg.Diagnostik, sumber: sb.DaftarSumber)
+    bgn.tambah(p, "{\"range\":")
+    jika rentang_ada_berkas(x.rentang) maka
+        var s = sb.daftar_sumber_ambil(sumber, x.rentang.berkas)
+        bgn.tambah(p, "{\"start\":")
+        susun_posisi(p, s, x.rentang.mulai)
+        bgn.tambah(p, ",\"end\":")
+        susun_posisi(p, s, x.rentang.akhir)
+        bgn.tambah(p, "}")
+    lainnya
+        bgn.tambah(
+            p,
+            "{\"start\":{\"line\":0,\"character\":0},\"end\":{\"line\":0,\"character\":0}}",
+        )
+    selesai
+    bgn.tambah(p, ",\"severity\":")
+    cocokkan x.tingkat
+        kasus dg.Tingkat.Galat maka
+            bgn.tambah(p, "1")
+        kasus dg.Tingkat.Peringatan maka
+            bgn.tambah(p, "2")
+    selesai
+    bgn.tambah(p, ",\"source\":\"alur\",\"code\":")
+    json_teks(p, lihat(x.kode))
+    bgn.tambah(p, ",\"message\":")
+    json_teks(p, lihat(x.pesan))
+    bgn.tambah(p, "}")
+selesai
+
+# `isi` = elemen larik `diagnostics`.
+fungsi terbitkan(uri: teks, isi: teks, t: *Pembangun)
+    var params = bgn.baru()
+    bgn.tambah(&params, "{\"uri\":")
+    json_teks(&params, uri)
+    bgn.tambah(&params, ",\"diagnostics\":[")
+    bgn.tambah(&params, isi)
+    bgn.tambah(&params, "]}")
+    var pesan = bgn.baru()
+    notifikasi_susun("textDocument/publishDiagnostics", bgn.hasil(params), &pesan)
+    bgn.lepas(params)
+    kirim(pesan, t)
+selesai
+
+fungsi memuat_uri(d: Daftar<TeksMilik>, uri: teks): boolan
+    var ketemu = salah
+    untuk i dalam 0 .. dft.panjang<TeksMilik>(d) lakukan
+        jika lihat(dft.ambil<TeksMilik>(d, i)) == uri maka
+            ketemu = benar
+        selesai
+    selesai
+    kembalikan ketemu
+selesai
+
+# Folder ber-`alur.paket` terdekat; nihil = tidak ada.
+fungsi akar_paket(jalur_: teks): teks
+    var d = induk(jalur_)
+    var hasil = ""
+    var cari = benar
+    selama cari lakukan
+        var b = bgn.baru()
+        bgn.tambah(&b, d)
+        bgn.tambah(&b, "/alur.paket")
+        var daftar = sb.daftar_sumber_awal()
+        var h = sb.daftar_sumber_muat(&daftar, bgn.hasil(b))
+        var ketemu = bulat(h.status) == bulat(sb.StatusSumber.Berhasil)
+        sb.daftar_sumber_lepas(daftar)
+        bgn.lepas(b)
+        var atas = induk(d)
+        jika ketemu maka
+            hasil = d
+            cari = salah
+        lainnya jika panjang(atas) >= panjang(d) maka
+            cari = salah
+        lainnya
+            d = atas
+        selesai
+    selesai
+    kembalikan hasil
+selesai
+
+# Ganti catatan terbit milik `akar`; URI yang tak lagi berdiagnostik dikosongkan.
+fungsi perbarui(k: *Keadaan, akar: teks, baru: Daftar<TeksMilik>, uri: teks, t: *Pembangun)
+    var i = dft.panjang<Terbit>(k.terbit) - 1
+    selama i >= 0 lakukan
+        var x = dft.ambil<Terbit>(k.terbit, i)
+        jika lihat(x.akar) == akar atau lihat(x.uri) == uri maka
+            jika lihat(x.uri) != uri dan tidak memuat_uri(baru, lihat(x.uri)) maka
+                terbitkan(lihat(x.uri), "", t)
+            selesai
+            terbit_lepas(x)
+            dft.hapus_di<Terbit>(&k.terbit, i)
+        selesai
+        i = i - 1
+    selesai
+    untuk j dalam 0 .. dft.panjang<TeksMilik>(baru) lakukan
+        var u = lihat(dft.ambil<TeksMilik>(baru, j))
+        dft.tambah<Terbit>(&k.terbit, Terbit(uri: salin_teks(u), akar: salin_teks(akar)))
+    selesai
+selesai
+
+fungsi diag_ke(s: *th.Sesi, id: Id): dg.Diagnostik
+    kembalikan dft.ambil<dg.Diagnostik>(s.diag.isi, indeks(id))
+selesai
+
+# Periksa dokumen di `jalur_` (sesi baru) lalu terbitkan diagnostiknya; `uri` selalu diterbitkan.
+ekspor fungsi periksa_dokumen(k: *Keadaan, uri: teks, jalur_: teks, t: *Pembangun)
+    var paket = akar_paket(jalur_)
+    var isi = ["periksa", jalur_]
+    var akar = jalur_
+    jika panjang(paket) > 0 maka
+        isi[0] = "paket"
+        isi[1] = paket
+        akar = paket
+    selesai
+    var s = th.sesi_awal()
+    var a = argumen_urai(isi[0:], &s.diag)
+    var milik = argumen_bakukan(&a)
+    jika panjang(paket) > 0 maka
+        th.tahap_paket(&s, a, k.standar)
+    lainnya
+        th.tahap_jalankan(&s, a, k.standar)
+    selesai
+    var sumber = sb.daftar_sumber_nilai(&s.sumber)
+    var b = bgn.baru()
+    jalur_ke_uri(jalur_, &b)
+    var daftar = dft.baru<TeksMilik>()
+    var urutan = dg.daftar_diagnostik_urutan(s.diag, sumber)
+    untuk i dalam 0 .. dft.panjang<Id>(urutan) lakukan
+        var x = diag_ke(&s, dft.ambil<Id>(urutan, i))
+        var u = uri_diag(x, sumber, uri, bgn.hasil(b))
+        jika memuat_uri(daftar, lihat(u)) maka
+            lepas(u)
+        lainnya
+            dft.tambah<TeksMilik>(&daftar, u)
+        selesai
+    selesai
+    jika tidak memuat_uri(daftar, uri) maka
+        dft.tambah<TeksMilik>(&daftar, salin_teks(uri))
+    selesai
+    untuk j dalam 0 .. dft.panjang<TeksMilik>(daftar) lakukan
+        var tujuan = lihat(dft.ambil<TeksMilik>(daftar, j))
+        var larik = bgn.baru()
+        var n = 0
+        untuk i dalam 0 .. dft.panjang<Id>(urutan) lakukan
+            var x = diag_ke(&s, dft.ambil<Id>(urutan, i))
+            var u = uri_diag(x, sumber, uri, bgn.hasil(b))
+            jika lihat(u) == tujuan maka
+                jika n > 0 maka
+                    bgn.tambah(&larik, ",")
+                selesai
+                susun_diag(&larik, x, sumber)
+                n = n + 1
+            selesai
+            lepas(u)
+        selesai
+        terbitkan(tujuan, bgn.hasil(larik), t)
+        bgn.lepas(larik)
+    selesai
+    perbarui(k, akar, daftar, uri, t)
+    untuk j dalam 0 .. dft.panjang<TeksMilik>(daftar) lakukan
+        var u = dft.ambil<TeksMilik>(daftar, j)
+        lepas(u)
+    selesai
+    dft.lepas<TeksMilik>(daftar)
+    dft.lepas<Id>(urutan)
+    bgn.lepas(b)
+    argumen_jalur_lepas(milik)
+    th.sesi_lepas(s)
+selesai
+
+# `didOpen`, `didSave`, `didClose`: `params.textDocument.uri`.
+fungsi dokumen(k: *Keadaan, p: Pesan, tutup: boolan, t: *Pembangun)
+    var d = json_medan(p.json, p.params, "textDocument")
+    var id = json_medan(p.json, d, "uri")
+    jika id < 0 maka
+        kembalikan
+    selesai
+    var uri = json_nilai_teks(p.json, id)
+    jika tutup maka
+        terbitkan(uri, "", t)
+        var nihil = dft.baru<TeksMilik>()
+        perbarui(k, uri, nihil, uri, t)
+        dft.lepas<TeksMilik>(nihil)
+        kembalikan
+    selesai
+    cocokkan uri_ke_jalur(uri)
+        kasus Opsi.Ada(j) maka
+            periksa_dokumen(k, uri, lihat(j), t)
+            lepas(j)
+        kasus Opsi.Tidak maka
+    selesai
+selesai
+
+fungsi permintaan(k: *Keadaan, p: Pesan, metode: teks, t: *Pembangun)
+    jika k.ditutup maka
+        tolak(p, GALAT_PERMINTAAN, "server sudah ditutup", t)
+    lainnya jika metode == "initialize" maka
+        jika k.siap maka
+            tolak(p, GALAT_PERMINTAAN, "sudah diinisialisasi", t)
+        lainnya
+            k.siap = benar
+            balas(p, KEMAMPUAN, t)
+        selesai
+    lainnya jika tidak k.siap maka
+        tolak(p, GALAT_BELUM_SIAP, "belum diinisialisasi", t)
+    lainnya jika metode == "shutdown" maka
+        k.ditutup = benar
+        balas(p, "null", t)
+    lainnya
+        tolak(p, GALAT_METODE, "metode tidak dikenal", t)
+    selesai
+selesai
+
+fungsi notifikasi(k: *Keadaan, p: Pesan, metode: teks, t: *Pembangun)
+    jika metode == "exit" maka
+        k.selesai_ = benar
+        jika k.ditutup maka
+            k.kode = 0
+        selesai
+    lainnya jika tidak k.siap atau k.ditutup maka
+        kembalikan
+    lainnya jika metode == "textDocument/didOpen" atau metode == "textDocument/didSave" maka
+        dokumen(k, p, salah, t)
+    lainnya jika metode == "textDocument/didClose" maka
+        dokumen(k, p, benar, t)
+    selesai
+selesai
+
+# Satu pesan masuk (tanpa bingkai); balasan berbingkai ditambahkan ke `t`.
+ekspor fungsi sesi_tangani(k: *Keadaan, isi: teks, t: *Pembangun)
+    var p = pesan_urai(isi)
+    cocokkan p.bentuk
+        kasus Bentuk.TakTerurai maka
+            tolak(p, GALAT_URAI, "JSON tidak sah", t)
+        kasus Bentuk.TakSah maka
+            tolak(p, GALAT_PERMINTAAN, "permintaan tidak sah", t)
+        kasus Bentuk.Permintaan maka
+            permintaan(k, p, pesan_metode(p), t)
+        kasus Bentuk.Notifikasi maka
+            notifikasi(k, p, pesan_metode(p), t)
+        kasus Bentuk.Tanggapan maka
+    selesai
+    pesan_lepas(p)
+selesai

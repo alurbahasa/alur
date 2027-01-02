@@ -1,0 +1,12 @@
+edisi_manifes = 1
+
+[paket]
+nama = "server_lsp"
+versi = "0.0.0"
+stabilitas = "uji"
+
+[dependensi]
+inti_alur = { jalur = "../inti" }
+alat_alur = { jalur = "../alat" }
+lsp_alur = { jalur = "../lsp" }
+driver_alur = { jalur = "../driver" }

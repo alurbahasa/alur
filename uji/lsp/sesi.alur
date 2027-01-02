@@ -1,0 +1,64 @@
+# Desain LSP: siklus hidup, dokumen, diagnostik.
+impor teks.pembangun sebagai bgn
+impor server_lsp.sesi ambil Keadaan, keadaan_awal, keadaan_lepas, periksa_dokumen, sesi_tangani
+
+fungsi memuat(s: teks, sub: teks): boolan
+    var n = panjang(sub)
+    var ketemu = salah
+    untuk i dalam 0 .. panjang(s) - n + 1 lakukan
+        jika s[i:i + n] == sub maka
+            ketemu = benar
+        selesai
+    selesai
+    kembalikan ketemu
+selesai
+
+fungsi dibalas(k: *Keadaan, masuk: teks, harap: teks): boolan
+    var t = bgn.baru()
+    sesi_tangani(k, masuk, &t)
+    var cocok = memuat(bgn.hasil(t), harap)
+    jika panjang(harap) == 0 maka
+        cocok = panjang(bgn.hasil(t)) == 0
+    selesai
+    bgn.lepas(t)
+    kembalikan cocok
+selesai
+
+uji "sesi: siklus hidup"
+    var k = keadaan_awal("pustaka")
+    pastikan(dibalas(&k, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"shutdown\"}", "-32002"), "sebelum init")
+    pastikan(dibalas(
+        &k,
+        "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"initialize\",\"params\":{}}",
+        "\"textDocumentSync\"",
+    ), "init")
+    pastikan(dibalas(&k, "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"x\"}", "-32601"), "metode asing")
+    pastikan(dibalas(&k, "{", "-32700"), "json rusak")
+    pastikan(dibalas(
+        &k,
+        "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"shutdown\"}",
+        "\"result\":null",
+    ), "tutup")
+    pastikan(dibalas(&k, "{\"jsonrpc\":\"2.0\",\"method\":\"exit\"}", ""), "keluar")
+    pastikan(k.selesai_ dan k.kode == 0, "kode keluar")
+    keadaan_lepas(k)
+selesai
+
+uji "sesi: diagnostik paket dan tutup dokumen"
+    var k = keadaan_awal("pustaka")
+    var t = bgn.baru()
+    periksa_dokumen(&k, "file:///hitung.alur", "uji/lsp/data/paket/hitung.alur", &t)
+    pastikan(memuat(bgn.hasil(t), "publishDiagnostics"), "terbit")
+    pastikan(memuat(bgn.hasil(t), "\"uri\":\"file:///hitung.alur\""), "uri klien")
+    pastikan(memuat(bgn.hasil(t), "\"code\":\"T"), "galat tipe")
+    pastikan(tidak memuat(bgn.hasil(t), "N0005"), "tanpa N0005")
+    pastikan(memuat(bgn.hasil(t), "\"line\":1"), "baris")
+    bgn.lepas(t)
+    pastikan(dibalas(&k, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\"}", "result"), "init")
+    pastikan(dibalas(
+        &k,
+        "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didClose\",\"params\":{\"textDocument\":{\"uri\":\"file:///hitung.alur\"}}}",
+        "\"diagnostics\":[]",
+    ), "dikosongkan")
+    keadaan_lepas(k)
+selesai

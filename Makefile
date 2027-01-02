@@ -35,6 +35,7 @@ bangun:
 	bangun/alur$(EXE) --versi >&2
 	# Desain Ruang Lingkup bagian 5: alat dibangun alur hasil build, bukan seed.
 	bangun/alur$(EXE) bangun sumber/alat/format_utama.alur --profil rilis --pustaka-standar pustaka -o bangun/alur-format$(EXE)
+	bangun/alur$(EXE) bangun sumber/lsp_utama/utama.alur --profil rilis --pustaka-standar pustaka -o bangun/alur-lsp$(EXE)
 	# Desain Skrip CI: versi pustaka standar wajib sama dengan kompilator.
 	grep -q "^versi = \"$$(bangun/alur$(EXE) --versi | cut -d' ' -f2)\"" pustaka/alur.paket
 
@@ -61,7 +62,7 @@ kemas: bangun
 	test -n "$(VERSI)"
 	test "$$(bangun/alur$(EXE) --versi | cut -d' ' -f2)" = "$(VERSI)"
 	rm -rf dist && mkdir -p dist/$(ARSIP)
-	cp bangun/alur$(EXE) bangun/alur-format$(EXE) LICENSE README.md dist/$(ARSIP)/
+	cp bangun/alur$(EXE) bangun/alur-format$(EXE) bangun/alur-lsp$(EXE) LICENSE README.md dist/$(ARSIP)/
 	# Pustaka standar tanpa teks sumber, lalu uji pakai dari isi arsip.
 	bangun/alur$(EXE) paket pustaka --pustaka-standar pustaka -o dist/$(ARSIP)/pustaka
 	test -z "$$(find dist/$(ARSIP) -type f -name '*.alur')"
