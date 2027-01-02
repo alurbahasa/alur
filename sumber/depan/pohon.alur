@@ -169,6 +169,15 @@ tetap nama_simpul = [
     "IRISAN_ELEMEN",
 ]
 
+# Bit `nilai_bulat` simpul Rekaman.
+ekspor fungsi rekaman_tata_c(): taktanda64
+    kembalikan taktanda64(1)
+selesai
+
+ekspor fungsi rekaman_kemas(): taktanda64
+    kembalikan taktanda64(2)
+selesai
+
 # Bit `nilai_bulat` simpul Fungsi.
 ekspor fungsi fungsi_sebaris(): taktanda64
     kembalikan taktanda64(1)

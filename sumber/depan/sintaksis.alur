@@ -6,7 +6,7 @@ impor inti_alur.sumber ambil DaftarSumber, daftar_sumber_ambil, sumber_panjang
 impor inti_alur.tabel ambil Id, id_kosong
 impor leksikal ambil HasilLeksikal
 impor pesan ambil Pesan
-impor pohon ambil JenisSimpul, Pohon, fungsi_luar
+impor pohon ambil JenisSimpul, Pohon, fungsi_ekspor_sistem, fungsi_jangan_sebaris, fungsi_luar, fungsi_sebaris
 impor sintaksis_deklarasi ambil awal_rekaman_beratribut, urai_galat_dekl, urai_impor, urai_jenis, urai_kepala_fungsi, urai_luar_blok, urai_rekaman, urai_rekaman_beratribut
 impor sintaksis_ekspresi ambil urai_ekspresi
 impor sintaksis_tipe ambil urai_tipe
@@ -38,17 +38,17 @@ fungsi urai_fungsi(u: *Urai): Id
 selesai
 
 # Atribut fungsi `sebaris` dan `jangan_sebaris` di depan `fungsi`; bendera
-# disimpan di `nilai_bulat` simpul Fungsi: bit 1 = sebaris, bit 2 = jangan_sebaris, bit 8 = ekspor_sistem.
+# disimpan di `nilai_bulat` simpul Fungsi: bit dari `pohon`.
 fungsi urai_fungsi_beratribut(u: *Urai): Id
     var awal = rentang_tok(u)
     var bendera = taktanda64(0)
     selama benar lakukan
         jika adalah(u, JenisToken.KataSebaris) maka
-            bendera = bendera bit_atau taktanda64(1)
+            bendera = bendera bit_atau fungsi_sebaris()
         lainnya jika adalah(u, JenisToken.KataJanganSebaris) maka
-            bendera = bendera bit_atau taktanda64(2)
+            bendera = bendera bit_atau fungsi_jangan_sebaris()
         lainnya jika adalah(u, JenisToken.KataEksporSistem) maka
-            bendera = bendera bit_atau taktanda64(8)
+            bendera = bendera bit_atau fungsi_ekspor_sistem()
         lainnya
             hentikan
         selesai

@@ -1,7 +1,7 @@
 # Deklarasi tanpa badan `docs/tata-bahasa.md`: satu fungsi per produksi.
 impor inti_alur.posisi ambil Rentang, rentang_buat, rentang_tanpa
 impor inti_alur.tabel ambil Id, id_kosong
-impor pohon ambil JenisSimpul
+impor pohon ambil JenisSimpul, rekaman_kemas, rekaman_tata_c
 impor sintaksis_ekspresi ambil urai_dasar, urai_nama
 impor sintaksis_tipe ambil urai_param_tipe, urai_tipe
 impor token ambil JenisToken
@@ -256,17 +256,17 @@ ekspor fungsi urai_luar_blok(u: *Urai): Id
 selesai
 
 # Atribut rekaman `tata_c` dan `kemas`: kata kontekstual (pengenal) tepat di
-# depan `rekaman`; bendera di `nilai_bulat` simpul Rekaman: bit 1 = tata_c, bit 2 = kemas.
+# depan `rekaman`; bendera di `nilai_bulat` simpul Rekaman: bit dari `pohon`.
 fungsi bit_atribut_rekaman(u: *Urai, k: bulat): taktanda64
     var t = tok_di(u, k)
     jika bulat(t.macam) != bulat(JenisToken.Pengenal) maka
         kembalikan taktanda64(0)
     selesai
     jika kata_sama(u, t, "tata_c") maka
-        kembalikan taktanda64(1)
+        kembalikan rekaman_tata_c()
     selesai
     jika kata_sama(u, t, "kemas") maka
-        kembalikan taktanda64(2)
+        kembalikan rekaman_kemas()
     selesai
     kembalikan taktanda64(0)
 selesai

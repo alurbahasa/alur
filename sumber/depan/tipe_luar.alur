@@ -2,6 +2,7 @@
 impor daftar sebagai dft
 impor tipe ambil Bertipe, MacamTipe, Medan, tipe_ambil
 impor inti_alur.tabel ambil Id
+impor pohon ambil rekaman_tata_c
 
 # Benar bila `id` `rekaman tata_c` yang seluruh isinya berbentuk C.
 fungsi agregat_layak(t: *Bertipe, id: Id): boolan
@@ -17,7 +18,7 @@ fungsi agregat_layak(t: *Bertipe, id: Id): boolan
         var x = tipe_ambil(t, dft.ambil<Id>(antre, i))
         var m = bulat(x.macam)
         jika m == bulat(MacamTipe.Rekaman) maka
-            sah = (x.n bit_dan taktanda64(1)) != taktanda64(0) dan x.medan_jumlah > 0
+            sah = (x.n bit_dan rekaman_tata_c()) != taktanda64(0) dan x.medan_jumlah > 0
             untuk j dalam x.medan_mulai .. x.medan_mulai + x.medan_jumlah lakukan
                 var md = dft.ambil<Medan>(t.medan, j)
                 dft.tambah<Id>(&antre, md.tipe)

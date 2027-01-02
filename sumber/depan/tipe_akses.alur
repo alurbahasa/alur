@@ -18,7 +18,6 @@ impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 
 # Indeks `depan/bawaan`: `taktanda8`, elemen `teks`.
 tetap bawaan_byte = 5
-tetap bendera_kemas = 2
 
 ekspor fungsi akses_p(m: bulat): boolan
     var a = m == bulat(JenisSimpul.Larik) atau m == bulat(JenisSimpul.Indeks)
@@ -343,7 +342,7 @@ fungsi dalam_kemas(t: *Bertipe, x: *Konteks, inti: PohonInti, id: Id): boolan
             selesai
             jika macam_dari(t, ta) == bulat(MacamTipe.Rekaman) maka
                 var r = tipe_ambil(t, ta)
-                jika (r.n bit_dan taktanda64(bendera_kemas)) != taktanda64(0) maka
+                jika (r.n bit_dan ph.rekaman_kemas()) != taktanda64(0) maka
                     kembalikan benar
                 selesai
             selesai
