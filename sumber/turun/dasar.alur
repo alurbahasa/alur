@@ -1,0 +1,396 @@
+# Pembantu bersama penurunan ekspresi: nilai, tempat, slot, panik (Desain Turun bagian 3).
+impor daftar sebagai dft
+impor opsi ambil nilai_atau
+impor peta
+impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
+impor depan_alur.milik_sifat ambil tipe_memuat_milik
+impor depan_alur.inti_pohon ambil PohonInti
+impor depan_alur.milik_keadaan ambil Lepas
+impor depan_alur.pohon sebagai ph ambil JenisSimpul
+impor depan_alur.tipe ambil Bertipe, MacamTipe, Medan, tipe_ambil, tipe_simpul
+impor depan_alur.tipe_deklarasi ambil Kerja, terikat
+impor depan_alur.token ambil JenisToken
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.ir ambil Op, TipeIr
+impor inti_alur.sumber sebagai sb
+impor depan_alur.tipe_akses ambil cari_medan, tipe_elemen
+impor instansi ambil Instansi, instansi_tipe
+impor tata_letak ambil Letak, TipeSkalar, agregat_p, tipe_skalar
+
+# `peubah`: simbol -> variabel SSA. `fungsi_ir`: simbol -> fungsi IR.
+# `gagal` = simpul pertama yang belum diturunkan (`I0001`).
+# Jalur galat `coba` yang menunggu salinan `tunda` (diisi `turun/pernyataan`).
+ekspor rekaman Tertunda
+    blok: Id
+    isi: Id
+    tag: Id
+    asal: Id # simpul `coba`, kunci titik `COBA`
+selesai
+
+# Pelepas yang badannya belum dibangun; `simpul` = titik yang pertama memintanya.
+ekspor rekaman Pelepas
+    tipe: Id
+    simpul: Id
+    modul: bulat # pemilik `simpul`
+    id: Id # fungsi IR
+selesai
+
+ekspor rekaman Penurun
+    b: bg.PembangunIr
+    peubah: peta.Peta<bulat, bulat>
+    sementara: peta.Peta<bulat, bulat> # nomor sementara -> variabel
+    fungsi_ir: peta.Peta<bulat, Id>
+    fungsi_simpul: peta.Peta<bulat, Id> # simbol -> simpul fungsi
+    fungsi_hasil: peta.Peta<bulat, Id> # simbol -> tipe hasil agregat
+    slot: peta.Peta<bulat, Id> # simbol agregat atau beralamat -> instruksi `slot`
+    beralamat: peta.Peta<bulat, bulat> # simbol skalar yang diambil `&`-nya
+    letak: Letak # tipe -> tata letak
+    sumber: sb.DaftarSumber
+    kerja: Kerja
+    mi: bulat
+    tujuan: Id # penunjuk hasil agregat fungsi aktif
+    tipe_hasil: Id # kosong = hasil bukan agregat
+    tertunda: dft.Daftar<Tertunda>
+    menguras: boolan
+    pelepas: peta.Peta<bulat, Id> # tipe -> fungsi pelepas
+    antre_lepas: dft.Daftar<Pelepas>
+    titik: dft.Daftar<Lepas> # tabel tahap 7b; milik pemanggil
+    titik_mulai: peta.Peta<bulat, bulat> # simpul -> entri `titik` pertama
+    inst: Instansi
+    gagal: Id
+selesai
+
+ekspor fungsi tandai_gagal(p: *Penurun, id: Id)
+    jika id_kosong_p(p.gagal) maka
+        p.gagal = id
+    selesai
+selesai
+
+ekspor fungsi skalar_simpul(t: *Bertipe, p: *Penurun, id: Id): TipeSkalar
+    kembalikan tipe_skalar(t, tipe_kini(t, p, id))
+selesai
+
+ekspor jenis Mode
+    Nilai
+    Tempat
+    Isi
+    Argumen
+selesai
+
+# `tujuan`, `geser`, `tipe` hanya untuk `Isi` dan `Argumen`.
+ekspor rekaman Bingkai
+    simpul: Id
+    tahap: bulat
+    peubah: bulat
+    akhir: Id
+    mode: Mode
+    tujuan: Id
+    geser: bulat
+    tipe: Id
+selesai
+
+# Variabel, medan, atau elemen agregat; `alamat` kosong = belum diturunkan.
+ekspor rekaman Tempat
+    alamat: Id
+    tipe: Id
+selesai
+
+ekspor rekaman Tumpukan
+    bingkai: dft.Daftar<Bingkai>
+    nilai: dft.Daftar<Id>
+    tempat: dft.Daftar<Tempat>
+selesai
+
+ekspor fungsi bingkai(id: Id, mode: Mode, tujuan: Id, geser: bulat, tipe: Id): Bingkai
+    kembalikan Bingkai(
+        simpul: id,
+        tahap: 0,
+        peubah: 0,
+        akhir: id_kosong(),
+        mode: mode,
+        tujuan: tujuan,
+        geser: geser,
+        tipe: tipe,
+    )
+selesai
+
+ekspor fungsi minta(s: *Tumpukan, id: Id)
+    dft.tambah<Bingkai>(&s.bingkai, bingkai(id, Mode.Nilai, id_kosong(), 0, id_kosong()))
+selesai
+
+ekspor fungsi minta_tempat(s: *Tumpukan, id: Id)
+    dft.tambah<Bingkai>(&s.bingkai, bingkai(id, Mode.Tempat, id_kosong(), 0, id_kosong()))
+selesai
+
+ekspor fungsi ambil_tempat(s: *Tumpukan): Tempat
+    var i = dft.panjang<Tempat>(s.tempat) - 1
+    var v = dft.ambil<Tempat>(s.tempat, i)
+    dft.hapus_di(&s.tempat, i)
+    kembalikan v
+selesai
+
+ekspor fungsi ambil_nilai(s: *Tumpukan): Id
+    var i = dft.panjang<Id>(s.nilai) - 1
+    var v = dft.ambil<Id>(s.nilai, i)
+    dft.hapus_di(&s.nilai, i)
+    kembalikan v
+selesai
+
+ekspor fungsi taruh_nilai(s: *Tumpukan, v: Id)
+    dft.tambah<Id>(&s.nilai, v)
+selesai
+
+# `syarat` benar = panik `kode`; blok aktif menjadi blok lanjutan.
+ekspor fungsi panik_jika(p: *Penurun, syarat: Id, kode: bulat)
+    var gagal = bg.bangun_blok(&p.b)
+    var lanjutan = bg.bangun_blok(&p.b)
+    bg.bangun_cabang(&p.b, syarat, gagal, lanjutan)
+    bg.bangun_segel(&p.b, gagal)
+    bg.bangun_segel(&p.b, lanjutan)
+    bg.bangun_pilih(&p.b, gagal)
+    bg.bangun_panik(&p.b, kode)
+    bg.bangun_pilih(&p.b, lanjutan)
+selesai
+
+# Alamat `dasar` + `geser` byte.
+ekspor fungsi alamat_geser(p: *Penurun, dasar: Id, geser: bulat): Id
+    var g = bg.bangun_konstan(&p.b, TipeIr.I64, geser)
+    kembalikan bg.bangun_tambah_ptr(&p.b, dasar, g)
+selesai
+
+# Indeks `Bertipe.medan` bernama teks `n.nama` pada rekaman `tipe`; -1 = bukan medan.
+ekspor fungsi medan_dari(t: *Bertipe, p: *Penurun, tipe: Id, n: ph.Simpul): bulat
+    jika id_kosong_p(tipe) maka
+        kembalikan -1
+    selesai
+    var x = tipe_ambil(t, tipe)
+    jika bulat(x.macam) != bulat(MacamTipe.Rekaman) maka
+        kembalikan -1
+    selesai
+    kembalikan cari_medan(t, p.sumber, x, sb.daftar_sumber_teks(p.sumber, n.nama))
+selesai
+
+# Tipe satu langkah `.medan` atau `[i]` dari `dasar`; kosong = tidak sah.
+ekspor fungsi tipe_langkah(t: *Bertipe, p: *Penurun, dasar: Id, n: ph.Simpul): Id
+    jika id_kosong_p(dasar) maka
+        kembalikan id_kosong()
+    selesai
+    jika bulat(n.macam) == bulat(JenisSimpul.Medan) maka
+        var rekaman_ = dasar
+        var lewat = ditunjuk(t, dasar)
+        jika tidak id_kosong_p(lewat) maka
+            rekaman_ = lewat
+        selesai
+        var i = medan_dari(t, p, rekaman_, n)
+        jika i < 0 maka
+            kembalikan id_kosong()
+        selesai
+        var md = dft.ambil<Medan>(t.medan, i)
+        kembalikan md.tipe
+    selesai
+    var lewat = ditunjuk(t, dasar)
+    jika tidak id_kosong_p(lewat) maka
+        kembalikan lewat
+    selesai
+    kembalikan tipe_elemen(t, dasar)
+selesai
+
+# Tipe yang ditunjuk `*T` atau `*baca T`; kosong = bukan penunjuk.
+ekspor fungsi ditunjuk(t: *Bertipe, id: Id): Id
+    jika id_kosong_p(id) maka
+        kembalikan id_kosong()
+    selesai
+    var x = tipe_ambil(t, id)
+    var m = bulat(x.macam)
+    jika m == bulat(MacamTipe.Penunjuk) atau m == bulat(MacamTipe.PenunjukBaca) maka
+        kembalikan x.a
+    selesai
+    kembalikan id_kosong()
+selesai
+
+# Variabel agregat di balik simpul nama `id`.
+ekspor fungsi akar_tempat(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Tempat
+    var gagal = Tempat(alamat: id_kosong(), tipe: id_kosong())
+    var sim = terikat(&p.kerja, inti, id)
+    jika id_kosong_p(sim) maka
+        kembalikan gagal
+    selesai
+    var sl = nilai_atau(peta.cari<bulat, Id>(p.slot, indeks(sim)), id_kosong())
+    jika id_kosong_p(sl) maka
+        kembalikan gagal
+    selesai
+    kembalikan Tempat(alamat: sl, tipe: tipe_sim(t, p, sim))
+selesai
+
+# Tipe tempat `id` tanpa menerbitkan IR; kosong = bukan tempat.
+# Satu pintu baca tipe saat turun (8.6a); substitusi instansi masuk di sini.
+ekspor fungsi tipe_kini(t: *Bertipe, p: *Penurun, id: Id): Id
+    kembalikan instansi_tipe(t, &p.inst, tipe_simpul(t, p.mi, id))
+selesai
+
+ekspor fungsi tipe_sim(t: *Bertipe, p: *Penurun, sim: Id): Id
+    kembalikan instansi_tipe(t, &p.inst, dft.ambil<Id>(t.simbol, indeks(sim)))
+selesai
+
+ekspor fungsi tipe_tempat(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Id
+    var jalur = dft.baru<Id>()
+    var kini = id
+    var n = ph.pohon_simpul(inti.pohon, kini)
+    selama bulat(
+        n.macam,
+    ) == bulat(JenisSimpul.Medan) atau bulat(n.macam) == bulat(JenisSimpul.Indeks) lakukan
+        jika tetap_p(t, terikat(&p.kerja, inti, kini)) maka
+            hentikan
+        selesai
+        dft.tambah<Id>(&jalur, kini)
+        kini = n.a
+        n = ph.pohon_simpul(inti.pohon, kini)
+    selesai
+    var tipe = id_kosong()
+    jika bulat(
+        n.macam,
+    ) == bulat(JenisSimpul.Nama) atau tetap_p(t, terikat(&p.kerja, inti, kini)) maka
+        var akar = akar_tempat(t, p, inti, kini)
+        tipe = akar.tipe
+        jika id_kosong_p(tipe) maka
+            var sim = terikat(&p.kerja, inti, kini)
+            jika data_tetap_p(t, p, sim) maka
+                tipe = tipe_sim(t, p, sim)
+            selesai
+            jika tidak id_kosong_p(sim) maka
+                var w = tipe_sim(t, p, sim)
+                jika tidak id_kosong_p(ditunjuk(t, w)) maka
+                    tipe = w
+                selesai
+            selesai
+        selesai
+    selesai
+    jika bulat(n.macam) == bulat(JenisSimpul.Deref) maka
+        tipe = tipe_kini(t, p, kini)
+    selesai
+    var i = dft.panjang<Id>(jalur)
+    # Dasar berupa nilai: `tempat_nilai` yang mengisinya ke slot.
+    jika i > 0 dan nilai_isi_p(n) maka
+        var w = tipe_kini(t, p, kini)
+        jika sementara_sah(t, p, w) maka
+            tipe = w
+        selesai
+    selesai
+    selama i > 0 lakukan
+        i = i - 1
+        var langkah = ph.pohon_simpul(inti.pohon, dft.ambil<Id>(jalur, i))
+        tipe = tipe_langkah(t, p, tipe, langkah)
+    selesai
+    dft.lepas<Id>(jalur)
+    kembalikan tipe
+selesai
+
+ekspor fungsi muat_jumlah(p: *Penurun, irisan_: Id): Id
+    var alamat = alamat_geser(p, irisan_, 8)
+    kembalikan bg.bangun_muat(&p.b, TipeIr.I64, alamat)
+selesai
+
+# Indeks sah selebar `i64`.
+ekspor fungsi lebarkan(t: *Bertipe, p: *Penurun, simpul_i: Id, i: Id): Id
+    var ti = skalar_simpul(t, p, simpul_i)
+    jika bulat(ti.tipe) == bulat(TipeIr.I64) maka
+        kembalikan i
+    selesai
+    kembalikan bg.bangun_perluas(&p.b, i, ti.bertanda)
+selesai
+
+ekspor fungsi elemen(p: *Penurun, data: Id, i: Id, lebar: bulat): Id
+    var l = bg.bangun_konstan(&p.b, TipeIr.I64, lebar)
+    var geser = bg.bangun_biner(&p.b, Op.Kali, TipeIr.I64, i, l)
+    kembalikan bg.bangun_tambah_ptr(&p.b, data, geser)
+selesai
+
+ekspor fungsi bulat_ir(x: TipeSkalar): boolan
+    var k = bulat(x.tipe)
+    kembalikan x.sah dan k >= bulat(TipeIr.I8) dan k <= bulat(TipeIr.I64)
+selesai
+
+# `irisan(p, n)`: penunjuk data (offset 0), panjang `i64` (offset 8); tanpa pemeriksaan.
+ekspor fungsi irisan_(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+)
+    var jumlah_simpul = ph.pohon_anak(inti.pohon, n, 1)
+    var asal = skalar_simpul(t, p, jumlah_simpul)
+    jika bulat(f.mode) != bulat(Mode.Isi) atau tidak bulat_ir(asal) maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta(s, jumlah_simpul)
+        minta(s, ph.pohon_anak(inti.pohon, n, 0))
+        kembalikan
+    selesai
+    var jumlah = ambil_nilai(s)
+    var data = ambil_nilai(s)
+    jika bulat(asal.tipe) < bulat(TipeIr.I64) maka
+        jumlah = bg.bangun_perluas(&p.b, jumlah, asal.bertanda)
+    selesai
+    var alamat = alamat_isi(p, f)
+    bg.bangun_simpan(&p.b, alamat, data)
+    var geser = alamat_geser(p, alamat, 8)
+    bg.bangun_simpan(&p.b, geser, jumlah)
+selesai
+# Simbol `tetap` yang nilainya sudah dihitung; dipakai juga untuk `modul.NAMA`.
+ekspor fungsi tetap_p(t: *Bertipe, sim: Id): boolan
+    jika id_kosong_p(sim) maka
+        kembalikan salah
+    selesai
+    var a = nilai_atau(peta.cari<bulat, bulat>(t.nilai_tetap, indeks(sim)), 0)
+    var b = nilai_atau(peta.cari<bulat, bulat>(t.nilai_tetap, indeks(sim)), 1)
+    kembalikan a == b
+selesai
+
+ekspor fungsi data_tetap_p(t: *Bertipe, p: *Penurun, sim: Id): boolan
+    jika tidak tetap_p(t, sim) maka
+        kembalikan salah
+    selesai
+    var x = tipe_ambil(t, tipe_sim(t, p, sim))
+    var m = bulat(x.macam)
+    kembalikan m == bulat(MacamTipe.Teks) atau m == bulat(MacamTipe.Larik)
+selesai
+
+# Agregat tanpa milik boleh jadi slot sementara: tidak ada yang perlu dilepas.
+ekspor fungsi sementara_sah(t: *Bertipe, p: *Penurun, tipe: Id): boolan
+    jika id_kosong_p(tipe) atau tidak agregat_p(t, &p.letak, tipe) maka
+        kembalikan salah
+    selesai
+    kembalikan tidak tipe_memuat_milik(t, tipe)
+selesai
+
+# Nilai yang diisi `isi_` langsung, tanpa lewat tempat (jenis lain akan berputar).
+ekspor fungsi nilai_isi_p(n: ph.Simpul): boolan
+    var m = bulat(n.macam)
+    var tegas_ = m == bulat(JenisSimpul.Uner) dan bulat(n.nilai_op) == bulat(JenisToken.KataTegas)
+    var panggil = m == bulat(JenisSimpul.Panggilan) atau m == bulat(JenisSimpul.Coba)
+    var lain = m == bulat(JenisSimpul.Teks) atau m == bulat(JenisSimpul.Irisan)
+    kembalikan panggil atau lain atau tegas_
+selesai
+
+# Tipe operan agregat bawaan: tipe tempatnya, atau tipe nilai bila bukan tempat.
+ekspor fungsi tipe_operan(t: *Bertipe, p: *Penurun, inti: PohonInti, id: Id): Id
+    var tipe = tipe_tempat(t, p, inti, id)
+    jika id_kosong_p(tipe) maka
+        kembalikan tipe_kini(t, p, id)
+    selesai
+    kembalikan tipe
+selesai
+
+ekspor fungsi alamat_isi(p: *Penurun, f: Bingkai): Id
+    jika f.geser == 0 maka
+        kembalikan f.tujuan
+    selesai
+    kembalikan alamat_geser(p, f.tujuan, f.geser)
+selesai

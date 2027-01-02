@@ -19,7 +19,8 @@ impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil Kondisi, TipeIr
 impor tata_letak ambil agregat_p, tata, tipe_skalar
 impor agregat ambil deklarasi_agregat, kembalikan_hasil, panggilan_agregat, tugaskan
-impor ekspresi ambil Penurun, Tag, Tertunda, alamat_geser, hasil_sah, muatan_alamat, tag_muat, nomor_ekspresi, nomor_varian, salin, skalar_simpul, slot_baru, tandai_gagal, tipe_kini, tipe_sim, turun_buang, turun_ekspresi, turun_isi, turun_tempat
+impor dasar ambil Penurun, Tertunda, alamat_geser, skalar_simpul, tandai_gagal, tipe_kini, tipe_sim
+impor ekspresi ambil Tag, hasil_sah, muatan_alamat, tag_muat, nomor_ekspresi, nomor_varian, salin, slot_baru, turun_buang, turun_ekspresi, turun_isi, turun_tempat
 
 jenis Aksi
     Pernyataan

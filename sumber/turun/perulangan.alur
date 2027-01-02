@@ -10,7 +10,8 @@ impor depan_alur.tipe_akses ambil tipe_elemen
 impor depan_alur.milik_sifat ambil tipe_memuat_milik
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil Op, TipeIr
-impor ekspresi ambil Penurun, Pandang, pandang, skalar_simpul, tandai_gagal, turun_ekspresi, turun_tempat
+impor dasar ambil Penurun, skalar_simpul, tandai_gagal
+impor ekspresi ambil Pandang, pandang, turun_ekspresi, turun_tempat
 
 fungsi pasang(p: *Penurun, nomor: bulat, tipe: TipeIr, nilai: Id)
     var v = bg.bangun_var(&p.b, tipe)

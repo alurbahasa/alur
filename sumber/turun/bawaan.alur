@@ -1,0 +1,634 @@
+# Penurunan fungsi bawaan (Desain Turun bagian 3).
+impor daftar sebagai dft
+impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p
+impor depan_alur.inti_pohon ambil PohonInti
+impor depan_alur.pohon sebagai ph
+impor depan_alur.tipe ambil Bertipe, MacamTipe, tipe_ambil
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.ir ambil Kondisi, Op, TipeIr
+impor inti_alur.sumber sebagai sb
+impor tata_letak ambil tata, tipe_skalar
+impor dasar ambil alamat_isi, ambil_nilai, ambil_tempat, Bingkai, bulat_ir, elemen, irisan_, lebarkan, minta, minta_tempat, Mode, muat_jumlah, panik_jika, Penurun, skalar_simpul, tandai_gagal, taruh_nilai, tipe_kini, tipe_operan, Tumpukan
+
+tetap KODE_BATAS = 7
+tetap BULAT_MAKS = 9223372036854775807
+
+fungsi panjang_(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+)
+    var arg = ph.pohon_anak(inti.pohon, n, 0)
+    var tipe = tipe_operan(t, p, inti, arg)
+    jika id_kosong_p(tipe) maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    var x = tipe_ambil(t, tipe)
+    jika bulat(x.macam) != bulat(MacamTipe.Irisan) dan bulat(x.macam) != bulat(MacamTipe.Teks) maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta_tempat(s, arg)
+        kembalikan
+    selesai
+    var w = ambil_tempat(s)
+    var jumlah = muat_jumlah(p, w.alamat)
+    jika bulat(f.mode) == bulat(Mode.Nilai) maka
+        taruh_nilai(s, jumlah)
+    selesai
+selesai
+
+# Fungsi bawaan menurut nama dan jumlah argumen; salah = bukan bawaan yang diturunkan.
+ekspor fungsi bawaan_(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+): boolan
+    var yang_dipanggil = ph.pohon_simpul(inti.pohon, n.a)
+    var nama = sb.daftar_sumber_teks(p.sumber, yang_dipanggil.nama)
+    var satu = n.daftar_jumlah == 1
+    var dua = n.daftar_jumlah == 2
+    var awal = nama == "tumpukan_awal" atau nama == "keadaan_jalan"
+    var sistem = awal atau nama == "panggilan_sistem" atau nama == "utas_clone"
+    jika sistem maka
+        sistem_(p, s, inti, f, n, nama)
+        kembalikan benar
+    selesai
+    jika nama == "panjang" dan satu maka
+        panjang_(t, p, s, inti, f, n)
+    lainnya jika nama == "data_irisan" dan satu maka
+        data_irisan_(t, p, s, inti, f, n)
+    lainnya jika (nama == "irisan" atau nama == "teks_dari") dan dua maka
+        irisan_(t, p, s, inti, f, n)
+    lainnya jika nama == "alokasi" dan satu maka
+        alokasi_(t, p, s, inti, f, n)
+    lainnya jika nama == "bebaskan" dan dua maka
+        bebaskan_(t, p, s, inti, f, n)
+    lainnya jika nama == "salin_memori" dan n.daftar_jumlah == 3 maka
+        salin_memori_(t, p, s, inti, f, n)
+    lainnya jika nama == "penunjuk_geser" dan dua maka
+        penunjuk_geser_(t, p, s, inti, f, n)
+    lainnya jika (nama == "penunjuk_dari_bulat" atau nama == "bulat_dari_penunjuk") dan satu maka
+        penunjuk_bulat_(t, p, s, inti, f, n, nama == "penunjuk_dari_bulat")
+    lainnya jika nama == "atomik_muat" atau nama == "atomik_simpan" atau nama == "atomik_tukar" atau nama == "atomik_banding_tukar" atau nama == "atomik_tambah" maka
+        atomik_(t, p, s, inti, f, n, nama)
+    lainnya jika nama == "ukuran" atau nama == "selaras" maka
+        tata_bawaan_(t, p, s, f, n, nama == "selaras")
+    lainnya jika nama == "alamat_sistem" dan satu maka
+        alamat_sistem_(p, s, inti, f, n)
+    lainnya jika (nama == "penunjuk_ke" atau nama == "fungsi_dari_penunjuk") dan satu maka
+        penunjuk_ke_(p, s, inti, f, n)
+    lainnya jika nama == "akar_kuadrat" dan satu maka
+        akar_(t, p, s, inti, f, n)
+    lainnya jika (nama == "bit_angka" atau nama == "angka_bit") dan satu maka
+        pola_bit_(
+            t,
+            p,
+            s,
+            inti,
+            f,
+            n,
+            nama == "angka_bit",
+        )
+    lainnya jika nama == "tambah_bungkus" dan dua maka
+        bungkus_(t, p, s, inti, f, n, Op.Tambah)
+    lainnya jika nama == "kurang_bungkus" dan dua maka
+        bungkus_(
+            t,
+            p,
+            s,
+            inti,
+            f,
+            n,
+            Op.Kurang,
+        )
+    lainnya jika nama == "kali_bungkus" dan dua maka
+        bungkus_(
+            t,
+            p,
+            s,
+            inti,
+            f,
+            n,
+            Op.Kali,
+        )
+    lainnya jika nama == "tambah_limpah" maka
+        limpah_(
+            t,
+            p,
+            s,
+            inti,
+            f,
+            n,
+            Op.Tambah,
+            Op.LimpahTambah,
+        )
+    lainnya jika nama == "kurang_limpah" maka
+        limpah_(
+            t,
+            p,
+            s,
+            inti,
+            f,
+            n,
+            Op.Kurang,
+            Op.LimpahKurang,
+        )
+    lainnya jika nama == "kali_limpah" maka
+        limpah_(
+            t,
+            p,
+            s,
+            inti,
+            f,
+            n,
+            Op.Kali,
+            Op.LimpahKali,
+        )
+    lainnya
+        kembalikan salah
+    selesai
+    kembalikan benar
+selesai
+
+# Hasil skalar bawaan: ditaruh sebagai nilai atau disimpan ke tujuan.
+fungsi hasil_skalar(p: *Penurun, s: *Tumpukan, f: Bingkai, v: Id)
+    jika bulat(f.mode) == bulat(Mode.Nilai) maka
+        taruh_nilai(s, v)
+    lainnya jika bulat(f.mode) == bulat(Mode.Isi) maka
+        bg.bangun_simpan(&p.b, alamat_isi(p, f), v)
+    selesai
+selesai
+
+# `jumlah` yang memenuhi `kecil` terhadap 0, atau yang byte-nya melebihi `bulat`, = panik batas.
+# Hasil = `jumlah * ukuran`.
+fungsi byte_diperiksa(p: *Penurun, jumlah: Id, ukuran: bulat, kecil: Kondisi): Id
+    var nol = bg.bangun_konstan(&p.b, TipeIr.I64, 0)
+    panik_jika(p, bg.bangun_banding(&p.b, kecil, jumlah, nol), KODE_BATAS)
+    var batas = bg.bangun_konstan(&p.b, TipeIr.I64, BULAT_MAKS / ukuran)
+    panik_jika(p, bg.bangun_banding(&p.b, Kondisi.Lebih, jumlah, batas), KODE_BATAS)
+    var lebar = bg.bangun_konstan(&p.b, TipeIr.I64, ukuran)
+    kembalikan bg.bangun_biner(&p.b, Op.Kali, TipeIr.I64, jumlah, lebar)
+selesai
+
+# `ukuran<T>()`, `selaras<T>()`: konstanta dari tata letak `T` di simpul `Instansi`.
+fungsi tata_bawaan_(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    f: Bingkai,
+    n: ph.Simpul,
+    selaras_p: boolan,
+)
+    var w = tata(t, &p.letak, tipe_kini(t, p, n.a))
+    jika tidak w.sah maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    var nilai = w.ukuran
+    jika selaras_p maka
+        nilai = w.selaras
+    selesai
+    hasil_skalar(p, s, f, bg.bangun_konstan(&p.b, TipeIr.I64, nilai))
+selesai
+
+fungsi atomik_(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+    nama: teks,
+)
+    var op = Op.TambahAtomik
+    var jumlah = 2
+    jika nama == "atomik_muat" maka
+        op = Op.MuatAtomik
+        jumlah = 1
+    selesai
+    jika nama == "atomik_simpan" maka
+        op = Op.SimpanAtomik
+    selesai
+    jika nama == "atomik_tukar" maka
+        op = Op.TukarAtomik
+    selesai
+    jika nama == "atomik_banding_tukar" maka
+        op = Op.BandingTukarAtomik
+        jumlah = 3
+    selesai
+    var x = tipe_ambil(t, tipe_kini(t, p, ph.pohon_anak(inti.pohon, n, 0)))
+    var sk = tipe_skalar(t, x.a)
+    jika tidak sk.sah maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        var i = jumlah
+        selama i > 0 lakukan
+            i = i - 1
+            minta(s, ph.pohon_anak(inti.pohon, n, i))
+        selesai
+        kembalikan
+    selesai
+    var baru = id_kosong()
+    jika jumlah == 3 maka
+        baru = ambil_nilai(s)
+    selesai
+    var nilai = id_kosong()
+    jika jumlah >= 2 maka
+        nilai = ambil_nilai(s)
+    selesai
+    var alamat = ambil_nilai(s)
+    var hasil = sk.tipe
+    jika nama == "atomik_simpan" maka
+        hasil = TipeIr.Nihil
+    selesai
+    var v = bg.bangun_atomik(&p.b, op, hasil, alamat, nilai, baru)
+    jika nama != "atomik_simpan" maka
+        hasil_skalar(p, s, f, v)
+    selesai
+selesai
+
+fungsi alokasi_(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+)
+    var jumlah_simpul = ph.pohon_anak(inti.pohon, n, 0)
+    var x = tipe_ambil(t, tipe_kini(t, p, f.simpul))
+    var w = tata(t, &p.letak, x.a)
+    var bulat_sah = bulat_ir(skalar_simpul(t, p, jumlah_simpul))
+    jika tidak w.sah atau w.ukuran == 0 atau tidak bulat_sah maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta(s, jumlah_simpul)
+        kembalikan
+    selesai
+    var jumlah = lebarkan(t, p, jumlah_simpul, ambil_nilai(s))
+    var byte_ = byte_diperiksa(p, jumlah, w.ukuran, Kondisi.KurangSama)
+    hasil_skalar(p, s, f, bg.bangun_alokasi(&p.b, byte_, taktanda32(w.selaras)))
+selesai
+
+fungsi bebaskan_(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+)
+    var penunjuk_simpul = ph.pohon_anak(inti.pohon, n, 0)
+    var jumlah_simpul = ph.pohon_anak(inti.pohon, n, 1)
+    var x = tipe_ambil(t, tipe_kini(t, p, penunjuk_simpul))
+    var w = tata(t, &p.letak, x.a)
+    var bulat_sah = bulat_ir(skalar_simpul(t, p, jumlah_simpul))
+    jika tidak w.sah atau w.ukuran == 0 atau tidak bulat_sah maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta(s, jumlah_simpul)
+        minta(s, penunjuk_simpul)
+        kembalikan
+    selesai
+    var jumlah = lebarkan(t, p, jumlah_simpul, ambil_nilai(s))
+    var penunjuk = ambil_nilai(s)
+    var byte_ = byte_diperiksa(p, jumlah, w.ukuran, Kondisi.Kurang)
+    var lepaskan = bg.bangun_blok(&p.b)
+    var lanjutan = bg.bangun_blok(&p.b)
+    var nol = bg.bangun_konstan(&p.b, TipeIr.I64, 0)
+    var ada_isi = bg.bangun_banding(&p.b, Kondisi.TakSama, byte_, nol)
+    bg.bangun_cabang(&p.b, ada_isi, lepaskan, lanjutan)
+    bg.bangun_segel(&p.b, lepaskan)
+    bg.bangun_pilih(&p.b, lepaskan)
+    bg.bangun_bebas_ukur(&p.b, penunjuk, byte_, taktanda32(w.selaras))
+    bg.bangun_lompat(&p.b, lanjutan)
+    bg.bangun_segel(&p.b, lanjutan)
+    bg.bangun_pilih(&p.b, lanjutan)
+selesai
+
+# `salin_memori(tujuan, sumber, n)`: `n` elemen; `n` negatif atau limpah = panik (Desain Kodegen 2k).
+fungsi salin_memori_(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+)
+    var tujuan_simpul = ph.pohon_anak(inti.pohon, n, 0)
+    var sumber_simpul = ph.pohon_anak(inti.pohon, n, 1)
+    var jumlah_simpul = ph.pohon_anak(inti.pohon, n, 2)
+    var x = tipe_ambil(t, tipe_kini(t, p, tujuan_simpul))
+    var w = tata(t, &p.letak, x.a)
+    var bulat_sah = bulat_ir(skalar_simpul(t, p, jumlah_simpul))
+    jika tidak w.sah atau w.ukuran == 0 atau tidak bulat_sah maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta(s, jumlah_simpul)
+        minta(s, sumber_simpul)
+        minta(s, tujuan_simpul)
+        kembalikan
+    selesai
+    var jumlah = lebarkan(t, p, jumlah_simpul, ambil_nilai(s))
+    var sumber = ambil_nilai(s)
+    var tujuan = ambil_nilai(s)
+    var byte_ = byte_diperiksa(p, jumlah, w.ukuran, Kondisi.Kurang)
+    bg.bangun_salin_ukur(&p.b, tujuan, sumber, byte_)
+selesai
+
+# `penunjuk_geser<T>(p, n)` = `p + n * ukuran(T)`, tanpa pemeriksaan.
+fungsi penunjuk_geser_(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+)
+    var jumlah_simpul = ph.pohon_anak(inti.pohon, n, 1)
+    var x = tipe_ambil(t, tipe_kini(t, p, f.simpul))
+    var w = tata(t, &p.letak, x.a)
+    jika tidak w.sah atau tidak bulat_ir(skalar_simpul(t, p, jumlah_simpul)) maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta(s, jumlah_simpul)
+        minta(s, ph.pohon_anak(inti.pohon, n, 0))
+        kembalikan
+    selesai
+    var jumlah = lebarkan(t, p, jumlah_simpul, ambil_nilai(s))
+    var dasar = ambil_nilai(s)
+    hasil_skalar(p, s, f, elemen(p, dasar, jumlah, w.ukuran))
+selesai
+
+# `*_bungkus(a, b)`: aritmetika tanpa pemeriksaan limpah.
+fungsi bungkus_(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+    op: Op,
+)
+    var ts = skalar_simpul(t, p, f.simpul)
+    jika tidak bulat_ir(ts) maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta(s, ph.pohon_anak(inti.pohon, n, 1))
+        minta(s, ph.pohon_anak(inti.pohon, n, 0))
+        kembalikan
+    selesai
+    var kanan = ambil_nilai(s)
+    var kiri = ambil_nilai(s)
+    hasil_skalar(p, s, f, bg.bangun_biner(&p.b, op, ts.tipe, kiri, kanan))
+selesai
+
+# `*_limpah(a, b, &h)`: hasil melilit ke `h`; nilai = limpah atau tidak.
+fungsi limpah_(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+    op: Op,
+    cek: Op,
+)
+    var ts = skalar_simpul(t, p, ph.pohon_anak(inti.pohon, n, 0))
+    jika tidak bulat_ir(ts) maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta(s, ph.pohon_anak(inti.pohon, n, 2))
+        minta(s, ph.pohon_anak(inti.pohon, n, 1))
+        minta(s, ph.pohon_anak(inti.pohon, n, 0))
+        kembalikan
+    selesai
+    var alamat = ambil_nilai(s)
+    var kanan = ambil_nilai(s)
+    var kiri = ambil_nilai(s)
+    var lewat = bg.bangun_bertanda(&p.b, cek, TipeIr.I1, ts.bertanda, kiri, kanan)
+    bg.bangun_simpan(&p.b, alamat, bg.bangun_biner(&p.b, op, ts.tipe, kiri, kanan))
+    hasil_skalar(p, s, f, lewat)
+selesai
+
+# `penunjuk_dari_bulat(n)` dan `bulat_dari_penunjuk(p)`.
+fungsi penunjuk_bulat_(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+    ke_ptr: boolan,
+)
+    var arg = ph.pohon_anak(inti.pohon, n, 0)
+    jika ke_ptr dan tidak bulat_ir(skalar_simpul(t, p, arg)) maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta(s, arg)
+        kembalikan
+    selesai
+    var v = ambil_nilai(s)
+    jika ke_ptr maka
+        v = bg.bangun_ke_ptr(&p.b, lebarkan(t, p, arg, v))
+    lainnya
+        v = bg.bangun_dari_ptr(&p.b, v)
+    selesai
+    hasil_skalar(p, s, f, v)
+selesai
+
+# `panggilan_sistem(nomor, ...)`, `tumpukan_awal()`, `keadaan_jalan()`, dan `utas_clone(...)`.
+fungsi sistem_(
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+    nama: teks,
+)
+    var jumlah = bulat(n.daftar_jumlah)
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        var i = jumlah
+        selama i > 0 lakukan
+            i = i - 1
+            minta(s, ph.pohon_anak(inti.pohon, n, i))
+        selesai
+        kembalikan
+    selesai
+    var nilai = dft.baru<Id>()
+    untuk i dalam 0 .. jumlah lakukan
+        var v = ambil_nilai(s)
+        dft.tambah<Id>(&nilai, v)
+    selesai
+    var hasil = id_kosong()
+    jika nama == "tumpukan_awal" maka
+        hasil = bg.bangun_tumpukan_awal(&p.b)
+    lainnya jika nama == "keadaan_jalan" maka
+        hasil = bg.bangun_keadaan_jalan(&p.b)
+    lainnya jika nama == "utas_clone" maka
+        hasil = bg.bangun_utas_clone(&p.b, nilai)
+    lainnya
+        hasil = bg.bangun_panggilan_sistem(&p.b, nilai)
+    selesai
+    dft.lepas<Id>(nilai)
+    hasil_skalar(p, s, f, hasil)
+selesai
+
+# `alamat_sistem(f)`: `f` wajib nama fungsi, bukan variabel bertipe fungsi.
+fungsi alamat_sistem_(p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai, n: ph.Simpul)
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta(s, ph.pohon_anak(inti.pohon, n, 0))
+        kembalikan
+    selesai
+    var v = ambil_nilai(s)
+    jika tidak bg.jadikan_alamat_sistem(&p.b, v) maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    hasil_skalar(p, s, f, v)
+selesai
+
+# `penunjuk_ke<T>(u)`: `ptr` tak bertipe, sehingga nilainya `u`.
+fungsi penunjuk_ke_(p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai, n: ph.Simpul)
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta(s, ph.pohon_anak(inti.pohon, n, 0))
+        kembalikan
+    selesai
+    var v = ambil_nilai(s)
+    hasil_skalar(p, s, f, v)
+selesai
+
+# `bit_angka(x)`, `angka_bit(u)` atas variabel; literal dilipat di `nama`.
+fungsi pola_bit_(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+    ke_angka: boolan,
+)
+    var arg = ph.pohon_anak(inti.pohon, n, 0)
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta(s, arg)
+        kembalikan
+    selesai
+    var tipe = TipeIr.I64
+    jika ke_angka maka
+        tipe = TipeIr.F64
+    selesai
+    var v = bg.bangun_pola_bit(&p.b, ambil_nilai(s), tipe)
+    hasil_skalar(p, s, f, v)
+selesai
+
+fungsi akar_(t: *Bertipe, p: *Penurun, s: *Tumpukan, inti: PohonInti, f: Bingkai, n: ph.Simpul)
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta(s, ph.pohon_anak(inti.pohon, n, 0))
+        kembalikan
+    selesai
+    var v = bg.bangun_akar(&p.b, ambil_nilai(s))
+    hasil_skalar(p, s, f, v)
+selesai
+
+# `data_irisan(x)`: penunjuk data irisan atau `teks` (offset 0).
+fungsi data_irisan_(
+    t: *Bertipe,
+    p: *Penurun,
+    s: *Tumpukan,
+    inti: PohonInti,
+    f: Bingkai,
+    n: ph.Simpul,
+)
+    var arg = ph.pohon_anak(inti.pohon, n, 0)
+    var tipe = tipe_operan(t, p, inti, arg)
+    jika id_kosong_p(tipe) maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    var m = bulat(tipe_ambil(t, tipe).macam)
+    jika m != bulat(MacamTipe.Irisan) dan m != bulat(MacamTipe.Teks) maka
+        tandai_gagal(p, f.simpul)
+        kembalikan
+    selesai
+    jika f.tahap == 0 maka
+        var lagi = f
+        lagi.tahap = 1
+        dft.tambah<Bingkai>(&s.bingkai, lagi)
+        minta_tempat(s, arg)
+        kembalikan
+    selesai
+    var w = ambil_tempat(s)
+    var data = bg.bangun_muat(&p.b, TipeIr.Ptr, w.alamat)
+    jika bulat(f.mode) == bulat(Mode.Nilai) maka
+        taruh_nilai(s, data)
+    lainnya jika bulat(f.mode) == bulat(Mode.Isi) maka
+        bg.bangun_simpan(&p.b, alamat_isi(p, f), data)
+    selesai
+selesai

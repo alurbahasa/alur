@@ -10,7 +10,8 @@ impor depan_alur.tipe ambil Bertipe, MacamTipe, Medan, tipe_ambil
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil Kondisi, Op, TipeIr
 impor tata_letak ambil geser_medan, tata
-impor ekspresi ambil Pelepas, Penurun, alamat_geser, tandai_gagal, tipe_sim, tag_muat
+impor dasar ambil Pelepas, Penurun, alamat_geser, tandai_gagal, tipe_sim
+impor ekspresi ambil tag_muat
 
 fungsi macam_p(t: *Bertipe, tipe: Id, m: MacamTipe): boolan
     var x = tipe_ambil(t, tipe)

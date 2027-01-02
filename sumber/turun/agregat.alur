@@ -11,7 +11,8 @@ impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil TipeIr
 impor lepas ambil lepas_timpa
 impor tata_letak ambil agregat_p, tata, tipe_skalar
-impor ekspresi ambil Penurun, alamat_geser, hasil_panggilan, muatan_alamat, nomor_ekspresi, salin, slot_baru, tandai_gagal, tipe_kini, tipe_sim, tipe_tempat, turun_ekspresi, turun_isi, turun_tempat
+impor dasar ambil Penurun, alamat_geser, tandai_gagal, tipe_kini, tipe_sim, tipe_tempat
+impor ekspresi ambil hasil_panggilan, muatan_alamat, nomor_ekspresi, salin, slot_baru, turun_ekspresi, turun_isi, turun_tempat
 
 # `kembalikan` pada fungsi `T!G`: tag di offset 0, muatan sesudahnya; salah = bukan `T!G`.
 ekspor fungsi kembalikan_hasil(

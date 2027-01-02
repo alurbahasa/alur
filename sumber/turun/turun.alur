@@ -19,7 +19,7 @@ impor teks ambil lihat
 impor instansi ambil Antrean, instansi_awal, instansi_dasar, instansi_keluar, instansi_lepas, instansi_masuk
 impor tata_letak ambil Letak, Tata, TipeSkalar, agregat_p, tata, tipe_skalar
 impor luar_agregat ambil kirim_tipe, lewat_nilai
-impor ekspresi ambil Pelepas, Penurun, Tertunda, tandai_gagal, tipe_sim
+impor dasar ambil Pelepas, Penurun, Tertunda, tandai_gagal, tipe_sim
 impor pernyataan ambil ikat_nilai, turun_badan
 impor lepas ambil lepas_di, pelepas_bangun, titik_siapkan
 
