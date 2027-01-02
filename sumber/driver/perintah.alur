@@ -2,7 +2,8 @@
 impor teks.pembangun sebagai bgn ambil Pembangun
 impor teks ambil lepas, lihat
 impor argumen ambil Argumen, Perintah, argumen_bakukan, argumen_jalur_lepas, argumen_urai
-impor bantuan ambil bantuan_susun, versi_susun
+impor bantuan ambil bantuan_susun
+impor alat_alur.teks_bantuan ambil versi_susun
 impor alat_alur.keluar ambil kode_keluar_hasil, KELUAR_LINGKUNGAN, KELUAR_SUKSES, KELUAR_SUMBER
 impor pencari ambil pencari_standar_bawaan
 impor driver ambil driver_bangun, driver_jelaskan, driver_kunci, driver_paket, driver_vendor
@@ -32,7 +33,7 @@ fungsi jalankan_sesi(s: *th.Sesi, a: Argumen)
         kasus Perintah.Jelaskan maka
             driver_jelaskan(s, a)
         kasus Perintah.Versi maka
-            versi_susun(&s.keluaran)
+            versi_susun("Alur", &s.keluaran)
         kasus Perintah.Bantuan maka
             bantuan_susun(a.masukan, &s.keluaran)
         kasus Perintah.TakSah maka

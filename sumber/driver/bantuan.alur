@@ -1,28 +1,10 @@
 # Susunan teks bantuan (Desain Bantuan CLI) dari tabel `driver/argumen`; lebar maksimal 80 kolom.
 impor teks.pembangun sebagai bgn ambil Pembangun
-impor inti_alur.versi ambil VERSI
+impor alat_alur.teks_bantuan ambil baris_tabel, rapikan_bantuan, versi_susun
 impor argumen ambil BarisOpsi, BarisPerintah, JUMLAH_OPSI, JUMLAH_PERINTAH, opsi_baris, perintah_baris, perintah_nomor
 
-tetap NAMA_SANDI = "EKA"
 tetap KOLOM_PERINTAH = 25
 tetap KOLOM_OPSI = 28
-
-# Satu baris tabel: `nama nilai`, diratakan sampai `kolom`, lalu `arti`.
-fungsi baris_tabel(t: *Pembangun, nama: teks, nilai: teks, kolom: bulat, arti: teks)
-    bgn.tambah(t, "  ")
-    bgn.tambah(t, nama)
-    var lebar = panjang(nama)
-    jika panjang(nilai) > 0 maka
-        bgn.tambah(t, " ")
-        bgn.tambah(t, nilai)
-        lebar = lebar + 1 + panjang(nilai)
-    selesai
-    untuk i dalam lebar .. kolom lakukan
-        bgn.tambah(t, " ")
-    selesai
-    bgn.tambah(t, arti)
-    bgn.tambah(t, "\n")
-selesai
 
 # Baris perintah yang berjalan; `opsi_` = yang berawalan `--`.
 fungsi daftar_perintah(t: *Pembangun, opsi_: boolan)
@@ -35,17 +17,8 @@ fungsi daftar_perintah(t: *Pembangun, opsi_: boolan)
     selesai
 selesai
 
-# Satu baris `Alur <versi> (<nama sandi>)`.
-ekspor fungsi versi_susun(t: *Pembangun)
-    bgn.tambah(t, "Alur ")
-    bgn.tambah(t, VERSI)
-    bgn.tambah(t, " (")
-    bgn.tambah(t, NAMA_SANDI)
-    bgn.tambah(t, ")\n")
-selesai
-
 fungsi ringkasan(t: *Pembangun)
-    versi_susun(t)
+    versi_susun("Alur", t)
     bgn.tambah(t, "\nPemakaian: alur <perintah> [argumen]\n\nPerintah:\n")
     daftar_perintah(t, salah)
     bgn.tambah(t, "\nOpsi:\n")
@@ -81,6 +54,8 @@ ekspor fungsi bantuan_susun(topik: teks, t: *Pembangun)
     var i = perintah_nomor(topik)
     jika i < 0 maka
         ringkasan(t)
+    lainnya jika topik == "format" maka
+        rapikan_bantuan("alur format", salah, t)
     lainnya
         satu_perintah(t, perintah_baris(i))
     selesai

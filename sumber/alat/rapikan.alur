@@ -6,6 +6,7 @@ impor inti_alur.sumber sebagai sb
 impor pemformat_alur.pemformat ambil pemformat_format
 impor keluar ambil FormatGalat, GalatD, KELUAR_LINGKUNGAN, KELUAR_SUKSES, KELUAR_SUMBER, format_galat_dari, lapor_d, pancarkan
 impor tulis ambil tulis_atomik_teks
+impor teks_bantuan ambil alias_bantuan, rapikan_bantuan, versi_susun
 
 rekaman Rapikan
     sumber: sb.DaftarSumber
@@ -105,8 +106,26 @@ fungsi rapikan_satu(r: *Rapikan, jalur_: teks, keluaran: *Pembangun)
     sb.daftar_sumber_lepas(asal)
 selesai
 
+# Benar = `--bantuan` atau `--versi` dijawab; keduanya mengalahkan argumen lain (GNU).
+fungsi informasi(isi: []teks, keluaran: *Pembangun): boolan
+    untuk i dalam 0 .. panjang(isi) lakukan
+        jika alias_bantuan(isi[i]) maka
+            rapikan_bantuan("alur-format", benar, keluaran)
+            kembalikan benar
+        selesai
+        jika isi[i] == "--versi" maka
+            versi_susun("alur-format", keluaran)
+            kembalikan benar
+        selesai
+    selesai
+    kembalikan salah
+selesai
+
 # `isi` = argumen tanpa nama biner. Hasil: 0 rapi; 1 `--periksa` menemukan perubahan; 2 galat.
 ekspor fungsi rapikan_perintah(isi: []teks, keluaran: *Pembangun, kesalahan: *Pembangun): bulat
+    jika informasi(isi, keluaran) maka
+        kembalikan KELUAR_SUKSES
+    selesai
     var r = Rapikan(
         sumber: sb.daftar_sumber_awal(),
         diag: dg.daftar_diagnostik_awal(),

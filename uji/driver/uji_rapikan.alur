@@ -51,3 +51,12 @@ uji "rapikan: galat opsi"
     var bentuk = ["a.alur", "--format-galat", "xml"]
     pastikan(hasil(bentuk[0:], 2, "", "D0001"), "bentuk")
 selesai
+
+uji "rapikan: versi dan bantuan"
+    var versi = ["a.alur", "--versi"]
+    pastikan(hasil(versi[0:], 0, "alur-format ", ""), "versi")
+    var bantuan = ["--bantuan"]
+    pastikan(hasil(bantuan[0:], 0, "alur-format <berkas...> [opsi]", ""), "bantuan")
+    var alias = ["-h"]
+    pastikan(hasil(alias[0:], 0, "--versi", ""), "alias")
+selesai

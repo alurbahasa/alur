@@ -1,0 +1,66 @@
+# Teks bantuan dan versi (Desain Bantuan CLI), dipakai `alur` dan biner alat.
+impor teks.pembangun sebagai bgn ambil Pembangun
+impor inti_alur.versi ambil VERSI
+
+tetap NAMA_SANDI = "EKA"
+tetap KOLOM_OPSI = 28
+
+# `-h` dan `--help` = alias tersembunyi `--bantuan`.
+ekspor fungsi alias_bantuan(nama: teks): boolan
+    kembalikan nama == "--bantuan" atau nama == "-h" atau nama == "--help"
+selesai
+
+# Satu baris `<nama> <versi> (<nama sandi>)`.
+ekspor fungsi versi_susun(nama: teks, t: *Pembangun)
+    bgn.tambah(t, nama)
+    bgn.tambah(t, " ")
+    bgn.tambah(t, VERSI)
+    bgn.tambah(t, " (")
+    bgn.tambah(t, NAMA_SANDI)
+    bgn.tambah(t, ")\n")
+selesai
+
+# Satu baris tabel: `nama nilai`, diratakan sampai `kolom`, lalu `arti`.
+ekspor fungsi baris_tabel(t: *Pembangun, nama: teks, nilai: teks, kolom: bulat, arti: teks)
+    bgn.tambah(t, "  ")
+    bgn.tambah(t, nama)
+    var lebar = panjang(nama)
+    jika panjang(nilai) > 0 maka
+        bgn.tambah(t, " ")
+        bgn.tambah(t, nilai)
+        lebar = lebar + 1 + panjang(nilai)
+    selesai
+    untuk i dalam lebar .. kolom lakukan
+        bgn.tambah(t, " ")
+    selesai
+    bgn.tambah(t, arti)
+    bgn.tambah(t, "\n")
+selesai
+
+ekspor fungsi arti_format_galat(): teks
+    kembalikan "Diagnostik: teks (bawaan), json, atau sarif."
+selesai
+
+ekspor fungsi rapikan_argumen(): teks
+    kembalikan "<berkas...>"
+selesai
+
+ekspor fungsi rapikan_arti(): teks
+    kembalikan "Tulis ulang sumber dalam gaya baku."
+selesai
+
+# `nama` = cara memanggil; `sendiri` = biner `alur-format`, yang punya `--versi` dan `--bantuan`.
+ekspor fungsi rapikan_bantuan(nama: teks, sendiri: boolan, t: *Pembangun)
+    bgn.tambah(t, nama)
+    bgn.tambah(t, " ")
+    bgn.tambah(t, rapikan_argumen())
+    bgn.tambah(t, " [opsi]\n  ")
+    bgn.tambah(t, rapikan_arti())
+    bgn.tambah(t, "\n\nOpsi:\n")
+    baris_tabel(t, "--periksa", "", KOLOM_OPSI, "Cetak berkas yang akan berubah, tanpa menulis.")
+    baris_tabel(t, "--format-galat", "<bentuk>", KOLOM_OPSI, arti_format_galat())
+    jika sendiri maka
+        baris_tabel(t, "--versi", "", KOLOM_OPSI, "Tampilkan versi.")
+        baris_tabel(t, "--bantuan", "", KOLOM_OPSI, "Tampilkan bantuan.")
+    selesai
+selesai

@@ -69,6 +69,16 @@ uji "bantuan: satu perintah"
     )
 selesai
 
+uji "bantuan: format milik alat"
+    pastikan(
+        cocok(
+            "format",
+            "alur format <berkas...> [opsi]\n  Tulis ulang sumber dalam gaya baku.\n\nOpsi:\n  --periksa                   Cetak berkas yang akan berubah, tanpa menulis.\n  --format-galat <bentuk>     Diagnostik: teks (bawaan), json, atau sarif.\n",
+        ),
+        "format",
+    )
+selesai
+
 uji "bantuan: lebar maksimal 80"
     pastikan(muat_80(""), "ringkasan")
     untuk i dalam 0 .. JUMLAH_PERINTAH lakukan

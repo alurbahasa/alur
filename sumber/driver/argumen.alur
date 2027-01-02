@@ -8,6 +8,7 @@ impor pass_alur.rencana ambil Profil, profil_cari
 impor opsi ambil Opsi
 impor jalur ambil dari_asli
 impor teks ambil TeksMilik, lepas, lihat
+impor alat_alur.teks_bantuan ambil alias_bantuan, arti_format_galat, rapikan_argumen, rapikan_arti
 
 ekspor jenis Perintah
     TakSah
@@ -62,7 +63,7 @@ ekspor rekaman BarisOpsi
 selesai
 
 ekspor tetap JUMLAH_PERINTAH = 11
-ekspor tetap JUMLAH_OPSI = 11
+ekspor tetap JUMLAH_OPSI = 10
 
 # `batas` perintah dengan daftar berkas.
 tetap TANPA_BATAS = 1000000
@@ -133,12 +134,12 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
         kembalikan BarisPerintah(
             perintah: Perintah.Format,
             nama: "format",
-            argumen: "<berkas...>",
+            argumen: rapikan_argumen(),
             wajib: 1,
             batas: TANPA_BATAS,
-            opsi: 1152,
+            opsi: 0, # milik `alur-format` (`alat/teks_bantuan`)
             jalan: benar,
-            arti: "Tulis ulang sumber dalam gaya baku.",
+            arti: rapikan_arti(),
         )
     selesai
     jika i == 6 maka
@@ -253,21 +254,13 @@ ekspor fungsi opsi_baris(i: bulat): BarisOpsi
     selesai
     jika i == 6 maka
         kembalikan BarisOpsi(
-            nama: "--periksa",
-            bit: 128,
-            nilai: "",
-            arti: "Cetak berkas yang akan berubah, tanpa menulis.",
-        )
-    selesai
-    jika i == 7 maka
-        kembalikan BarisOpsi(
             nama: "--subsistem",
             bit: 256,
             nilai: "<jenis>",
             arti: "Subsistem Windows: konsol (bawaan) atau jendela.",
         )
     selesai
-    jika i == 8 maka
+    jika i == 7 maka
         kembalikan BarisOpsi(
             nama: "--jenis",
             bit: 512,
@@ -275,20 +268,15 @@ ekspor fungsi opsi_baris(i: bulat): BarisOpsi
             arti: "Jenis keluaran Windows: exe (bawaan) atau dll.",
         )
     selesai
-    jika i == 9 maka
+    jika i == 8 maka
         kembalikan BarisOpsi(
             nama: "--format-galat",
             bit: 1024,
             nilai: "<bentuk>",
-            arti: "Diagnostik: teks (bawaan), json, atau sarif.",
+            arti: arti_format_galat(),
         )
     selesai
     kembalikan BarisOpsi(nama: "--waktu", bit: 16, nilai: "", arti: "Tampilkan waktu per tahap.")
-selesai
-
-# `-h` dan `--help` = alias tersembunyi `--bantuan`.
-fungsi alias_bantuan(nama: teks): boolan
-    kembalikan nama == "--bantuan" atau nama == "-h" atau nama == "--help"
 selesai
 
 # Nomor baris perintah; -1 = tidak dikenal.
