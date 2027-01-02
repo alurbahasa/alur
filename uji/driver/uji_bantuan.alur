@@ -54,13 +54,16 @@ selesai
 
 uji "bantuan: satu perintah"
     pastikan(
-        cocok("kunci", "alur kunci <berkas>\n  Tulis alur.kunci untuk paket di vendor/.\n"),
+        cocok(
+            "kunci",
+            "alur kunci <berkas> [opsi]\n  Tulis alur.kunci untuk paket di vendor/.\n\nOpsi:\n  --format-galat <teks|json>  Bentuk diagnostik (bawaan: teks).\n",
+        ),
         "kunci",
     )
     pastikan(
         cocok(
             "periksa",
-            "alur periksa <sumber> [opsi]\n  Periksa sumber tanpa menulis biner.\n\nOpsi:\n  --pustaka-standar <folder>  Pustaka standar (bawaan: di sebelah alur).\n  --beku                      alur.kunci wajib persis hasil hitung.\n",
+            "alur periksa <sumber> [opsi]\n  Periksa sumber tanpa menulis biner.\n\nOpsi:\n  --pustaka-standar <folder>  Pustaka standar (bawaan: di sebelah alur).\n  --beku                      alur.kunci wajib persis hasil hitung.\n  --format-galat <teks|json>  Bentuk diagnostik (bawaan: teks).\n",
         ),
         "periksa",
     )
