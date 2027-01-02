@@ -1,11 +1,16 @@
 # Paket utas (lapisan 4b): utas, kunci saling-kecualian, dan pembagian kerja. `os` dipilih lewat `[varian]`.
-impor os ambil os_jumlah_inti, os_penunggu_buat, os_penunggu_tidur, os_penunggu_bangun, os_penunggu_tutup, os_utas_buat, os_utas_tunggu, Utas
+impor os ambil os_jumlah_inti, os_penunggu_buat, os_penunggu_tidur, os_penunggu_bangun, os_penunggu_tutup, os_utas_buat, os_utas_tunggu, OsUtas
 impor galat_os ambil GalatOS
 impor kunci_dasar ambil kunci_dasar_coba, kunci_dasar_coba_tunggu, kunci_dasar_lepas
 
 rekaman Tugas
     kerja: fungsi(*byte)
     argumen: *byte
+selesai
+
+# Pegangan utas yang berjalan.
+ekspor rekaman Utas
+    bawah: OsUtas
 selesai
 
 # Titik masuk utas (konvensi sistem).
@@ -27,13 +32,13 @@ ekspor fungsi utas_buat(kerja: fungsi(*byte), argumen: *byte): Utas!GalatOS
             bebaskan(t, 1)
             kembalikan e
         lainnya u
-            kembalikan u
+            kembalikan Utas(bawah: u)
         selesai
     selesai
 selesai
 
 ekspor fungsi utas_tunggu(u: Utas): boolan!GalatOS
-    var hasil = coba os_utas_tunggu(u)
+    var hasil = coba os_utas_tunggu(u.bawah)
     kembalikan hasil
 selesai
 

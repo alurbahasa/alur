@@ -8,6 +8,10 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
 ## [Unreleased]
 
+### Fixed
+
+- `utas` mengekspor tipe `Utas`, sehingga pegangan utas dapat disimpan di rekaman (#436).
+
 ## [0.1.0-rc.6] - 2027-01-02
 
 ### Added

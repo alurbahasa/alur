@@ -1,5 +1,5 @@
 # Uji `utas`.
-impor utas ambil utas_buat, utas_tunggu, utas_jumlah_inti, utas_bagi, Kunci, kunci_buat, kunci_ambil, kunci_lepas, kunci_tutup, Antrean, antrean_ambil
+impor utas ambil utas_buat, utas_tunggu, utas_jumlah_inti, utas_bagi, Utas, Kunci, kunci_buat, kunci_ambil, kunci_lepas, kunci_tutup, Antrean, antrean_ambil
 
 rekaman Hitung
     kunci: Kunci
@@ -50,4 +50,30 @@ uji "utas: bagi kerja dengan kunci"
         kunci_tutup(k)
     selesai
     bebaskan(h, 1)
+selesai
+
+rekaman Latar
+    anak: Utas
+selesai
+
+fungsi tunggu_latar(l: *Latar): boolan
+    jika utas_tunggu(l.anak) galat _ maka
+        kembalikan salah
+    lainnya ok
+        kembalikan ok
+    selesai
+selesai
+
+uji "utas: pegangan disimpan di rekaman"
+    var p = alokasi<byte>(1)
+    p[0] = byte(0)
+    var l = alokasi<Latar>(1)
+    jika utas_buat(isi_tujuh, p) galat _ maka
+        pastikan(salah, "buat")
+    lainnya u
+        l.anak = u
+        pastikan(tunggu_latar(l) dan p[0] == byte(7), "tunggu")
+    selesai
+    bebaskan(l, 1)
+    bebaskan(p, 1)
 selesai

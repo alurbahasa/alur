@@ -903,13 +903,13 @@ ekspor fungsi os_tidur(ns: bulat)
 selesai
 
 # Utas: blok `mmap` = halaman `tid`, halaman jaga, tumpukan.
-ekspor rekaman Utas
+ekspor rekaman OsUtas
     dasar: bulat
     tid: bulat
 selesai
 
 # `alamat` = `alamat_sistem(f)` dengan `f`: `fungsi(*byte)`.
-ekspor fungsi os_utas_buat(alamat: *byte, argumen: *byte): Utas!GalatOS
+ekspor fungsi os_utas_buat(alamat: *byte, argumen: *byte): OsUtas!GalatOS
     var ukuran = 1048576
     var dasar = panggilan_sistem(9, 0, ukuran, 3, 34, -1, 0)
     var e = errno_dari(dasar)
@@ -926,11 +926,11 @@ ekspor fungsi os_utas_buat(alamat: *byte, argumen: *byte): Utas!GalatOS
         panggilan_sistem(11, dasar, ukuran)
         kembalikan peta_galat(g)
     selesai
-    kembalikan Utas(dasar: dasar, tid: r)
+    kembalikan OsUtas(dasar: dasar, tid: r)
 selesai
 
 # `FUTEX_WAIT` sampai kernel mengosongkan `tid` (-11 = sudah kosong), lalu lepas blok.
-ekspor fungsi os_utas_tunggu(u: Utas): boolan!GalatOS
+ekspor fungsi os_utas_tunggu(u: OsUtas): boolan!GalatOS
     var r = panggilan_sistem(202, u.dasar, 0, u.tid, 0)
     selama r == 0 atau r == -4 lakukan
         r = panggilan_sistem(202, u.dasar, 0, u.tid, 0)
