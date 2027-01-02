@@ -408,15 +408,13 @@ uji "antarmuka: injeksi nominal lintas modul"
     am.antarmuka_lepas(y)
 selesai
 
-uji "antarmuka: modul alp di tahap Nama dan Tipe"
-    var y = am.antarmuka_baru()
-    pastikan(ekstrak("ekspor tetap A = 7\n", &y), "ekstrak")
+# Memeriksa `isi` terhadap modul `.alp` `m` berisi `y`; `kode` kosong = tanpa diagnostik.
+fungsi periksa_alp(y: Antarmuka, isi: teks, kode: teks): boolan
     var k = kt.katalog_awal()
     var f = kt.katalog_folder(&k, salah, benar)
     var tanpa_impor = dft.baru<teks>()
     kt.katalog_alp(&k, f, "m", "m.alp", dft.lihat(tanpa_impor), y)
     var s = sb.daftar_sumber_awal()
-    var isi = "impor m\n\nfungsi utama()\n    var x: bulat = m.A\nselesai\n"
     var h = sb.daftar_sumber_tambah(&s, "u.alur", isi)
     var d = dg.daftar_diagnostik_awal()
     var g = graf_modul_bangun(&s, h.berkas, "u", k, &d)
@@ -435,7 +433,14 @@ uji "antarmuka: modul alp di tahap Nama dan Tipe"
     sederhanakan(md.pohon, &inti)
     tipe_deklarasi_modul(&t, &b, inti, 0, &d)
     tipe_periksa_modul(&t, &b, sumber, inti, 0, salah, salah, &d)
-    pastikan(dg.daftar_diagnostik_jumlah(d) == 0, "tipe bergalat")
+    var cocok = dg.daftar_diagnostik_jumlah(d) == 0
+    jika kode != "" maka
+        cocok = dg.daftar_diagnostik_jumlah(d) == 1
+        jika cocok maka
+            var g1 = dft.ambil(d.isi, 0)
+            cocok = tk.banding(lihat_kode(g1), kode) == 0
+        selesai
+    selesai
     dft.lepas(nama)
     dft.lepas(tanpa_impor)
     inti_lepas(inti)
@@ -445,6 +450,42 @@ uji "antarmuka: modul alp di tahap Nama dan Tipe"
     dg.daftar_diagnostik_lepas(d)
     sb.daftar_sumber_lepas(s)
     kt.katalog_lepas(k)
+    kembalikan cocok
+selesai
+
+uji "antarmuka: modul alp di tahap Nama dan Tipe"
+    var y = am.antarmuka_baru()
+    pastikan(ekstrak("ekspor tetap A = 7\n", &y), "ekstrak")
+    pastikan(periksa_alp(y, "impor m\n\nfungsi utama()\n    var x: bulat = m.A\nselesai\n", ""), "sah")
+    am.antarmuka_lepas(y)
+selesai
+
+uji "antarmuka: rekaman buram lintas alp"
+    var y = am.antarmuka_baru()
+    var j = bgn.baru()
+    bgn.tambah(&j, "ekspor buram rekaman P\n    x: bulat\nselesai\n\n")
+    bgn.tambah(&j, "ekspor buram rekaman K<T>\n    v: T\nselesai\n\n")
+    bgn.tambah(&j, "ekspor fungsi p(): P\n    kembalikan P(x: 1)\nselesai\n\n")
+    bgn.tambah(&j, "ekspor fungsi k(): K<bulat>\n    kembalikan K(v: 2)\nselesai\n")
+    var isi = bgn.hasil(j)
+    pastikan(ekstrak(isi, &y), "ekstrak")
+    pastikan(periksa_alp(
+        y,
+        "impor m\n\nfungsi utama()\n    var a = m.p()\n    var b = a\nselesai\n",
+        "",
+    ), "salin")
+    pastikan(periksa_alp(
+        y,
+        "impor m\n\nfungsi utama()\n    var a = m.p()\n    var n = a.x\nselesai\n",
+        "T0041",
+    ), "baca")
+    pastikan(periksa_alp(y, "impor m\n\nfungsi utama()\n    var a = m.P(x: 1)\nselesai\n", "T0041"), "buat")
+    pastikan(periksa_alp(
+        y,
+        "impor m\n\nfungsi utama()\n    var a = m.k()\n    var n = a.v\nselesai\n",
+        "T0041",
+    ), "generik baca")
+    bgn.lepas(j)
     am.antarmuka_lepas(y)
 selesai
 

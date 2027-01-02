@@ -6,7 +6,7 @@ impor teks.pembangun sebagai bgn
 impor inti_alur.posisi ambil Rentang, rentang_buat
 impor inti_alur.sumber ambil DaftarSumber, StatusSumber, daftar_sumber_tambah
 
-ekspor tetap versi_antarmuka = 4
+ekspor tetap versi_antarmuka = 5
 ekspor tetap batas_teks = 4096
 ekspor tetap batas_str = 16384
 ekspor tetap batas_simpul = 65536

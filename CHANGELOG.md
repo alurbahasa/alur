@@ -8,6 +8,14 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow rilis.
 ## [Unreleased]
 
+### Added
+
+- `ekspor buram rekaman`: medan dan konstruksi hanya untuk modul pemilik (`T0041`).
+
+### Changed
+
+- `.alp` versi antarmuka 5; `.alp` lama wajib dibuat ulang.
+
 ### Fixed
 
 - `utas` mengekspor tipe `Utas`, sehingga pegangan utas dapat disimpan di rekaman (#436).
