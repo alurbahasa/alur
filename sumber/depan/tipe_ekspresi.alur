@@ -6,7 +6,7 @@ impor opsi ambil nilai_atau
 impor peta
 impor pesan ambil Pesan, pesan_isi, pesan_kode
 impor pohon sebagai ph ambil JenisSimpul
-impor simbol ambil Bernama
+impor simbol ambil Bernama, Simbol
 impor teks ambil lepas, lihat
 impor tipe ambil Bertipe, MacamTipe, Tipe, tipe_ambil, tipe_bawaan_ke, tipe_bentuk, tipe_kosongan, tipe_rusak
 impor tipe_generik ambil fungsi_generik_p
@@ -35,6 +35,16 @@ ekspor rekaman Konteks
     modul_os: boolan # modul `os` pustaka standar
     galat_fungsi: Id # `G` fungsi yang ditelusuri; kosong = hasilnya bukan `T!G`
     antre_tunda: dft.Daftar<Id> # salinan `tunda` milik `coba`, belum ditelusuri
+selesai
+
+# `rt` rekaman buram milik modul lain.
+ekspor fungsi buram_asing(t: *Bertipe, bn: *Bernama, x: *Konteks, rt: Id): boolan
+    var r = tipe_ambil(t, rt)
+    jika (r.n bit_dan ph.rekaman_buram()) == taktanda64(0) maka
+        kembalikan salah
+    selesai
+    var s = dft.ambil<Simbol>(bn.simbol, indeks(r.simbol))
+    kembalikan indeks(s.modul) != x.kerja.modul
 selesai
 
 ekspor rekaman Bingkai

@@ -14,7 +14,7 @@ impor tipe_varian ambil varian_jenis, varian_langkah
 impor tipe_nama ambil tipe_nama
 impor tipe_deklarasi ambil terikat, tipe_dari_simpul, tipe_simbol
 impor tipe_intrinsik ambil bawaan_langkah, lapor_jumlah, nama_bawaan
-impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, bisa_ke, jadi, lapor_tidak_cocok, lapor_tipe, lepas_selang, macam_dari, minta, rusak_p
+impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, bisa_ke, buram_asing, jadi, lapor_tidak_cocok, lapor_tipe, lepas_selang, macam_dari, minta, rusak_p
 impor inti_alur.diagnostik ambil DaftarDiagnostik
 impor inti_alur.sumber ambil daftar_sumber_teks
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
@@ -550,6 +550,12 @@ ekspor fungsi pembuatan_langkah(
         b.pertama = rekaman_dibuat(t, x, inti, b.simpul)
         jika rusak_p(b.pertama) maka
             kembalikan jadi(b.pertama)
+        selesai
+        jika buram_asing(t, bn, x, b.pertama) maka
+            var r = tipe_nama(t, bn, b.pertama)
+            lapor_tipe(x, dg, inti, b.simpul, Pesan.RekamanBuram, lihat(r), "")
+            lepas(r)
+            kembalikan jadi(tipe_rusak())
         selesai
     lainnya
         var i = b.tahap - 1

@@ -111,6 +111,7 @@ Kode tidak dipakai ulang. Pesan lengkap milik berkas di kolom Pemilik (dalam `su
 | T0038 | `luar` atau bawaan penunjuk di luar `tidak_aman` | `depan/pesan` |
 | T0039 | tipe batas `ekspor_sistem` tidak sah | `depan/pesan` |
 | T0040 | letak `ekspor_sistem` tidak sah | `depan/pesan` |
+| T0041 | medan rekaman buram di luar modul pemilik | `depan/pesan` |
 
 ## Kepemilikan
 

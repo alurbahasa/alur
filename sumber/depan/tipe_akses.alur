@@ -9,7 +9,7 @@ impor teks ambil lepas, lihat
 impor tipe ambil Bertipe, MacamTipe, Medan, Tipe, tipe_ambil, tipe_bawaan_ke, tipe_rusak, tipe_satu, medan_simpul_simpan
 impor tipe_deklarasi ambil terikat
 impor tipe_generik ambil Ganti, fungsi_generik_p, ikatan_awal, ikatan_instansi, ikatan_konteks, ikatan_kurang, ikatan_lepas
-impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, bisa_ke, jadi, lapor_operator, lapor_tidak_cocok, lapor_tipe, macam_dari, minta, rusak_p
+impor tipe_ekspresi ambil Bingkai, Konteks, Lanjutan, bisa_ke, buram_asing, jadi, lapor_operator, lapor_tidak_cocok, lapor_tipe, macam_dari, minta, rusak_p
 impor tipe_nama ambil tipe_nama
 impor token ambil JenisToken
 impor inti_alur.diagnostik ambil DaftarDiagnostik
@@ -491,6 +491,10 @@ fungsi hasil_medan(
     selesai
     jika macam_dari(t, rt) != bulat(MacamTipe.Rekaman) maka
         lapor_operator(t, bn, x, dg, inti, id, ".", ta)
+        kembalikan tipe_rusak()
+    selesai
+    jika buram_asing(t, bn, x, rt) maka
+        lapor_pada(t, bn, x, dg, inti, id, Pesan.RekamanBuram, rt, "")
         kembalikan tipe_rusak()
     selesai
     var n = ph.pohon_simpul(inti.pohon, id)

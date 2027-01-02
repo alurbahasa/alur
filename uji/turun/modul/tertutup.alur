@@ -1,0 +1,19 @@
+ekspor buram rekaman Peti
+    isi: bulat
+selesai
+
+ekspor buram rekaman Kotak<T>
+    nilai: T
+selesai
+
+ekspor fungsi peti(): Peti
+    kembalikan Peti(isi: 1)
+selesai
+
+ekspor fungsi kotak(): Kotak<bulat>
+    kembalikan Kotak(nilai: 2)
+selesai
+
+ekspor fungsi baca_isi(p: Peti): bulat
+    kembalikan p.isi
+selesai

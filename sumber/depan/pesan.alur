@@ -67,6 +67,7 @@ ekspor jenis Pesan
     TanpaTidakAman
     EksporSistemTipe
     EksporSistemLetak
+    RekamanBuram
     KosongTakDisimpul
     KosongHanyaOpsional
     IndeksBukanBulat
@@ -287,6 +288,8 @@ ekspor fungsi pesan_kode(p: Pesan): teks
             kembalikan "T0039"
         kasus Pesan.EksporSistemLetak maka
             kembalikan "T0040"
+        kasus Pesan.RekamanBuram maka
+            kembalikan "T0041"
         kasus Pesan.KosongTakDisimpul maka
             kembalikan "T0006"
         kasus Pesan.KosongHanyaOpsional maka
@@ -552,6 +555,8 @@ ekspor fungsi pesan_teks(p: Pesan): teks
             kembalikan "batas `ekspor_sistem` hanya bilangan bulat, `boolan`, pecahan, atau penunjuk"
         kasus Pesan.EksporSistemLetak maka
             kembalikan "`ekspor_sistem` hanya pada fungsi tak generik di modul utama"
+        kasus Pesan.RekamanBuram maka
+            kembalikan "rekaman `{}` buram: medan hanya untuk modul pemiliknya"
         kasus Pesan.KosongTakDisimpul maka
             kembalikan "tipe `kosong` tidak dapat disimpulkan"
         kasus Pesan.KosongHanyaOpsional maka

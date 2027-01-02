@@ -15,7 +15,7 @@ impor depan_alur.tipe_periksa ambil tipe_periksa_modul
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.sumber sebagai sb
 impor inti_alur.tabel ambil indeks, Id
-impor teks ambil TeksMilik, banding, lepas, lihat, salin_teks
+impor teks ambil TeksMilik, banding, lepas, lihat, memuat, salin_teks
 impor teks.pembangun sebagai bgn
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.cetak_ir ambil cetak_ir
@@ -29,6 +29,7 @@ fungsi jalankan(isi: teks, standar: boolan, asal: boolan): TeksMilik
     var utama = kt.katalog_folder(&k, salah, benar)
     kt.katalog_modul(&k, utama, "konstanta", "uji/turun/modul/konstanta.alur", salah)
     kt.katalog_modul(&k, utama, "lintas", "uji/turun/modul/lintas.alur", salah)
+    kt.katalog_modul(&k, utama, "tertutup", "uji/turun/modul/tertutup.alur", salah)
     var s = sb.daftar_sumber_awal()
     var h = sb.daftar_sumber_tambah(&s, "u.alur", isi)
     var d = dg.daftar_diagnostik_awal()
@@ -189,4 +190,28 @@ uji "turun: modul asal fungsi"
     var harap = "pasang 1\nbuang 1\nkedua 1\nutama 0\nsama 1\n"
     pastikan(banding(lihat(k), harap) == 0, "modul asal salah")
     lepas(k)
+selesai
+
+fungsi buram_hasil(badan: teks, harapan: teks): boolan
+    var j = bgn.baru()
+    bgn.tambah(&j, "impor tertutup ambil Kotak, Peti, baca_isi, kotak, peti\nfungsi utama()\n")
+    bgn.tambah(&j, badan)
+    bgn.tambah(&j, "selesai\n")
+    var h = jalankan(bgn.hasil(j), salah, benar)
+    var cocok = banding(lihat(h), harapan) == 0
+    jika harapan == "" maka
+        cocok = memuat(lihat(h), "utama")
+    selesai
+    lepas(h)
+    bgn.lepas(j)
+    kembalikan cocok
+selesai
+
+uji "turun: rekaman buram"
+    pastikan(buram_hasil("    var p = peti()\n    var q = p\n    var n = baca_isi(q)\n", ""), "sah")
+    pastikan(buram_hasil("    var p = peti()\n    var n = p.isi\n", "T0041"), "baca")
+    pastikan(buram_hasil("    var p = peti()\n    p.isi = 2\n", "T0041"), "tulis")
+    pastikan(buram_hasil("    var p = Peti(isi: 2)\n", "T0041"), "buat")
+    pastikan(buram_hasil("    var k = kotak()\n    var n = k.nilai\n", "T0041"), "generik baca")
+    pastikan(buram_hasil("    var k = Kotak(nilai: 2)\n", "T0041"), "generik buat")
 selesai
