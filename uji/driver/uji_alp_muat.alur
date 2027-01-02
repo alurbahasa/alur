@@ -13,7 +13,7 @@ impor driver_alur.alp_muat ambil AlpMuat, alp_muat, alp_muat_baru, alp_muat_lepa
 impor teks ambil lepas, lihat, salin_teks
 impor teks.pembangun sebagai bgn
 impor depan_alur.katalog sebagai kt
-impor driver_alur.pencari ambil pencari_periksa_impor, pencari_susun
+impor driver_alur.pencari ambil aplikasi_baru, aplikasi_lepas, pencari_periksa_impor, pencari_susun
 impor depan_alur.modul ambil graf_modul_bangun, graf_modul_lepas
 impor paket_alur.kunci ambil hash_pohon
 impor inti_alur.diagnostik sebagai dg
@@ -162,9 +162,8 @@ fungsi cari_graf(harapan: teks, jumlah: bulat): boolan
     var d = dg.daftar_diagnostik_awal()
     var muat = dft.baru<AlpMuat>()
     var utama = "uji/driver/data/alp_graf/utama/utama.alur"
-    var aplikasi = bgn.baru()
-    var ikon = bgn.baru()
-    var k = pencari_susun(&s, &d, utama, "", "", target_host(), &muat, &aplikasi, &ikon)
+    var aplikasi = aplikasi_baru()
+    var k = pencari_susun(&s, &d, utama, "", "", target_host(), &muat, &aplikasi)
     var p = bgn.baru()
     untuk i dalam 0 .. dg.daftar_diagnostik_jumlah(d) lakukan
         var x = dft.ambil(d.isi, i)

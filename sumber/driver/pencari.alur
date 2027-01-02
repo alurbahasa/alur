@@ -701,6 +701,22 @@ fungsi muat_aplikasi(
     lepas(jalur_)
 selesai
 
+# Setelan `[aplikasi]` paket akar (Desain Paket 1b).
+ekspor rekaman Aplikasi
+    manifes: Pembangun # kosong = tanpa
+    ikon: Pembangun # isi `.ico`; kosong = tanpa
+    jendela: boolan # subsistem jendela
+selesai
+
+ekspor fungsi aplikasi_baru(): Aplikasi
+    kembalikan Aplikasi(manifes: bgn.baru(), ikon: bgn.baru(), jendela: salah)
+selesai
+
+ekspor fungsi aplikasi_lepas(a: Aplikasi)
+    bgn.lepas(a.manifes)
+    bgn.lepas(a.ikon)
+selesai
+
 # `utama` = jalur berkas masukan; `standar` dan `pustaka` = folder pencarian, kosong = tidak dipakai.
 # Galat dicatat di `dg`. Hasil milik pemanggil (`katalog_lepas`); `sumber` memuat manifes.
 ekspor fungsi pencari_susun(
@@ -711,8 +727,7 @@ ekspor fungsi pencari_susun(
     pustaka: teks,
     t: Target,
     muat: *Daftar<AlpMuat>,
-    aplikasi: *Pembangun, # diisi manifes aplikasi paket akar (target Windows)
-    ikon: *Pembangun, # diisi `.ico` paket akar (target Windows)
+    aplikasi: *Aplikasi, # diisi setelan paket akar (target Windows)
 ): kt.Katalog
     var p = pencari_awal(sumber, dg, muat, t.nama)
     graf_paket(&p, utama, standar, pustaka, t)
@@ -720,11 +735,12 @@ ekspor fungsi pencari_susun(
         var akar = dft.ambil<Paket>(p.paket, 0)
         jika panjang(akar.m.manifes_windows) > 0 maka
             var rel = akar.m.manifes_windows
-            muat_aplikasi(p.dg, lihat(akar.jalur), rel, "manifes_windows", aplikasi)
+            muat_aplikasi(p.dg, lihat(akar.jalur), rel, "manifes_windows", &aplikasi.manifes)
         selesai
         jika panjang(akar.m.ikon) > 0 maka
-            muat_aplikasi(p.dg, lihat(akar.jalur), akar.m.ikon, "ikon", ikon)
+            muat_aplikasi(p.dg, lihat(akar.jalur), akar.m.ikon, "ikon", &aplikasi.ikon)
         selesai
+        aplikasi.jendela = akar.m.jendela
     selesai
     var k = p.k
     graf_paket_lepas(p)

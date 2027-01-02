@@ -66,7 +66,7 @@ ekspor rekaman DependensiPaket
 selesai
 
 # `di_dalam`: modul internal (P6). `stabilitas_modul`: menimpa bawaan per modul. `varian`: entri satu alias berurutan
-# (V2). `dependensi`: berurutan seperti di manifes (D2). `manifes_windows`, `ikon`: jalur (1b).
+# (V2). `dependensi`: berurutan seperti di manifes (D2). `manifes_windows`, `ikon`: jalur; `jendela`: `subsistem` (1b).
 ekspor rekaman Manifes
     edisi_manifes: bulat
     nama: teks
@@ -80,6 +80,7 @@ ekspor rekaman Manifes
     dependensi: Daftar<DependensiPaket>
     manifes_windows: teks
     ikon: teks
+    jendela: boolan
 selesai
 
 rekaman HasilTeks
@@ -943,6 +944,15 @@ fungsi terapkan_dependensi(u: *Urai, k: teks, km: bulat, ka: bulat, v: Nilai)
 selesai
 
 fungsi terapkan_aplikasi(u: *Urai, k: teks, km: bulat, ka: bulat, v: Nilai)
+    jika k == "subsistem" maka
+        jika harus(u, v, n_teks, k) maka
+            u.m.jendela = v.isi_teks == "jendela"
+            jika tidak u.m.jendela dan v.isi_teks != "konsol" maka
+                tidak_sah(u, v, k, "harus `konsol` atau `jendela`")
+            selesai
+        selesai
+        kembalikan
+    selesai
     jika k != "manifes_windows" dan k != "ikon" maka
         tak_dikenal(u, "kunci", k, km, ka)
         kembalikan
@@ -1143,6 +1153,7 @@ ekspor fungsi manifes_kosong(): Manifes
         dependensi: dft.baru<DependensiPaket>(),
         manifes_windows: "",
         ikon: "",
+        jendela: salah,
     )
 selesai
 
@@ -1208,6 +1219,7 @@ ekspor fungsi manifes_urai(
     m.dependensi = u.m.dependensi
     m.manifes_windows = u.m.manifes_windows
     m.ikon = u.m.ikon
+    m.jendela = u.m.jendela
     kembalikan u.ada_galat == salah
 selesai
 

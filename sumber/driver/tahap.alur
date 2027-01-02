@@ -8,7 +8,7 @@ impor argumen ambil Argumen, FormatGalat, Perintah
 impor pass_alur.rencana ambil Pass, Profil, daftar_profil, jalankan_pass
 impor pass_alur.mati ambil fungsi_hidup
 impor keluar ambil GalatD, lapor_d
-impor pencari ambil IsiPaket, InfoPaket, ModulPaket, hash_folder, isi_paket_awal, isi_paket_lepas, pencari_susun, pencari_susun_paket, pencari_periksa_impor, pencari_verifikasi, pencari_tolak_taut
+impor pencari ambil Aplikasi, IsiPaket, InfoPaket, ModulPaket, hash_folder, isi_paket_awal, isi_paket_lepas, aplikasi_baru, aplikasi_lepas, pencari_susun, pencari_susun_paket, pencari_periksa_impor, pencari_verifikasi, pencari_tolak_taut
 impor alp_susun ambil ModulSusun, alp_susun
 impor paket_alur.alp sebagai wd
 impor paket_alur.alp_isi ambil Butir, Kepala
@@ -22,7 +22,7 @@ impor inti_alur.diagnostik sebagai dg
 impor inti_alur.fatal ambil galat_internal
 impor inti_alur.sumber sebagai sb
 impor inti_alur.serial sebagai srl ambil Penulis
-impor inti_alur.target ambil Target, FormatBiner, Keluaran
+impor inti_alur.target ambil Target, FormatBiner, Keluaran, Subsistem
 impor inti_alur.tabel ambil Id, id_dari_indeks, id_kosong, id_kosong_p, indeks
 impor depan_alur.katalog sebagai kt
 impor depan_alur.leksikal ambil hasil_leksikal_lepas, leksikal
@@ -91,8 +91,7 @@ ekspor rekaman Sesi
     nama_dll: Pembangun
     terpancar: bulat
     biner: Penulis # isi berkas hasil `bangun`; kosong = tidak ada
-    aplikasi: Pembangun # manifes aplikasi Windows; kosong = tanpa
-    ikon: Pembangun # isi `.ico` aplikasi Windows; kosong = tanpa
+    aplikasi: Aplikasi # setelan aplikasi Windows
     paket: IsiPaket # masukan `alur paket`
     alp: Daftar<HasilAlp> # hasil `alur paket`; kosong bila satu modul gagal
     profil: Profil
@@ -110,8 +109,7 @@ ekspor fungsi sesi_awal(): Sesi
         nama_dll: bgn.baru(),
         terpancar: 0,
         biner: srl.penulis_baru(),
-        aplikasi: bgn.baru(),
-        ikon: bgn.baru(),
+        aplikasi: aplikasi_baru(),
         paket: isi_paket_awal(),
         alp: dft.baru<HasilAlp>(),
         profil: Profil.Debug,
@@ -141,8 +139,7 @@ ekspor fungsi sesi_lepas(s: Sesi)
     alp_hasil_lepas(s.alp)
     isi_paket_lepas(s.paket)
     srl.penulis_lepas(s.biner)
-    bgn.lepas(s.aplikasi)
-    bgn.lepas(s.ikon)
+    aplikasi_lepas(s.aplikasi)
     bgn.lepas(s.keluaran)
     bgn.lepas(s.nama_dll)
     dg.daftar_diagnostik_lepas(s.diag)
@@ -337,11 +334,15 @@ fungsi binerkan(
     srl.penulis_lepas(s.biner)
     var aplikasi = ""
     var ikon = ""
+    var tujuan = sasaran
     jika tidak biner_uji maka
-        aplikasi = bgn.hasil(s.aplikasi)
-        ikon = bgn.hasil(s.ikon)
+        aplikasi = bgn.hasil(s.aplikasi.manifes)
+        ikon = bgn.hasil(s.aplikasi.ikon)
+        jika s.aplikasi.jendela dan tidak dll maka
+            tujuan.subsistem = Subsistem.Jendela
+        selesai
     selesai
-    s.biner = format_tulis(&o, sasaran, mulai, aplikasi, ikon, &s.diag)
+    s.biner = format_tulis(&o, tujuan, mulai, aplikasi, ikon, &s.diag)
     ob.objek_lepas(o)
 selesai
 
@@ -864,10 +865,8 @@ fungsi seluruh_program(
         folder = a.pustaka_standar
     selesai
     var muat = dft.baru<AlpMuat>()
-    bgn.lepas(s.aplikasi)
-    s.aplikasi = bgn.baru()
-    bgn.lepas(s.ikon)
-    s.ikon = bgn.baru()
+    aplikasi_lepas(s.aplikasi)
+    s.aplikasi = aplikasi_baru()
     bgn.lepas(s.nama_dll)
     s.nama_dll = bgn.baru()
     jika panjang(a.keluaran) > 0 maka
@@ -885,8 +884,10 @@ fungsi seluruh_program(
         a.target,
         &muat,
         &s.aplikasi,
-        &s.ikon,
     )
+    jika a.subsistem_dipilih maka
+        s.aplikasi.jendela = salah
+    selesai
     jika bersih(s) maka
         pencari_verifikasi(&s.diag, k, induk(a.masukan), a.beku)
     selesai

@@ -4,7 +4,7 @@ impor daftar sebagai dft
 impor proses ambil folder_biner, jalankan
 impor depan_alur.katalog sebagai kt
 impor depan_alur.modul ambil graf_modul_bangun, graf_modul_lepas
-impor driver_alur.pencari ambil pencari_susun
+impor driver_alur.pencari ambil aplikasi_baru, aplikasi_lepas, pencari_susun
 impor driver_alur.alp_muat ambil AlpMuat, alp_muat_lepas_semua
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.sumber sebagai sb
@@ -19,9 +19,8 @@ fungsi kode_galat(utama: teks): TeksMilik
     var s = sb.daftar_sumber_awal()
     var d = dg.daftar_diagnostik_awal()
     var muat = dft.baru<AlpMuat>()
-    var aplikasi = bgn.baru()
-    var ikon = bgn.baru()
-    var k = pencari_susun(&s, &d, utama, "pustaka", "", target_host(), &muat, &aplikasi, &ikon)
+    var aplikasi = aplikasi_baru()
+    var k = pencari_susun(&s, &d, utama, "pustaka", "", target_host(), &muat, &aplikasi)
     jika dg.daftar_diagnostik_jumlah(d) == 0 maka
         var h = sb.daftar_sumber_muat(&s, utama)
         var g = graf_modul_bangun(&s, h.berkas, "utama", k, &d)
@@ -35,8 +34,7 @@ fungsi kode_galat(utama: teks): TeksMilik
     var hasil = bgn.ke_teks(p)
     bgn.lepas(p)
     kt.katalog_lepas(k)
-    bgn.lepas(aplikasi)
-    bgn.lepas(ikon)
+    aplikasi_lepas(aplikasi)
     alp_muat_lepas_semua(muat)
     dg.daftar_diagnostik_lepas(d)
     sb.daftar_sumber_lepas(s)
@@ -164,20 +162,19 @@ fungsi panjang_aplikasi(target: teks): bulat
     var s = sb.daftar_sumber_awal()
     var d = dg.daftar_diagnostik_awal()
     var muat = dft.baru<AlpMuat>()
-    var aplikasi = bgn.baru()
-    var ikon = bgn.baru()
+    var aplikasi = aplikasi_baru()
     var n = -1
     cocokkan target_cari(target)
         kasus Opsi.Ada(t) maka
             var utama = "uji/driver/data/aplikasi/utama.alur"
-            var k = pencari_susun(&s, &d, utama, "pustaka", "", t, &muat, &aplikasi, &ikon)
-            n = panjang(bgn.hasil(aplikasi))
+            var k = pencari_susun(&s, &d, utama, "pustaka", "", t, &muat, &aplikasi)
+            n = panjang(bgn.hasil(aplikasi.manifes))
+            pastikan(aplikasi.jendela == (n > 0), "subsistem")
             kt.katalog_lepas(k)
         kasus Opsi.Tidak maka
             pastikan(salah, "target tidak dikenal")
     selesai
-    bgn.lepas(aplikasi)
-    bgn.lepas(ikon)
+    aplikasi_lepas(aplikasi)
     alp_muat_lepas_semua(muat)
     dg.daftar_diagnostik_lepas(d)
     sb.daftar_sumber_lepas(s)

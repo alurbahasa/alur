@@ -46,6 +46,7 @@ ekspor rekaman Argumen
     waktu: boolan
     beku: boolan
     jendela: boolan # --subsistem jendela; diterapkan ke `target`
+    subsistem_dipilih: boolan # --subsistem ditulis
     dll: boolan # --jenis dll; diterapkan ke `target`
     format_galat: FormatGalat # --format-galat
 selesai
@@ -272,7 +273,7 @@ ekspor fungsi opsi_baris(i: bulat): BarisOpsi
             nama: "--subsistem",
             bit: 256,
             nilai: "<jenis>",
-            arti: "Subsistem Windows: konsol (bawaan) atau jendela.",
+            arti: "Subsistem Windows: konsol atau jendela.",
         )
     selesai
     jika i == 8 maka
@@ -391,6 +392,7 @@ fungsi opsi_isi(a: *Argumen, bit: bulat, nilai: teks, d: *DaftarDiagnostik): boo
     selesai
     jika bit == 256 maka
         a.jendela = nilai == "jendela"
+        a.subsistem_dipilih = benar
         jika tidak a.jendela dan nilai != "konsol" maka
             lapor_d(d, GalatD.NilaiTakSah, nilai)
             kembalikan salah
@@ -566,6 +568,7 @@ ekspor fungsi argumen_urai(isi: []teks, d: *DaftarDiagnostik): Argumen
         waktu: salah,
         beku: salah,
         jendela: salah,
+        subsistem_dipilih: salah,
         dll: salah,
         format_galat: FormatGalat.Teks,
     )

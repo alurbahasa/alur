@@ -6,3 +6,4 @@ versi = "1.0.0"
 
 [aplikasi]
 manifes_windows = "aplikasi.manifest"
+subsistem = "jendela"
