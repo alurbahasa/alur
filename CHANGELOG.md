@@ -11,6 +11,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 ### Added
 
 - `ekspor buram rekaman`: medan dan konstruksi hanya untuk modul pemilik (`T0041`).
+- `konsol.baca_tepat`: membaca tepat `n` byte (paling banyak 16 MiB).
 
 ### Changed
 

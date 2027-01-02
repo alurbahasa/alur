@@ -15,3 +15,18 @@ uji "konsol: tulis"
     pastikan(kode_tulis(konsol.keluar(), "") == -1, "kosong")
     pastikan(kode_tulis(konsol.keluar(), "uji konsol\n") == -1, "keluar")
 selesai
+
+# Hanya jalur yang tidak membaca masukan; baca nyata diuji di `uji/driver`.
+fungsi kode_tepat(n: bulat): bulat
+    jika konsol.baca_tepat(konsol.masuk(), n) galat e maka
+        kembalikan kode(e)
+    lainnya _
+        kembalikan -1
+    selesai
+selesai
+
+uji "konsol: baca_tepat batas"
+    pastikan(kode_tepat(0) == -1, "nol")
+    pastikan(kode_tepat(-1) == 0, "negatif")
+    pastikan(kode_tepat(16777217) == 0, "lewat batas")
+selesai

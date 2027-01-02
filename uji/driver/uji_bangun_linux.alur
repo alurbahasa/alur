@@ -61,18 +61,17 @@ uji "bangun elf: `luar` ditolak"
     pastikan(bangun_elf("uji/driver/data/biner/luar_elf.alur", tujuan, "debug") == 1, "D0011")
 selesai
 
-# Membangun konsol, memberi satu baris lewat pipa `sh`, dan membandingkan keluarannya.
-fungsi konsol_cocok(): boolan
+fungsi pipa_cocok(sumber: teks, perintah: teks, harap: teks): boolan
     var tujuan = "uji/driver/.alur/uji_konsol_elf"
-    jika bangun_elf("uji/driver/data/biner/linux_konsol.alur", tujuan, "debug") != 0 maka
+    jika bangun_elf(sumber, tujuan, "debug") != 0 maka
         kembalikan salah
     selesai
-    var a = ["-c", "printf 'halo\\r\\n' | uji/driver/.alur/uji_konsol_elf"]
+    var a = ["-c", perintah]
     var cocok = salah
     jika pr.jalankan_tangkap("sh", a[0:]) galat _ maka
         cocok = salah
     lainnya h
-        cocok = h.kode == 0 dan tk.banding(tk.lihat(h.keluaran), "halo\n") == 0
+        cocok = h.kode == 0 dan tk.banding(tk.lihat(h.keluaran), harap) == 0
         tk.lepas(h.keluaran)
     selesai
     jika bk.hapus(tujuan) galat _ maka
@@ -80,6 +79,19 @@ fungsi konsol_cocok(): boolan
     lainnya _
     selesai
     kembalikan cocok
+selesai
+
+# Membangun konsol, memberi masukan lewat pipa `sh`, dan membandingkan keluarannya.
+fungsi konsol_cocok(): boolan
+    kembalikan pipa_cocok(
+        "uji/driver/data/biner/linux_konsol.alur",
+        "printf 'halo\\r\\n' | uji/driver/.alur/uji_konsol_elf",
+        "halo\n",
+    ) dan pipa_cocok(
+        "uji/driver/data/biner/konsol_tepat.alur",
+        "printf 'halodunia\\r\\n' | uji/driver/.alur/uji_konsol_elf",
+        "halo\ndunia\nputus\nhabis\n",
+    )
 selesai
 
 uji "bangun elf: konsol, berkas, utas"

@@ -1,0 +1,34 @@
+impor konsol
+impor galat_os ambil GalatOS
+impor opsi ambil Opsi
+impor teks sebagai tk
+
+# Membaca tepat `n` byte lalu menulis hasilnya: isi, `habis`, atau `putus`.
+fungsi ulang(n: bulat): !GalatOS
+    jika konsol.baca_tepat(konsol.masuk(), n) galat _ maka
+        coba konsol.tulis_baris(konsol.keluar(), "putus")
+    lainnya b
+        cocokkan b
+            kasus Opsi.Ada(t) maka
+                coba konsol.tulis_baris(konsol.keluar(), tk.lihat(t))
+            kasus Opsi.Tidak maka
+                coba konsol.tulis_baris(konsol.keluar(), "habis")
+        selesai
+    selesai
+selesai
+
+fungsi semua(): !GalatOS
+    # Masukan: "halodunia\r\n".
+    coba ulang(4)
+    coba ulang(5)
+    coba ulang(9)
+    coba ulang(1)
+selesai
+
+fungsi utama(): bulat
+    jika semua() galat _ maka
+        kembalikan 1
+    lainnya
+        kembalikan 0
+    selesai
+selesai

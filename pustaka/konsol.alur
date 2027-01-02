@@ -132,6 +132,53 @@ ekspor fungsi baca_baris(a: Aliran): Opsi<TeksMilik>!GalatOS
     kembalikan r
 selesai
 
+# Tepat `n` byte, paling banyak 16 MiB. `Tidak` = akhir masukan sebelum byte pertama; akhir
+# masukan di tengah = `GalatOS.Terputus(0)`.
+ekspor fungsi baca_tepat(a: Aliran, n: bulat): Opsi<TeksMilik>!GalatOS
+    jika n < 0 maka
+        kembalikan GalatOS.ParameterSalah(0)
+    selesai
+    jika n > 16777216 maka
+        kembalikan GalatOS.Penuh(0)
+    selesai
+    var mem = alokasi<byte>(potongan)
+    var buf = irisan(mem, potongan)
+    var b = pb.baru()
+    var sisa = n
+    var terus = benar
+    selama terus dan sisa > 0 lakukan
+        var m = potongan
+        jika sisa < m maka
+            m = sisa
+        selesai
+        jika os_baca(Pegangan(bulat(a)), buf[0:m]) galat e maka
+            pb.lepas(b)
+            bebaskan(mem, potongan)
+            kembalikan e
+        lainnya k
+            jika k == 0 maka
+                terus = salah
+            selesai
+            var i = 0
+            selama i < k lakukan
+                pb.tambah_byte(&b, buf[i])
+                i = i + 1
+            selesai
+            sisa = sisa - k
+        selesai
+    selesai
+    var hasil: Opsi<TeksMilik> = Opsi.Tidak
+    jika sisa == 0 maka
+        hasil = Opsi.Ada(pb.ke_teks(b))
+    selesai
+    pb.lepas(b)
+    bebaskan(mem, potongan)
+    jika sisa > 0 dan sisa < n maka
+        kembalikan GalatOS.Terputus(0)
+    selesai
+    kembalikan hasil
+selesai
+
 ekspor fungsi baca_semua_maks(a: Aliran, maks: bulat): TeksMilik!GalatOS
     var mem = alokasi<byte>(1)
     var b = pb.baru()

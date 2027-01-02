@@ -14,7 +14,7 @@ impor inti_alur.diagnostik sebagai dg
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil TipeIr
 impor tengah_alur.ir_serial ambil TENGAH_VERSI_IR, tulis_ir
-impor teks ambil lihat, salin_teks
+impor teks ambil lihat, salin_teks, banding, lepas
 impor driver_alur.argumen ambil argumen_urai
 impor driver_alur.driver ambil driver_bangun
 impor alat_alur.keluar ambil kode_keluar_hasil
@@ -382,4 +382,37 @@ uji "bangun: callback luar fungsi, empat argumen dan hasil"
     var tanpa = irisan(alokasi<teks>(1), 1)
     pastikan(bangun_jalan(sumber) == 0, "debug")
     pastikan(bangun_jalan_profil(sumber, tanpa[0:0], "rilis") == 0, "rilis")
+selesai
+
+# Membangun program konsol, memberi masukan lewat pipa `cmd`, dan membandingkan keluarannya.
+fungsi tepat_cocok(): boolan
+    var tujuan = "uji\\driver\\.alur\\uji_tepat.exe"
+    siapkan_folder("uji/driver/.alur")
+    var s = th.sesi_awal()
+    var isi = ["bangun", "uji/driver/data/biner/konsol_tepat.alur", "-o", tujuan]
+    var a = argumen_urai(isi[0:], &s.diag)
+    driver_bangun(&s, a, "pustaka")
+    var bangun = kode_keluar_hasil(s.diag)
+    th.sesi_lepas(s)
+    jika bangun != 0 maka
+        kembalikan salah
+    selesai
+    var perintah = ["/c", "echo halodunia| uji\\driver\\.alur\\uji_tepat.exe"]
+    var cocok = salah
+    jika pr.jalankan_tangkap("cmd", perintah[0:]) galat _ maka
+        cocok = salah
+    lainnya h
+        var harap = "halo\ndunia\nputus\nhabis\n"
+        cocok = h.kode == 0 dan banding(lihat(h.keluaran), harap) == 0
+        lepas(h.keluaran)
+    selesai
+    jika bk.hapus(tujuan) galat _ maka
+        cocok = salah
+    lainnya _
+    selesai
+    kembalikan cocok
+selesai
+
+uji "bangun: konsol baca_tepat"
+    pastikan(tepat_cocok(), "konsol")
 selesai
