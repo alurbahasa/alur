@@ -73,16 +73,25 @@ jobs:
         env:
           METRIK: ${{ matrix.metrik }}
         run: |
-          {
-            echo '### ${{ matrix.os }}'
-            echo '| program | metrik | main | cabang | selisih |'
+          acuan=uji/tolok/acuan_${{ matrix.os }}.tsv
+          rilis=$(git describe --tags --abbrev=0 --match 'v*' "${{ github.event.pull_request.base.sha }}")
+          git show "$rilis:$acuan" > "$RUNNER_TEMP/rilis.tsv"
+          # $1 pembanding, $2 berkas dasar, $3 pola metrik; ambang: Desain Tolok Ukur bagian 3.
+          banding() {
+            echo "### ${{ matrix.os }}: $1"
+            echo "| program | metrik | $1 | cabang | selisih |"
             echo '| --- | --- | --- | --- | --- |'
-            awk -F'\t' '$2 != "alur" || $3 !~ ENVIRON["METRIK"] { next }
+            awk -F'\t' -v pola="$3" '$2 != "alur" || $3 !~ ENVIRON["METRIK"] || $3 !~ pola { next }
               NR == FNR { a[$1 FS $3] = $4; next }
               ($1 FS $3) in a && a[$1 FS $3] > 0 {
                 p = ($4 - a[$1 FS $3]) * 100 / a[$1 FS $3]
-                printf "| %s | %s | %s | %s | %+.1f%%%s |\n", $1, $3, a[$1 FS $3], $4, p, (p > 10 ? " **mundur**" : "")
-              }' "$RUNNER_TEMP/dasar.tsv" uji/tolok/acuan_${{ matrix.os }}.tsv
+                batas = $3 == "instruksi" ? 1 : $3 == "ukuran" ? 0 : $3 == "memori" ? 5 : 10
+                printf "| %s | %s | %s | %s | %+.1f%%%s |\n", $1, $3, a[$1 FS $3], $4, p, (p > batas ? " **mundur**" : "")
+              }' "$2" "$acuan"
+          }
+          {
+            banding main "$RUNNER_TEMP/dasar.tsv" '.'
+            banding "$rilis" "$RUNNER_TEMP/rilis.tsv" '^(instruksi|ukuran)$'
           } | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
