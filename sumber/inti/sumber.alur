@@ -4,6 +4,7 @@ impor berkas ambil Berkas, ModeBuka, baca, buka, tutup
 impor daftar sebagai dft ambil Daftar
 impor fatal ambil galat_internal
 impor galat_os ambil GalatOS
+impor jalur ambil dari_asli
 impor posisi ambil Posisi, Rentang
 impor tabel ambil Id, id_dari_indeks, id_kosong, indeks
 impor teks ambil GalatTeks, TeksMilik, lepas, lihat, panjang_titik_kode, salin_teks
@@ -24,10 +25,17 @@ ekspor rekaman Sumber
     titik: Daftar<Posisi> # posisi tanpa teks; ofset = panjang isi + indeks
 selesai
 
+# Isi pengganti berkas `jalur` (belum disimpan); `jalur` berbentuk `jalur.dari_asli`.
+ekspor rekaman Timpa
+    jalur: TeksMilik
+    isi: TeksMilik
+selesai
+
 # Semua sumber satu bangun. Pemilik tunggal = pemanggil; lepas dengan `daftar_sumber_lepas`.
 # Id berkas (`Rentang.berkas`) = Id di daftar ini.
 ekspor rekaman DaftarSumber
     berkas: Daftar<Sumber>
+    timpa: Daftar<Timpa>
 selesai
 
 ekspor jenis StatusSumber
@@ -86,7 +94,26 @@ fungsi cari_salah(s: teks): bulat!GalatTeks
 selesai
 
 ekspor fungsi daftar_sumber_awal(): DaftarSumber
-    kembalikan DaftarSumber(berkas: dft.baru<Sumber>())
+    kembalikan DaftarSumber(berkas: dft.baru<Sumber>(), timpa: dft.baru<Timpa>())
+selesai
+
+# Meminjam `jalur` dan `isi`; menyalin keduanya. `daftar_sumber_muat` atas `jalur` memakai `isi`.
+ekspor fungsi daftar_sumber_timpa(d: *DaftarSumber, jalur: teks, isi: teks)
+    dft.tambah(&d.timpa, Timpa(jalur: dari_asli(jalur), isi: salin_teks(isi)))
+selesai
+
+# Indeks timpa milik `jalur`; -1 = tidak ada.
+fungsi cari_timpa(d: *DaftarSumber, jalur: teks): bulat
+    var kunci = dari_asli(jalur)
+    var hasil = -1
+    untuk i dalam 0 .. dft.panjang(d.timpa) lakukan
+        var x = dft.ambil(d.timpa, i)
+        jika lihat(x.jalur) == lihat(kunci) maka
+            hasil = i
+        selesai
+    selesai
+    lepas(kunci)
+    kembalikan hasil
 selesai
 
 # Meminjam `jalur` dan `isi`; menyalin keduanya.
@@ -169,8 +196,14 @@ fungsi tutup_abai(b: Berkas)
     selesai
 selesai
 
-# Membaca berkas `jalur` (meminjam) lalu seperti `daftar_sumber_tambah`.
+# Membaca berkas `jalur` (meminjam), atau timpanya, lalu seperti `daftar_sumber_tambah`.
 ekspor fungsi daftar_sumber_muat(d: *DaftarSumber, jalur: teks): HasilSumber
+    var t = cari_timpa(d, jalur)
+    jika t >= 0 maka
+        var x = dft.ambil(d.timpa, t)
+        var isi = lihat(x.isi)
+        kembalikan daftar_sumber_tambah(d, jalur, isi)
+    selesai
     var hasil = hasil_status(StatusSumber.TidakBisaDibuka)
     jika buka(jalur, ModeBuka.Baca) galat e maka
         kembalikan hasil
@@ -206,7 +239,7 @@ selesai
 
 # Salinan nilai daftar dari penunjuk (Turun belum mendukung `d.*`); berlaku sampai `daftar_sumber_tambah` berikutnya.
 ekspor fungsi daftar_sumber_nilai(d: *DaftarSumber): DaftarSumber
-    kembalikan DaftarSumber(berkas: d.berkas)
+    kembalikan DaftarSumber(berkas: d.berkas, timpa: d.timpa)
 selesai
 
 ekspor fungsi daftar_sumber_jumlah(d: DaftarSumber): taktanda32
@@ -278,4 +311,10 @@ ekspor fungsi daftar_sumber_lepas(d: DaftarSumber)
         dft.lepas(s.titik)
     selesai
     dft.lepas(d.berkas)
+    untuk i dalam 0 .. dft.panjang(d.timpa) lakukan
+        var x = dft.ambil(d.timpa, i)
+        lepas(x.jalur)
+        lepas(x.isi)
+    selesai
+    dft.lepas(d.timpa)
 selesai

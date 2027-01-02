@@ -10,7 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
-- `alur-lsp`: server bahasa (stdio) dengan diagnostik saat berkas dibuka dan disimpan.
+- `alur-lsp`: server bahasa (stdio) dengan diagnostik saat berkas dibuka, diubah (isi belum disimpan), dan disimpan.
 - `ekspor buram rekaman`: medan dan konstruksi hanya untuk modul pemilik (`T0041`).
 - `konsol.baca_tepat`: membaca tepat `n` byte (paling banyak 16 MiB).
 - `alur-format` tanpa berkas atau `-`: stdin ke stdout; `--` mengakhiri opsi.

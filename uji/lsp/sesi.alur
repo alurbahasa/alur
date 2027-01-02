@@ -1,6 +1,8 @@
 # Desain LSP: siklus hidup, dokumen, diagnostik.
+impor daftar sebagai dft
+impor teks ambil lihat, salin_teks
 impor teks.pembangun sebagai bgn
-impor server_lsp.sesi ambil Keadaan, keadaan_awal, keadaan_lepas, periksa_dokumen, sesi_tangani
+impor server_lsp.sesi ambil Dokumen, Keadaan, keadaan_awal, keadaan_lepas, periksa_dokumen, sesi_tangani
 
 fungsi memuat(s: teks, sub: teks): boolan
     var n = panjang(sub)
@@ -22,6 +24,11 @@ fungsi dibalas(k: *Keadaan, masuk: teks, harap: teks): boolan
     selesai
     bgn.lepas(t)
     kembalikan cocok
+selesai
+
+fungsi isi_pertama(k: *Keadaan): teks
+    var d = dft.ambil<Dokumen>(k.terbuka, 0)
+    kembalikan lihat(d.isi)
 selesai
 
 uji "sesi: siklus hidup"
@@ -60,5 +67,53 @@ uji "sesi: diagnostik paket dan tutup dokumen"
         "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didClose\",\"params\":{\"textDocument\":{\"uri\":\"file:///hitung.alur\"}}}",
         "\"diagnostics\":[]",
     ), "dikosongkan")
+    keadaan_lepas(k)
+selesai
+
+uji "sesi: teks dokumen terbuka"
+    var k = keadaan_awal("pustaka")
+    var t = bgn.baru()
+    sesi_tangani(&k, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\"}", &t)
+    var buka = bgn.baru()
+    bgn.tambah(&buka, "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",")
+    bgn.tambah(
+        &buka,
+        "\"params\":{\"textDocument\":{\"uri\":\"file:///x/a.alur\",\"text\":\"satu\"}}}",
+    )
+    sesi_tangani(&k, bgn.hasil(buka), &t)
+    bgn.lepas(buka)
+    pastikan(isi_pertama(&k) == "satu", "didOpen")
+    var ubah = bgn.baru()
+    bgn.tambah(&ubah, "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didChange\",")
+    bgn.tambah(
+        &ubah,
+        "\"params\":{\"textDocument\":{\"uri\":\"file:///x/a.alur\"},\"contentChanges\":[{\"text\":\"dua\"}]}}",
+    )
+    sesi_tangani(&k, bgn.hasil(ubah), &t)
+    bgn.lepas(ubah)
+    pastikan(isi_pertama(&k) == "dua", "didChange")
+    var tutup = bgn.baru()
+    bgn.tambah(&tutup, "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didClose\",")
+    bgn.tambah(&tutup, "\"params\":{\"textDocument\":{\"uri\":\"file:///x/a.alur\"}}}")
+    sesi_tangani(&k, bgn.hasil(tutup), &t)
+    bgn.lepas(tutup)
+    pastikan(dft.panjang<Dokumen>(k.terbuka) == 0, "didClose")
+    bgn.lepas(t)
+    keadaan_lepas(k)
+selesai
+
+uji "sesi: isi belum disimpan menimpa disk"
+    var k = keadaan_awal("pustaka")
+    var jalur_ = "uji/lsp/data/paket/hitung.alur"
+    var d = Dokumen(
+        uri: salin_teks("file:///hitung.alur"),
+        jalur_: salin_teks(jalur_),
+        isi: salin_teks("ekspor fungsi hitung(): bulat\n    kembalikan 0\nselesai\n"),
+    )
+    dft.tambah<Dokumen>(&k.terbuka, d)
+    var t = bgn.baru()
+    periksa_dokumen(&k, "file:///hitung.alur", jalur_, &t)
+    pastikan(memuat(bgn.hasil(t), "\"diagnostics\":[]"), "tanpa galat")
+    bgn.lepas(t)
     keadaan_lepas(k)
 selesai
