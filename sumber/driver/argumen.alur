@@ -40,6 +40,7 @@ ekspor rekaman Argumen
     beku: boolan
     jendela: boolan # --subsistem jendela; diterapkan ke `target`
     dll: boolan # --jenis dll; diterapkan ke `target`
+    galat_json: boolan # --format-galat json
 selesai
 
 # Tabel perintah dan opsi (Desain Bantuan CLI): satu sumber bagi pengurai dan teks bantuan.
@@ -62,7 +63,7 @@ ekspor rekaman BarisOpsi
 selesai
 
 ekspor tetap JUMLAH_PERINTAH = 11
-ekspor tetap JUMLAH_OPSI = 10
+ekspor tetap JUMLAH_OPSI = 11
 
 # `batas` perintah dengan daftar berkas.
 tetap TANPA_BATAS = 1000000
@@ -76,7 +77,7 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
             argumen: "<sumber>",
             wajib: 1,
             batas: 1,
-            opsi: 895,
+            opsi: 1919,
             jalan: benar,
             arti: "Bangun aplikasi mandiri.",
         )
@@ -88,7 +89,7 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
             argumen: "<folder>",
             wajib: 1,
             batas: 1,
-            opsi: 99,
+            opsi: 1123,
             jalan: benar,
             arti: "Bangun pustaka.",
         )
@@ -100,7 +101,7 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
             argumen: "<sumber>",
             wajib: 1,
             batas: 1,
-            opsi: 96,
+            opsi: 1120,
             jalan: benar,
             arti: "Periksa sumber tanpa menulis biner.",
         )
@@ -112,7 +113,7 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
             argumen: "<sumber>",
             wajib: 1,
             batas: 1,
-            opsi: 126,
+            opsi: 1150,
             jalan: benar,
             arti: "Jalankan blok uji modul sumber.",
         )
@@ -124,7 +125,7 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
             argumen: "<tahap> <sumber>",
             wajib: 2,
             batas: 2,
-            opsi: 100,
+            opsi: 1124,
             jalan: benar,
             arti: "Cetak keluaran satu tahap.",
         )
@@ -136,7 +137,7 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
             argumen: "<berkas...>",
             wajib: 1,
             batas: TANPA_BATAS,
-            opsi: 128,
+            opsi: 1152,
             jalan: benar,
             arti: "Tulis ulang sumber dalam gaya baku.",
         )
@@ -148,7 +149,7 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
             argumen: "<berkas>",
             wajib: 1,
             batas: 1,
-            opsi: 0,
+            opsi: 1024,
             jalan: benar,
             arti: "Tulis alur.kunci untuk paket di vendor/.",
         )
@@ -160,7 +161,7 @@ ekspor fungsi perintah_baris(i: bulat): BarisPerintah
             argumen: "<folder> <berkas>",
             wajib: 2,
             batas: 2,
-            opsi: 0,
+            opsi: 1024,
             jalan: benar,
             arti: "Salin paket ke vendor/, lalu tulis alur.kunci.",
         )
@@ -275,6 +276,14 @@ ekspor fungsi opsi_baris(i: bulat): BarisOpsi
             arti: "Jenis keluaran Windows: exe (bawaan) atau dll.",
         )
     selesai
+    jika i == 9 maka
+        kembalikan BarisOpsi(
+            nama: "--format-galat",
+            bit: 1024,
+            nilai: "<teks|json>",
+            arti: "Bentuk diagnostik (bawaan: teks).",
+        )
+    selesai
     kembalikan BarisOpsi(nama: "--waktu", bit: 16, nilai: "", arti: "Tampilkan waktu per tahap.")
 selesai
 
@@ -383,6 +392,13 @@ fungsi opsi_isi(a: *Argumen, bit: bulat, nilai: teks, d: *DaftarDiagnostik): boo
     jika bit == 512 maka
         a.dll = nilai == "dll"
         jika tidak a.dll dan nilai != "exe" maka
+            lapor_d(d, GalatD.NilaiTakSah, nilai)
+            kembalikan salah
+        selesai
+    selesai
+    jika bit == 1024 maka
+        a.galat_json = nilai == "json"
+        jika tidak a.galat_json dan nilai != "teks" maka
             lapor_d(d, GalatD.NilaiTakSah, nilai)
             kembalikan salah
         selesai
@@ -541,6 +557,7 @@ ekspor fungsi argumen_urai(isi: []teks, d: *DaftarDiagnostik): Argumen
         beku: salah,
         jendela: salah,
         dll: salah,
+        galat_json: salah,
     )
     jika panjang(isi) == 0 maka
         kembalikan a

@@ -11,6 +11,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 ### Added
 
 - DLL Windows: `alur bangun --jenis dll` dan atribut `ekspor_sistem`.
+- `--format-galat json`: diagnostik satu objek JSON per baris.
 - `proses.jalankan_tangkap_gabung`: stdout dan stderr anak ditangkap bersama (#422).
 
 ### Fixed

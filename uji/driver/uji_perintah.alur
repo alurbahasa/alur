@@ -57,6 +57,8 @@ uji "perintah: galat ke stderr"
     pastikan(hasil(tanpa[0:], 2, "", "D0001"), "tak dikenal")
     var tiada = ["periksa", "uji/driver/data/tidak_ada.alur"]
     pastikan(hasil(tiada[0:], 2, "", "D0002"), "berkas")
+    var json = ["periksa", "uji/driver/data/tidak_ada.alur", "--format-galat", "json"]
+    pastikan(hasil(json[0:], 2, "", "\"kode\":\"D0002\""), "json")
 selesai
 
 uji "perintah: format"

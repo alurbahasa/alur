@@ -99,6 +99,7 @@ ekspor rekaman Sesi
     nama_uji: Daftar<TeksMilik> # nama blok uji, urut nomor
     uji_gagal: bulat
     berubah: bulat # `format --periksa`
+    galat_json: boolan # `--format-galat json`
 selesai
 
 ekspor fungsi sesi_awal(): Sesi
@@ -117,6 +118,7 @@ ekspor fungsi sesi_awal(): Sesi
         nama_uji: dft.baru<TeksMilik>(),
         uji_gagal: 0,
         berubah: 0,
+        galat_json: salah,
     )
 selesai
 
@@ -149,7 +151,12 @@ selesai
 
 # Semua diagnostik dicetak ke `p`.
 ekspor fungsi sesi_pancarkan(s: *Sesi, p: *Pembangun)
-    dg.daftar_diagnostik_cetak(s.diag, sb.daftar_sumber_nilai(&s.sumber), p)
+    var sumber = sb.daftar_sumber_nilai(&s.sumber)
+    jika s.galat_json maka
+        dg.daftar_diagnostik_cetak_json(s.diag, sumber, p)
+    lainnya
+        dg.daftar_diagnostik_cetak(s.diag, sumber, p)
+    selesai
     s.terpancar = dg.daftar_diagnostik_jumlah(s.diag)
 selesai
 

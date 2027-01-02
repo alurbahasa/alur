@@ -105,6 +105,19 @@ uji "argumen: subsistem"
     pastikan(ditolak(lain[0:], "D0001"), "nilai")
 selesai
 
+uji "argumen: format galat"
+    var d = dg.daftar_diagnostik_awal()
+    var isi = ["periksa", "a.alur", "--format-galat", "json"]
+    var a = argumen_urai(isi[0:], &d)
+    pastikan(a.galat_json dan dg.daftar_diagnostik_jumlah(d) == 0, "json")
+    var teks_ = ["bangun", "a.alur", "--format-galat", "teks"]
+    var b = argumen_urai(teks_[0:], &d)
+    pastikan(tidak b.galat_json dan dg.daftar_diagnostik_jumlah(d) == 0, "teks")
+    dg.daftar_diagnostik_lepas(d)
+    var lain = ["periksa", "a.alur", "--format-galat", "xml"]
+    pastikan(ditolak(lain[0:], "D0001"), "nilai")
+selesai
+
 uji "argumen: D0005"
     var isi = ["bangun", "a.alur", "--target", "lain"]
     pastikan(ditolak(isi[0:], "D0005"), "target")

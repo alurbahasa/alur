@@ -45,6 +45,7 @@ ekspor fungsi perintah_jalankan(isi: []teks, keluaran: *Pembangun, kesalahan: *P
     var s = th.sesi_awal()
     var a = argumen_urai(isi, &s.diag)
     var jalur_ = argumen_bakukan(&a)
+    s.galat_json = a.galat_json
     jalankan_sesi(&s, a)
     bgn.tambah(keluaran, bgn.hasil(s.keluaran))
     th.sesi_pancarkan(&s, kesalahan)
